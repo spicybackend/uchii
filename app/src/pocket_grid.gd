@@ -39,6 +39,11 @@ var _fit := 1
 var _scroll := 0.0
 ## What is on screen, by its place in `layout.spots`.
 var _tiles := {}
+## The player is on something outside the grid, so no tile has the ring.
+var resting := false:
+	set(on):
+		resting = on
+		_ring.visible = spot() != null and not on
 var _ring := Panel.new()
 var _plus := Look.icon("plus", 40)
 var _strip := Control.new()
@@ -156,7 +161,7 @@ func rebuild() -> void:
 		t.queue_free()
 	_tiles.clear()
 	recolour()
-	_ring.visible = spot() != null
+	_ring.visible = spot() != null and not resting
 	_ring.z_index = 1 if held != null else 0
 	if spot():
 		var r := _box(spot()).grow(RING)

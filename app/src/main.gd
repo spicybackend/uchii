@@ -51,6 +51,8 @@ var _installer := FlatpakInstall.new()
 var _covers := RomCovers.new()
 var _activity := Activity.new()
 var _pill := StatusPill.new()
+## The player is on the status pill, not on a tile.
+var _on_pill := false
 var _widgets: Array[HomeWidget] = []
 var _log := PlayLog.new()
 var _hints_left: HBoxContainer
@@ -374,7 +376,9 @@ func _build() -> void:
 	_grid.held = held
 	_grid.sort_by = sort
 	_grid.sort_flipped = Prefs.read("home/sort_flipped")
+	_grid.resting = _on_pill
 	_grid.kept.connect(func() -> void:
+		_choose_pill(false)
 		if _can_hold("accept"):
 			_on_hold("accept"))
 	_grid.put_down.connect(func() -> void:
@@ -382,7 +386,9 @@ func _build() -> void:
 			_end_move(true))
 	_grid.clip_contents = false
 	_grid.moved.connect(_on_grid_moved)
-	_grid.chosen.connect(_accept)
+	_grid.chosen.connect(func() -> void:
+		_choose_pill(false)
+		_accept())
 	_grid.games = games
 	_grid.widgets = _widgets
 	_grid.facts = _facts()
@@ -500,7 +506,7 @@ func _show_focus() -> void:
 		_count.text = "Empty slot"
 		does = "Add a widget"
 		more = ""
-	_banner.offer_play(here != null)
+	_banner.offer_play(here != null and not _on_pill)
 	var hints := [["menu", "Menu"], ["accept", does]]
 	if more != "" and not games.is_empty():
 		hints.insert(1, ["options", more])
@@ -509,6 +515,9 @@ func _show_focus() -> void:
 		hints = [["back", "Put back"], ["accept", "Place here"]]
 	elif not _layers.is_empty():
 		hints = _layers[-1].hints()
+	if _is_pill_next():
+		_count.text = "Activity"
+		hints = [["back", "Back"], ["accept", "Open"]]
 	_count.get_parent().get_parent().visible = _layers.is_empty()
 	_hints_left.visible = _layers.is_empty() and state != MOVING
 	for h in _hints_right.get_children():
@@ -535,6 +544,7 @@ func _follow_focus() -> void:
 
 
 func _on_grid_moved() -> void:
+	_choose_pill(false)
 	_follow_focus()
 	_show_focus()
 	_sound("move")
@@ -602,10 +612,20 @@ func _tick_status() -> void:
 
 
 func _on_move(way: Vector2i) -> void:
-	if state == HOME and not _layers.is_empty():
-		_layers[-1].move(way)
+	if _is_pill_next():
+		if way == Vector2i.DOWN:
+			_choose_pill(false)
+			_sound("move")
+	elif state == HOME and not _layers.is_empty():
+		if way == Vector2i.UP and _layers[-1] is RomPage and _layers[-1].is_at_top():
+			_choose_pill(true)
+			_sound("move")
+		else:
+			_layers[-1].move(way)
 	elif state == HOME:
-		_grid.move(way)
+		if not _grid.move(way) and way == Vector2i.UP:
+			_choose_pill(true)
+			_sound("move")
 	elif state == MOVING and _grid.shift(way):
 		_show_focus()
 		_sound("move")
@@ -619,6 +639,8 @@ func _on_press(action: String) -> void:
 			elif action == "menu" and not _layers.is_empty() and _layers[-1] is QuickPanel:
 				_drop_all()
 				_open_menu()
+			elif _is_pill_next() and _on_pill_press(action):
+				pass
 			elif not _layers.is_empty():
 				_layers[-1].press(action)
 			else:
@@ -630,6 +652,40 @@ func _on_press(action: String) -> void:
 		STARTING:
 			if action == "back":
 				_leave_start()
+
+
+## Whether the controller is for the status pill now: nothing is open over it.
+func _is_pill_next() -> bool:
+	return _on_pill and state == HOME and (_layers.is_empty() or _layers[-1] is RomPage)
+
+
+func _choose_pill(on: bool) -> void:
+	if on == _on_pill:
+		return
+	_on_pill = on
+	_pill.chosen = on
+	_grid.resting = on
+	for l in _layers:
+		if l is RomPage:
+			l.resting = on
+	_show_focus()
+
+
+## True when that was all. Other buttons do what they do from the tiles.
+func _on_pill_press(action: String) -> bool:
+	match action:
+		"accept":
+			_sound("pick")
+			_open_activity()
+			return true
+		"back":
+			_choose_pill(false)
+			_sound("back")
+			return true
+		# There is nothing more to a pill.
+		"options": return true
+		"page_left", "page_right", "bigger", "smaller": _choose_pill(false)
+	return false
 
 
 func _on_home(action: String) -> void:
@@ -679,6 +735,7 @@ func _play() -> void:
 
 
 func _start(g: Game) -> void:
+	_choose_pill(false)
 	_started = g
 	_sound("pick")
 	if g.store == "rom":
@@ -804,11 +861,15 @@ func _go_home() -> void:
 
 
 func _open(l: Layer) -> void:
+	if l.covers:
+		_choose_pill(false)
 	_layers.append(l)
 	l.closed.connect(func() -> void:
 		_sound("back")
 		_drop(l))
 	l.ticked.connect(func() -> void:
+		if l is RomPage:
+			_choose_pill(false)
 		_sound("move")
 		_show_focus())
 	add_child(l)
@@ -816,12 +877,15 @@ func _open(l: Layer) -> void:
 
 
 func _drop(l: Layer) -> void:
+	if l.covers:
+		_choose_pill(false)
 	_layers.erase(l)
 	l.queue_free()
 	_layers_changed()
 
 
 func _drop_all() -> void:
+	_choose_pill(false)
 	for l in _layers:
 		l.queue_free()
 	_layers.clear()
@@ -1012,7 +1076,7 @@ func _open_accounts() -> void:
 ## Holding confirm opens the menu of what the player is on, and holding the
 ## button for that menu moves it.
 func _can_hold(action: String) -> bool:
-	if state != HOME:
+	if state != HOME or _on_pill:
 		return false
 	if not _layers.is_empty():
 		return action == "accept" and _layers[-1] is RomPage and _layers[-1].current() != null
@@ -1143,7 +1207,7 @@ func _connect_activity() -> void:
 	_pill.moving.connect(_wake)
 	_pill.resized.connect(_leave_room)
 	_pill.tapped.connect(func() -> void:
-		if state == HOME and not _activity.is_empty():
+		if state == HOME:
 			_sound("pick")
 			_open_activity())
 	for from: Node in [_covers, _download, _sgdb]:

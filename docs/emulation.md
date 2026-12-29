@@ -114,7 +114,7 @@ Saves from another setup, such as EmuDeck, are not brought over. To keep using t
 ## Covers and system art
 
 - **Games** get covers from [libretro](https://thumbnails.libretro.com) for a whole system when you open it. Turn that off with **Covers from libretro**. Their server sees the names of the games it is asked for.
-- **How far it is** shows at the top right. Open **Activity** in the quick settings to stop it or try again.
+- **How far it is** shows at the top right. Go up to it from the top row, or tap it, to stop it or try again. **Activity** in the quick settings does the same.
 - **Any game or system** can have another cover, banner or logo from [SteamGridDB](https://www.steamgriddb.com): choose **More** on its tile, then **Change artwork**. It needs a [free key](../README.md#accounts).
 
 ## Borders

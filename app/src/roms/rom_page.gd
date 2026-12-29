@@ -27,6 +27,11 @@ var _tile := 180.0
 var _cells := {}
 var _view := Control.new()
 var _strip := Control.new()
+## The player is on something outside the games, so none has the ring.
+var resting := false:
+	set(on):
+		resting = on
+		_ring.visible = not _games.is_empty() and not on
 var _ring := Panel.new()
 var _scroll := 0.0
 var _speed := 0.0
@@ -86,6 +91,10 @@ func use_library() -> void:
 
 func current() -> Game:
 	return _games[_at] if _at < _games.size() else null
+
+
+func is_at_top() -> bool:
+	return _at < _cols
 
 
 func move(way: Vector2i) -> void:
@@ -208,7 +217,7 @@ func refresh() -> void:
 	_ring.add_theme_stylebox_override("panel", ring)
 	_ring.size = Vector2.ONE * (_tile + RING * 2)
 	_ring.position = _box(_at).position - Vector2.ONE * RING
-	_ring.visible = not _games.is_empty()
+	_ring.visible = not _games.is_empty() and not resting
 	_strip.add_child(_ring)
 	if _games.is_empty():
 		var none := Look.label("No games here now", 24, 800, Look.c.muted)

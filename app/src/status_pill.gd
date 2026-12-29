@@ -13,7 +13,14 @@ const TALL := 46.0
 const EDGE := 16.0
 const MARK := 26.0
 const GAP := 11.0
+## How far the ring around it reaches out.
+const RING := 8.0
 
+## The player is on it: it has the ring that tiles have.
+var chosen := false:
+	set(on):
+		chosen = on
+		_focus.visible = on
 ## Where its top right corner is.
 var corner := Vector2.ZERO:
 	set(to):
@@ -24,6 +31,7 @@ var _now := {"mark": "", "value": 0.0, "text": "", "more": ""}
 ## How much wider it is than the time and battery need, now.
 var _more := 0.0
 var _goal := 0.0
+var _focus := Panel.new()
 var _back := Panel.new()
 var _mark: Control
 var _ring: ProgressRing
@@ -40,7 +48,8 @@ var _grow: Tween
 
 func _init() -> void:
 	size = Vector2(0, TALL)
-	for n: Control in [_back, _sight, _line, _right]:
+	_focus.visible = false
+	for n: Control in [_focus, _back, _sight, _line, _right]:
 		n.mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(n)
 	_sight.clip_contents = true
@@ -61,6 +70,12 @@ func _init() -> void:
 ## Takes on the colours of now.
 func recolour() -> void:
 	_back.add_theme_stylebox_override("panel", Look.box(Look.c.panel, TALL / 2))
+	var ring := Look.box(Look.c.panel, TALL / 2 + RING)
+	ring.border_color = Look.c.accent
+	ring.set_border_width_all(5)
+	ring.shadow_color = Color(Look.c.line, 0.35)
+	ring.shadow_size = 8
+	_focus.add_theme_stylebox_override("panel", ring)
 	_line.color = Look.c.well
 	var fade := GradientTexture2D.new()
 	fade.width = 32
@@ -233,13 +248,15 @@ func _place() -> void:
 	size = Vector2(EDGE * 2 + right + _more, TALL)
 	position = corner - Vector2(size.x, 0)
 	_back.size = size
+	_focus.position = -Vector2.ONE * RING
+	_focus.size = size + Vector2.ONE * RING * 2
 	_right.size = Vector2(right, TALL)
 	_right.position = Vector2(size.x - EDGE - right, 0)
 	_line.size = Vector2(2, 20)
 	_line.position = Vector2(_right.position.x - 16, (TALL - 20) / 2)
 	_line.modulate.a = clampf(_more / 30.0, 0.0, 1.0)
 	for n in get_children():
-		if n == _mark or (n is Control and n not in [_back, _sight, _line, _right]):
+		if n == _mark or (n is Control and n not in [_focus, _back, _sight, _line, _right]):
 			n.position = Vector2(GAP, (TALL - MARK) / 2)
 	var from := GAP + MARK + GAP
 	_sight.position = Vector2(from, 0)

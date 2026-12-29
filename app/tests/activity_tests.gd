@@ -101,6 +101,10 @@ func pill() -> void:
 	t.eq(p.size.x < wide and p.size.x > small, true, "only the ring")
 	p.show_news({"mark": "", "value": 0.0, "text": "", "more": ""})
 	t.eq(p.size.x, small, "and as it was")
+	t.eq(p._focus.visible, false, "no ring around it")
+	p.chosen = true
+	p.show_news({"mark": "ring", "value": 0.1, "text": "Getting covers", "more": "9 of 150"})
+	t.eq([p._focus.visible, p._focus.get_rect()], [true, Rect2(Vector2.ZERO, p.size).grow(StatusPill.RING)], "with the player on it a ring goes around, also when it grows")
 	p.free()
 
 
