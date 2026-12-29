@@ -47,6 +47,7 @@ func _init() -> void:
 	load("res://tests/report_tests.gd").new(self).run()
 	load("res://tests/button_tests.gd").new(self).run()
 	load("res://tests/pointer_tests.gd").new(self).run()
+	load("res://tests/game_mode_tests.gd").new(self).run()
 	await load("res://tests/shortcut_tests.gd").new(self).run()
 	await menus()
 	await load("res://tests/activity_tests.gd").new(self).run()
@@ -71,7 +72,7 @@ func scripts(dir: String) -> void:
 ## A menu shows all its rows when there is room, and scrolls when there is not.
 func menus() -> void:
 	root.size = Vector2i(1280, 800)
-	for n: int in [4, 7, 30]:
+	for n: int in [4, 7, 9, 30]:
 		var m := UchiiMenu.new("Settings", func() -> Array:
 			return range(n).map(func(i: int) -> Array: return [str(i), "gear-six", "Row", ""]))
 		root.add_child(m)
@@ -624,6 +625,7 @@ func steam_shelf() -> void:
 		f.store_buffer(d)
 		f.close()
 	put.call(config + "/shortcuts.vdf", data)
+	eq([GameModeStart.number([root] as Array[String], "/home/me/uchii"), GameModeStart.number([root + "/none", root] as Array[String], "/home/me/x")], ["17770939581126934528", ""], "how Steam opens it, and only when it is there")
 	put.call(config + "/grid/4137619301_hero.jpg", "mine".to_utf8_buffer())
 	var dress := func() -> int: return SteamShelf.dress([root, root] as Array[String], "/home/me/uchii", root + "/notes.txt")
 	eq(dress.call(), 3, "all but the banner the player chose")

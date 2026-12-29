@@ -4,6 +4,10 @@ extends Layer
 
 signal picked(id: String)
 
+const ROW := 62
+const GAP := 8
+const TIGHT := 3
+
 var _title: String
 var _fill: Callable
 var _show_tiles: bool
@@ -29,11 +33,16 @@ func _init(title: String, fill: Callable, show_tiles := false, note: Variant = "
 	resized.connect(_fit)
 
 
-## A long list scrolls instead of leaving the screen.
+## A long list moves together a little, and scrolls if that is not enough.
 func _fit() -> void:
 	if is_inside_tree():
 		var rows := _scroll.get_child(0) as Control
-		_scroll.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, size.y - 84 - 16 - 56 - 60 - (40 if _words() != "" else 0))
+		var room := size.y - 84 - 16 - 56 - 60 - (40 if _words() != "" else 0)
+		var gap := floori((room - _rows.size() * ROW) / maxf(_rows.size() - 1, 1))
+		gap = mini(gap, GAP) if gap >= TIGHT else GAP
+		if gap != rows.get_theme_constant("separation"):
+			rows.add_theme_constant_override("separation", gap)
+		_scroll.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, room)
 		_show.call_deferred()
 
 
@@ -80,7 +89,7 @@ func refresh() -> void:
 	list.add_child(_scroll)
 	list = VBoxContainer.new()
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 8)
+	list.add_theme_constant_override("separation", GAP)
 	# The space between rows only counts once the menu is on screen.
 	list.minimum_size_changed.connect(_fit)
 	_scroll.add_child(list)
@@ -98,7 +107,7 @@ func refresh() -> void:
 		if _items[i].size() > 4:
 			row.add_child(_buttons(_items[i][4]))
 		var p := PanelContainer.new()
-		p.custom_minimum_size.y = 62
+		p.custom_minimum_size.y = ROW
 		p.add_child(row)
 		on_tap(p, func() -> void:
 			_at = i

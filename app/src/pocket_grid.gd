@@ -493,7 +493,8 @@ func _gui_input(e: InputEvent) -> void:
 		if _hangs:
 			_dragged = true
 			_drag()
-		elif _dragged or absf(e.position.x - _from.x) > 14.0:
+		else:
+			# Up and down too: that is no tap, and no finger that rests.
 			_dragged = true
 			_press.stop()
 			if _slide:

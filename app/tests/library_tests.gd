@@ -253,6 +253,17 @@ func rolling() -> void:
 		finger(on, at, true)
 		finger(on, at, false)
 		t.eq([on._glide.speed, on._cell if on == home else on._at], [0.0, chosen], name_ + ": a touch stops it and chooses nothing")
+		# Over a game that is not chosen: across the way the list goes.
+		var across := InputEventMouseMotion.new()
+		across.device = InputEvent.DEVICE_ID_EMULATION
+		across.relative = Vector2(absf(way.y), absf(way.x)) * 40
+		var before: float = on._scroll
+		finger(on, at, true)
+		across.position = at + across.relative
+		touch(on, across)
+		t.eq(on._press.is_stopped(), true, name_ + ": a finger that moves the other way is not one that rests")
+		finger(on, across.position, false)
+		t.eq([on._cell if on == home else on._at, on._scroll], [chosen, before], name_ + ": nor one that taps")
 		finger(on, at, true, MOUSE_BUTTON_WHEEL_DOWN)
 		on.move(Vector2i.RIGHT)
 		t.eq(on._glide.speed, 0.0, name_ + ": the wheel and the D-pad do not roll on")
