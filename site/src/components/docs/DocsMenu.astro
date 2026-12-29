@@ -1,0 +1,183 @@
+---
+// On a phone the sidebar and "On this page" fold into two buttons above the
+// article. <details> opens and closes without any script.
+import type { CollectionEntry } from 'astro:content';
+import { groups, looks, type Heading } from '../../lib/docs';
+import Icon from '../Icon.astro';
+
+interface Props {
+  docs: CollectionEntry<'docs'>[];
+  current: string;
+  title: string;
+  headings: Heading[];
+}
+
+const { docs, current, title, headings } = Astro.props;
+const titleOf = (slug: string) => docs.find((d) => d.id === slug)?.data.title ?? slug;
+---
+
+<div class="docs-menus">
+  <details class="menu docs">
+    <summary>
+      <span class="badge"><Icon name="book-open-bold" size={18} /></span>
+      <span class="what"><span class="small">Docs</span><span class="now">{title}</span></span>
+      <Icon name="caret-down-bold" size={18} class="caret" />
+    </summary>
+    <nav class="panel" aria-label="Docs">
+      <a href="/docs/">All docs</a>
+      {
+        groups.map((g) => (
+          <>
+            <p class="group-label">{g.label}</p>
+            {g.slugs.map((slug) => (
+              <a href={`/docs/${slug}/`} aria-current={slug === current ? 'page' : undefined}>
+                <Icon name={looks[slug]?.icon ?? 'file-text-bold'} size={18} />
+                {titleOf(slug)}
+              </a>
+            ))}
+          </>
+        ))
+      }
+    </nav>
+  </details>
+  {
+    headings.length > 0 && (
+      <details class="menu page-menu">
+        <summary>
+          <Icon name="list-bullets-bold" size={18} />
+          <span class="what">On this page</span>
+          <Icon name="caret-down-bold" size={16} class="caret" />
+        </summary>
+        <nav class="panel" aria-label="On this page">
+          {headings.map((h) => (
+            <a href={`#${h.id}`} class:list={{ sub: h.depth === 3 }}>
+              {h.text}
+            </a>
+          ))}
+        </nav>
+      </details>
+    )
+  }
+</div>
+
+<script>
+  // Choosing a heading closes the menu, so the page shows.
+  document.querySelectorAll<HTMLDetailsElement>('.page-menu').forEach((d) =>
+    d.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a')) d.open = false;
+    }),
+  );
+</script>
+
+<style>
+  .docs-menus {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    list-style: none;
+    cursor: pointer;
+    border-radius: 999px;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .docs summary {
+    padding: 8px 18px 8px 8px;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+
+  .page-menu summary {
+    gap: 10px;
+    padding: 11px 18px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 2px var(--well);
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--sky);
+  }
+
+  .what {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .small {
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--muted);
+  }
+
+  .now {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+
+  details[open] :global(.caret) {
+    rotate: 180deg;
+  }
+
+  .panel {
+    display: grid;
+    gap: 2px;
+    margin-top: 10px;
+    padding: 10px;
+    background: var(--panel);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+  }
+
+  .panel a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    color: var(--text);
+    font-size: 16px;
+  }
+
+  .panel a:hover,
+  .panel a[aria-current='page'] {
+    text-decoration: none;
+    background: var(--well);
+  }
+
+  .panel .sub {
+    padding-left: 30px;
+    color: var(--muted);
+  }
+
+  .group-label {
+    padding: 12px 14px 2px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  @media (max-width: 900px) {
+    .docs-menus {
+      display: flex;
+    }
+  }
+</style>

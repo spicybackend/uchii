@@ -1,0 +1,641 @@
+/* Markdown pages: docs and What's new. The HTML comes from lib/docs.ts, so these
+   styles are global, but every rule starts at .prose. */
+
+.prose {
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.prose > * + * {
+  margin-top: 16px;
+}
+
+.prose h2 {
+  margin-top: 40px;
+  font-size: 26px;
+  line-height: 1.25;
+  scroll-margin-top: 24px;
+}
+
+.prose h3 {
+  margin-top: 32px;
+  font-size: 20px;
+  line-height: 1.3;
+  scroll-margin-top: 24px;
+}
+
+.prose h2 + *,
+.prose h3 + * {
+  margin-top: 16px;
+}
+
+.prose strong {
+  font-weight: 800;
+}
+
+/* Lists: small amber dots, as in the design. */
+.prose ul {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+
+.prose ul > li {
+  position: relative;
+  padding-left: 23px;
+}
+
+.prose ul > li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0.65em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+/* Steps: numbered discs like the controller glyphs. */
+.prose ol {
+  display: grid;
+  gap: 18px;
+  list-style: none;
+  counter-reset: step;
+}
+
+.prose ol > li {
+  position: relative;
+  min-height: 32px;
+  padding: 3px 0 0 48px;
+  counter-increment: step;
+}
+
+.prose ol > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--glyph-bg);
+  color: var(--glyph-fg);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.prose li > * + * {
+  margin-top: 14px;
+}
+
+/* Let a long code line scroll inside its well instead of widening the page. */
+.prose ul,
+.prose ol {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Inline code: a small chip. */
+.prose :not(pre) > code {
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--well);
+  font-size: 0.88em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Code wells stay dark in both themes, with a Copy button. */
+.prose .code-well {
+  padding: 10px 10px 16px 20px;
+  border-radius: 20px;
+  background: var(--code);
+  color: var(--code-text);
+}
+
+.prose .code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.prose .code-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--code-muted);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.prose .code-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px 7px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  color: var(--code-text);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.prose .code-copy[hidden] {
+  display: none;
+}
+
+.prose .code-copy:hover,
+.prose .code-copy[data-state='done'] {
+  background: rgb(255 255 255 / 0.22);
+}
+
+.prose .code-area {
+  margin-top: 8px;
+  overflow-x: auto;
+  border-radius: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.3) rgb(255 255 255 / 0.08);
+  /* Long lines fade out at the edge instead of stopping hard. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+
+.prose .code-area:focus-visible {
+  outline-offset: 2px;
+}
+
+.prose pre {
+  margin: 0;
+  padding: 0 48px 8px 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.75;
+  width: max-content;
+  min-width: 100%;
+}
+
+/* Tables: a rounded frame with a tinted head row. */
+.prose .table-wrap {
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 2px var(--well);
+  overflow: hidden;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.prose th {
+  padding: 10px 18px;
+  background: var(--well);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.prose td {
+  padding: 14px 18px;
+  vertical-align: top;
+}
+
+.prose tbody tr + tr td {
+  border-top: 2px solid var(--well);
+}
+
+.prose .table-your-device th:nth-child(2) {
+  width: 172px;
+}
+
+.prose .table-your-device th:nth-child(3) {
+  width: 320px;
+}
+
+.prose .table-controller th:nth-child(1) {
+  width: 228px;
+}
+
+.prose .table-controller th:nth-child(2) {
+  width: 224px;
+}
+
+/* Line the action up with the middle of the glyphs beside it. */
+.prose .table-controller td:nth-child(3) {
+  padding-top: 18px;
+}
+
+.prose .table-setting th:nth-child(1) {
+  width: 250px;
+}
+
+.prose .table-controller td:first-child {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* Status pills in the device table. */
+.prose .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 8px;
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.prose .pill.tested {
+  background: var(--mint);
+}
+
+.prose .pill.should {
+  background: var(--butter);
+}
+
+.prose .pill.starts {
+  background: var(--sky);
+}
+
+.prose .pill.early {
+  background: var(--peach);
+}
+
+.prose .pill.tested .pill-icon {
+  color: var(--lime-line);
+}
+
+.prose .pill.should .pill-icon {
+  color: var(--amber-line);
+}
+
+.prose .pill.starts .pill-icon {
+  color: var(--pool);
+}
+
+.prose .pill.early .pill-icon {
+  color: var(--orange);
+}
+
+.prose .pill-note {
+  display: block;
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* Controller glyphs and keyboard keys. */
+.prose .glyphs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.prose kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 11px;
+  margin: 1px 0;
+  border-radius: 9px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 2px var(--edge);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.prose td kbd + kbd,
+.prose td kbd + .visually-hidden + kbd {
+  margin-left: 6px;
+}
+
+.prose kbd.glyph {
+  min-width: 30px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--glyph-bg);
+  box-shadow: none;
+  color: var(--glyph-fg);
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.prose kbd.glyph.wide {
+  padding: 0 10px;
+  border-radius: 10px;
+}
+
+.prose .key-or {
+  margin-left: 6px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* Settings table: the choices look like the app's option chips. */
+.prose .table-setting td:nth-child(2) {
+  /* The choices stack as chips; the commas between them stay for screen readers only. */
+  font-size: 0;
+}
+
+.prose .table-setting td:nth-child(2) strong {
+  display: table;
+  margin: 0 0 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--well);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* Callouts: plain, with a tinted round badge. */
+.prose .callout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px 14px 14px;
+  border-radius: 20px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 2px var(--well);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.prose .callout-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.prose .callout.note .callout-badge {
+  background: var(--sky);
+  color: var(--pool);
+}
+
+.prose .callout.tip .callout-badge {
+  background: var(--mint);
+  color: var(--lime-line);
+}
+
+.prose .callout.warn .callout-badge {
+  background: var(--butter);
+  color: var(--amber-line);
+}
+
+/* A boxed part of the page, such as "Linux only for now". */
+.prose .box {
+  margin-top: 24px;
+  padding: 20px 24px 22px;
+  border-radius: 22px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 2px var(--well);
+}
+
+.prose .box > h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 0;
+}
+
+.prose .box > * + * {
+  margin-top: 12px;
+}
+
+.prose .box-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+
+/* "Next" links become cards. */
+.prose .next-cards {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.prose .next-cards > li {
+  padding: 0;
+}
+
+.prose .next-cards > li::before {
+  display: none;
+}
+
+.prose .next-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: var(--bg);
+}
+
+.prose .next-card:hover {
+  text-decoration: none;
+  background: var(--well);
+}
+
+.prose .next-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+}
+
+.prose .next-desc {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* A picture of a setting, as it shows in the app. */
+.prose .setting-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 14px 14px 22px;
+  border-radius: 22px;
+  background: var(--bg);
+}
+
+.prose .setting-name {
+  font-weight: 800;
+}
+
+.prose .setting-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.prose .choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 16px 5px 6px;
+  border-radius: 999px;
+  background: var(--well);
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.prose .choice-glyph {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--glyph-bg);
+  color: var(--glyph-fg);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.prose .choice.on {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 0 0 3px var(--pool);
+}
+
+@media (max-width: 640px) {
+  .prose {
+    font-size: 16px;
+  }
+
+  .prose h2 {
+    margin-top: 32px;
+    font-size: 23px;
+  }
+
+  .prose h3 {
+    font-size: 18px;
+  }
+
+  .prose ol > li {
+    padding-left: 40px;
+  }
+
+  .prose ol > li::before {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  .prose pre {
+    font-size: 13px;
+  }
+
+  /* Tables turn into a list of rows, each cell on its own line. */
+  .prose table,
+  .prose tbody,
+  .prose tr,
+  .prose td {
+    display: block;
+  }
+
+  .prose thead {
+    display: none;
+  }
+
+  .prose tr {
+    padding: 14px 16px;
+  }
+
+  .prose tbody tr + tr {
+    border-top: 2px solid var(--well);
+  }
+
+  .prose tbody tr + tr td {
+    border-top: 0;
+  }
+
+  .prose td {
+    padding: 0;
+  }
+
+  .prose td + td {
+    margin-top: 6px;
+  }
+
+  .prose td:first-child {
+    font-weight: 800;
+  }
+
+  .prose td[data-label]:not(:first-child):not([data-label=''])::before {
+    content: attr(data-label) ': ';
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  /* The device table reads: device, how well it works, then where its steps are. */
+  .prose .table-your-device tr {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .prose .table-your-device td + td {
+    margin-top: 0;
+  }
+
+  .prose .table-your-device td:nth-child(2) {
+    order: 3;
+    font-size: 15px;
+  }
+
+  .prose .table-your-device td::before {
+    display: none;
+  }
+
+  /* Each "how" link jumps down the page; an arrow says so. */
+  .prose .table-your-device td:nth-child(2) a::after {
+    content: '';
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-left: 6px;
+    vertical-align: -1px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M208.49,152.49l-72,72a12,12,0,0,1-17,0l-72-72a12,12,0,0,1,17-17L116,187V40a12,12,0,0,1,24,0V187l51.51-51.52a12,12,0,0,1,17,17Z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+
+  .prose .table-your-device .pill-note {
+    font-size: 14px;
+    margin-top: 6px;
+  }
+
+  .prose .table-controller td:first-child {
+    font-weight: 600;
+  }
+}

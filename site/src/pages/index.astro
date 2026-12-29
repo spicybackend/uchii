@@ -1,0 +1,24 @@
+---
+import Controls from '../components/home/Controls.astro';
+import DownloadBand from '../components/home/DownloadBand.astro';
+import Features from '../components/home/Features.astro';
+import Gallery from '../components/home/Gallery.astro';
+import Hero from '../components/home/Hero.astro';
+import Install from '../components/home/Install.astro';
+import Privacy from '../components/home/Privacy.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Uchii: a cosy home screen for your games on handheld PCs"
+  description="A free, controller-first home screen for the games on your handheld PC. Steam and Epic games together, on Linux and Windows."
+  current="features"
+>
+  <Hero />
+  <Features />
+  <Gallery />
+  <Install />
+  <Controls />
+  <Privacy />
+  <DownloadBand />
+</Base>

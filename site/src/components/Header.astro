@@ -1,0 +1,261 @@
+---
+import { repo } from '../lib/site';
+import AppIcon from './AppIcon.astro';
+import Button from './Button.astro';
+import Icon from './Icon.astro';
+import Wordmark from './Wordmark.astro';
+
+export type NavKey = 'features' | 'install' | 'docs' | 'whats-new';
+
+interface Props {
+  current?: NavKey;
+}
+
+const { current } = Astro.props;
+// Section links stay on the page from the home page, and lead back to it from elsewhere.
+const links: { key: NavKey | 'github'; label: string; href: string }[] = [
+  { key: 'features', label: 'Features', href: '/#features' },
+  { key: 'install', label: 'Install', href: '/#install' },
+  { key: 'docs', label: 'Docs', href: '/docs/' },
+  { key: 'whats-new', label: "What's new", href: '/whats-new/' },
+  { key: 'github', label: 'GitHub', href: repo },
+];
+const isPage = (key: string) => key === 'docs' || key === 'whats-new';
+---
+
+<header class="site-header page">
+  <a class="brand" href="/" aria-label="Uchii home">
+    <AppIcon size={48} class="brand-icon" />
+    <Wordmark />
+  </a>
+
+  <nav class="nav" aria-label="Main">
+    <ul>
+      {
+        links.map((link) => (
+          <li>
+            <a
+              href={link.href}
+              class:list={{ current: link.key === current }}
+              data-section={isPage(link.key) || link.key === 'github' ? undefined : link.key}
+              aria-current={link.key === current && isPage(link.key) ? 'page' : undefined}
+            >
+              {link.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  <div class="end">
+    <Button href="/#download" small class="download">Download</Button>
+    <!-- A popover needs no script: the button opens it, Escape or a tap outside closes it. -->
+    <button class="menu-button" type="button" popovertarget="site-menu" aria-label="Menu">
+      <Icon name="list-bold" size={22} />
+    </button>
+  </div>
+
+  <nav id="site-menu" class="menu" popover aria-label="Menu">
+    <ul>
+      {
+        links.map((link) => (
+          <li>
+            <a href={link.href} aria-current={link.key === current && isPage(link.key) ? 'page' : undefined}>
+              {link.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+</header>
+
+<script>
+  // On the home page, follow the reader: light up Install once its part is on screen.
+  const navLinks = document.querySelectorAll<HTMLAnchorElement>('.nav a[data-section]');
+  const sections = [...navLinks]
+    .map((link) => document.getElementById(link.dataset.section ?? ''))
+    .filter((el): el is HTMLElement => el !== null);
+  if (sections.length > 1 && 'IntersectionObserver' in window) {
+    const show = (id: string) =>
+      navLinks.forEach((link) => link.classList.toggle('current', link.dataset.section === id));
+    // A section counts once it has passed the middle of the screen; above them all, none is lit.
+    const passed = () => sections.filter((s) => s.getBoundingClientRect().top < innerHeight * 0.5);
+    const update = () => show(passed().at(-1)?.id ?? '');
+    const io = new IntersectionObserver(update, { rootMargin: '0px 0px -50% 0px' });
+    sections.forEach((s) => io.observe(s));
+  }
+</script>
+
+<style>
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 64px;
+    margin-top: 28px;
+    position: relative;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    width: 240px;
+    color: var(--text);
+    border-radius: 16px;
+  }
+
+  .brand:hover {
+    text-decoration: none;
+  }
+
+  .brand :global(.brand-icon) {
+    border-radius: 14px;
+  }
+
+  .nav ul {
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+    list-style: none;
+    background: var(--panel);
+    border-radius: 999px;
+    box-shadow: 0 4px 12px var(--shadow-colour);
+  }
+
+  .nav a {
+    display: block;
+    padding: 10px 18px;
+    border-radius: 999px;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.25;
+  }
+
+  .nav a:hover {
+    text-decoration: none;
+    background: color-mix(in srgb, var(--well) 55%, transparent);
+  }
+
+  .nav a.current {
+    background: var(--well);
+  }
+
+  .end {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    width: 240px;
+  }
+
+  .menu-button {
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 0 4px 12px var(--shadow-colour);
+    cursor: pointer;
+  }
+
+  .menu {
+    inset: auto;
+    top: 76px;
+    right: var(--gutter);
+    left: auto;
+    margin: 0;
+    width: min(280px, 100vw - 2 * var(--gutter));
+    padding: 8px;
+    border: 0;
+    border-radius: 28px;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+    outline: 2px solid var(--well);
+    outline-offset: -2px;
+  }
+
+  /* The page dims behind the open menu, so the menu clearly sits on top. */
+  .menu::backdrop {
+    background: rgb(29 26 32 / 0.3);
+  }
+
+  .site-header:has(.menu:popover-open) .menu-button {
+    background: var(--well);
+  }
+
+  .menu ul {
+    list-style: none;
+    display: grid;
+    gap: 2px;
+  }
+
+  .menu a {
+    display: block;
+    padding: 12px 18px;
+    border-radius: 20px;
+    color: var(--text);
+    font-size: 17px;
+  }
+
+  .menu a:hover,
+  .menu a[aria-current='page'] {
+    text-decoration: none;
+    background: var(--well);
+  }
+
+  @media (max-width: 1040px) {
+    .brand,
+    .end {
+      width: auto;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .site-header {
+      margin-top: 16px;
+      min-height: 56px;
+    }
+
+    .nav {
+      display: none;
+    }
+
+    .menu-button {
+      display: grid;
+    }
+
+    .brand {
+      gap: 10px;
+    }
+
+    .brand :global(.brand-icon) {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+    }
+
+    .end :global(.download) {
+      gap: 10px;
+      padding: 6px 18px 6px 6px;
+      font-size: 16px;
+    }
+
+    .end :global(.download .glyph) {
+      --size: 28px !important;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .end :global(.download) {
+      display: none;
+    }
+  }
+</style>

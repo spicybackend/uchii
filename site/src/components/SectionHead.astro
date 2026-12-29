@@ -1,0 +1,50 @@
+---
+// Eyebrow pill, big title and a lead line, used over each part of the home page.
+import Pill from './Pill.astro';
+
+interface Props {
+  id: string;
+  eyebrow: string;
+  icon: string;
+  tint: 'peach' | 'butter' | 'mint' | 'sky';
+  title: string;
+  lead: string;
+  /** On a white card the eyebrow sits on the paper colour instead. */
+  onPanel?: boolean;
+}
+
+const { id, eyebrow, icon, tint, title, lead, onPanel = false } = Astro.props;
+---
+
+<header class:list={['section-head', { 'on-panel': onPanel }]}>
+  <Pill icon={icon} tint={tint} small>{eyebrow}</Pill>
+  <h2 id={id} set:html={title} />
+  <p>{lead}</p>
+</header>
+
+<style>
+  .section-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 720px;
+  }
+
+  h2 {
+    font-size: clamp(32px, 3.4vw, 44px);
+    line-height: 1.12;
+    max-width: 640px;
+  }
+
+  p {
+    font-size: clamp(16px, 1.4vw, 18px);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .on-panel :global(.pill) {
+    background: var(--bg);
+    box-shadow: none;
+  }
+</style>
