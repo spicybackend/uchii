@@ -9,10 +9,10 @@ import { downloads, files, releases as allReleases, releaseTag } from '../lib/si
 
 // Coloured headings for each kind of change, as in the design.
 const looks: Record<ChangeKind, { icon: string; tint: string; line: string }> = {
-  added: { icon: 'plus-circle-bold', tint: 'mint', line: 'lime-line' },
-  changed: { icon: 'arrows-clockwise-bold', tint: 'sky', line: 'pool' },
-  fixed: { icon: 'wrench-bold', tint: 'butter', line: 'amber-line' },
-  removed: { icon: 'minus-circle-bold', tint: 'peach', line: 'orange' },
+  added: { icon: 'plus-circle-bold', tint: 'lime-soft', line: 'lime-line' },
+  changed: { icon: 'arrows-clockwise-bold', tint: 'pool-soft', line: 'pool' },
+  fixed: { icon: 'wrench-bold', tint: 'amber-soft', line: 'amber-line' },
+  removed: { icon: 'minus-circle-bold', tint: 'orange-soft', line: 'orange' },
   known: { icon: 'warning-circle-bold', tint: 'well', line: 'muted' },
   other: { icon: 'note-bold', tint: 'well', line: 'muted' },
 };
@@ -228,7 +228,7 @@ const cards: Release[] = [...(unreleased && hasNews(unreleased) ? [unreleased] :
     gap: 6px;
     padding: 6px 14px 6px 8px;
     border-radius: 999px;
-    background: var(--sky);
+    background: var(--pool-soft);
     font-size: 15px;
     font-weight: 800;
   }
@@ -243,7 +243,7 @@ const cards: Release[] = [...(unreleased && hasNews(unreleased) ? [unreleased] :
     gap: 8px;
     padding: 8px 18px 8px 10px;
     border-radius: 999px;
-    background: var(--butter);
+    background: var(--amber-soft);
     font-size: 20px;
     line-height: 1.3;
   }
