@@ -97,11 +97,12 @@ export function renderDoc(markdown: string): { html: string; headings: Heading[]
   const headings: Heading[] = [];
   // A page can have two headings with the same words, such as "Linux" under both
   // Update and Remove. The second becomes linux-2, so every link lands on its own.
-  const seen = new Map<string, number>();
+  const seen = new Set<string>();
   const unique = (base: string) => {
-    const n = (seen.get(base) ?? 0) + 1;
-    seen.set(base, n);
-    return n === 1 ? base : `${base}-${n}`;
+    let id = base;
+    for (let n = 2; seen.has(id); n++) id = `${base}-${n}`;
+    seen.add(id);
+    return id;
   };
   const marked = new Marked({ gfm: true });
   marked.use({

@@ -56,8 +56,8 @@ Tried it on something else? Please [say how it went](https://github.com/spicybac
 
    ```sh
    mkdir -p ~/Downloads/uchii
-   curl -fL https://github.com/spicybackend/uchii/releases/latest/download/uchii-linux-x86_64.tar.gz \
-     | tar xz -C ~/Downloads/uchii --strip-components=1 \
+   curl -fL -o ~/Downloads/uchii.tar.gz https://github.com/spicybackend/uchii/releases/latest/download/uchii-linux-x86_64.tar.gz \
+     && tar xzf ~/Downloads/uchii.tar.gz -C ~/Downloads/uchii --strip-components=1 \
      && ~/Downloads/uchii/install.sh
    ```
 

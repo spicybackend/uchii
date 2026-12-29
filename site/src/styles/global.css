@@ -13,8 +13,11 @@
 
   --pool: #0aa5de;
   /* Pool blue is too pale for small text on paper (about 2.5:1), so text links
-     use a deeper shade (about 5:1). Fills, buttons and the focus ring keep Pool blue. */
+     use a deeper shade (about 5:1). Fills and buttons keep Pool blue. */
   --link: #006e9c;
+  /* The focus ring needs 3:1 against paper, which Pool blue just misses, so it
+     takes the deep end of the icon's blue in light; dark keeps Pool blue. */
+  --ring: #0790c6;
   --amber: #ffb21a;
   --lime: #a3d62f;
   /* Amber and lime are pale on the light ground, so thin lines and icons use a deeper shade. */
@@ -72,6 +75,7 @@
 
     --pool: #4ccbf5;
     --link: var(--pool);
+    --ring: var(--pool);
     --amber: #ffc44d;
     --lime: #b9e457;
     --amber-line: #ffc44d;
@@ -191,7 +195,7 @@ pre {
 
 /* The app's focus ring: thick Pool blue with a gap, for keyboard and controller users. */
 :focus-visible {
-  outline: 5px solid var(--pool);
+  outline: 5px solid var(--ring);
   outline-offset: 5px;
 }
 

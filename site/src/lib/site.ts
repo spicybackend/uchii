@@ -28,10 +28,11 @@ export const releaseTag = (v: string) => `${releases}/tag/v${v}`;
 export const issues = `${repo}/issues`;
 export const licence = `${repo}/blob/main/LICENSE`;
 
-// -f and && stop at a failed download, before the installer runs.
+// The download goes to a file first, so a broken or cut-off download stops
+// everything before tar unpacks it or the installer runs.
 export const installCommand = [
   'mkdir -p ~/Downloads/uchii',
-  `curl -fL ${downloads.linux} \\`,
-  '  | tar xz -C ~/Downloads/uchii --strip-components=1 \\',
+  `curl -fL -o ~/Downloads/uchii.tar.gz ${downloads.linux} \\`,
+  '  && tar xzf ~/Downloads/uchii.tar.gz -C ~/Downloads/uchii --strip-components=1 \\',
   '  && ~/Downloads/uchii/install.sh',
 ].join('\n');

@@ -11,7 +11,7 @@ Uchii finds your ROMs, gives each system a tile on the home screen, and starts a
 ## Quick start
 
 1. Put your ROMs in `~/Emulation/roms` or `~/ROMs`, ideally in a folder for each system. The same folders on a card or drive work too.
-2. Open a system's tile on the home screen. If it says **Needs an emulator**, press the menu button and choose **Install**. It needs no password.
+2. Open a system's tile on the home screen. If it says **Needs an emulator** and Flatpak is on your device (it is on SteamOS and Bazzite), press the menu button and choose **Install**. It needs no password. Without Flatpak, install one yourself and add it, as in [Emulators](#emulators).
 3. If it says **Needs a BIOS file**, add the folder yours is in.
 4. Pick a game.
 

@@ -32,9 +32,9 @@ Uchii goes online only for these.
 | You open a game's achievements | The addresses in Steam's own files | The pictures of its achievements |
 | You added a SteamGridDB key | SteamGridDB | Covers, banners and logos |
 | You added a RetroAchievements key | RetroAchievements | Your points, rank and recent games, about every half hour, and their pictures |
-| You open a system of emulated games, with **Covers from libretro** on | libretro's picture server | Covers for its games. The server sees the names of the games it is asked for |
+| You open a system of emulated games, or have one of its games on the home screen, with **Covers from libretro** on | libretro's picture server | Covers for its games. The server sees the names of the games it is asked for |
 | You start the first game of a system in RetroArch | libretro | The core that plays that system |
-| You install an emulator | Flathub | The emulator |
+| You look at an emulator to install, and when you install it | Flathub | Its size first, then the emulator |
 
 Trailers are off until you turn them on, in **Settings > Artwork**.
 
