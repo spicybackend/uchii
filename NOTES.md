@@ -66,12 +66,14 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - **Reports** (`problems.gd` notices and cleans, `reports.gd` sends, `report_layer.gd` shows): to Sentry's free plan, project `uchii`, 5000 a month for all players. `UCHII_REPORTS` sets another address, or `off`; use it in every test.
   - Uchii posts them itself. Sentry's add-on for Godot was tried: it puts the path of the program, so the user's name, into a crash, and runs a second program alongside. It would add the state of every thread.
   - Downloads are made with Godot's debug template (`build.sh`). The release one says nothing about most mistakes in scripts, or crashes on them. Speed is the same, memory about 10 MB more.
+  - Sentry looks up the city from the sender's address even when it does not keep the address. Each report brings `user.geo` along to stop that, and the project has a rule that removes it (Security & Privacy). Look at a real one in Sentry after changing this.
   - A crash is found in the log at the next start, by Godot's own words "Program crashed". Being ended by Steam leaves no such words. Not tried on Windows.
 - **Button icons** (`button_icons.gd`, `controls/icons`): one table of names by place, for four kinds of controller. `Pad` tells it when another controller is used, and the screen is built again only if the kind changes.
   - Godot 4.8 and its SDL3 number face buttons by place, on Nintendo pads too: `JOY_BUTTON_A` is the bottom one, printed B. SDL also turns round what Steam sends with "Use Nintendo Button Layout", Steam's default. If the player turned that off in Steam, A and B, and X and Y, come out the wrong way round.
   - Behind Steam Input SDL reads the file in `SteamVirtualGamepadInfo` and gives the real controller's name and maker. Godot reads them once, when the controller connects.
   - InputPlumber can pretend to be another controller, a DualSense for example. Automatic then shows that one.
   - In the quick settings over a game the keys come from the handheld itself, so Automatic is Xbox there, or Steam Deck on one.
+  - In colour (`controls/icons_colour`) they are all on `Look.c.button`, a dark button, whatever they are drawn on. A Switch and a Steam Deck have no colours: theirs are from the Super Famicom and the first Steam Controller.
   - Not tried with real PlayStation or Nintendo controllers, or on a Steam Deck.
 - Holding confirm opens the menu of a tile, holding X moves it: where that can be, the button counts when it is let go (`Pad.can_hold`).
 - Continue playing (`resume`): Uchii notes itself what it started (`home/last_started`), because Steam writes that down late.

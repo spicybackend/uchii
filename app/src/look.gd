@@ -3,7 +3,7 @@ class_name Look
 
 const LIGHT := {
 	"bg": Color("#F6EFE9"), "panel": Color("#FFFDFB"), "well": Color("#EADFD6"),
-	"text": Color("#3B2F33"), "muted": Color("#75636A"), "accent": Color("#0AA5DE"), "line": Color("#0AA5DE"), "good": Color("#4E9E5A"),
+	"text": Color("#3B2F33"), "muted": Color("#75636A"), "accent": Color("#0AA5DE"), "line": Color("#0AA5DE"), "good": Color("#4E9E5A"), "button": Color("#3B2F33"),
 	"shadow": Color("#3B1F1426"),
 	"tints": {
 		"plain": Color("#FFFDFB"), "peach": Color("#FCDDCD"), "butter": Color("#FBE8C4"),
@@ -12,7 +12,7 @@ const LIGHT := {
 }
 const DARK := {
 	"bg": Color("#1D1A20"), "panel": Color("#29252D"), "well": Color("#3B3540"),
-	"text": Color("#F7EFEA"), "muted": Color("#B7A9B0"), "accent": Color("#4CCBF5"), "line": Color("#4CCBF5"), "good": Color("#7CC588"),
+	"text": Color("#F7EFEA"), "muted": Color("#B7A9B0"), "accent": Color("#4CCBF5"), "line": Color("#4CCBF5"), "good": Color("#7CC588"), "button": Color("#453E4A"),
 	"shadow": Color("#00000059"),
 	"tints": {
 		"plain": Color("#29252D"), "peach": Color("#4B3029"), "butter": Color("#473A22"),
@@ -105,7 +105,11 @@ static func pill(items: Array, height := 46.0, color: Color = c.panel, left := 1
 
 ## A controller button, with a mark from ButtonIcons: round for a sign or one
 ## letter, wider for LT, RB and so on. L and R are shoulder buttons too.
-static func glyph(mark: String, fill: Color = c.text, ink: Color = c.bg) -> PanelContainer:
+static func glyph(mark: String, fill: Color = c.text, ink: Color = c.bg, kind := "") -> PanelContainer:
+	if Prefs.read("controls/icons_colour"):
+		# The same dark button everywhere, so that every colour can be read.
+		fill = c.button
+		ink = ButtonIcons.colour(mark, kind if kind != "" else ButtonIcons.now())
 	var is_sign := mark.begins_with("icon:")
 	var is_round := is_sign or (mark.length() < 2 and mark not in ["L", "R"])
 	var p := PanelContainer.new()

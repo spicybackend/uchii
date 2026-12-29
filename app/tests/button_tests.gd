@@ -12,6 +12,7 @@ func run() -> void:
 	marks()
 	words()
 	settings()
+	colours()
 	kinds()
 	last_used()
 
@@ -83,9 +84,31 @@ func settings() -> void:
 	var samples := ButtonIcons.WORDS.keys().map(ButtonIcons.sample)
 	for i in samples.size():
 		t.eq(samples.count(samples[i]), 1, "the preview of %s is like no other" % ButtonIcons.WORDS.keys()[i])
-	var m := UchiiMenu.new("Button icons", func() -> Array: return [["auto", "circle", "Automatic", ""], ["xbox", "circle", "Xbox", "", samples[0]]])
+	var m := UchiiMenu.new("Button icons", func() -> Array: return [["auto", "circle", "Automatic", ""], ["xbox", "circle", "Xbox", "", "xbox"]])
 	t.eq(m._rows.map(func(row: Control) -> int: return row.find_children("*", "PanelContainer", true, false).size()), [0, samples[0].size()], "a menu row draws the buttons it gets")
 	m.free()
+	over()
+
+
+func colours() -> void:
+	t.eq(Prefs.read("controls/icons_colour"), false, "calm at first")
+	t.eq(ButtonIcons.COLOURS.keys(), ButtonIcons.WORDS.keys(), "each kind has its colours")
+	for kind: String in ButtonIcons.COLOURS:
+		var all: Dictionary = ButtonIcons.COLOURS[kind]
+		t.eq(all.keys().map(func(place: String) -> Color: return ButtonIcons.colour(ButtonIcons.mark(place, kind), kind)), all.values(), "the face buttons of " + kind)
+		t.eq(ButtonIcons.colour(ButtonIcons.mark("menu", kind), kind), Color.WHITE, "not the others of " + kind)
+		for palette: Dictionary in [Look.LIGHT, Look.DARK]:
+			t.eq(all.values().all(func(c: Color) -> bool: return Themes.contrast(c, palette.button) >= 4.5), true, "every colour of %s can be read" % kind)
+	use("playstation")
+	Prefs.write("controls/icons_colour", true)
+	for one: Array in [["", "playstation"], ["xbox", "xbox"]]:
+		var place := "bottom"
+		var pill := Look.glyph(ButtonIcons.mark(place, one[1]), Color.WHITE, Color.BLACK, one[0])
+		var sign_: Control = pill.get_child(0)
+		var ink: Color = sign_.modulate if sign_ is TextureRect else sign_.get_theme_color("font_color")
+		t.eq(ink, ButtonIcons.COLOURS[one[1]][place], "drawn in the colour of " + one[1])
+		pill.free()
+	Prefs.write("controls/icons_colour", false)
 	over()
 
 

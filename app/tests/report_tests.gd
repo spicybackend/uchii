@@ -78,7 +78,7 @@ func sending() -> void:
 	t.eq([lines.size(), int(JSON.parse_string(lines[1]).length)], [4, lines[2].to_utf8_buffer().size()], "the parts Sentry asks for")
 	var frames: Array = made.exception.values[0].stacktrace.frames
 	t.eq([frames[-1].filename, frames[-1].lineno], ["src/a.gd", 5], "the innermost is the last")
-	t.eq([made.has("user") or made.has("server_name"), made.sdk.settings.infer_ip], [false, "never"], "not who or where")
+	t.eq([made.has("server_name"), made.user, made.sdk.settings.infer_ip], [false, {"geo": {"region": "Unknown"}}, "never"], "not who or where")
 
 
 func phone() -> void:

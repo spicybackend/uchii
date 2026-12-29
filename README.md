@@ -159,7 +159,7 @@ Uchii has no account, no ads and no tracking.
 - It **fetches** missing art from Steam's and Epic's servers, and trailers only if you turn them on.
 - With ROMs it also **fetches** covers from libretro's picture server, which sees the names of the games in the systems you open. You can turn that off. RetroArch's cores come from libretro and emulators from Flathub, only when you start or install one. Borders made by the community come from GitHub, only when you open the page to choose one.
 - It only **reads** your ROMs and BIOS files.
-- It **sends** a report when something breaks only if you say so: one at a time, or always, in **Settings > Problems and reports**. A report has the version, your device, the controllers and what went wrong. It leaves out names of games, files and people. Reports go to [Sentry](https://sentry.io), which is told not to keep your IP address.
+- It **sends** a report when something breaks only if you say so: one at a time, or always, in **Settings > Problems and reports**. A report has the version, your device, the controllers and what went wrong. It leaves out names of games, files and people. Reports go to [Sentry](https://sentry.io), which is told not to keep your IP address or look up where you are.
 - Your **keys** stay on your computer, readable only by you, and go only to the service they are for.
 - Settings, art and logs are in `~/.local/share/uchii`, or `%APPDATA%\uchii` on Windows.
 

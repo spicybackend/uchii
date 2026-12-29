@@ -16,7 +16,7 @@ var _scroll: ScrollContainer
 
 
 ## `fill` gives the rows, `[id, icon, text, value]` each, and is asked again
-## after every change. A fifth item is a list of controller buttons to draw.
+## after every change. A fifth item is a kind of controller, to draw some of its buttons.
 ## `show_tiles` keeps the menu at the top and the rest bright, to see what a
 ## choice does. `note` is a line below the title.
 func _init(title: String, fill: Callable, show_tiles := false, note: Variant = "") -> void:
@@ -110,12 +110,12 @@ func refresh() -> void:
 	_fit()
 
 
-func _buttons(marks: Array) -> Control:
+func _buttons(kind: String) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = MOUSE_FILTER_IGNORE
-	for mark: String in marks:
-		row.add_child(Look.glyph(mark))
+	for mark: String in ButtonIcons.sample(kind):
+		row.add_child(Look.glyph(mark, Look.c.text, Look.c.bg, kind))
 	return row
 
 

@@ -14,6 +14,16 @@ const WORDS := {
 ## Buttons with a sign on them instead of letters. The font has only some of
 ## these signs, so all are icons.
 const SIGNS := {"Cross": "x", "Circle": "circle", "Square": "square", "Triangle": "triangle", "Minus": "minus", "Plus": "plus", "Menu": "list", "Options": "list"}
+## The colours of the face buttons, when the player wants them. A Switch has
+## none, so Nintendo's are those of the Super Famicom, and a Steam Deck has
+## those of the first Steam Controller. A little lighter than the real ones, to
+## be read on Look.c.button.
+const COLOURS := {
+	"xbox": {"bottom": Color("#7FD45E"), "right": Color("#FF8C82"), "left": Color("#62B9FF"), "top": Color("#FFD24D")},
+	"playstation": {"bottom": Color("#A6C8FF"), "right": Color("#FF8C8A"), "left": Color("#F79AD6"), "top": Color("#53DDB2")},
+	"nintendo": {"bottom": Color("#FFD24D"), "right": Color("#FF8C82"), "left": Color("#7FD45E"), "top": Color("#7DB4FF")},
+	"deck": {"bottom": Color("#7FD45E"), "right": Color("#FF8C82"), "left": Color("#62B9FF"), "top": Color("#FFD24D")},
+}
 ## Enough of them to tell the kinds apart.
 const SAMPLE := ["bottom", "right", "left", "top", "lb", "lt", "menu"]
 
@@ -88,6 +98,14 @@ static func word(place: String, kind := now()) -> String:
 static func mark(place: String, kind := now()) -> String:
 	var text := word(place, kind)
 	return "icon:" + SIGNS[text] if SIGNS.has(text) else text
+
+
+## The colour of what `mark` gave, white for the buttons that have none.
+static func colour(what: String, kind := now()) -> Color:
+	for place: String in COLOURS[kind]:
+		if mark(place, kind) == what:
+			return COLOURS[kind][place]
+	return Color.WHITE
 
 
 static func sample(kind: String) -> Array:

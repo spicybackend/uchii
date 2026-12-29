@@ -1137,16 +1137,20 @@ func _fast_picked(id: String) -> void:
 
 
 func _icon_rows() -> Array:
-	return ButtonIcons.NAMES.keys().map(func(kind: String) -> Array:
+	var rows := ButtonIcons.NAMES.keys().map(func(kind: String) -> Array:
 		var on := kind == ButtonIcons.chosen()
 		var name_: String = ButtonIcons.NAMES[kind]
 		if kind == ButtonIcons.AUTO:
 			return [kind, "check-circle" if on else "circle", name_, "Follows the controller you use"]
-		return [kind, "check-circle" if on else "circle", name_, "", ButtonIcons.sample(kind)])
+		return [kind, "check-circle" if on else "circle", name_, "", kind])
+	return rows + [["colour", "check-square" if Prefs.read("controls/icons_colour") else "square", "In colour", ""]]
 
 
-func _icons_picked(kind: String) -> void:
-	Prefs.write("controls/icons", kind)
+func _icons_picked(id: String) -> void:
+	if id == "colour":
+		Prefs.flip("controls/icons_colour")
+	else:
+		Prefs.write("controls/icons", id)
 	_build()
 
 

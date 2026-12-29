@@ -72,8 +72,10 @@ static func _event(level: String) -> Dictionary:
 	var facts := Problems.facts()
 	return {
 		"event_id": Crypto.new().generate_random_bytes(16).hex_encode(), "timestamp": Time.get_unix_time_from_system(), "platform": "other", "level": level,
-		# Sentry must not note where a report came from.
+		# Sentry must not note where a report came from. Without the address it
+		# would still look up the city, unless a place is there already.
 		"sdk": {"name": "uchii", "version": "1", "settings": {"infer_ip": "never"}},
+		"user": {"geo": {"region": "Unknown"}},
 		"release": "uchii@" + facts.Uchii, "environment": "production" if OS.has_feature("template") else "development",
 		"tags": {"device": facts.Device.left(200), "system": facts.System.left(200), "mode": facts.Mode, "graphics": facts.Graphics.left(200)},
 	}
