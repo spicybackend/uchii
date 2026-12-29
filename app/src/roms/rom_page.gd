@@ -434,7 +434,7 @@ func _touch(e: InputEvent) -> void:
 		move(Vector2i.UP if e.button_index == MOUSE_BUTTON_WHEEL_UP else Vector2i.DOWN)
 	elif e is InputEventMouseMotion and _down:
 		_glide.follow(e.position.y)
-		if not _dragged and absf(e.position.y - _from.y) <= 14.0:
+		if not _dragged and e.position.distance_to(_from) <= 14.0:
 			return
 		_dragged = true
 		_press.stop()

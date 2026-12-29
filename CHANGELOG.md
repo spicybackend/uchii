@@ -20,6 +20,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
+- A finger that moves across a tile without scrolling no longer opens its menu, or starts the game when you let go.
 - Dolphin no longer tells Discord which GameCube or Wii game you play. The other emulators already kept that to themselves. If you want it, turn it on in Dolphin.
 - With the Legion buttons swapped, the hint for Uchii's menu shows the button that really opens it. With another controller connected, which the swap does not change, the names are those of that controller.
 
