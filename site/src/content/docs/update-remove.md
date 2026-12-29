@@ -1,7 +1,7 @@
 ---
 title: Update or remove
 description: Get the newest Uchii, or take it off your device, with or without your settings.
-order: 8
+order: 9
 ---
 
 Updating keeps your home screen, settings and keys. Removing can keep them too, in case you come back.
@@ -18,9 +18,9 @@ Run the same lines you installed with:
 
 ```sh
 mkdir -p ~/Downloads/uchii
-curl -L https://github.com/spicybackend/uchii/releases/latest/download/uchii-linux-x86_64.tar.gz \
-  | tar xz -C ~/Downloads/uchii --strip-components=1
-~/Downloads/uchii/install.sh
+curl -fL https://github.com/spicybackend/uchii/releases/latest/download/uchii-linux-x86_64.tar.gz \
+  | tar xz -C ~/Downloads/uchii --strip-components=1 \
+  && ~/Downloads/uchii/install.sh
 ```
 
 This always fetches the newest version. It is safe to run even while Uchii is open; the new version starts the next time you open it. Your Steam shortcut stays as it is.
@@ -49,6 +49,8 @@ To remove those too, add `--all`:
 ```sh
 ~/.local/lib/uchii/uninstall.sh --all
 ```
+
+The saves of your [emulated games](/docs/emulated/#saves) stay even then, in `~/.local/share/uchii/saves`. To remove them as well, add `--saves` too. They cannot be got back.
 
 ### Windows
 

@@ -28,9 +28,10 @@ export const releaseTag = (v: string) => `${releases}/tag/v${v}`;
 export const issues = `${repo}/issues`;
 export const licence = `${repo}/blob/main/LICENSE`;
 
+// -f and && stop at a failed download, before the installer runs.
 export const installCommand = [
   'mkdir -p ~/Downloads/uchii',
-  'curl -L https://github.com/spicybackend/uchii/releases/latest/download/uchii-linux-x86_64.tar.gz \\',
-  '  | tar xz -C ~/Downloads/uchii --strip-components=1',
-  '~/Downloads/uchii/install.sh',
+  `curl -fL ${downloads.linux} \\`,
+  '  | tar xz -C ~/Downloads/uchii --strip-components=1 \\',
+  '  && ~/Downloads/uchii/install.sh',
 ].join('\n');

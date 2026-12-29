@@ -183,6 +183,7 @@
 
 /* Tables: a rounded frame with a tinted head row. */
 .prose .table-wrap {
+  position: relative;
   border-radius: 20px;
   box-shadow: inset 0 0 0 2px var(--well);
   overflow: hidden;
@@ -562,8 +563,15 @@
     display: block;
   }
 
+  /* The header row is only hidden from sight: screen readers still name each
+     cell's column, as the table's roles are written into the HTML. */
   .prose thead {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .prose tr {
@@ -592,6 +600,8 @@
 
   .prose td[data-label]:not(:first-child):not([data-label=''])::before {
     content: attr(data-label) ': ';
+    /* Shown, but not read out: the column header already is. */
+    content: attr(data-label) ': ' / '';
     color: var(--muted);
     font-size: 14px;
     font-weight: 800;
@@ -637,5 +647,10 @@
 
   .prose .table-controller td:first-child {
     font-weight: 600;
+  }
+
+  /* The nudge that lines the action up with the glyphs is for the wide table only. */
+  .prose .table-controller td:nth-child(3) {
+    padding-top: 0;
   }
 }

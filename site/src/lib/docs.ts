@@ -5,7 +5,7 @@ import { iconSvg } from './icons';
 export type Tint = 'peach' | 'butter' | 'mint' | 'sky';
 export const groups: { label: string; slugs: string[] }[] = [
   { label: 'Get started', slugs: ['install', 'steam', 'controls'] },
-  { label: 'Using Uchii', slugs: ['home', 'look', 'quick-settings', 'accounts'] },
+  { label: 'Using Uchii', slugs: ['home', 'emulated', 'look', 'quick-settings', 'accounts'] },
   { label: 'More', slugs: ['update-remove', 'troubleshooting', 'privacy'] },
 ];
 export const looks: Record<string, { icon: string; tint: Tint }> = {
@@ -13,6 +13,7 @@ export const looks: Record<string, { icon: string; tint: Tint }> = {
   steam: { icon: 'books-bold', tint: 'butter' },
   controls: { icon: 'game-controller-bold', tint: 'mint' },
   home: { icon: 'house-bold', tint: 'peach' },
+  emulated: { icon: 'joystick-bold', tint: 'mint' },
   look: { icon: 'palette-bold', tint: 'sky' },
   'quick-settings': { icon: 'sliders-horizontal-bold', tint: 'butter' },
   accounts: { icon: 'key-bold', tint: 'mint' },
@@ -94,13 +95,21 @@ function decorate(html: string): string {
 /** Markdown to HTML with the site's code wells and tables, plus the headings for "On this page". */
 export function renderDoc(markdown: string): { html: string; headings: Heading[] } {
   const headings: Heading[] = [];
+  // A page can have two headings with the same words, such as "Linux" under both
+  // Update and Remove. The second becomes linux-2, so every link lands on its own.
+  const seen = new Map<string, number>();
+  const unique = (base: string) => {
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    return n === 1 ? base : `${base}-${n}`;
+  };
   const marked = new Marked({ gfm: true });
   marked.use({
     renderer: {
       heading({ tokens, depth }: Tokens.Heading) {
         const inner = this.parser.parseInline(tokens);
         const text = plain(inner);
-        const id = slugify(text);
+        const id = unique(slugify(text));
         if (depth === 2 || depth === 3) headings.push({ depth, id, text });
         return `<h${depth} id="${id}">${inner}</h${depth}>\n`;
       },
@@ -115,16 +124,21 @@ export function renderDoc(markdown: string): { html: string; headings: Heading[]
       table(token: Tokens.Table) {
         const head = token.header.map((c) => this.parser.parseInline(c.tokens));
         const kind = slugify(plain(head[0] ?? '')) || 'plain';
-        const th = head.map((h) => `<th scope="col">${h}</th>`).join('');
+        // The roles are spelt out because phones show the rows stacked, and a table
+        // that is not drawn as one can lose its meaning for screen readers.
+        const th = head.map((h) => `<th role="columnheader" scope="col">${h}</th>`).join('');
         const rows = token.rows
           .map(
             (row) =>
-              `<tr>${row
-                .map((c, i) => `<td data-label="${escapeHtml(plain(head[i] ?? ''))}">${this.parser.parseInline(c.tokens)}</td>`)
+              `<tr role="row">${row
+                .map(
+                  (c, i) =>
+                    `<td role="cell" data-label="${escapeHtml(plain(head[i] ?? ''))}">${this.parser.parseInline(c.tokens)}</td>`,
+                )
                 .join('')}</tr>`,
           )
           .join('\n');
-        return `<div class="table-wrap table-${kind}"><table><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table></div>\n`;
+        return `<div class="table-wrap table-${kind}"><table role="table"><thead role="rowgroup"><tr role="row">${th}</tr></thead><tbody role="rowgroup">${rows}</tbody></table></div>\n`;
       },
     },
   });

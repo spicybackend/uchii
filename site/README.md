@@ -67,10 +67,12 @@ The site is GPL-3.0, like Uchii. What it ships from others:
 
 | | Licence |
 |---|---|
-| Nunito, JetBrains Mono (fonts) | SIL OFL 1.1, text in `public/fonts-licence.txt` |
+| Nunito, JetBrains Mono (fonts) | SIL OFL 1.1 |
 | Phosphor Icons | MIT |
 | Steam and Epic Games logos (Simple Icons) | CC0-1.0 |
 | Heroic Games Launcher logo | GPL-3.0 |
-| Astro, marked | MIT |
+| Astro, marked | MIT, used to build; not shipped |
 
-Sources of the launcher logos: `src/assets/brands/README.md`.
+`public/licences.txt` holds all of their notices and is linked from the footer. Update it when
+something is added. `public/fonts-licence.txt` is the older file with only the fonts, kept so its
+address still works. Sources of the launcher logos: `src/assets/brands/README.md`.

@@ -44,6 +44,9 @@ const shots = [
     title="Have a look around"
     lead="Real screens from Uchii. The games in these pictures are made up."
   />
+  <!-- On a phone this row scrolls sideways, so it can take the focus and be
+       scrolled with the arrow keys. The script drops that where nothing scrolls. -->
+  <div class="strip" role="region" aria-label="Screenshots" tabindex="0" data-strip>
   <ul class="gallery">
     {
       shots.map((s) => (
@@ -63,7 +66,20 @@ const shots = [
       ))
     }
   </ul>
+  </div>
 </section>
+
+<script>
+  // A focus stop only helps where there is something to scroll.
+  const strip = document.querySelector<HTMLElement>('[data-strip]');
+  if (strip) {
+    const update = () => {
+      if (strip.scrollWidth > strip.clientWidth + 1) strip.tabIndex = 0;
+      else strip.removeAttribute('tabindex');
+    };
+    new ResizeObserver(update).observe(strip);
+  }
+</script>
 
 <style>
   .gallery-section {
@@ -128,15 +144,25 @@ const shots = [
       gap: 18px;
     }
 
-    .gallery {
-      display: flex;
-      gap: 16px;
+    .strip {
       margin-inline: calc(-1 * var(--gutter));
-      padding: 4px var(--gutter) 20px;
       overflow-x: auto;
       scroll-snap-type: x mandatory;
       scroll-padding-inline: var(--gutter);
       scrollbar-width: none;
+      border-radius: 32px;
+    }
+
+    /* The ring sits inside, as the row runs to the edges of the screen. */
+    .strip:focus-visible {
+      outline-offset: -5px;
+    }
+
+    .gallery {
+      display: flex;
+      width: max-content;
+      gap: 16px;
+      padding: 4px var(--gutter) 20px;
     }
 
     .shot {

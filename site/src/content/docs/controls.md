@@ -12,8 +12,10 @@ Uchii is made for the controller, but a keyboard and touch work just as well. Th
 |---|---|---|
 | <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="plus-bold"></i></kbd><kbd class="glyph wide">LS</kbd></span> D-pad, left stick | <kbd>Arrows</kbd> | Move |
 | <kbd class="glyph">A</kbd> | <kbd>Enter</kbd> | Play, or choose |
+| <span class="glyphs" aria-hidden="true"><kbd class="glyph">A</kbd></span> Hold A | Hold <kbd>Enter</kbd> | Open the menu of a game or widget |
 | <kbd class="glyph">B</kbd> | <kbd>Escape</kbd> | Back |
-| <kbd class="glyph">X</kbd> | <kbd>F2</kbd> | More: move, achievements, artwork, or change a widget |
+| <kbd class="glyph">X</kbd> | <kbd>F2</kbd> | The same menu: move, achievements, artwork, or change a widget |
+| <span class="glyphs" aria-hidden="true"><kbd class="glyph">X</kbd></span> Hold X | Hold <kbd>F2</kbd> | Pick up a game or widget to move it |
 | <kbd class="glyph">Y</kbd> | <kbd>F3</kbd><span class="key-or"><span class="visually-hidden">,</span> or just type</span> | Search |
 | <kbd class="glyph wide">LT</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RT</kbd> | <kbd>+</kbd><span class="visually-hidden">, </span><kbd>-</kbd> | Bigger, smaller |
 | <kbd class="glyph wide">LB</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RB</kbd> | <kbd>Page Up</kbd><span class="visually-hidden">, </span><kbd>Page Down</kbd> | Skip a screenful |
@@ -26,6 +28,8 @@ Uchii is made for the controller, but a keyboard and touch work just as well. Th
 
 - Drag to scroll.
 - Tap a tile to choose it, and tap it again to play.
+- Hold a finger on a game or widget to open its menu. With a mouse, hold the button down.
+- After **Move** in that menu, drag the tile to its place, or tap where it belongs.
 - Tap a row in a menu to pick it.
 - Tap the dimmed space beside a menu to close it.
 - Tap a hint at the bottom of the screen to do what it says.
@@ -34,7 +38,7 @@ Search has its own on-screen letters, so you can type with a finger too.
 
 ## Swap A and B
 
-If your hands expect A and B the other way round, open **Settings > Controls** and choose **Confirm with**. It switches between **A, like Xbox** and **B, like Nintendo**. The hints on screen follow your choice.
+If your hands expect A and B the other way round, open **Settings > Controls** and choose **Confirm with**. It switches between **A, like Xbox** and **B, like Nintendo**. The hints on screen follow your choice, and so does holding: with **B, like Nintendo**, hold **B** for a menu.
 
 <div class="setting-preview" aria-hidden="true"><span class="setting-name">Confirm with</span><span class="setting-choices"><span class="choice on"><span class="choice-glyph">A</span>A, like Xbox</span><span class="choice"><span class="choice-glyph">B</span>B, like Nintendo</span></span></div>
 

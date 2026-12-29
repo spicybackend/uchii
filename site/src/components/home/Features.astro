@@ -11,6 +11,14 @@ import MiniHome from './MiniHome.astro';
 
 const covered = game('tengu-fist');
 const accents = ['pool', 'amber', 'lime', 'orange', 'red', 'pink', 'purple'];
+const systems: [string, number, string][] = [
+  ['SNES', 24, 'game-controller-bold'],
+  ['Game Boy Advance', 18, 'device-mobile-bold'],
+  ['PlayStation 2', 6, 'disc-bold'],
+  ['GameCube', 9, 'cube-bold'],
+  ['Mega Drive', 31, 'game-controller-bold'],
+  ['Nintendo DS', 12, 'device-mobile-bold'],
+];
 const accentNames = ['Pool blue', 'Lamp amber', 'Garden lime', 'orange', 'red', 'pink', 'purple'];
 // Logos keep their own titles for screen readers; drop the <title> so they aren't read twice.
 const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<svg ', '<svg aria-hidden="true" ');
@@ -30,8 +38,8 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
     <div class="focused">
       <FeatureTile icon="squares-four-bold" title="A home you arrange" tint="sky" class="home">
         <Fragment slot="body"
-          >Move tiles anywhere, make them bigger or smaller, or sort them by name, last played or most played. Add widgets
-          for continue playing, most played, a clock and more.</Fragment
+          >Hold X to move any tile where you like, make tiles bigger or smaller, or keep games sorted by last played, install
+          date, name or play time. Add widgets for continue playing, most played, a clock and more.</Fragment
         >
         <MiniHome />
       </FeatureTile>
@@ -53,6 +61,35 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
           <span class="launcher-name"
             >Epic Games<span class="visually-hidden">,</span><span class="through"> through Heroic</span></span
           >
+        </div>
+      </div>
+    </FeatureTile>
+
+    <FeatureTile icon="joystick-bold" title="Your ROMs too" tint="peach" class="roms">
+      <Fragment slot="body"
+        >Uchii finds them in any folder, tidy or not, gives each system a page with covers, and starts a game straight
+        away. It can install the emulator for you.</Fragment
+      >
+      <div class="roms-art">
+        <!-- A few system tiles as Uchii shows them. The numbers are made up. -->
+        <ul class="systems" aria-hidden="true">
+          {
+            systems.map(([name, count, icon]) => (
+              <li class="system">
+                <Icon name={icon} size={22} class="system-icon" />
+                <span class="system-name">{name}</span>
+                <span class="system-count">{count} games</span>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="roms-foot">
+          <span class="status" aria-hidden="true">
+            <span class="ring" />
+            Installing PCSX2
+            <span class="status-value">62%</span>
+          </span>
+          <span class="linux-only"><Icon name="linux-logo-bold" size={18} />Linux only for now</span>
         </div>
       </div>
     </FeatureTile>
@@ -132,11 +169,13 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
   .bento {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: minmax(268px, auto) minmax(332px, auto) minmax(300px, auto);
+    grid-template-rows: minmax(268px, auto) minmax(332px, auto) minmax(268px, auto) minmax(240px, auto);
+    /* Two big tiles on a diagonal: your home at the top left, your ROMs at the bottom right. */
     grid-template-areas:
       'home home games games'
       'home home achievements covers'
-      'quick quick colours battery';
+      'colours battery roms roms'
+      'quick quick roms roms';
     gap: 32px;
   }
 
@@ -157,6 +196,10 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
 
   .bento > :global(.games) {
     grid-area: games;
+  }
+
+  .bento > :global(.roms) {
+    grid-area: roms;
   }
 
   .bento > :global(.achievements) {
@@ -233,6 +276,89 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
 
   .launchers :global(.plus) {
     color: var(--muted);
+  }
+
+  /* Your ROMs too */
+  .roms-art {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 18px;
+  }
+
+  .systems {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    list-style: none;
+  }
+
+  .system {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2px;
+    aspect-ratio: 5 / 4;
+    padding: 14px 16px;
+    border-radius: 20px;
+    background: var(--well);
+  }
+
+  .system :global(.system-icon) {
+    margin-bottom: auto;
+    color: var(--muted);
+  }
+
+  .system-name {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .system-count {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .roms-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+  }
+
+  .status,
+  .linux-only {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px 8px 10px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .status {
+    background: var(--well);
+  }
+
+  /* The app's small progress ring, from the status bar. */
+  .ring {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: conic-gradient(var(--pool) 62%, var(--well) 0);
+    mask: radial-gradient(circle, transparent 6px, #000 6.5px);
+  }
+
+  .status-value {
+    color: var(--muted);
+  }
+
+  .linux-only {
+    background: var(--mint);
   }
 
   /* Achievements */
@@ -405,6 +531,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
         'home home'
         'games games'
         'achievements covers'
+        'roms roms'
         'quick quick'
         'colours battery';
     }
@@ -417,7 +544,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
 
     .bento {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'home' 'games' 'achievements' 'covers' 'quick' 'colours' 'battery';
+      grid-template-areas: 'home' 'games' 'roms' 'achievements' 'covers' 'quick' 'colours' 'battery';
       gap: 24px;
     }
 
@@ -452,6 +579,17 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
 
     .compare :global(.arrow) {
       margin-top: 48px;
+    }
+
+    .systems {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .system {
+      aspect-ratio: auto;
+      min-height: 96px;
+      padding: 12px 14px;
     }
 
     .sliders {

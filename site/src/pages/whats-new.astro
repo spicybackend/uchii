@@ -17,7 +17,9 @@ const looks: Record<ChangeKind, { icon: string; tint: string; line: string }> = 
 };
 const latest = released[0];
 const anchor = (r: Release) => (r.version ? `v${r.version.replaceAll('.', '-')}` : 'coming-next');
-const cards = [...(unreleased && unreleased.groups.length ? [unreleased] : []), ...released];
+// An empty "Unreleased" heading, as there is right after a release, shows nothing.
+const hasNews = (r: Release) => r.intro !== '' || r.groups.some((g) => g.items.length > 0);
+const cards: Release[] = [...(unreleased && hasNews(unreleased) ? [unreleased] : []), ...released];
 ---
 
 <Base title="What's new: Uchii" description="What changed in Uchii for players, newest first." current="whats-new">

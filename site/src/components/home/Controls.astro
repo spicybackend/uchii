@@ -7,14 +7,16 @@ type Control = {
   action: string;
   keys: string[];
   or?: string;
+  /** What holding the button does, where that is something else. */
+  hold?: string;
 };
 
 // The same buttons and keys as docs/controls, in the order a new player needs them.
 const controls: Control[] = [
   { glyphs: [{ icon: 'plus-bold' }, { label: 'LS' }], action: 'Move', keys: ['Arrows'] },
-  { glyphs: [{ label: 'A' }], action: 'Play', keys: ['Enter'] },
+  { glyphs: [{ label: 'A' }], action: 'Play', keys: ['Enter'], hold: 'Hold for its menu' },
   { glyphs: [{ label: 'B' }], action: 'Back', keys: ['Escape'] },
-  { glyphs: [{ label: 'X' }], action: 'More', keys: ['F2'] },
+  { glyphs: [{ label: 'X' }], action: 'More', keys: ['F2'], hold: 'Hold to move it' },
   { glyphs: [{ label: 'Y' }], action: 'Search', keys: ['F3'], or: 'or just type' },
   { glyphs: [{ label: 'LT' }, { label: 'RT' }], action: 'Bigger, smaller', keys: ['+', '−'] },
   { glyphs: [{ label: 'LB' }, { label: 'RB' }], action: 'Skip a screenful', keys: ['Page Up', 'Page Down'] },
@@ -31,7 +33,7 @@ const names: Record<string, string> = { 'plus-bold': 'D-pad', 'list-bold': 'Menu
     icon="game-controller-bold"
     tint="butter"
     title="Made for the controller"
-    lead="Every button, with its keyboard key beside it. Touch works too."
+    lead="Every button, with its keyboard key beside it. Touch works too: hold a tile for its menu."
   />
   <ul class="grid">
     {
@@ -47,6 +49,7 @@ const names: Record<string, string> = { 'plus-bold': 'D-pad', 'list-bold': 'Menu
           </span>
           <span class="text">
             <strong>{c.action}</strong>
+            {c.hold && <span class="hold">{c.hold}</span>}
             <span class="keys">
               {c.keys.map((k) => (
                 <kbd>{k}</kbd>
@@ -104,6 +107,12 @@ const names: Record<string, string> = { 'plus-bold': 'D-pad', 'list-bold': 'Menu
     font-size: 19px;
     font-weight: 800;
     line-height: 1.2;
+  }
+
+  .hold {
+    margin-top: -4px;
+    font-size: 15px;
+    color: var(--muted);
   }
 
   .keys {

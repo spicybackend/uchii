@@ -20,6 +20,8 @@ const doc = (slug: string) => {
 };
 const steamLogo = steamSvg.replace(/<title>.*?<\/title>/, '').replace('<svg ', '<svg aria-hidden="true" ');
 const swatches = ['pool', 'amber', 'lime', 'orange', 'red', 'pink', 'purple'];
+// A few of the systems Uchii knows, as on its own system tiles.
+const systems = ['SNES', 'Game Boy Advance', 'Nintendo DS', 'GameCube', 'PlayStation 2', 'Mega Drive'];
 ---
 
 <Base
@@ -46,8 +48,10 @@ const swatches = ['pool', 'amber', 'lime', 'orange', 'red', 'pink', 'purple'];
                 const d = doc(slug);
                 const look = looks[slug] ?? { icon: 'file-text-bold', tint: 'sky' };
                 const isInstall = slug === 'install';
+                // Using Uchii has five pages: the first two get half a row each, the rest a third.
+                const half = gi === 1 && (slug === 'home' || slug === 'emulated');
                 return (
-                  <li class:list={{ wide: isInstall }}>
+                  <li class:list={{ wide: isInstall, half }}>
                     <a class:list={['card', { install: isInstall }]} href={`/docs/${slug}/`}>
                       <span class="card-text">
                         <span class="title-row">
@@ -92,6 +96,14 @@ const swatches = ['pool', 'amber', 'lime', 'orange', 'red', 'pink', 'purple'];
                           )}
                           {slug === 'quick-settings' && (
                             <Shot light={quick} alt="" widths={[600, 900]} sizes="540px" class="strip quick-strip" />
+                          )}
+                          {slug === 'emulated' && (
+                            <span class="systems" aria-hidden="true">
+                              {systems.map((name) => <span class="system">{name}</span>)}
+                            </span>
+                          )}
+                          {slug === 'emulated' && (
+                            <span class="linux-only"><Icon name="linux-logo-bold" size={16} />Linux only for now</span>
                           )}
                           {slug === 'accounts' && (
                             <span class="chips" aria-hidden="true">
@@ -182,7 +194,16 @@ const swatches = ['pool', 'amber', 'lime', 'orange', 'red', 'pink', 'purple'];
   }
 
   .row-1 {
-    grid-auto-rows: minmax(360px, auto);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: minmax(300px, auto);
+  }
+
+  .row-1 > li {
+    grid-column: span 2;
+  }
+
+  .row-1 > .half {
+    grid-column: span 3;
   }
 
   .row-2 {
@@ -404,6 +425,16 @@ const swatches = ['pool', 'amber', 'lime', 'orange', 'red', 'pink', 'purple'];
     transform-origin: 0% 78%;
   }
 
+  /* On a wider card the picture can show more of the screen. */
+  .half :global(.strip) {
+    height: 150px;
+  }
+
+  .half :global(.strip img) {
+    scale: 1.2;
+    transform-origin: 0% 90%;
+  }
+
   .card :global(.strip.quick-strip img) {
     object-position: center top;
     scale: 2.2;
@@ -431,6 +462,33 @@ const swatches = ['pool', 'amber', 'lime', 'orange', 'red', 'pink', 'purple'];
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
+  }
+
+  .systems {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .system {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--bg);
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .linux-only {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--muted);
   }
 
   .stuck {
@@ -480,7 +538,17 @@ const swatches = ['pool', 'amber', 'lime', 'orange', 'red', 'pink', 'purple'];
     }
 
     .cards[class] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-auto-rows: auto;
+    }
+
+    .cards.row-1 > li {
+      grid-column: auto;
+    }
+
+    /* Five pages in two columns: the last one takes the whole row. */
+    .cards.row-1 > li:last-child {
+      grid-column: span 2;
     }
 
     .card {
@@ -496,12 +564,13 @@ const swatches = ['pool', 'amber', 'lime', 'orange', 'red', 'pink', 'purple'];
       padding: 0;
     }
 
-    .cards {
+    .cards[class] {
       grid-template-columns: minmax(0, 1fr);
       gap: 16px;
     }
 
-    .wide {
+    .wide,
+    .cards.row-1 > li:last-child {
       grid-column: auto;
     }
 

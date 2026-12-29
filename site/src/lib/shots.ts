@@ -11,5 +11,4 @@ export { default as quickDark } from '../../../docs/images/quick-dark.webp';
 export { default as searchDark } from '../../../docs/images/search-dark.webp';
 export { default as widgetsDark } from '../../../docs/images/widgets-dark.webp';
 export { default as steamPage } from '../../../docs/images/steam-page.webp';
-export { default as bannerLight } from '../../../docs/images/banner-light.webp';
-export { default as bannerDark } from '../../../docs/images/banner-dark.webp';
+export { default as banner } from '../../../docs/images/banner.webp';

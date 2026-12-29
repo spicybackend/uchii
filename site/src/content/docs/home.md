@@ -4,11 +4,11 @@ description: Arrange your games and widgets, find a game, and change how much fi
 order: 4
 ---
 
-Your installed Steam games, and Epic games installed through Heroic, sit together on one screen. The chosen game shows large at the top, with its store, play time, when you last played and your achievements.
+Your installed Steam games, Epic games installed through Heroic and your [emulated games](/docs/emulated/) sit together on one screen. The chosen game shows large at the top, with its store, play time, when you last played and your achievements.
 
 ## Tiles stay put
 
-Every game keeps the place you give it. Playing, installing or removing one moves nothing else.
+Unless you [keep them sorted](#sort-your-games), every game keeps the place you give it. Playing, installing or removing one moves nothing else.
 
 - On the first start, games are laid out with the last played first. After that the order stays.
 - A new game goes after the last one.
@@ -17,9 +17,11 @@ Every game keeps the place you give it. Playing, installing or removing one move
 
 ### Move a tile
 
-1. On a game, press **X** and choose **Move**.
-2. Move it with the D-pad. The rest make way, and games hop over widgets.
+1. Hold **X** on a game or widget to pick it up. Or open its menu and choose **Move**.
+2. Move it with the D-pad. It trades places with each tile it passes, widgets too.
 3. Press **A** to **Place here**, or **B** to **Put back**.
+
+By touch or with the mouse, hold the tile, choose **Move**, then drag it to its place or tap where it belongs.
 
 ## Widgets
 
@@ -39,7 +41,7 @@ Press **A** on an empty slot, or choose **Add a widget** in the menu. The new wi
 
 A new home starts with Continue playing, Most played and Clock, and Uchii opens on Continue playing.
 
-To change a widget, press **A** on it (or **X** on Continue playing and Surprise me). You can change its **Size**, its **Colour** (Plain, Peach, Butter, Mint or Sky), **Move** it or **Remove** it.
+To change a widget, press **A** on it. On Continue playing and Surprise me, **A** plays, so press **X** or hold **A** there. You can change its **Size**, its **Colour** (Plain, Peach, Butter, Mint or Sky), **Move** it or **Remove** it.
 
 ## Bigger or smaller
 
@@ -47,18 +49,26 @@ To change a widget, press **A** on it (or **X** on Continue playing and Surprise
 
 ## Sort your games
 
-Sorting only happens when you ask. Open the menu and choose **Sort games**:
+Open the menu and choose **Sort games**. A sort stays on: after each game you play, the games find their place again.
 
-- **Last played first**
-- **By name**
-- **Most played first**
-- **Close the gaps**
+- **Your own order**: every game stays where you put it. This is how Uchii starts.
+- **Last played**
+- **Installed**: by install date
+- **Name**
+- **Play time**
 
-Widgets stay and games flow round them. **Put them back as they were** returns them to how they were before you sorted.
+Choose the sort you are in once more to turn it round, such as **Oldest first** or **Z to A**. Widgets stay where they are, and games flow round them.
+
+Your own order is kept while you sort, so **Your own order** brings it back. Moving a game while they are sorted goes back to your own order too, carrying on from the order you see.
+
+Two more rows tidy up your own order:
+
+- **Fill the empty spaces** moves everything up until no slot is empty but at the end, widgets too.
+- **Put them back as they were** returns everything to how it was before you last filled the empty spaces, or before moving a game ended a sort.
 
 ## Search
 
-Press **Y**, or just type on a keyboard. Pick letters with the controller or a finger, then choose a result and **Go to game** to land on its tile.
+Press **Y**, or just type on a keyboard. Pick letters with the controller or a finger, then choose a result and **Go to game** to land on its tile. Search finds emulated games too.
 
 ## Trailers
 
@@ -66,7 +76,7 @@ Stay on a Steam game for a moment and a short, silent trailer can play at the to
 
 ## Achievements and artwork
 
-Press **X** on a game for more:
+Press **X** on a game, or hold **A**, for more:
 
 - **Achievements** shows what Steam keeps on this device: the newest ones and a few still to get. If the list is empty, open the game's page in Steam once.
 - **Change artwork** lets you pick another cover, banner or logo from SteamGridDB. Switch between them with **LB** and **RB**, and press **A** to **Use this**. It needs a [SteamGridDB key](/docs/accounts/).

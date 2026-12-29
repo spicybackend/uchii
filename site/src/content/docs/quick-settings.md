@@ -1,7 +1,7 @@
 ---
 title: Quick settings
 description: Change volume, brightness and power from a panel at the side, on the home screen or over a game.
-order: 6
+order: 7
 ---
 
 Quick settings is a panel at the side of the screen for the things you change most. Open it with **View**, the right Legion button or **F1**, or choose **Quick settings** in the menu.
@@ -15,12 +15,13 @@ On a device with a battery, its level sits at the top. Below it:
 | **Volume** | Left and right change it. You can drag the bar too |
 | **Brightness** | The same, for the screen |
 | **Power** | **Quiet**, **Balanced** or **Performance**. Left and right, or **A**, change it |
+| **Activity** | What Uchii is doing, such as fetching covers or installing an emulator, and what went wrong. Shows only when there is something |
 | **Uchii settings** | Opens Uchii's settings |
 | **Sleep** | Puts the device to sleep |
 | **Steam menu** | Opens Steam's own menu |
 | **Steam quick access** | Opens Steam's own quick access menu |
 
-A row only shows when your device offers it. The two Steam rows need a handheld whose extra buttons Uchii found, such as the Legion Go. From the next version, they sit at the bottom, apart from the rest.
+A row only shows when your device offers it. The two Steam rows need a handheld whose extra buttons Uchii found, such as the Legion Go. They sit at the bottom, apart from the rest.
 
 On Windows, volume, brightness, power and sleep do not work yet.
 
@@ -38,11 +39,11 @@ On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber), s
 
 Press the right Legion button, or the matching button on other handhelds, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
 
-Over a game it holds **Volume**, **Brightness**, **Sleep** and Steam's two menus. While it is open, use the D-pad or left stick to move, **A** to choose and **B** to close. The game gets none of those presses.
+Over a game it holds **Volume**, **Brightness**, **Sleep**, **Close game** and Steam's two menus. While it is open, use the D-pad or left stick to move, **A** to choose and **B** to close. The game gets none of those presses.
 
-### Close game (coming in the next version)
+### Close game
 
-The panel over a game gets a **Close game** row. It works for any game, from Steam, Heroic or elsewhere.
+Over a game, the panel has a **Close game** row. It works for any game, from Steam, Heroic, an emulator or elsewhere.
 
 1. Choose **Close game**.
 2. The row asks **Sure? Unsaved progress is lost**. Choose it again to go on, or move away to keep playing.
@@ -50,6 +51,14 @@ The panel over a game gets a **Close game** row. It works for any game, from Ste
 4. If the game is still there after six seconds, Uchii ends it.
 
 Steam and Heroic themselves stay open, as they may still have saves to sync.
+
+If an emulated game still runs while you are in Uchii, the menu has a row to quit it too.
+
+## Activity
+
+When Uchii fetches covers or installs an emulator, the status bar at the top grows to say so, and how far it is. Tiles show which cover is on its way.
+
+**Activity** in the quick settings on the home screen lists all of it, with what went wrong. Pick a row to **Stop** it, **Go on** with something you stopped, or **Try again**.
 
 ## Steam's menus
 

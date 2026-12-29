@@ -1,0 +1,101 @@
+---
+title: Emulated games
+description: Play your ROMs from the home screen. Uchii finds them, installs an emulator and starts the game.
+order: 5
+---
+
+Uchii finds your ROMs, gives each system a tile on the home screen, and starts a game straight away in its emulator, full screen and with your controller.
+
+<p class="callout note">Emulated games work on Linux only for now. Uchii brings no games and no BIOS files: use copies of what you own.</p>
+
+## Quick start
+
+1. Put your ROMs in `~/Emulation/roms` or `~/ROMs`, ideally in a folder for each system. The same folders on a card or drive work too.
+2. Open a system's tile on the home screen. If it says **Needs an emulator**, press the menu button and choose **Install**. It needs no password.
+3. If it says **Needs a BIOS file**, add the folder yours is in.
+4. Pick a game.
+
+Everything else is in **Menu > Settings > Emulated games**.
+
+## Where Uchii looks
+
+Uchii looks in these folders, in your home folder and on every card and drive:
+
+- `Emulation/roms`, as EmuDeck makes it
+- `retrodeck/roms`
+- `ROMs`
+
+Yours are somewhere else? Add any folder in **Settings > Emulated games > ROM folders**. Uchii only reads it.
+
+Uchii tells the system from the folder's name first (`snes`, `Super Nintendo` and `sfc` all work), then from the type of file, then from a look inside. If that is not enough, Uchii asks once for the whole folder, under **Which system are these for?**
+
+Each system with games gets a tile that opens a page with all of them. Search finds them too, and **More > Put on the home screen** gives one game a tile of its own. After you add games, choose **Settings > Look for games again**.
+
+## Emulators
+
+| System | Emulator |
+|---|---|
+| NES, SNES, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance | RetroArch |
+| Nintendo DS | melonDS |
+| Nintendo 3DS | RetroArch, or Azahar |
+| GameCube, Wii | Dolphin |
+| Wii U | Cemu |
+| PlayStation, Saturn, Dreamcast, Neo Geo, arcade | RetroArch |
+| PlayStation 2 | PCSX2 |
+| PlayStation Portable | PPSSPP |
+| Master System, Game Gear, Mega Drive, 32X, Mega CD | RetroArch |
+
+RetroArch plays each system with a part of its own, called a core. Uchii fetches the core when you start the first game of a system, which needs internet once.
+
+### Let Uchii install one
+
+Open **Settings > Emulated games > Emulators**, pick one and choose **Install**, or install it from a system's page. You see how large it is and how far it is, and can stop it. It needs no password and goes on while you do something else.
+
+### Use one you have
+
+Uchii finds the emulators above by itself, whether they are Flatpaks, programs from your distribution, or AppImages in `~/Applications`, `~/AppImages` or `~/.local/bin`.
+
+Each emulator has a **Settings** row. With **Uchii's**, full screen, the controller and BIOS files are set up for you. With **Your own**, it starts as you set it up, with its own saves. Uchii never changes your own settings, and an emulator you used before starts with yours.
+
+### Add your own, or pick another
+
+- **An emulator Uchii does not know:** install it yourself, then add it in **Settings > Emulated games > Emulators > Add your own** and say which system it is for. If games do not start, change its **Command**, where `{game}` stands for the game.
+- **One game:** choose **More** on it, then **Start with**.
+- **A whole system:** **Settings > Emulated games > Systems**, then **Games start with**.
+
+Saves of one emulator may not work in another.
+
+## BIOS files
+
+Some systems need one: PlayStation 2 always, Mega CD one for each region, and PlayStation, Saturn, Dreamcast, Neo Geo and arcade for some games.
+
+Put them in any folder, under any name: Uchii knows a BIOS file by what is in it. It looks in `Emulation/bios` and `retrodeck/bios` by itself. Add another folder in **Settings > Emulated games > BIOS folders**.
+
+A system's page says what is still missing. A file that Uchii does not find is damaged, changed or not on its list.
+
+## Saves
+
+With Uchii's settings, saves are in `~/.local/share/uchii/saves`, in one folder for each system. They stay when you remove a game, an emulator or Uchii itself. Only `uninstall.sh --saves` removes them.
+
+Saves from another setup, such as EmuDeck, are not brought over. To keep using them, set that emulator to **Your own** settings.
+
+## While you play
+
+- **Close game** in the [quick settings](/docs/quick-settings/#close-game) ends the emulator and gives it time to save.
+- **RetroArch's own menu** opens when you press both sticks in.
+- What you change inside an emulator stays. Uchii only sets the folders and the controller again.
+
+## Covers
+
+Covers for emulated games come from libretro, without a key, when you open a system. Its server sees the names of the games it is asked for. Turn this off with **Settings > Emulated games > Covers from libretro**. How far it is shows in [Activity](/docs/quick-settings/#activity).
+
+With a [SteamGridDB key](/docs/accounts/), any game or system can have another cover, banner or logo: choose **More** on its tile, then **Change artwork**.
+
+## The full guide
+
+[Emulated games on GitHub](https://github.com/spicybackend/uchii/blob/main/docs/emulation.md) has more for each system, what has been tried, and what to do when something goes wrong.
+
+## Next
+
+- [Colours and themes](/docs/look/): light, dark and your accent colour.
+- [Quick settings](/docs/quick-settings/): volume, brightness and closing a game.

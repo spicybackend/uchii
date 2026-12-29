@@ -12,6 +12,9 @@
   --edge: #e2d5cb;
 
   --pool: #0aa5de;
+  /* Pool blue is too pale for small text on paper (about 2.5:1), so text links
+     use a deeper shade (about 5:1). Fills, buttons and the focus ring keep Pool blue. */
+  --link: #006e9c;
   --amber: #ffb21a;
   --lime: #a3d62f;
   /* Amber and lime are pale on the light ground, so thin lines and icons use a deeper shade. */
@@ -68,6 +71,7 @@
     --edge: #544c5a;
 
     --pool: #4ccbf5;
+    --link: var(--pool);
     --amber: #ffc44d;
     --lime: #b9e457;
     --amber-line: #ffc44d;
@@ -162,7 +166,7 @@ img {
 }
 
 a {
-  color: var(--pool);
+  color: var(--link);
   font-weight: 800;
   text-decoration: none;
   border-radius: 6px;

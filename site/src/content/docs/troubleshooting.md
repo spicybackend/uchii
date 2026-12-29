@@ -1,7 +1,7 @@
 ---
 title: Help and problems
 description: Fixes for the problems people run into, where Uchii keeps its files, and how to report a bug.
-order: 9
+order: 10
 ---
 
 Something not right? Look for it below. If it is not here, [tell us about it](#report-a-problem).
@@ -21,6 +21,7 @@ Uchii shows what is installed in Steam, and Epic games installed through Heroic.
 
 - **No Steam or Heroic here yet**: open one of them once and sign in. Then choose **Settings > Look for games again**.
 - **No games installed yet**: install one in Steam or Heroic, then choose **Look for games again**.
+- **Emulated games are missing**: see [Where Uchii looks](/docs/emulated/#where-uchii-looks). A game may also wait under **Settings > Emulated games > Which system are these for?**
 
 ## Windows warns about Uchii
 
@@ -52,6 +53,7 @@ Uchii puts your own button map back when it closes, and a small helper does it i
 | Log | `logs/godot.log` | `logs\godot.log` |
 | Log of quick settings over a game | `logs/panel.log` | |
 | Saved art and trailers | `art` and `trailers` | `art` and `trailers` |
+| Saves of emulated games | `saves` | |
 
 On Linux, Uchii itself is in `~/.local/lib/uchii`.
 

@@ -1,7 +1,7 @@
 ---
 title: Colours and themes
 description: Choose light or dark, pick an accent colour or mix your own, and turn sounds on or off.
-order: 5
+order: 6
 ---
 
 Uchii comes with one theme for now, Pocket. You can make it light or dark and give it your own accent colour. Everything is under **Settings > Theme**.
@@ -23,7 +23,7 @@ With **Follows the time**, the home screen changes over by itself while you look
 The accent colour is the ring round the chosen tile, the Play button and the bars in the widgets.
 
 1. Open **Settings > Theme > Accent colour**.
-2. Move left and right through the colours. The home screen behind shows each one at once.
+2. Move left and right through the colours. The home screen behind shows each one at once. The row goes round: left from the first colour takes you to the last.
 3. Press **A** to **Use this**, or **B** to **Cancel** and keep the one you had.
 
 The colours are:
@@ -38,8 +38,6 @@ The colours are:
 - **Custom**, the last one, drawn as a colour wheel
 
 Pool blue, Lamp amber and Garden lime are Uchii's own colours.
-
-Version 0.1.0 also has **Blue** and **Green**. They go in the next version, as they are so close to Pool blue and Garden lime: Blue becomes Pool blue, and Green becomes Garden lime. Also coming in the next version: the row of colours goes round, so left from the first one takes you to the last.
 
 ### Mix your own
 
