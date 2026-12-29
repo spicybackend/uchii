@@ -42,6 +42,7 @@ func _init() -> void:
 	load("res://tests/library_tests.gd").new(self).run()
 	load("res://tests/emulator_tests.gd").new(self).run()
 	load("res://tests/cover_tests.gd").new(self).run()
+	await menus()
 	print("%d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
 
@@ -54,6 +55,21 @@ func scripts(dir: String) -> void:
 			eq(s != null and s.can_instantiate(), true, f + " loads")
 	for d in DirAccess.get_directories_at(dir):
 		scripts(dir + "/" + d)
+
+
+## A menu shows all its rows when there is room, and scrolls when there is not.
+func menus() -> void:
+	root.size = Vector2i(1280, 800)
+	for n: int in [4, 7, 30]:
+		var m := UchiiMenu.new("Settings", func() -> Array:
+			return range(n).map(func(i: int) -> Array: return [str(i), "gear-six", "Row", ""]))
+		root.add_child(m)
+		await process_frame
+		await process_frame
+		var needs := m._scroll.get_child(0).get_combined_minimum_size().y as float
+		eq(m._scroll.size.y >= needs, n < 30, "%d rows fit" % n)
+		eq(m._scroll.size.y < m.size.y, true, "a menu of %d rows stays on the screen" % n)
+		m.free()
 
 
 func vdf() -> void:

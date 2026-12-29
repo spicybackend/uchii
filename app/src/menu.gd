@@ -80,6 +80,8 @@ func refresh() -> void:
 	list = VBoxContainer.new()
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 8)
+	# The space between rows only counts once the menu is on screen.
+	list.minimum_size_changed.connect(_fit)
 	_scroll.add_child(list)
 	for i in _items.size():
 		var row := HBoxContainer.new()
