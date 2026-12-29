@@ -126,6 +126,13 @@ func page(l: RommLibrary, roms: RomLibrary) -> void:
 	var cloud: CloudMark = p._cells[1].get_node("Cloud")
 	t.eq(Rect2(Vector2.ZERO, p._tile).encloses(cloud.get_rect()), true, "with a cloud inside its cover")
 	t.eq([Rect2(p._ring.position, p._ring.size), p._ring.get_theme_stylebox("panel").border_color], [p._pic_box(1).grow(PocketGrid.RING), Look.c.accent], "and the same ring")
+	for box: Vector2 in [Vector2(200, 200), Vector2(150, 210)]:
+		var c := CloudMark.new(box.y)
+		var made := RomPage.MadeUpCover.new(p._games[1], 8)
+		c.sit_in(Rect2(Vector2.ZERO, box))
+		t.eq(made.get_child(0).anchor_right * box.x <= c.position.x, true, "the picture of the system is beside the cloud, %d wide" % box.x)
+		c.free()
+		made.free()
 	p.progress_of = func(g: Game) -> float: return 0.4 if g == p._games[1] else CloudMark.NOT_COMING
 	p.show_progress()
 	t.eq([cloud.get_child(0) is ProgressRing, cloud.get_child_count(), p._cells[2].get_node("Cloud").get_child(0) is ProgressRing], [true, 1, false], "a ring while it comes")

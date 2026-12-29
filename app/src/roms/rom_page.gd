@@ -520,8 +520,8 @@ class MadeUpCover:
 		mouse_filter = MOUSE_FILTER_IGNORE
 		add_theme_stylebox_override("panel", Look.box(SystemPicture.tint(g.system), radius))
 		var shape := SystemPicture.new(g.system, false)
-		# Beside the cloud, if there is one.
-		var aside := 0.22 if g is RommGame else 0.0
+		# Beside the cloud, if there is one, on a narrow cover too.
+		var aside := 0.4 if g is RommGame else 0.0
 		shape.anchor_left = 0.5 - aside
 		shape.anchor_top = 0.5
 		shape.anchor_right = 1.0 - aside
