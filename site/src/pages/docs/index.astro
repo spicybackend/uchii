@@ -1,0 +1,595 @@
+---
+import { getCollection } from 'astro:content';
+import steamSvg from '../../assets/brands/steam.svg?raw';
+import AppIcon from '../../components/AppIcon.astro';
+import Button from '../../components/Button.astro';
+import Glyph from '../../components/Glyph.astro';
+import Icon from '../../components/Icon.astro';
+import Pill from '../../components/Pill.astro';
+import Shot from '../../components/Shot.astro';
+import Base from '../../layouts/Base.astro';
+import { groups, looks } from '../../lib/docs';
+import { homeDark, homeLight, quick } from '../../lib/shots';
+import { issues, version } from '../../lib/site';
+
+const docs = await getCollection('docs');
+const doc = (slug: string) => {
+  const found = docs.find((d) => d.id === slug);
+  if (!found) throw new Error(`No doc called ${slug}`);
+  return found;
+};
+const steamLogo = steamSvg.replace(/<title>.*?<\/title>/, '').replace('<svg ', '<svg aria-hidden="true" ');
+const swatches = ['pool', 'amber', 'lime', 'orange', 'red', 'pink', 'purple'];
+// A few of the systems Uchii knows, as on its own system tiles.
+const systems = ['SNES', 'Game Boy Advance', 'Nintendo DS', 'GameCube', 'PlayStation 2', 'Mega Drive'];
+---
+
+<Base
+  title="Docs: Uchii"
+  description="Short guides to put Uchii on your device, find your way round and fix what goes wrong."
+  current="docs"
+>
+  <div class="page index">
+    <header class="index-head">
+      <div>
+        <h1>Docs</h1>
+        <p>Short guides to put Uchii on your device, find your way round and fix what goes wrong.</p>
+      </div>
+      <Pill icon="tag-bold" tint="peach">Version {version}</Pill>
+    </header>
+
+    <div class="bento">
+      {
+        groups.map((g, gi) => (
+          <section class="group" aria-labelledby={`group-${gi}`}>
+            <h2 id={`group-${gi}`}>{g.label}</h2>
+            <ul class:list={['cards', `row-${gi}`]}>
+              {g.slugs.map((slug) => {
+                const d = doc(slug);
+                const look = looks[slug] ?? { icon: 'file-text-bold', tint: 'sky' };
+                const isInstall = slug === 'install';
+                // Using Uchii has five pages: the first two get half a row each, the rest a third.
+                const half = gi === 1 && (slug === 'home' || slug === 'emulated');
+                return (
+                  <li class:list={{ wide: isInstall, half }}>
+                    <a class:list={['card', { install: isInstall }]} href={`/docs/${slug}/`}>
+                      <span class="card-text">
+                        <span class="title-row">
+                          <span class="badge" style={`background:var(--${look.tint})`}>
+                            <Icon name={look.icon} size={isInstall ? 24 : 22} />
+                          </span>
+                          <span class="title">{d.data.title}</span>
+                        </span>
+                        <span class="desc">{d.data.description}</span>
+                        <span class="art">
+                          {isInstall && (
+                            <>
+                              <span class="platforms">
+                                <span class="platform"><span class="dot" style="background:var(--sky)"><Icon name="game-controller-bold" size={15} /></span>Linux handhelds</span>
+                                <span class="platform"><span class="dot" style="background:var(--mint)"><Icon name="desktop-bold" size={15} /></span>Linux computers</span>
+                                <span class="platform"><span class="dot" style="background:var(--butter)"><Icon name="windows-logo-bold" size={15} /></span>Windows</span>
+                              </span>
+                              <span class="open"><Glyph label="A" size={30} /> Open</span>
+                            </>
+                          )}
+                          {slug === 'steam' && (
+                            <span class="steam-art" aria-hidden="true">
+                              <AppIcon size={52} />
+                              <Icon name="arrow-right-bold" size={20} />
+                              <span class="steam-logo" set:html={steamLogo} />
+                            </span>
+                          )}
+                          {slug === 'controls' && (
+                            <span class="glyph-art" aria-hidden="true">
+                              <span><Glyph label="A" size={34} /><Glyph label="B" size={34} /><Glyph label="X" size={34} /><Glyph label="Y" size={34} /></span>
+                              <span><Glyph label="LT" size={34} /><Glyph label="RT" size={34} /><Glyph icon="list-bold" size={34} /></span>
+                            </span>
+                          )}
+                          {slug === 'home' && (
+                            <Shot light={homeLight} dark={homeDark} alt="" widths={[600, 900]} sizes="540px" class="strip" />
+                          )}
+                          {slug === 'look' && (
+                            <span class="swatches" aria-hidden="true">
+                              {swatches.map((c) => <span style={`background:var(--${c})`} />)}
+                              <span class="mix" />
+                            </span>
+                          )}
+                          {slug === 'quick-settings' && (
+                            <Shot light={quick} alt="" widths={[600, 900]} sizes="540px" class="strip quick-strip" />
+                          )}
+                          {slug === 'emulated' && (
+                            <span class="systems" aria-hidden="true">
+                              {systems.map((name) => <span class="system">{name}</span>)}
+                            </span>
+                          )}
+                          {slug === 'emulated' && (
+                            <span class="linux-only"><Icon name="linux-logo-bold" size={16} />Linux only for now</span>
+                          )}
+                          {slug === 'accounts' && (
+                            <span class="chips" aria-hidden="true">
+                              <span class="chip"><span class="dot"><Icon name="device-mobile-bold" size={14} /></span>SteamGridDB</span>
+                              <span class="chip"><span class="dot"><Icon name="device-mobile-bold" size={14} /></span>RetroAchievements</span>
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                      {isInstall && (
+                        <Shot
+                          light={homeLight}
+                          dark={homeDark}
+                          alt=""
+                          widths={[300, 600, 900]}
+                          sizes="290px"
+                          class="install-shot"
+                        />
+                      )}
+                    </a>
+                  </li>
+                );
+              })}
+              {gi === groups.length - 1 && (
+                <li>
+                  <div class="card stuck">
+                    <span class="badge white"><Icon name="chat-circle-dots-bold" size={22} /></span>
+                    <h3>Stuck?</h3>
+                    <p>Open an issue on GitHub. Your device, your Uchii version and the log help most.</p>
+                    <Button href={issues} kind="secondary" class="report">Report a problem</Button>
+                  </div>
+                </li>
+              )}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</Base>
+
+<style>
+  .index-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 48px;
+    padding: 0 6px;
+  }
+
+  h1 {
+    font-size: clamp(36px, 4vw, 48px);
+    line-height: 1.15;
+  }
+
+  .index-head p {
+    margin-top: 10px;
+    max-width: 900px;
+    font-size: clamp(17px, 1.6vw, 20px);
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .bento {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 32px;
+  }
+
+  .group h2 {
+    padding: 14px 6px 18px;
+    font-size: 18px;
+    line-height: 1.3;
+    color: var(--muted);
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    list-style: none;
+  }
+
+  .row-0 {
+    grid-auto-rows: minmax(380px, auto);
+  }
+
+  .row-1 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: minmax(300px, auto);
+  }
+
+  .row-1 > li {
+    grid-column: span 2;
+  }
+
+  .row-1 > .half {
+    grid-column: span 3;
+  }
+
+  .row-2 {
+    grid-auto-rows: minmax(268px, auto);
+  }
+
+  .wide {
+    grid-column: span 2;
+  }
+
+  .cards > li {
+    display: flex;
+  }
+
+  .card {
+    flex: 1;
+    display: flex;
+    gap: 24px;
+    padding: 28px;
+    background: var(--panel);
+    border-radius: 32px;
+    box-shadow: var(--shadow);
+    color: var(--text);
+    font-weight: 600;
+    overflow: hidden;
+    transition: translate 0.15s ease;
+  }
+
+  a.card:hover {
+    text-decoration: none;
+    translate: 0 -2px;
+  }
+
+  a.card:focus-visible {
+    outline-offset: 6px;
+  }
+
+  /* Install wears the focus ring until another card is pointed at or focused. */
+  .install {
+    outline: 4px solid var(--pool);
+    outline-offset: 4px;
+  }
+
+  .bento:has(a.card:hover:not(.install), a.card:focus-visible:not(.install)) .install {
+    outline-color: transparent;
+  }
+
+  .card-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .title-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .install .title-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+
+  .install .badge {
+    width: 48px;
+    height: 48px;
+  }
+
+  .title {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  .install .title {
+    font-size: 30px;
+  }
+
+  .desc {
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .install .desc {
+    font-size: 17px;
+  }
+
+  .art {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  .platforms {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .platform,
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px 6px 6px;
+    border-radius: 999px;
+    background: var(--bg);
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .platform .dot,
+  .chip .dot {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+  }
+
+  .chip .dot {
+    width: 26px;
+    height: 26px;
+    background: var(--panel);
+  }
+
+  .open {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .card :global(.install-shot) {
+    flex: none;
+    width: 290px;
+  }
+
+  .card :global(.install-shot img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: left center;
+    border-radius: 20px;
+    box-shadow: inset 0 0 0 2px var(--well);
+  }
+
+  .steam-art {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 14px;
+    padding: 8px;
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--muted);
+  }
+
+  .steam-logo {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--badge);
+    color: var(--ink);
+  }
+
+  .steam-logo :global(svg) {
+    width: 32px;
+    height: 32px;
+  }
+
+  .glyph-art,
+  .glyph-art > span {
+    display: flex;
+    gap: 8px;
+  }
+
+  .glyph-art {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* A close-up of each screenshot, not the whole screen shrunk to a stamp. */
+  .card :global(.strip) {
+    display: block;
+    height: 104px;
+    overflow: hidden;
+    border-radius: 16px;
+    box-shadow: inset 0 0 0 2px var(--well);
+  }
+
+  /* Home: the tiles at the left. Quick settings: the top of its panel at the right. */
+  .card :global(.strip img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center bottom;
+    scale: 1.7;
+    transform-origin: 0% 78%;
+  }
+
+  /* On a wider card the picture can show more of the screen. */
+  .half :global(.strip) {
+    height: 150px;
+  }
+
+  .half :global(.strip img) {
+    scale: 1.2;
+    transform-origin: 0% 90%;
+  }
+
+  .card :global(.strip.quick-strip img) {
+    object-position: center top;
+    scale: 2.2;
+    transform-origin: 100% 0%;
+  }
+
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .swatches span {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+  }
+
+  .swatches .mix {
+    background: conic-gradient(#f2683c, #ffb21a, #a3d62f, #0aa5de, #8a5cd6, #e0559a, #f2683c);
+  }
+
+  .chips {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .systems {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .system {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--bg);
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .linux-only {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  .stuck {
+    flex-direction: column;
+    gap: 10px;
+    background: var(--art);
+    color: var(--ink);
+  }
+
+  .stuck h3 {
+    font-size: 23px;
+    line-height: 1.3;
+  }
+
+  .stuck p {
+    flex: 1;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+
+  .badge.white {
+    background: #ffffff;
+    color: var(--ink);
+  }
+
+  .stuck :global(.report) {
+    align-self: flex-start;
+    gap: 10px;
+    padding: 6px 18px 6px 6px;
+    font-size: 16px;
+  }
+
+  .stuck :global(.report .badge) {
+    width: 30px;
+    height: 30px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .stuck {
+      color: var(--text);
+    }
+  }
+
+  @media (max-width: 1100px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cards[class] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: auto;
+    }
+
+    .cards.row-1 > li {
+      grid-column: auto;
+    }
+
+    /* Five pages in two columns: the last one takes the whole row. */
+    .cards.row-1 > li:last-child {
+      grid-column: span 2;
+    }
+
+    .card {
+      min-height: 260px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .index-head {
+      flex-direction: column;
+      align-items: flex-start;
+      margin-top: 24px;
+      padding: 0;
+    }
+
+    .cards[class] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .wide,
+    .cards.row-1 > li:last-child {
+      grid-column: auto;
+    }
+
+    .card {
+      min-height: 0;
+      padding: 24px;
+      border-radius: 28px;
+    }
+
+    .card :global(.install-shot) {
+      display: none;
+    }
+
+    .install .title {
+      font-size: 26px;
+    }
+
+    .group h2 {
+      padding: 10px 0 8px;
+    }
+  }
+</style>

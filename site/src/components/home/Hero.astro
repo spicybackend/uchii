@@ -1,0 +1,227 @@
+---
+import { rain } from '../../lib/rain';
+import { homeDark, homeLight } from '../../lib/shots';
+import { version, repo } from '../../lib/site';
+import Button from '../Button.astro';
+import Pill from '../Pill.astro';
+import Shot from '../Shot.astro';
+import Wordmark from '../Wordmark.astro';
+
+const streaks = rain({ width: 740, height: 690, count: 34, seed: 7 });
+---
+
+<section class="hero page" aria-labelledby="hero-title">
+  <div class="text">
+    <div class="copy">
+      <h1 id="hero-title"><Wordmark size="lg" /></h1>
+      <p class="line">A cosy home screen for your games on handheld PCs. Made for the controller, for Linux and Windows.</p>
+      <p class="meaning">
+        Uchi is Japanese for home. Uchii puts the games you have installed on one calm screen, set out just how you like,
+        and gets out of the way when you play.
+      </p>
+    </div>
+    <div class="actions">
+      <ul class="pills" aria-label="At a glance">
+        <li><Pill icon="heart-bold" tint="peach">Free</Pill></li>
+        <li class="platforms"><Pill icon="game-controller-bold" tint="sky">Linux and Windows</Pill></li>
+        <li><Pill icon="scales-bold" tint="mint">GPL-3.0</Pill></li>
+      </ul>
+      <div class="buttons">
+        <Button href="#download">Download</Button>
+        <Button href={repo} kind="secondary">View on GitHub</Button>
+      </div>
+    </div>
+  </div>
+
+  <div class="art">
+    <Fragment set:html={streaks} />
+    <Pill icon="tag-bold" tint="butter" class="version">Version {version}</Pill>
+    <Shot
+      light={homeLight}
+      dark={homeDark}
+      alt="Uchii's home screen: a big banner for the chosen game, and a grid of game tiles and widgets below it."
+      widths={[400, 668, 1000, 1336]}
+      sizes="(min-width: 1100px) 668px, calc(100vw - 80px)"
+      class="screenshot"
+      eager
+    />
+    <p class="note">The games in these pictures are made up.</p>
+  </div>
+</section>
+
+<style>
+  .hero {
+    display: flex;
+    padding: 16px;
+    margin-top: 28px;
+    background: var(--panel);
+    border-radius: 40px;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .text {
+    flex: none;
+    width: 524px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    padding: 40px 32px 40px 40px;
+  }
+
+  .copy {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  h1 {
+    line-height: 1;
+  }
+
+  .line {
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.22;
+  }
+
+  .meaning {
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    list-style: none;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .art {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 20px;
+    padding: 32px 28px 22px;
+    overflow: hidden;
+    background: var(--art);
+    color: var(--streak);
+    border-radius: 28px;
+  }
+
+  .art :global(.rain) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .art :global(.version) {
+    position: relative;
+    justify-self: end;
+  }
+
+  .art :global(.screenshot) {
+    position: relative;
+    align-self: center;
+  }
+
+  .art :global(.screenshot img) {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 22px;
+    border: 4px solid var(--shot-frame, #ffffff);
+    box-shadow: 0 16px 40px rgb(6 71 99 / 0.33);
+  }
+
+  .note {
+    position: relative;
+    margin-left: -6px;
+    font-size: 14px;
+    color: var(--art-note);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .art {
+      --shot-frame: var(--panel);
+    }
+  }
+
+  @media (max-width: 1100px) {
+    .hero {
+      flex-direction: column;
+    }
+
+    .text {
+      width: auto;
+      max-width: 640px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .hero {
+      padding: 12px;
+      border-radius: 32px;
+      margin-top: 16px;
+    }
+
+    .text {
+      gap: 24px;
+      padding: 20px 16px 16px;
+    }
+
+    .line {
+      font-size: 24px;
+    }
+
+    .meaning {
+      font-size: 16px;
+    }
+
+    /* Two short pills share the first row, the long one gets its own. */
+    .platforms {
+      order: 3;
+    }
+
+    .buttons {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .buttons :global(.button) {
+      justify-content: center;
+    }
+
+    .art {
+      gap: 16px;
+      padding: 20px 14px 14px;
+      border-radius: 24px;
+    }
+
+    .art :global(.screenshot img) {
+      border-radius: 14px;
+      border-width: 3px;
+    }
+
+    .note {
+      margin-left: -2px;
+      font-size: 13px;
+    }
+  }
+</style>

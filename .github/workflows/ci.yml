@@ -1,9 +1,12 @@
 name: CI
 
 on:
+  # The website has its own workflow (site.yml) and needs no Godot build.
   push:
     branches: [main]
+    paths-ignore: ["site/**", ".github/workflows/site.yml"]
   pull_request:
+    paths-ignore: ["site/**", ".github/workflows/site.yml"]
 
 permissions:
   contents: read

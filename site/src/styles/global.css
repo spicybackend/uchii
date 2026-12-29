@@ -1,0 +1,264 @@
+/* Brand tokens from design/site/site-a.pen. Screens use these names, never raw colours. */
+:root {
+  color-scheme: light dark;
+
+  --bg: #f6efe9;
+  --panel: #fffdfb;
+  --well: #eadfd6;
+  --text: #3b2f33;
+  --muted: #75636a;
+  --dot: #e2d5cb;
+  /* Outlines of secondary buttons and empty slots. */
+  --edge: #e2d5cb;
+
+  --pool: #0aa5de;
+  /* Pool blue is too pale for small text on paper (about 2.5:1), so text links
+     use a deeper shade (about 5:1). Fills and buttons keep Pool blue. */
+  --link: #006e9c;
+  /* The focus ring needs 3:1 against paper, which Pool blue just misses, so it
+     takes the deep end of the icon's blue in light; dark keeps Pool blue. */
+  --ring: #0790c6;
+  --amber: #ffb21a;
+  --lime: #a3d62f;
+  /* Amber and lime are pale on the light ground, so thin lines and icons use a deeper shade. */
+  --amber-line: #e08e00;
+  --lime-line: #74ab16;
+  --orange: #f2683c;
+  --red: #dc3f4d;
+  --pink: #e0559a;
+  --purple: #8a5cd6;
+  /* Text on an accent colour, in both themes. */
+  --ink: #2b1710;
+
+  --peach: #fcddcd;
+  --butter: #fbe8c4;
+  --mint: #d9ebd2;
+  --sky: #d3e5f4;
+
+  /* The big blue panels (hero art, download band). Dark mode calms them to a deep pool. */
+  --art: var(--pool);
+  --art-note: var(--ink);
+  --streak: rgb(255 255 255 / 0.2);
+
+  /* Controller glyphs: dark discs on light, light discs on dark. */
+  --glyph-bg: #3b2f33;
+  --glyph-fg: #f6efe9;
+  /* Code wells stay dark in both themes. */
+  --code: #3b2f33;
+  --code-text: #f7efea;
+  --code-muted: #c9bcc2;
+  /* White badges behind launcher logos. */
+  --badge: #ffffff;
+
+  --shadow-colour: rgb(59 31 20 / 0.15);
+  --shadow: 0 4px 14px var(--shadow-colour);
+  --shadow-lg: 0 6px 24px var(--shadow-colour);
+  --glow: rgb(10 165 222 / 0.25);
+
+  --font: 'Nunito Variable', ui-rounded, 'Segoe UI', system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', monospace;
+
+  --page: 1280px;
+  --gutter: clamp(20px, 5.6vw, 80px);
+  --section-gap: clamp(56px, 7vw, 100px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d1a20;
+    --panel: #29252d;
+    --well: #3b3540;
+    --text: #f7efea;
+    --muted: #b7a9b0;
+    --dot: #2e2a33;
+    --edge: #544c5a;
+
+    --pool: #4ccbf5;
+    --link: var(--pool);
+    --ring: var(--pool);
+    --amber: #ffc44d;
+    --lime: #b9e457;
+    --amber-line: #ffc44d;
+    --lime-line: #b9e457;
+
+    --peach: #4b3029;
+    --butter: #473a22;
+    --mint: #2d402f;
+    --sky: #293b4b;
+
+    --art: #123f55;
+    --art-note: var(--text);
+    --streak: rgb(255 255 255 / 0.18);
+
+    --glyph-bg: #f7efea;
+    --glyph-fg: #1d1a20;
+    --code: #141216;
+    --code-muted: #b7a9b0;
+    --badge: #ede4de;
+
+    --shadow-colour: rgb(0 0 0 / 0.4);
+    --glow: rgb(76 203 245 / 0.5);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 24px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--text);
+  /* Dotted paper, as in the app's own backgrounds. */
+  background-color: var(--bg);
+  background-image: radial-gradient(circle at center, var(--dot) 2px, transparent 2.6px);
+  background-size: 28px 28px;
+  background-position: 14px 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+img,
+svg,
+picture {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+a {
+  color: var(--link);
+  font-weight: 800;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--mono);
+}
+
+/* The app's focus ring: thick Pool blue with a gap, for keyboard and controller users. */
+:focus-visible {
+  outline: 5px solid var(--ring);
+  outline-offset: 5px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+::selection {
+  background: var(--sky);
+  color: var(--text);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -80px;
+  z-index: 50;
+  padding: 10px 18px;
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+}
+
+.skip:focus-visible {
+  top: 16px;
+}
+
+.page {
+  width: min(var(--page), 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+.icon {
+  flex: none;
+}
+
+/* Cards and panels share one look. */
+.card {
+  background: var(--panel);
+  border-radius: 32px;
+  box-shadow: var(--shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

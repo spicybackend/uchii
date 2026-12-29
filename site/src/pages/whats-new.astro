@@ -1,0 +1,540 @@
+---
+import AppIcon from '../components/AppIcon.astro';
+import Button from '../components/Button.astro';
+import Icon from '../components/Icon.astro';
+import Base from '../layouts/Base.astro';
+import { longDate, released, unreleased, type ChangeKind, type Release } from '../lib/changelog';
+import { downloads, files, releases as allReleases, releaseTag } from '../lib/site';
+
+// Coloured headings for each kind of change, as in the design.
+const looks: Record<ChangeKind, { icon: string; tint: string; line: string }> = {
+  added: { icon: 'plus-circle-bold', tint: 'mint', line: 'lime-line' },
+  changed: { icon: 'arrows-clockwise-bold', tint: 'sky', line: 'pool' },
+  fixed: { icon: 'wrench-bold', tint: 'butter', line: 'amber-line' },
+  removed: { icon: 'minus-circle-bold', tint: 'peach', line: 'orange' },
+  known: { icon: 'warning-circle-bold', tint: 'well', line: 'muted' },
+  other: { icon: 'note-bold', tint: 'well', line: 'muted' },
+};
+const latest = released[0];
+const anchor = (r: Release) => (r.version ? `v${r.version.replaceAll('.', '-')}` : 'coming-next');
+// An empty "Unreleased" heading, as there is right after a release, shows nothing.
+const hasNews = (r: Release) => r.intro !== '' || r.groups.some((g) => g.items.length > 0);
+const cards: Release[] = [...(unreleased && hasNews(unreleased) ? [unreleased] : []), ...released];
+---
+
+<Base title="What's new: Uchii" description="What changed in Uchii for players, newest first." current="whats-new">
+  <div class="page news">
+    <header class="news-head">
+      <h1>What's new</h1>
+      <p>What changed for players, newest first.</p>
+    </header>
+
+    <div class="body">
+      <div class="releases">
+        {
+          cards.map((r) => (
+            <article class="release" id={anchor(r)} aria-labelledby={`${anchor(r)}-title`}>
+              <header class="release-head">
+                {r.version ? (
+                  <div class="version-group">
+                    <h2 id={`${anchor(r)}-title`} class="version">
+                      {r.version}
+                    </h2>
+                    {r === latest && (
+                      <span class="latest">
+                        <Icon name="check-circle-bold" size={18} />
+                        Latest
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <h2 id={`${anchor(r)}-title`} class="coming">
+                    <Icon name="sparkle-bold" size={20} />
+                    Coming next
+                  </h2>
+                )}
+                {r.date ? (
+                  <time class="date" datetime={r.date}>
+                    <span class="long">{longDate(r.date)}</span>
+                    <span class="short">{longDate(r.date, 'short')}</span>
+                  </time>
+                ) : (
+                  <span class="date">Not released yet</span>
+                )}
+              </header>
+              {r.intro && <div class="intro" set:html={r.intro} />}
+              {r === latest && (
+                <div class="actions">
+                  <Button href="/#download">Download</Button>
+                  <Button href={releaseTag(r.version)} kind="secondary">
+                    This release on GitHub
+                  </Button>
+                </div>
+              )}
+              {r.groups.map((g) => (
+                <section class="group">
+                  <h3 class="kind" style={`--tint:var(--${looks[g.kind].tint});--line:var(--${looks[g.kind].line})`}>
+                    <Icon name={looks[g.kind].icon} size={18} />
+                    {g.title}
+                  </h3>
+                  <ul class="prose-list">
+                    {g.items.map((item) => (
+                      <li set:html={item} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </article>
+          ))
+        }
+        <a class="all" href={allReleases}>All releases on GitHub <Icon name="arrow-right-bold" size={18} /></a>
+      </div>
+
+      {
+        latest && (
+          <aside class="aside" aria-label="Download">
+            <div class="latest-card">
+              <div class="latest-head">
+                <AppIcon size={52} class="latest-icon" />
+                <div>
+                  <p class="latest-version">Version {latest.version}</p>
+                  {latest.date && (
+                    <time class="latest-date" datetime={latest.date}>
+                      {longDate(latest.date)}
+                    </time>
+                  )}
+                </div>
+              </div>
+              <p class="licence">Free, under the GPL-3.0 licence.</p>
+              <ul class="files">
+                <li>
+                  <a href={downloads.linux}>
+                    <Icon name="linux-logo-bold" size={18} />
+                    <span>
+                      <span class="file-label">Linux</span>
+                      <span class="file-name">{files.linux}</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href={downloads.windows}>
+                    <Icon name="windows-logo-bold" size={18} />
+                    <span>
+                      <span class="file-label">Windows</span>
+                      <span class="file-name">{files.windows}</span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+              <Button href="/#download" wide>
+                Download
+              </Button>
+              <a class="aside-all" href={allReleases}>
+                All releases on GitHub <Icon name="arrow-up-right-bold" size={16} />
+              </a>
+            </div>
+            <nav class="versions" aria-label="Versions">
+              <p class="versions-title">Versions</p>
+              <ul>
+                {cards.map((r, i) => (
+                  <li>
+                    <a href={`#${anchor(r)}`} aria-current={i === 0 ? 'true' : undefined}>
+                      {r.version || 'Coming next'}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </aside>
+        )
+      }
+    </div>
+  </div>
+</Base>
+
+<style>
+  .news-head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 48px;
+  }
+
+  h1 {
+    font-size: clamp(36px, 4vw, 48px);
+    line-height: 1.15;
+  }
+
+  .news-head p {
+    font-size: clamp(17px, 1.6vw, 20px);
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 860px) minmax(0, 1fr);
+    align-items: start;
+    gap: 32px;
+    margin-top: 32px;
+  }
+
+  .releases {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .release {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 32px 36px 36px;
+    background: var(--panel);
+    border-radius: 32px;
+    box-shadow: var(--shadow);
+    scroll-margin-top: 24px;
+  }
+
+  .release-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .version-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .version {
+    font-size: 40px;
+    line-height: 1.15;
+  }
+
+  .latest {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px 6px 8px;
+    border-radius: 999px;
+    background: var(--sky);
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .latest :global(.icon) {
+    color: var(--pool);
+  }
+
+  .coming {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px 8px 10px;
+    border-radius: 999px;
+    background: var(--butter);
+    font-size: 20px;
+    line-height: 1.3;
+  }
+
+  .coming :global(.icon) {
+    color: var(--amber-line);
+  }
+
+  .date {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .intro {
+    font-size: 20px;
+    line-height: 1.45;
+  }
+
+  .short {
+    display: none;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .kind {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 14px 5px 8px;
+    border-radius: 999px;
+    background: var(--tint);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .kind :global(.icon) {
+    color: var(--line);
+  }
+
+  .prose-list {
+    display: grid;
+    gap: 6px;
+    list-style: none;
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  .prose-list li {
+    position: relative;
+    padding-left: 23px;
+  }
+
+  .prose-list li::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 0.65em;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+  }
+
+  .all {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 0;
+    font-size: 18px;
+  }
+
+  .aside {
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .latest-card,
+  .versions {
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+
+  .latest-card {
+    gap: 16px;
+    padding: 28px;
+    border-radius: 32px;
+  }
+
+  .latest-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .latest-head :global(.latest-icon) {
+    border-radius: 15px;
+  }
+
+  .latest-version {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+
+  .latest-date {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .licence {
+    font-size: 16px;
+    color: var(--muted);
+  }
+
+  .files {
+    display: grid;
+    gap: 8px;
+    list-style: none;
+  }
+
+  .files a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .files a:hover {
+    text-decoration: none;
+    background: var(--well);
+  }
+
+  .files a > span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .file-label {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .file-name {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .aside-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+  }
+
+  .versions {
+    gap: 12px;
+    padding: 22px 24px;
+    border-radius: 28px;
+  }
+
+  .versions-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  .versions ul {
+    list-style: none;
+    display: grid;
+    gap: 10px;
+  }
+
+  .versions a {
+    display: block;
+    padding-left: 15px;
+    border-left: 3px solid var(--well);
+    border-radius: 0 6px 6px 0;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .versions a[aria-current] {
+    border-left-color: var(--pool);
+    color: var(--text);
+    font-weight: 800;
+  }
+
+  @media (max-width: 1100px) {
+    .body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .aside {
+      position: static;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .news-head {
+      margin-top: 24px;
+    }
+
+    .body {
+      margin-top: 20px;
+    }
+
+    .releases {
+      gap: 20px;
+    }
+
+    .release {
+      gap: 22px;
+      padding: 22px 20px 26px;
+      border-radius: 28px;
+    }
+
+    .version {
+      font-size: 34px;
+    }
+
+    .version-group {
+      gap: 10px;
+    }
+
+    /* A short month keeps the date on the version's row. */
+    .long {
+      display: none;
+    }
+
+    .short {
+      display: inline;
+    }
+
+    .coming {
+      font-size: 17px;
+    }
+
+    .intro {
+      font-size: 18px;
+    }
+
+    .actions {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .actions :global(.button) {
+      justify-content: center;
+    }
+
+    .prose-list {
+      font-size: 16px;
+    }
+
+    .all {
+      align-self: stretch;
+      justify-content: center;
+      padding: 14px 20px;
+      border-radius: 999px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      font-size: 17px;
+    }
+
+    .aside {
+      display: none;
+    }
+  }
+</style>

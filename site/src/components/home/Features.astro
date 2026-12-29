@@ -1,0 +1,609 @@
+---
+import { Image } from 'astro:assets';
+import epicSvg from '../../assets/brands/epic.svg?raw';
+import heroicSvg from '../../assets/brands/heroic.svg?raw';
+import steamSvg from '../../assets/brands/steam.svg?raw';
+import { game } from '../../lib/art';
+import Icon from '../Icon.astro';
+import SectionHead from '../SectionHead.astro';
+import FeatureTile from './FeatureTile.astro';
+import MiniHome from './MiniHome.astro';
+
+const covered = game('tengu-fist');
+const accents = ['pool', 'amber', 'lime', 'orange', 'red', 'pink', 'purple'];
+const systems: [string, number, string][] = [
+  ['SNES', 24, 'game-controller-bold'],
+  ['Game Boy Advance', 18, 'device-mobile-bold'],
+  ['PlayStation 2', 6, 'disc-bold'],
+  ['GameCube', 9, 'cube-bold'],
+  ['Mega Drive', 31, 'game-controller-bold'],
+  ['Nintendo DS', 12, 'device-mobile-bold'],
+];
+const accentNames = ['Pool blue', 'Lamp amber', 'Garden lime', 'orange', 'red', 'pink', 'purple'];
+// Logos keep their own titles for screen readers; drop the <title> so they aren't read twice.
+const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<svg ', '<svg aria-hidden="true" ');
+---
+
+<section id="features" class="features page" aria-labelledby="features-title">
+  <SectionHead
+    id="features-title"
+    eyebrow="Features"
+    icon="squares-four-bold"
+    tint="sky"
+    title="Everything on one calm screen"
+    lead="Your games, your widgets and your colours, arranged the way you like and easy to reach with a controller."
+  />
+
+  <div class="bento">
+    <div class="focused">
+      <FeatureTile icon="squares-four-bold" title="A home you arrange" tint="sky" class="home">
+        <Fragment slot="body"
+          >Hold X to move any tile where you like, make tiles bigger or smaller, or keep games sorted by last played, install
+          date, name or play time. Add widgets for continue playing, most played, a clock and more.</Fragment
+        >
+        <MiniHome />
+      </FeatureTile>
+    </div>
+
+    <FeatureTile icon="stack-bold" title="Your games together" tint="mint" class="games">
+      <Fragment slot="body">Your installed Steam games, and Epic games installed through Heroic.</Fragment>
+      <div class="launchers">
+        <div class="launcher">
+          <span class="logo-badge steam" set:html={logo(steamSvg)} />
+          <span class="launcher-name">Steam</span>
+        </div>
+        <Icon name="plus-bold" size={22} class="plus" />
+        <div class="launcher">
+          <span class="badges">
+            <span class="logo-badge epic" set:html={logo(epicSvg)} />
+            <span class="logo-badge heroic" set:html={logo(heroicSvg)} />
+          </span>
+          <span class="launcher-name"
+            >Epic Games<span class="visually-hidden">,</span><span class="through"> through Heroic</span></span
+          >
+        </div>
+      </div>
+    </FeatureTile>
+
+    <FeatureTile icon="joystick-bold" title="Your ROMs too" tint="peach" class="roms">
+      <Fragment slot="body"
+        >Uchii finds them in any folder, tidy or not, gives each system a page with covers, and starts a game straight
+        away. It can install the emulator for you.</Fragment
+      >
+      <div class="roms-art">
+        <!-- A few system tiles as Uchii shows them. The numbers are made up. -->
+        <ul class="systems" aria-hidden="true">
+          {
+            systems.map(([name, count, icon]) => (
+              <li class="system">
+                <Icon name={icon} size={22} class="system-icon" />
+                <span class="system-name">{name}</span>
+                <span class="system-count">{count} games</span>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="roms-foot">
+          <span class="status" aria-hidden="true">
+            <span class="ring" />
+            Installing PCSX2
+            <span class="status-value">62%</span>
+          </span>
+          <span class="linux-only"><Icon name="linux-logo-bold" size={18} />Linux only for now</span>
+        </div>
+      </div>
+    </FeatureTile>
+
+    <FeatureTile icon="trophy-bold" title="Achievements" tint="butter" class="achievements">
+      <Fragment slot="body">From Steam, and from RetroAchievements with your key.</Fragment>
+      <span class="medal"><Icon name="trophy-fill" size={22} /></span>
+      <span class="medal"><Icon name="medal-fill" size={22} /></span>
+      <span class="medal"><Icon name="star-fill" size={22} /></span>
+      <span class="medal locked"><Icon name="lock-simple-bold" size={22} /></span>
+    </FeatureTile>
+
+    <FeatureTile icon="image-square-bold" title="Better covers" tint="peach" class="covers">
+      <Fragment slot="body">From SteamGridDB, with your key.</Fragment>
+      <div class="compare">
+        <figure>
+          <!-- The tile Uchii makes by itself: the wide art cropped square, its logo on top. -->
+          <span class="cover before">
+            <Image src={covered.hero} width={118} height={118} densities={[1, 2]} fit="cover" alt="" />
+            <Image src={covered.logo} width={96} densities={[1, 2]} alt="" class="cover-logo" />
+          </span>
+          <figcaption>Before</figcaption>
+        </figure>
+        <Icon name="arrow-right-bold" size={22} class="arrow" />
+        <figure>
+          <span class="cover after">
+            <Image src={covered.square} width={118} height={118} densities={[1, 2]} alt={`${covered.name}, a made-up game`} />
+          </span>
+          <figcaption>With SteamGridDB</figcaption>
+        </figure>
+      </div>
+    </FeatureTile>
+
+    <FeatureTile icon="sliders-horizontal-bold" title="Quick settings" tint="sky" class="quick">
+      <Fragment slot="body"
+        >Volume, brightness and power. On a handheld with InputPlumber they open over a running game too, and can close
+        it.</Fragment
+      >
+      <div class="sliders" aria-hidden="true">
+        <span class="slider"><Icon name="speaker-high-bold" size={22} /><span class="track"><span class="bar volume" /></span></span>
+        <span class="slider"><Icon name="sun-bold" size={22} /><span class="track"><span class="bar light" /></span></span>
+        <span class="power"><Icon name="power-bold" size={24} /></span>
+      </div>
+    </FeatureTile>
+
+    <FeatureTile icon="palette-bold" title="Your colours" tint="butter" class="colours">
+      <Fragment slot="body">Light, dark or by the time of day, with seven accent colours or your own.</Fragment>
+      <ul class="swatches" aria-label="The accent colours">
+        {
+          accents.map((c, i) => (
+            <li class:list={['swatch', { chosen: i === 0 }]} style={`background:var(--${c})`}>
+              <span class="visually-hidden">{accentNames[i]}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </FeatureTile>
+
+    <FeatureTile icon="battery-high-bold" title="Light on battery" tint="mint" class="battery">
+      <Fragment slot="body"
+        >About 6% of one processor core at rest on a Legion Go. Trailers stay off until you turn them on.</Fragment
+      >
+      <span class="figure" aria-hidden="true">6%</span>
+    </FeatureTile>
+  </div>
+</section>
+
+<style>
+  .features {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    margin-top: var(--section-gap);
+    scroll-margin-top: 24px;
+  }
+
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: minmax(268px, auto) minmax(332px, auto) minmax(268px, auto) minmax(240px, auto);
+    /* Two big tiles on a diagonal: your home at the top left, your ROMs at the bottom right. */
+    grid-template-areas:
+      'home home games games'
+      'home home achievements covers'
+      'colours battery roms roms'
+      'quick quick roms roms';
+    gap: 32px;
+  }
+
+  .focused {
+    grid-area: home;
+    display: flex;
+    /* The tile wears the app's focus ring, as if the controller had just landed on it. */
+    border-radius: 42px;
+    padding: 0;
+    outline: 5px solid var(--pool);
+    outline-offset: 5px;
+    box-shadow: 0 0 18px 10px var(--glow);
+  }
+
+  .focused :global(.home) {
+    flex: 1;
+  }
+
+  .bento > :global(.games) {
+    grid-area: games;
+  }
+
+  .bento > :global(.roms) {
+    grid-area: roms;
+  }
+
+  .bento > :global(.achievements) {
+    grid-area: achievements;
+  }
+
+  .bento > :global(.covers) {
+    grid-area: covers;
+  }
+
+  .bento > :global(.quick) {
+    grid-area: quick;
+  }
+
+  .bento > :global(.colours) {
+    grid-area: colours;
+  }
+
+  .bento > :global(.battery) {
+    grid-area: battery;
+  }
+
+  /* Your games together */
+  .launchers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 20px;
+  }
+
+  .launcher {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .badges {
+    display: flex;
+    gap: 8px;
+  }
+
+  .logo-badge {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: var(--badge);
+    color: var(--ink);
+    box-shadow: 0 3px 8px var(--shadow-colour);
+  }
+
+  .logo-badge :global(svg) {
+    width: 42px;
+    height: 42px;
+  }
+
+  .heroic :global(svg) {
+    width: 50px;
+    height: 50px;
+  }
+
+  .launcher-name {
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .through {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .launchers :global(.plus) {
+    color: var(--muted);
+  }
+
+  /* Your ROMs too */
+  .roms-art {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 18px;
+  }
+
+  .systems {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    list-style: none;
+  }
+
+  .system {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2px;
+    aspect-ratio: 5 / 4;
+    padding: 14px 16px;
+    border-radius: 20px;
+    background: var(--well);
+  }
+
+  .system :global(.system-icon) {
+    margin-bottom: auto;
+    color: var(--muted);
+  }
+
+  .system-name {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .system-count {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .roms-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+  }
+
+  .status,
+  .linux-only {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px 8px 10px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .status {
+    background: var(--well);
+  }
+
+  /* The app's small progress ring, from the status bar. */
+  .ring {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: conic-gradient(var(--pool) 62%, var(--well) 0);
+    mask: radial-gradient(circle, transparent 6px, #000 6.5px);
+  }
+
+  .status-value {
+    color: var(--muted);
+  }
+
+  .linux-only {
+    background: var(--mint);
+  }
+
+  /* Achievements */
+  .medal {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--butter);
+    color: var(--amber-line);
+  }
+
+  .locked {
+    background: none;
+    border: 2px dashed var(--amber-line);
+    color: var(--muted);
+  }
+
+  /* Better covers */
+  .compare {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .cover {
+    position: relative;
+    display: block;
+    width: 88px;
+    height: 88px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 10px var(--shadow-colour);
+  }
+
+  .cover :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .before::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.63), transparent 60%);
+  }
+
+  .cover :global(.cover-logo) {
+    position: absolute;
+    z-index: 1;
+    left: 10%;
+    bottom: 9%;
+    width: 80%;
+    height: 36%;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+
+  figcaption {
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .compare :global(.arrow) {
+    margin-top: 33px;
+  }
+
+  /* Quick settings */
+  .sliders {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .slider {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 56px;
+    padding: 0 20px;
+    border-radius: 999px;
+    background: var(--bg);
+  }
+
+  .track {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--well);
+    overflow: hidden;
+  }
+
+  .bar {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+  }
+
+  .volume {
+    width: 70%;
+    background: var(--pool);
+  }
+
+  .light {
+    width: 50%;
+    background: var(--amber);
+  }
+
+  .power {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #3b2f33;
+    color: #f6efe9;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .power {
+      background: #141216;
+      color: #f7efea;
+    }
+  }
+
+  /* Your colours */
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    list-style: none;
+  }
+
+  .swatch {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+  }
+
+  .chosen {
+    box-shadow: 0 0 0 3px var(--text);
+  }
+
+  /* Light on battery */
+  .figure {
+    font-size: 52px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  @media (max-width: 1100px) {
+    .bento {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: none;
+      grid-template-areas:
+        'home home'
+        'games games'
+        'achievements covers'
+        'roms roms'
+        'quick quick'
+        'colours battery';
+    }
+  }
+
+  @media (max-width: 640px) {
+    .features {
+      gap: 18px;
+    }
+
+    .bento {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'home' 'games' 'roms' 'achievements' 'covers' 'quick' 'colours' 'battery';
+      gap: 24px;
+    }
+
+    .launchers {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .logo-badge {
+      width: 60px;
+      height: 60px;
+    }
+
+    .logo-badge :global(svg) {
+      width: 34px;
+      height: 34px;
+    }
+
+    .launcher-name {
+      font-size: 19px;
+    }
+
+    .cover {
+      width: 118px;
+      height: 118px;
+    }
+
+    .compare {
+      gap: 14px;
+    }
+
+    .compare :global(.arrow) {
+      margin-top: 48px;
+    }
+
+    .systems {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .system {
+      aspect-ratio: auto;
+      min-height: 96px;
+      padding: 12px 14px;
+    }
+
+    .sliders {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .slider {
+      height: 50px;
+    }
+
+    .figure {
+      font-size: 44px;
+    }
+  }
+</style>

@@ -1,0 +1,190 @@
+---
+import { rain } from '../../lib/rain';
+import { downloads, files, repo, version } from '../../lib/site';
+import Icon from '../Icon.astro';
+
+// Streaks keep clear of the heading and the buttons, so the words stay calm.
+const streaks = rain({
+  width: 1280,
+  height: 470,
+  count: 30,
+  seed: 11,
+  avoid: { cx: 640, cy: 235, rx: 520, ry: 230 },
+});
+---
+
+<section id="download" class="band page" aria-labelledby="download-title">
+  <Fragment set:html={streaks} />
+  <div class="head">
+    <h2 id="download-title">Download Uchii</h2>
+    <p>Free, GPL-3.0. Version {version}.</p>
+  </div>
+  <div class="choices">
+    <div class="choice">
+      <a class="dl dark" href={downloads.linux}><Icon name="linux-logo-fill" size={24} /> Download for Linux</a>
+      <span class="file">{files.linux}</span>
+      <span class="note">Linux handhelds and computers</span>
+    </div>
+    <div class="choice">
+      <a class="dl light" href={downloads.windows}><Icon name="windows-logo-fill" size={24} /> Download for Windows</a>
+      <span class="file">{files.windows}</span>
+      <span class="note">Early: only tried under Proton</span>
+    </div>
+  </div>
+  <a class="github" href={repo}><Icon name="github-logo-fill" size={20} /> View on GitHub</a>
+</section>
+
+<style>
+  .band {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 36px;
+    margin-top: var(--section-gap);
+    padding: 76px 48px 68px;
+    overflow: hidden;
+    background: var(--art);
+    color: var(--ink);
+    border-radius: 40px;
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+    scroll-margin-top: 24px;
+  }
+
+  .band :global(.rain) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--streak);
+  }
+
+  .head,
+  .choices,
+  .github {
+    position: relative;
+  }
+
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  h2 {
+    font-size: clamp(40px, 5vw, 60px);
+    line-height: 1.1;
+    letter-spacing: -1px;
+  }
+
+  .head p {
+    font-size: 20px;
+  }
+
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px 28px;
+  }
+
+  .choice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dl {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 308px;
+    height: 60px;
+    margin-bottom: 2px;
+    border-radius: 999px;
+    font-size: 19px;
+    transition: translate 0.15s ease;
+  }
+
+  .dl:hover {
+    text-decoration: none;
+    translate: 0 -2px;
+  }
+
+  .dark {
+    background: var(--ink);
+    color: #f7efea;
+  }
+
+  .light {
+    background: rgb(255 255 255 / 0.2);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+
+  .file {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .note {
+    font-size: 14px;
+  }
+
+  .github {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+    font-size: 17px;
+  }
+
+  /* On the deep dark-mode blue, words and outlines turn light. */
+  @media (prefers-color-scheme: dark) {
+    .band,
+    .github,
+    .light {
+      color: var(--text);
+    }
+
+    .light {
+      background: rgb(255 255 255 / 0.08);
+      box-shadow: inset 0 0 0 2px var(--text);
+    }
+
+    .dark {
+      background: var(--pool);
+      color: var(--ink);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .band {
+      gap: 28px;
+      padding: 52px 24px 44px;
+      border-radius: 32px;
+    }
+
+    h2 {
+      letter-spacing: -0.5px;
+    }
+
+    .head p {
+      font-size: 17px;
+    }
+
+    .choices,
+    .choice {
+      width: 100%;
+    }
+
+    .dl {
+      width: 100%;
+      height: 56px;
+      font-size: 17px;
+    }
+  }
+</style>
