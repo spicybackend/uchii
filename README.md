@@ -19,7 +19,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 
 </div>
 
-*Uchi* is Japanese for home. Uchii puts the games you have installed on one calm screen, keeps every tile where you left it, and gets out of the way when you play.
+*Uchi* is Japanese for home. Uchii puts the games you have installed on one calm screen, set out just how you like, and gets out of the way when you play.
 
 ## What it does
 
@@ -34,16 +34,16 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 
 | Accent colours | Quick settings |
 |---|---|
-| ![Choosing an accent colour, with the home screen changing behind it](docs/images/accent.webp) | ![Quick settings beside the home screen](docs/images/quick.webp) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/accent-dark.webp"><img src="docs/images/accent.webp" alt="Choosing an accent colour, with the home screen changing behind it"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/quick-dark.webp"><img src="docs/images/quick.webp" alt="Quick settings beside the home screen"></picture> |
 | **Search** | **Widgets** |
-| ![Searching with the on-screen keyboard](docs/images/search.webp) | ![The list of widgets to add](docs/images/widgets.webp) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/search-dark.webp"><img src="docs/images/search.webp" alt="Searching with the on-screen keyboard"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/widgets-dark.webp"><img src="docs/images/widgets.webp" alt="The list of widgets to add"></picture> |
 
 ## Install
 
 | Your device | How | State |
 |---|---|---|
 | Legion Go with Bazzite | [Linux handhelds](#linux-handhelds) | Used and tested here |
-| Steam Deck, ROG Ally, Legion Go S and others with SteamOS or Bazzite | [Linux handhelds](#linux-handhelds) | Should work, not tried yet |
+| Steam Deck, ROG Ally, Legion Go S and others with SteamOS or Bazzite | [Linux handhelds](#linux-handhelds) | Should work, not officially tested |
 | A Linux computer | [Linux computers](#linux-computers) | Checked that it starts on Ubuntu 22.04, Debian 12, Fedora 41 and Arch |
 | A handheld or computer with Windows | [Windows](#windows) | Early: only tried under Proton, not on Windows itself |
 
@@ -56,9 +56,9 @@ Tried it on something else? Please [say how it went](https://github.com/spicybac
 
    ```sh
    mkdir -p ~/Downloads/uchii
-   curl -L https://github.com/spicybackend/uchii/releases/latest/download/uchii-linux-x86_64.tar.gz \
-     | tar xz -C ~/Downloads/uchii --strip-components=1
-   ~/Downloads/uchii/install.sh
+   curl -fL -o ~/Downloads/uchii.tar.gz https://github.com/spicybackend/uchii/releases/latest/download/uchii-linux-x86_64.tar.gz \
+     && tar xzf ~/Downloads/uchii.tar.gz -C ~/Downloads/uchii --strip-components=1 \
+     && ~/Downloads/uchii/install.sh
    ```
 
    It needs no password and touches only your own folders.
@@ -175,4 +175,4 @@ Uchii is free software under the [GNU General Public License v3.0](LICENSE). Use
 
 Uchii is made with [Godot](https://godotengine.org), [Nunito](https://github.com/googlefonts/nunito), [Phosphor Icons](https://phosphoricons.com) and [EIRTeam.FFmpeg](https://github.com/EIRTeam/EIRTeam.FFmpeg). Systems and arcade names follow [ES-DE](https://es-de.org), and BIOS checksums come from [libretro-database](https://github.com/libretro/libretro-database). Their licences come with every download. The look owes a lot to [Cocoon](https://cocoon-shell.com) and [iiSU](https://iisu.network) on Android.
 
-Uchii is not connected to Valve, Epic Games, Lenovo or Nintendo.
+Uchii is not connected to Valve, Epic Games, Lenovo, ASUS, Microsoft, Nintendo, Sony, Sega or SNK. Steam, Legion Go, ROG Ally, Xbox, PlayStation, Switch and the other names here are trademarks of their owners, used only to say what Uchii works with.

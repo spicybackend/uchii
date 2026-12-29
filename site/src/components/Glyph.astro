@@ -1,0 +1,48 @@
+---
+// A controller button as the app draws it in its hints: a disc for A, B, X and Y,
+// a rounded bar for shoulder buttons, or a disc with an icon.
+import Icon from './Icon.astro';
+
+interface Props {
+  /** A letter or two (A, LB), or leave empty and give an icon. */
+  label?: string;
+  icon?: string;
+  /** Height in pixels; discs are as wide as they are tall. */
+  size?: number;
+  class?: string;
+}
+
+const { label = '', icon, size = 30, class: className } = Astro.props;
+const wide = label.length > 1;
+---
+
+<span
+  class:list={['glyph', { wide }, className]}
+  style={`--size:${size}px`}
+  aria-hidden="true"
+>
+  {icon ? <Icon name={icon} size={Math.round(size * 0.5)} /> : label}
+</span>
+
+<style>
+  .glyph {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    height: var(--size);
+    min-width: var(--size);
+    border-radius: 999px;
+    background: var(--glyph-bg);
+    color: var(--glyph-fg);
+    font-weight: 900;
+    font-size: calc(var(--size) * 0.45);
+    line-height: 1;
+  }
+
+  .wide {
+    padding-inline: calc(var(--size) * 0.3);
+    border-radius: calc(var(--size) * 0.32);
+    font-size: calc(var(--size) * 0.4);
+  }
+</style>

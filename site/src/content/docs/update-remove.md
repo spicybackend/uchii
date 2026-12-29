@@ -1,0 +1,61 @@
+---
+title: Update or remove
+description: Get the newest Uchii, or take it off your device, with or without your settings.
+order: 9
+---
+
+Updating keeps your home screen, settings and keys. Removing can keep them too, in case you come back.
+
+## See what is new
+
+The [changelog](https://github.com/spicybackend/uchii/blob/main/CHANGELOG.md) lists what changed in each version, and the [releases page](https://github.com/spicybackend/uchii/releases) has every download.
+
+## Update
+
+### Linux
+
+Run the same lines you installed with:
+
+```sh
+mkdir -p ~/Downloads/uchii
+curl -fL -o ~/Downloads/uchii.tar.gz https://github.com/spicybackend/uchii/releases/latest/download/uchii-linux-x86_64.tar.gz \
+  && tar xzf ~/Downloads/uchii.tar.gz -C ~/Downloads/uchii --strip-components=1 \
+  && ~/Downloads/uchii/install.sh
+```
+
+This always fetches the newest version. It is safe to run even while Uchii is open; the new version starts the next time you open it. Your Steam shortcut stays as it is.
+
+### Windows
+
+1. Download the newest [uchii-windows-x86_64.zip](https://github.com/spicybackend/uchii/releases/latest/download/uchii-windows-x86_64.zip).
+2. Unpack it and replace your Uchii folder with the new one.
+
+Your settings are kept apart from that folder, so they stay.
+
+## Remove
+
+### Linux
+
+Run this in a terminal:
+
+```sh
+~/.local/lib/uchii/uninstall.sh
+```
+
+That removes Uchii and its entry in your applications menu. It also removes the pictures it gave its Steam shortcut, unless you changed them since. Your settings, art and logs stay in `~/.local/share/uchii`.
+
+To remove those too, add `--all`:
+
+```sh
+~/.local/lib/uchii/uninstall.sh --all
+```
+
+The saves of your [emulated games](/docs/emulated/#saves) stay even then, in `~/.local/share/uchii/saves`. To remove them as well, add `--saves` too. They cannot be got back.
+
+### Windows
+
+Uchii on Windows is just the folder you unpacked. Delete it to remove Uchii. Your settings, art and logs are in `%APPDATA%\uchii`: delete that folder too to remove everything.
+
+### Take it out of Steam
+
+Removing Uchii does not take its shortcut out of Steam. If it is still in your library, right-click Uchii in Steam and choose **Manage > Remove non-Steam game**.

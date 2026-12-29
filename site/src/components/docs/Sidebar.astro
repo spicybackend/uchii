@@ -1,0 +1,120 @@
+---
+// The docs menu at the side, grouped as in the design. On a phone it folds into
+// a "Docs" button at the top of the page instead (DocsMenu).
+import type { CollectionEntry } from 'astro:content';
+import { groups, looks } from '../../lib/docs';
+import Icon from '../Icon.astro';
+
+interface Props {
+  docs: CollectionEntry<'docs'>[];
+  current?: string;
+}
+
+const { docs, current } = Astro.props;
+const titleOf = (slug: string) => docs.find((d) => d.id === slug)?.data.title ?? slug;
+---
+
+<nav class="sidebar" aria-label="Docs">
+  <a class="head" href="/docs/">
+    <span class="badge"><Icon name="book-open-bold" size={17} /></span>
+    Docs
+  </a>
+  {
+    groups.map((g) => (
+      <div class="group">
+        <p class="group-label">{g.label}</p>
+        <ul>
+          {g.slugs.map((slug) => (
+            <li>
+              <a href={`/docs/${slug}/`} aria-current={slug === current ? 'page' : undefined}>
+                <Icon name={looks[slug]?.icon ?? 'file-text-bold'} size={18} />
+                {titleOf(slug)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</nav>
+
+<style>
+  .sidebar {
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 20px 12px 16px;
+    background: var(--panel);
+    border-radius: 28px;
+    box-shadow: var(--shadow);
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px 6px;
+    color: var(--text);
+    font-size: 20px;
+    line-height: 1.3;
+  }
+
+  .head:hover {
+    text-decoration: none;
+  }
+
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--sky);
+  }
+
+  .group-label {
+    padding: 18px 17px 4px;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .group:first-of-type .group-label {
+    padding-top: 6px;
+  }
+
+  ul {
+    list-style: none;
+    display: grid;
+    gap: 2px;
+  }
+
+  li a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 5px 0;
+    padding: 8px 12px;
+    border-radius: 14px;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.3;
+  }
+
+  li a:hover {
+    text-decoration: none;
+    color: var(--text);
+    background: color-mix(in srgb, var(--well) 50%, transparent);
+  }
+
+  /* The page you are on wears the focus ring, like the chosen row in the app. */
+  li a[aria-current='page'] {
+    color: var(--text);
+    background: var(--well);
+    outline: 3px solid var(--pool);
+    outline-offset: 2px;
+  }
+</style>

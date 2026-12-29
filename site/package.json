@@ -1,0 +1,30 @@
+{
+  "name": "uchii-site",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.31.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.8",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource-variable/nunito": "^6.0.1",
+    "@fontsource/nunito": "5.3.1",
+    "@phosphor-icons/core": "^2.1.1",
+    "@resvg/resvg-js": "2.6.2",
+    "astro": "^7.5.4",
+    "marked": "^18.4.4",
+    "satori": "0.67.1",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3"
+  }
+}

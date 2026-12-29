@@ -1,0 +1,71 @@
+---
+title: Help and problems
+description: Fixes for the problems people run into, where Uchii keeps its files, and how to report a bug.
+order: 10
+---
+
+Something not right? Look for it below. If it is not here, [tell us about it](#report-a-problem).
+
+## Uchii's art is missing in Steam
+
+Steam only shows new library art after a restart.
+
+1. Start Uchii from Steam once, then close it.
+2. Restart Steam.
+
+Uchii never replaces art you chose yourself, so if you set a picture for it before, yours stays. To set the art by hand, see [Add it to Steam](/docs/steam/#set-the-art-by-hand).
+
+## No games show up
+
+Uchii shows what is installed in Steam, and Epic games installed through Heroic.
+
+- **No Steam or Heroic here yet**: open one of them once and sign in. Then choose **Settings > Look for games again**.
+- **No games installed yet**: install one in Steam or Heroic, then choose **Look for games again**.
+- **Emulated games are missing**: see [Where Uchii looks](/docs/emulated/#where-uchii-looks). A game may also wait under **Settings > Emulated games > Which system are these for?**
+
+## Windows warns about Uchii
+
+Uchii is not signed, so Windows may stop it the first time. Choose **More info**, then **Run anyway**.
+
+## Power mode is missing from quick settings
+
+This is expected when Steam started Uchii: SteamOS Manager refuses power changes from programs that Steam started. See [Quick settings](/docs/quick-settings/#power-mode-is-missing).
+
+## A game shows only a few achievements
+
+Steam keeps only some of them on your device: the newest, and a few still to get. Uchii shows what is there. If a game shows none at all, open its page in Steam once.
+
+## A key is not accepted
+
+Check that you copied the whole key. For RetroAchievements you need both your user name and your Web API key. See [Accounts](/docs/accounts/).
+
+## The Legion buttons do not come back
+
+Uchii puts your own button map back when it closes, and a small helper does it if Uchii stops by accident. If Steam's buttons still do not work as before, start Uchii again and close it from the menu with **Close Uchii**. That puts your map back.
+
+## Where Uchii keeps its files
+
+| | Linux | Windows |
+|---|---|---|
+| Everything | `~/.local/share/uchii` | `%APPDATA%\uchii` |
+| Settings | `settings.cfg` | `settings.cfg` |
+| Keys | `accounts.cfg` | `accounts.cfg` |
+| Log | `logs/godot.log` | `logs\godot.log` |
+| Log of quick settings over a game | `logs/panel.log` | |
+| Saved art and trailers | `art` and `trailers` | `art` and `trailers` |
+| Saves of emulated games | `saves` | |
+
+On Linux, Uchii itself is in `~/.local/lib/uchii`.
+
+## Report a problem
+
+Open an issue on [GitHub](https://github.com/spicybackend/uchii/issues). It helps to include:
+
+- your device, and its system (for example Bazzite, SteamOS or Windows)
+- your Uchii version: a line near the top of the log says it, as in `Uchii 0.1.0`
+- what you did, what you expected, and what happened instead
+- the log file, from the table above
+
+Uchii never writes your keys into its logs, but have a quick look before you share one, in case it holds anything else you would rather keep to yourself.
+
+Tried Uchii on a device that is not on the [install list](/docs/install/#which-device)? Please say how it went, even if it all worked.

@@ -1,0 +1,121 @@
+---
+import Icon from '../Icon.astro';
+import SectionHead from '../SectionHead.astro';
+
+const promises = [
+  { icon: 'user-minus-bold', tint: 'sky', label: 'No account' },
+  { icon: 'prohibit-bold', tint: 'peach', label: 'No ads' },
+  { icon: 'eye-slash-bold', tint: 'butter', label: 'No tracking' },
+];
+---
+
+<section class="privacy page" aria-labelledby="privacy-title">
+  <div class="text">
+    <SectionHead
+      id="privacy-title"
+      eyebrow="Privacy"
+      icon="shield-check-bold"
+      tint="mint"
+      title="No account, no ads,<br />no tracking"
+      lead="Uchii reads Steam's and Heroic's files. It writes nothing there except its own cover, banner and logo, and your keys stay on your computer."
+      onPanel
+    />
+  </div>
+  <ul class="promises">
+    {
+      promises.map((p) => (
+        <li>
+          <span class="badge" style={`background:var(--${p.tint})`}>
+            <Icon name={p.icon} size={30} />
+          </span>
+          {p.label}
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .privacy {
+    display: flex;
+    align-items: center;
+    gap: 48px;
+    margin-top: var(--section-gap);
+    padding: 48px;
+    background: var(--panel);
+    border-radius: 40px;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .text {
+    flex: 1;
+  }
+
+  .promises {
+    display: flex;
+    gap: 20px;
+    list-style: none;
+  }
+
+  /* Plain tiles with a tinted badge: no coloured tile backgrounds. */
+  .promises li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: 172px;
+    height: 172px;
+    background: var(--bg);
+    border-radius: 32px;
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+  }
+
+  @media (max-width: 1100px) {
+    .privacy {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 28px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .privacy {
+      padding: 24px;
+      border-radius: 32px;
+    }
+
+    .promises {
+      gap: 10px;
+    }
+
+    .promises li {
+      flex: 1;
+      width: auto;
+      height: 112px;
+      gap: 8px;
+      border-radius: 24px;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .badge {
+      width: 48px;
+      height: 48px;
+    }
+
+    .badge :global(.icon) {
+      width: 24px;
+      height: 24px;
+    }
+  }
+</style>

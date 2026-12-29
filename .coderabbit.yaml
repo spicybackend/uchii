@@ -1,0 +1,206 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews pull requests here for free, as Uchii is public.
+# It reads AGENTS.md and NOTES.md for the rules; this file only points it at
+# what matters most and keeps the noise down.
+language: en-GB
+early_access: false
+tone_instructions: >-
+  Plain, short and kind. Write for a busy maintainer reading on a phone:
+  short sentences, everyday words, no filler, no praise. Say what you are
+  unsure of.
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  # Keep the description the author wrote; the summary goes in the walkthrough.
+  high_level_summary_in_walkthrough: true
+  high_level_summary_instructions: |
+    Write for the maintainer, in plain words a player could follow. Use exactly
+    these headings, and keep the whole summary short enough to read in a minute:
+
+    **What changes**
+    3 to 6 bullets. Each says what someone can now do, or what no longer goes
+    wrong, in one short sentence. No function or file names unless there is no
+    plainer way to say it.
+
+    **Out of scope**
+    Bullets for anything that does not serve the pull request's stated purpose
+    (its title and description): drive-by refactors, renames, reformatting,
+    unrelated fixes, new dependencies, version bumps, changes to CI, packaging
+    or release scripts. Name the files. Write "Nothing" if there is none.
+
+    **Should this be split?**
+    Only when the author is not the maintainer (spicybackend) and the pull
+    request does more than one unrelated thing: list the smaller pull requests
+    it should become, one line each, in the order they should land. Otherwise
+    write "No".
+
+    **Risk**
+    Low, medium or high, and why in one line. Then bullets for anything that
+    could break players' setups, lose saved settings, or looks unsafe or
+    malicious (see the "Risk and safety" check). Write "Nothing stands out"
+    if so.
+  poem: false
+  in_progress_fortune: false
+  sequence_diagrams: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches: [main]
+
+  # Mark low-effort or spam pull requests from outside contributors.
+  slop_detection:
+    enabled: true
+    label: needs-a-closer-look
+
+  merge_risk_instructions: |
+    Uchii runs on players' own handhelds and starts their games, so mistakes
+    reach real machines.
+    High risk: packaging/install.sh and uninstall.sh, scripts/build.sh,
+    scripts/release.sh, scripts/addons.sh and godot.sh (downloads and their
+    checksums), .github/workflows, anything that runs a program
+    (OS.execute, OS.execute_with_pipe, OS.create_process, OS.shell_open,
+    OS.kill), deletes or moves files (DirAccess.remove_absolute,
+    rename_absolute), downloads (HTTPRequest) or opens a network connection
+    (StreamPeerTCP), writes Steam or Heroic files (steam_shelf.gd), and how
+    saved settings are read.
+    Medium risk: new screens or layers, controller and focus handling, theme
+    and colour code, emulator and ROM detection.
+    Low risk: words on screen, CHANGELOG.md, docs, the website, tests only.
+    A large pull request from someone other than the maintainer (spicybackend)
+    is riskier than the same change split into small ones.
+  security_risk_instructions: |
+    Uchii is a desktop app with no server and no accounts of its own. It runs
+    as the player, with access to their home folder, Steam and Heroic data and
+    saved logins. It downloads emulators and game art over HTTPS. Players
+    download a release with curl and run packaging/install.sh from it. Release
+    builds come from
+    .github/workflows/release.yml on a tag. Anything that sends data off the
+    device, reads files outside Uchii's own folders, runs downloaded code, or
+    changes how releases are built or checked is high security risk.
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: One plain sentence that says what changed, as in AGENTS.md.
+    custom_checks:
+      - name: Well scoped
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Pass if the author is the maintainer, spicybackend.
+          For anyone else, pass only if all of these hold:
+          - The pull request does one thing, which its title and description
+            state. A fix with its own test and changelog line is one thing.
+          - Every changed file serves that one thing. Refactors, renames,
+            reformatting, unrelated fixes, new dependencies, version bumps and
+            changes to CI, packaging or release scripts that the purpose does
+            not need are out of scope.
+          - It is small enough to review in one sitting: about 400 changed lines
+            or fewer, not counting tests, CHANGELOG.md and generated files.
+          On failure, list each out-of-scope file and say how to split the pull
+          request into smaller ones, one line each.
+      - name: Risk and safety
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Fail and explain plainly if the change does any of these. Apply this
+          to every author, and be stricter with first-time contributors.
+          - Sends data off the device, or adds a new web address, server,
+            download or network connection (HTTPRequest, StreamPeerTCP, curl,
+            wget), or telemetry of any kind.
+          - Runs a program or shell command built from text that could come
+            from outside: game names, paths, files, the network
+            (OS.execute, OS.create_process, OS.shell_open, bash -c, eval).
+          - Reads files outside Uchii's own folders, such as SSH keys, browser
+            data, Steam or Heroic logins or tokens, or deletes or moves files
+            the player owns.
+          - Writes to Steam's or Heroic's files beyond Uchii's own cover,
+            banner and logo in steam_shelf.gd.
+          - Changes install.sh, uninstall.sh, build.sh, release.sh, addons.sh,
+            godot.sh or .github/workflows: especially download addresses,
+            checksums, pinned commit SHAs, permissions, secrets or
+            pull_request_target.
+          - Hides what it does: base64 or encoded strings, minified or
+            generated code without its source, binary files, hidden or
+            bidirectional Unicode characters, misleading names or comments.
+          - Removes or weakens a test, licence text, or a check.
+          Otherwise pass. A pass needs no comment.
+
+  # Made by scripts, art, or lock files: nothing for a reviewer to read.
+  # Design files (.pen) stay in: they are text and can hold game names.
+  path_filters:
+    - "!**/*.uid"
+    - "!**/*.import"
+    - "!**/*.{png,jpg,jpeg,webp,svg,ogg,wav,ttf,otf,gz}"
+    - "!app/roms/bios.tsv"
+    - "!site/pnpm-lock.yaml"
+
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Uchii is a controller-first game launcher for handheld PCs, under GPL-3.0.
+        Flag any of these as a problem:
+        - Art, names or screenshots of real games, or keys, addresses, user names
+          or home paths from someone's own computer.
+        - A link to ROMs, BIOS files or Switch emulators.
+        - New code, art, fonts or sounds whose licence may not fit GPL-3.0, or
+          that ships without its licence text in packaging/ and scripts/build.sh.
+        - A change a player would notice with no line under "## Unreleased" in
+          CHANGELOG.md. That line is written for a player, not about the code.
+        - A change to the version in app/project.godot outside a release commit.
+    - path: "app/src/**/*.gd"
+      instructions: |
+        Godot 4 GDScript. Check that:
+        - Code is typed (typed vars, parameters and return types) and files stay small.
+        - Colours come from Look.c and Themes (look.gd, themes.gd), never written
+          as Color(...) or hex in a screen.
+        - Everything can be done with a controller alone, and by touch: new
+          buttons and lists must be reachable by focus and by tapping.
+        - Settings saved by older versions still load (renamed or removed keys
+          need a fallback).
+        - Nothing writes to Steam's or Heroic's files, except Uchii's own cover,
+          banner and logo in steam_shelf.gd.
+        - No web address that can hold a key or token is printed or logged.
+        - Comments say why, in plain words.
+        - Words shown on screen are short, friendly, sentence case, no jargon.
+        - A fix or new rule has its own check in app/tests/run_tests.gd.
+    - path: "app/tests/**"
+      instructions: |
+        Tests run with scripts/test.sh. Each check should test one fix or rule
+        and fail for the right reason.
+    - path: "{scripts,packaging}/**/*.sh"
+      instructions: |
+        Shell scripts run on players' handhelds (install.sh, uninstall.sh) or in
+        CI. Look for unquoted variables, a script losing its `set -euo pipefail`
+        (on_device.sh only has `set -u`), running a download before it
+        is checked, and anything that needs root.
+    - path: ".github/workflows/**"
+      instructions: |
+        Actions are pinned to a full commit SHA with the version in a comment,
+        permissions are as small as they can be, and checkout uses
+        persist-credentials: false. Untrusted pull request text must never be
+        put straight into a run: script.
+    - path: "site/**"
+      instructions: |
+        The website (Astro). Words follow the same style as the app: short,
+        friendly, sentence case. No screenshots or art of real games.
+
+  # The repo has its own Godot tests; skip linters that do not fit it.
+  tools:
+    shellcheck:
+      enabled: true
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+
+chat:
+  auto_reply: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "NOTES.md"
