@@ -50,7 +50,9 @@ number, the download buttons and What's new follow.
 ## Look
 
 - Colours are CSS variables in `src/styles/global.css`, from the brand (`design/site/site-a.pen`).
-  Light and dark follow the reader's system setting.
+  For now the site is light only: the dark styles stay in the code but are left out of the
+  build, and dark screenshots aren't used. Set `darkMode` to `true` in `src/lib/theme.mjs`
+  to follow the reader's system setting again.
 - Markdown styles: `src/styles/prose.css`.
 - Tiles and cards are plain panels; the pastel tints are only for small round badges and pills.
 - Icons are [Phosphor](https://phosphoricons.com), inlined at build time from `@phosphor-icons/core`.

@@ -3,6 +3,7 @@
 // has both. Resized by Astro into a few widths; width and height stop layout shift.
 import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
+import { darkMode } from '../lib/theme.mjs';
 
 interface Props {
   light: ImageMetadata;
@@ -18,7 +19,7 @@ interface Props {
 const { light, dark, alt, widths, sizes, class: className, eager = false } = Astro.props;
 const usable = (src: ImageMetadata) => widths.filter((w) => w <= src.width);
 const lightImg = await getImage({ src: light, widths: usable(light), sizes, format: 'webp' });
-const darkImg = dark ? await getImage({ src: dark, widths: usable(dark), sizes, format: 'webp' }) : undefined;
+const darkImg = dark && darkMode ? await getImage({ src: dark, widths: usable(dark), sizes, format: 'webp' }) : undefined;
 ---
 
 <picture class={className}>
