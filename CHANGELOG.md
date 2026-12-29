@@ -13,6 +13,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Go up from the top row to the status bar, and open **Activity** there with the controller.
 - Over an emulated game, the quick settings show what the emulator can do: save and load a state, in a slot you choose, or open its own menu. In RetroArch they also fast forward and restart the game.
 - Two buttons together speed up an emulated game: hold **View** and **RT**. Choose other buttons, or on and off instead of holding, in **Settings > Controls**. On a Legion Go the right Legion button works for it too.
+- The buttons on screen look like those of your controller: Xbox, PlayStation, Nintendo or Steam Deck. Uchii follows the one you use, or choose one in **Settings > Controls > Button icons**.
 
 ### Changed
 

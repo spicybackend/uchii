@@ -16,8 +16,9 @@ var _scroll: ScrollContainer
 
 
 ## `fill` gives the rows, `[id, icon, text, value]` each, and is asked again
-## after every change. `show_tiles` keeps the menu at the top and the rest
-## bright, to see what a choice does. `note` is a line below the title.
+## after every change. A fifth item is a list of controller buttons to draw.
+## `show_tiles` keeps the menu at the top and the rest bright, to see what a
+## choice does. `note` is a line below the title.
 func _init(title: String, fill: Callable, show_tiles := false, note: Variant = "") -> void:
 	super()
 	_title = title
@@ -94,6 +95,8 @@ func refresh() -> void:
 		text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		row.add_child(text)
 		row.add_child(Look.label(_items[i][3], 19, 700, Look.c.muted))
+		if _items[i].size() > 4:
+			row.add_child(_buttons(_items[i][4]))
 		var p := PanelContainer.new()
 		p.custom_minimum_size.y = 62
 		p.add_child(row)
@@ -105,6 +108,15 @@ func refresh() -> void:
 		_rows.append(p)
 	_mark()
 	_fit()
+
+
+func _buttons(marks: Array) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	for mark: String in marks:
+		row.add_child(Look.glyph(mark))
+	return row
 
 
 func move(way: Vector2i) -> void:

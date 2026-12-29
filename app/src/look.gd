@@ -103,14 +103,22 @@ static func pill(items: Array, height := 46.0, color: Color = c.panel, left := 1
 	return p
 
 
-## A controller button: round for one letter, wider for LT, RB and so on.
-static func glyph(letter: String, fill: Color = c.text, ink: Color = c.bg) -> PanelContainer:
+## A controller button, with a mark from ButtonIcons: round for a sign or one
+## letter, wider for LT, RB and so on. L and R are shoulder buttons too.
+static func glyph(mark: String, fill: Color = c.text, ink: Color = c.bg) -> PanelContainer:
+	var is_sign := mark.begins_with("icon:")
+	var is_round := is_sign or (mark.length() < 2 and mark not in ["L", "R"])
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(fill, 13 if letter.length() < 2 else 9))
-	p.custom_minimum_size = Vector2(26 if letter.length() < 2 else 36, 26)
+	p.add_theme_stylebox_override("panel", box(fill, 13 if is_round else 9))
+	p.custom_minimum_size = Vector2(26 if is_round else 36, 26)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := label(letter, 14, 900, ink)
+	if is_sign:
+		var i := icon(mark.trim_prefix("icon:"), 15, ink)
+		i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		p.add_child(i)
+		return p
+	var l := label(mark, 14, 900, ink)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(l)
 	return p

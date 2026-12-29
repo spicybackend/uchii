@@ -63,6 +63,12 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Sorting (`game_sort.gd`, `home/sort`) stays on and leaves the player's own places alone. Moving a game while sorted makes the order that shows the player's own, with one step back. The install date is when the game's folder was made, as no store notes it.
 - **What goes on** (`activity.gd`): every download tells `Activity`, which also decides what the status pill says and for how long. A task under half a second is not mentioned, words go after four seconds, a problem leaves a dot until Activity was opened, and during a game everything waits.
 - **The status pill** (`status_pill.gd`) belongs to `main.gd`, not to the banner, which is made again with every change of the library. It wakes the full frame rate when it moves: at rest Uchii draws 30 frames a second, which shows.
+- **Button icons** (`button_icons.gd`, `controls/icons`): one table of names by place, for four kinds of controller. `Pad` tells it when another controller is used, and the screen is built again only if the kind changes.
+  - Godot 4.8 and its SDL3 number face buttons by place, on Nintendo pads too: `JOY_BUTTON_A` is the bottom one, printed B. SDL also turns round what Steam sends with "Use Nintendo Button Layout", Steam's default. If the player turned that off in Steam, A and B, and X and Y, come out the wrong way round.
+  - Behind Steam Input SDL reads the file in `SteamVirtualGamepadInfo` and gives the real controller's name and maker. Godot reads them once, when the controller connects.
+  - InputPlumber can pretend to be another controller, a DualSense for example. Automatic then shows that one.
+  - In the quick settings over a game the keys come from the handheld itself, so Automatic is Xbox there, or Steam Deck on one.
+  - Not tried with real PlayStation or Nintendo controllers, or on a Steam Deck.
 - Holding confirm opens the menu of a tile, holding X moves it: where that can be, the button counts when it is let go (`Pad.can_hold`).
 - Continue playing (`resume`): Uchii notes itself what it started (`home/last_started`), because Steam writes that down late.
 - Keys: `phone_link.gd` is a tiny web page, `accounts.gd` the file. RetroAchievements wants its key in the address, so `web.gd` never logs addresses.

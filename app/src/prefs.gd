@@ -20,6 +20,8 @@ const DEFAULTS := {
 	"home/last_started": null,
 	## The right face button confirms and the bottom one goes back.
 	"controls/swap_confirm": false,
+	## Whose names and signs the buttons have, see ButtonIcons.
+	"controls/icons": "auto",
 	## The two buttons that open Steam's menus open ours while Uchii shows.
 	"controls/own_menus": true,
 	## In a game the right one opens our quick settings instead of Steam's.
