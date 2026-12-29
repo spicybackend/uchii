@@ -95,6 +95,24 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 | Cemu | Wii U homebrew | Yes | Yes |
 | PCSX2 | None: it needs a BIOS | It reads our folders and stops at the missing BIOS | Not tried |
 
+### On the Legion Go, in Game Mode (29 December 2026)
+
+Installed from Flathub, with free programs and button presses sent through InputPlumber.
+
+| | Ran | Controls seen working | Close game |
+|---|---|---|---|
+| PCSX2, with a real BIOS | Pad tester, as a disc | Yes: buttons, D-pad, L1, L2 | Yes |
+| RetroArch | GBA, N64 | Yes, with the stick | Yes |
+| Dolphin | GameCube test suite | Yes: D-pad | Yes |
+| Cemu | Wii U homebrew | Yes: D-pad and L | Yes |
+| PPSSPP, melonDS | Programs that use no buttons | Not proven | Yes |
+| Azahar | Crashes at the start | Seen on the PC only | - |
+
+- Azahar 2127.1.1 loads icons on the wrong thread (azahar-emu/azahar#2958). On the Legion Go that corrupted its memory in nearly every start; on the PC in none. Fixed after that release. One CPU core, fewer folders in its list or other SDL settings do not avoid it.
+- Behind Steam Input, Godot gives a controller the name Steam has for the real one. SDL calls it "Steam Virtual Gamepad" as a gamepad, and Dolphin goes by that (`EmulatorSetup.pad_name`). Its number is the same everywhere.
+- PCSX2 gets one BIOS: that of the game's region, else the newest (`Bios.for_ps2`).
+- An emulator outlives Uchii when only Uchii is ended. Steam then says "Game already running" until the emulator is closed too.
+
 ## Releases (29 December 2026)
 - Licence: GPL-3.0. Repository: github.com/spicybackend/uchii. Its history starts at 0.1.0.
 - A hand-written `CHANGELOG.md`, `scripts/release.sh` and a workflow that publishes a pushed `v*` tag. How: AGENTS.md. Changesets needs a `package.json`; release-please and git-cliff write notes from commit messages in a fixed form. For one app this is less to keep up.
@@ -106,5 +124,5 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Epic games through Heroic: tested with a made-up Heroic folder and a stand-in `heroic`, not a real one.
 - Quick settings over a game were tested on the Legion Go with a stand-in game and button presses sent by software: no press reached the game, Steam's menu opens from it, and buttons are restored when the game or Uchii ends or is killed.
 - Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel, the Windows build on Windows.
-- ROMs, not tried: real games, real BIOS files, the handheld, Game Mode, an emulator as AppImage, controllers other than an Xbox 360 one.
+- ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.
 - Not built: music, ScreenScraper (needs a developer id for the app).

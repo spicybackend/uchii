@@ -43,6 +43,13 @@ static func arguments(id: String, s: Start) -> PackedStringArray:
 	return PackedStringArray([s.rom])
 
 
+## What SDL calls a controller as a gamepad, which Dolphin goes by. Behind Steam
+## Input Godot tells the name Steam has for the real one instead. The number has
+## the maker (28de, Valve) and the product (11ff) with their bytes turned round.
+static func pad_name(name: String, guid: String) -> String:
+	return "Steam Virtual Gamepad" if guid.substr(8, 4) == "de28" and guid.substr(16, 4) == "ff11" else name
+
+
 ## The program inside a Flatpak. Some have a script around it that shows a
 ## message of its own when the emulator is ended from outside.
 static func program_in_flatpak(id: String) -> PackedStringArray:
@@ -64,10 +71,7 @@ static func _ppsspp(s: Start) -> PackedStringArray:
 static func _pcsx2(s: Start) -> PackedStringArray:
 	var bios := s.dir + "/bios"
 	Bios.link(["ps2"], s.known, s.bios, bios)
-	var file := ""
-	for e in s.known:
-		if e.system == "ps2" and s.bios.has(e.md5) and file == "":
-			file = e.name
+	var file := Bios.for_ps2(s.game.path.get_file(), s.known, s.bios)
 	for f: String in ["memcards", "states"]:
 		DirAccess.make_dir_recursive_absolute(s.saves + "/ps2/" + f)
 	var pad := {"Type": "DualShock2"}

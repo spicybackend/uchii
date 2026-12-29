@@ -34,6 +34,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - The ring round the chosen tile glows in Lamp amber and Garden lime too.
 - Turning Sounds on now makes a sound, and turning them off no longer does.
 
+### Known issues
+
+- 3DS games can close right after they start. That is a fault in Azahar 2127.1.1, mended in the version after it.
+
 ## 0.1.0 - 2026-12-29
 
 The first version of Uchii, a cosy home for your games on handheld PCs.

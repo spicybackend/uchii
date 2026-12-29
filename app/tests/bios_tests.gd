@@ -17,6 +17,14 @@ func run() -> void:
 		for names: Array in Bios.NEEDS[s].get("regions", {"": Bios.NEEDS[s].get("any", [])}).values():
 			for n: String in names:
 				t.eq(Bios.list().any(func(e: Bios.Entry) -> bool: return e.system == s and e.name == n), true, "%s knows %s" % [s, n])
+	var all := Bios.list()
+	var have := {}
+	for e in all:
+		if e.name in ["ps2-0100j-20000117.bin", "ps2-0160a-20020207.bin", "ps2-0200e-20040614.bin", "ps2-0220ad-20050620.bin"]:
+			have[e.md5] = "/made/up"
+	for pair: Array in [["Game (USA).iso", "0160a"], ["Game (Europe) (En,Fr).chd", "0200e"], ["Game (Japan).iso", "0100j"], ["Game.iso", "0200e"], ["Game (Korea).iso", "0200e"]]:
+		t.eq(Bios.for_ps2(pair[0], all, have).substr(4, 5), pair[1], "the PS2 BIOS for " + pair[0])
+	t.eq(Bios.for_ps2("Game.iso", all, {}), "", "no PS2 BIOS")
 	var lines := ["# note"]
 	for one: Array in [["ps2", "one.bin", "made up one"], ["segacd", "bios_CD_J.bin", "made up Japan"], ["segacd", "bios_CD_E.bin", "made up Europe"], ["dreamcast", "dc/dc_boot.bin", "dream"], ["dreamcast", "dc/boot.bin", "dream"]]:
 		lines.append("%s\t%s\t%d\t%s" % [one[0], one[1], one[2].length(), one[2].md5_text()])

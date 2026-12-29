@@ -104,8 +104,8 @@ func _launch() -> void:
 		s.core = RetroArchSetup.find_core(_choice.trim_prefix("ra:"), library.installed.retroarch.kind == "flatpak")
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
-		s.pad = Input.get_joy_name(pads[0])
 		s.pad_guid = Input.get_joy_guid(pads[0])
+		s.pad = EmulatorSetup.pad_name(Input.get_joy_name(pads[0]), s.pad_guid)
 	var c := EmulatorRun.command(_choice, library.installed, s)
 	_pid = maxi(0, OS.create_process(c[0], c.slice(1)))
 	_since = Time.get_ticks_msec()
@@ -142,7 +142,7 @@ func _look() -> void:
 	library.plays.add(game, took / 1000, int(Time.get_unix_time_from_system()))
 	library.plays.dress([game] as Array[Game])
 	if took < TOO_SHORT and not _stopping:
-		var why := "It needs a BIOS file, and Uchii did not find one." if library.state_of(game.system)[0] == "bios" else "The file may be damaged, or of a kind it does not know."
+		var why := "It needs a BIOS file, and Uchii did not find one." if library.state_of(game.system)[0] == "bios" else "The file may be damaged, or the emulator has a problem with it."
 		_fail("%s closed again right away. %s" % [emulator(), why])
 	else:
 		ended.emit()

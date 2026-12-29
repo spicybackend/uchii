@@ -114,6 +114,31 @@ static func can_start(system: String, known: Array[Entry], found: Dictionary) ->
 	return s == null or s[0] != "missing"
 
 
+## The BIOS for one PS2 game: of the part of the world its file name tells, as
+## some games take their language from it, and of those the newest. The first
+## ones from Japan have faults that games stumble over. The names on the list
+## are like ps2-0200e-20040614.bin: version, region, `d` for developers, date.
+static func for_ps2(game: String, known: Array[Entry], found: Dictionary) -> String:
+	var region := ""
+	for pair: Array in [["(USA", "a"], ["(Europe", "e"], ["(Australia", "e"], ["(Japan", "j"], ["(World", "a"]]:
+		if region == "" and game.containsn(pair[0]):
+			region = pair[1]
+	var best := ""
+	var most := -1
+	for e in known:
+		if e.system != "ps2" or not found.has(e.md5):
+			continue
+		var points := int(e.name.substr(4, 4))
+		if e.name.substr(8, 1) == region:
+			points += 100000
+		if e.name.substr(9, 1) != "d":
+			points += 10000
+		if points > most:
+			most = points
+			best = e.name
+	return best
+
+
 ## Makes `folder` hold the found files of these systems under the names an
 ## emulator looks for, as links. The player's own files stay as they are.
 static func link(systems: Array, known: Array[Entry], found: Dictionary, folder: String) -> int:

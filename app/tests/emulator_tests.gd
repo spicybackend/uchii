@@ -66,6 +66,8 @@ func setups() -> void:
 		var a := EmulatorSetup.arguments(pair[0], s)
 		t.eq(a[-1], s.rom, pair[0] + ": the game comes last, in one piece")
 		t.eq(EmulatorSetup.program_in_flatpak(pair[0]).is_empty(), false, pair[0] + " has a program")
+	t.eq(EmulatorSetup.pad_name("#SettingsController_SteamController", "030079f6de280000ff11000001000000"), "Steam Virtual Gamepad", "the controller behind Steam Input")
+	t.eq(EmulatorSetup.pad_name("Xbox 360 Controller", "030000005e0400008e02000010010000"), "Xbox 360 Controller", "a controller by itself")
 	var read := func(path: String) -> String: return FileAccess.get_file_as_string(base + "/emulators/" + path)
 	t.eq(read.call("retroarch/game.cfg").contains("savefile_directory = \"%s/saves/snes/saves\"" % base), true, "RetroArch saves for each system")
 	t.eq(read.call("pcsx2/data/PCSX2/inis/PCSX2.ini").contains("MemoryCards = %s/saves/ps2/memcards" % base), true, "PS2 memory cards last")
