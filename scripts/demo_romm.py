@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """A stand-in for a RomM server, with invented games, for tests and screenshots.
 
-usage: scripts/demo_romm.py [--port 8940] [--games 60] [name=value ...]
+usage: scripts/demo_romm.py [--port 8940] [--games 60] [--tied] [name=value ...]
 Then start Uchii with UCHII_ROMM=http://127.0.0.1:8940, and enter any address.
-Port 0 takes a free one. The first line it prints is its address.
+Port 0 takes a free one. The first line it prints is its address. With --tied it
+ends with the program that started it.
 
 It answers like RomM 5.5.2, or 5.0.0 with version=5.0.0. GET /_demo shows what
 was asked and changes how it behaves, as do the names after the options:
@@ -28,7 +29,7 @@ was asked and changes how it behaves, as do the names after the options:
                     is no longer in the list, which nothing else tells)
   forget=1          empties the list of what was asked
 """
-import hashlib, json, re, secrets, struct, sys, time, zlib
+import hashlib, json, os, re, secrets, struct, sys, threading, time, zlib
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlsplit
@@ -230,6 +231,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(b'[{"id": 1, ')
             self.close_connection = True
             return None
+        if not at.path.startswith(("/api/", "/assets/")):
+            return self.send(200, "<!doctype html><title>RomM</title>", "text/html")
         return self.api(at.path, q, body)
 
     do_GET = do_POST = do_DELETE = answer
@@ -331,6 +334,8 @@ def main(args):
             port = int(args.pop(0))
         elif a == "--games":
             count = int(args.pop(0))
+        elif a == "--tied":
+            threading.Thread(target=lambda: (sys.stdin.read(), os._exit(0)), daemon=True).start()
         elif "=" in a and not a.startswith("-"):
             now["later"] = now.get("later", []) + [a.split("=", 1)]
         else:

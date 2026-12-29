@@ -1,0 +1,243 @@
+extends RefCounted
+## Checks for games from the player's own RomM server. scripts/demo_romm.py
+## plays that server: it answers like the real one, or badly when told to.
+
+var t: SceneTree
+var server := {}
+var base := ""
+var api: RommApi
+
+
+func _init(runner: SceneTree) -> void:
+	t = runner
+
+
+func run() -> void:
+	addresses()
+	reports()
+	if not _start():
+		t.eq(false, true, "python3 starts scripts/demo_romm.py")
+		return
+	api = RommApi.new()
+	t.root.add_child(api)
+	await asking()
+	await misbehaving()
+	api.queue_free()
+	OS.set_environment("UCHII_ROMM", "")
+	OS.kill(server.pid)
+
+
+# ---- the stand-in
+
+
+func _start() -> bool:
+	var script := ProjectSettings.globalize_path("res://").path_join("../scripts/demo_romm.py").simplify_path()
+	server = OS.execute_with_pipe("python3", [script, "--port", "0", "--games", "300", "--tied"])
+	if server.is_empty():
+		return false
+	base = (server.stdio as FileAccess).get_line().strip_edges()
+	return base.begins_with("http://127.0.0.1:")
+
+
+## Changes how the stand-in behaves, and tells what it was asked.
+func _demo(change := "") -> Dictionary:
+	var h := HTTPRequest.new()
+	t.root.add_child(h)
+	h.request(base + "/_demo?" + change)
+	var got: Array = await h.request_completed
+	h.queue_free()
+	return JSON.parse_string((got[3] as PackedByteArray).get_string_from_utf8())
+
+
+## The longest time between two frames while waiting.
+var slowest := 0
+
+
+func _until(done: Callable, what: String) -> void:
+	var end := Time.get_ticks_msec() + 15000
+	var last := Time.get_ticks_msec()
+	while not done.call():
+		slowest = maxi(slowest, Time.get_ticks_msec() - last)
+		last = Time.get_ticks_msec()
+		if Time.get_ticks_msec() > end:
+			t.eq("no end", "", what)
+			return
+		await t.process_frame
+
+
+## Asks with `call_`, a function and its first arguments: `[how, what]`.
+func _wait(call_: Callable) -> Array:
+	var got := []
+	Callable(call_.get_object(), call_.get_method()).callv(call_.get_bound_arguments() + [func(how: String, what: Variant) -> void: got.append_array([how, what])])
+	await _until(func() -> bool: return not got.is_empty(), "an answer comes")
+	return got if not got.is_empty() else ["", null]
+
+
+## A key, as after pairing.
+func _key(more := "") -> Dictionary:
+	await _demo("interval=1&" + more)
+	var p: Array = await _wait(api.pair.bind(base, "a-device"))
+	await _demo("approve=last")
+	var k: Array = await _wait(api.approved.bind(base, p[1].secret))
+	return k[1]
+
+
+# ---- addresses
+
+
+func addresses() -> void:
+	for pair: Array in [
+		["romm.local:8080", ["http://romm.local:8080", "https://romm.local:8080"]],
+		["  HTTPS://Games.Example.org/ ", ["https://games.example.org"]],
+		["games.example.org", ["https://games.example.org"]],
+		["https://example.org:8443/romm/", ["https://example.org:8443/romm", "https://example.org:8443"]],
+		["https://example.org/a%20b/", ["https://example.org"]],
+		["http://192.168.1.5:8080/login?next=%2F#x", ["http://192.168.1.5:8080/login", "http://192.168.1.5:8080"]],
+		["nas", ["http://nas", "https://nas"]],
+		["my_nas:443", ["https://my_nas"]],
+		["http://[fd00::12]:8080", ["http://[fd00::12]:8080"]],
+		["100.101.102.103:80", ["http://100.101.102.103", "https://100.101.102.103:80"]],
+	]:
+		t.eq(RommAddress.read(pair[0]), ["", Array(pair[1], TYPE_STRING, "", null)], "address: " + pair[0])
+	for bad: String in ["", " ", "http://", "ftp://nas", "javascript:alert(1)", "http://user:pass@nas", "a b.local", "nas:0", "nas:70000", "nas:80a", "http://nas\r\nX: y", "-nas", "a..b", "2130706433", "0x7f000001", "10.1", "1.2.3.400", "[::zz]", "http://nas'><b>", "x".repeat(80) + ".local"]:
+		t.eq(RommAddress.read(bad)[0], "address", "no address: " + bad.left(30).c_escape())
+	for far: String in ["http://games.example.org", "http://8.8.8.8:8080", "http://192.168.1.5.example.org", "http://[2001:db8::1]", "http://[fc::1]", "http://local.example.org"]:
+		t.eq(RommAddress.read(far)[0], "https", "needs https: " + far)
+	for one: Array in [["10.0.0.1", true], ["172.15.0.1", false], ["172.31.0.1", true], ["172.32.0.1", false], ["192.169.0.1", false], ["169.254.3.4", true], ["127.0.0.1", true], ["100.63.0.1", false], ["100.127.0.1", true], ["100.128.0.1", false],
+		["romm.lan", true], ["romm.home", true], ["romm.home.arpa", true], ["romm.internal", true], ["mylocal", true], ["romm.notlocal", false], ["[::1]", true], ["[fe80::1]", true], ["[fec0::1]", false], ["[::ffff:192.168.1.1]", false]]:
+		t.eq(RommAddress.is_home(one[0]), one[1], "at home: " + one[0])
+
+
+func reports() -> void:
+	t.put("user://none", "")
+	Accounts._load()
+	Accounts._file.set_value("romm", "address", "http://nas.example:8080")
+	for pair: Array in [
+		["could not reach nas.example:8080 now", "could not reach <server> now"],
+		["and nas.example, too", "and <server>, too"],
+		["asked http://nas.example:8080/api/roms", "asked <address>"],
+		["Bearer rmm_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "Bearer <token>"],
+		["code " + "0a".repeat(32), "code <id>"],
+		["showing romm:712", "showing romm:<game>"],
+	]:
+		t.eq(Problems.clean(pair[0]), pair[1], "clean: " + pair[0].left(30))
+	Accounts._file.set_value("romm", "address", "http://romm:8080")
+	t.eq(Problems.clean("res://src/romm/romm_api.gd:12 at romm"), "res://src/romm/romm_api.gd:12 at <server>", "a server called like our folder")
+	Accounts._file.erase_section("romm")
+
+
+# ---- asking
+
+
+func asking() -> void:
+	t.eq([RommApi.is_old("4.8.1"), RommApi.is_old("5.0.0"), RommApi.is_old("5.6.0-alpha.1"), RommApi.is_old("12.0"), RommApi.is_old("development")], [true, false, false, false, false], "which versions are too old")
+	t.eq(await _wait(api.hello.bind(base)), ["ok", "5.5.2"], "it says its version")
+	await _demo("version=4.9.0")
+	t.eq(await _wait(api.hello.bind(base)), ["old", "4.9.0"], "an old one is told apart")
+	await _demo("version=5.5.2")
+	var p: Array = await _wait(api.pair.bind(base, "a-device"))
+	t.eq([p[0], p[1].path, p[1].seconds, p[1].every], ["ok", "/pair/device?user_code=" + p[1].code, 600, 5], "pairing starts")
+	t.eq(await _wait(api.approved.bind(base, p[1].secret)), ["waiting", null], "nobody approved yet")
+	t.eq((await _wait(api.approved.bind(base, p[1].secret)))[0], "slow", "asked too soon")
+	await _demo("deny=last")
+	t.eq((await _wait(api.approved.bind(base, p[1].secret)))[0], "denied", "the player said no")
+	t.eq((await _wait(api.approved.bind(base, "0".repeat(64))))[0], "expired", "a code nobody knows")
+	for version: String in ["5.5.2", "5.0.0"]:
+		await _demo("version=" + version)
+		var k := await _key()
+		t.eq([k.token.length(), k.scopes, k.id != ""], [68, ["platforms.read", "roms.read"], version == "5.5.2"], "a key of " + version)
+		Accounts._file.set_value("romm", "address", base)
+		Accounts._file.set_value("romm", "token", k.token)
+		var names: Callable = func(json: Variant) -> Variant: return json.size() if json is Array else null
+		t.eq((await _wait(api.platforms.bind(names)))[0], "ok", "it opens the list")
+		t.eq((await _wait(api.numbers.bind(names)))[0], "ok", "and the numbers")
+		t.eq((await _wait(api.sign_out.bind(base, k.token, k.id)))[0], "ok" if version == "5.5.2" else "refused", "only the newer one lets it sign out: " + version)
+		await _demo("dead=1")
+		t.eq((await _wait(api.platforms.bind(names)))[0], "refused", "a dead key is noticed on " + version)
+		await _demo("dead=0")
+	await _demo("version=5.5.2")
+	Accounts._file.set_value("romm", "token", (await _key()).token)
+	var page := await _wait(api.games.bind(250, "", func(json: Variant) -> Variant: return [json.offset, json.limit, json.items.size() > 0, json.items[0].id]))
+	t.eq(page, ["ok", [250.0, 250.0, true, 251.0]], "the second page, by number")
+	t.eq((await _wait(api.games.bind(0, "2099-01-01T00:00:00+00:00", func(json: Variant) -> Variant: return json.total)))[1], 0.0, "only what changed since then")
+	await _demo("forget=1")
+	var path := "/assets/romm/resources/roms/1/2/cover/small.png?ts=2026-12-01 00:00:02+00:00"
+	var got: Array = await _wait(api.picture.bind(path))
+	var image := Image.new()
+	t.eq([got[0], image.load_png_from_buffer(got[1])], ["ok", OK], "a cover")
+	t.eq((await _demo()).asked.map(func(a: Dictionary) -> Array: return [a.path, a.token]), [[path, false]], "asked for without the key")
+	for bad: String in ["", "/api/roms", "https://example.org/x.png", "/assets/romm/resources/../../../api/x", "/assets/romm/resources/%2e%2e/x"]:
+		t.eq((await _wait(api.picture.bind(bad)))[0], "broken", "no cover: " + bad)
+	t.eq(RommApi.file_url(12, "Émile & Co #1 (World).sfc"), base + "/api/roms/12/files/content/%C3%89mile%20%26%20Co%20%231%20%28World%29.sfc", "where a file is")
+	await fetching()
+
+
+## What the next step, downloading, needs from the stand-in.
+func fetching() -> void:
+	var one: Array = await _wait(api.games.bind(0, "", func(json: Variant) -> Variant: return json.items[0].files[0]))
+	var f: Dictionary = one[1]
+	var whole := await _file(f, [])
+	t.eq([whole[0], whole[1].size(), _md5(whole[1])], [200, int(f.file_size_bytes), f.md5_hash], "a whole file")
+	var part := await _file(f, ["Range: bytes=100-"])
+	t.eq([part[0], part[1] == whole[1].slice(100)], [206, true], "the rest of one")
+	await _demo("norange=1")
+	t.eq((await _file(f, ["Range: bytes=100-"]))[0], 200, "a server that cannot do that")
+	await _demo("norange=0&cut=300")
+	t.eq((await _file(f, []))[2] == HTTPRequest.RESULT_SUCCESS, false, "a download that breaks off")
+	t.eq((await _file(f, []))[1].size(), int(f.file_size_bytes), "only once")
+
+
+func _file(f: Dictionary, more: Array) -> Array:
+	var h := HTTPRequest.new()
+	t.root.add_child(h)
+	h.request(RommApi.file_url(int(f.id), f.file_name), RommApi.headers(Accounts.read("romm", "token")) + PackedStringArray(more))
+	var got: Array = await h.request_completed
+	h.queue_free()
+	return [got[1], got[3], got[0]]
+
+
+func _md5(bytes: PackedByteArray) -> String:
+	var c := HashingContext.new()
+	c.start(HashingContext.HASH_MD5)
+	c.update(bytes)
+	return c.finish().hex_encode()
+
+
+# ---- a server that behaves badly
+
+
+func misbehaving() -> void:
+	var any: Callable = func(json: Variant) -> Variant: return json if json is Array else null
+	# The same server under its other name counts as another host.
+	await _demo("forget=1&redirect=" + base.replace("127.0.0.1", "localhost"))
+	t.eq([(await _wait(api.platforms.bind(any)))[0], (await _wait(api.hello.bind(base)))[0]], ["moved", "moved"], "a server that moved")
+	t.eq((await _demo()).asked.size(), 2, "nobody was asked at the new place, so no key went there")
+	await _demo("redirect=")
+	await _demo("html=1")
+	t.eq([(await _wait(api.hello.bind(base)))[0], (await _wait(api.platforms.bind(any)))[0]], ["other", "broken"], "a web page instead of an answer")
+	await _demo("html=0&huge=1")
+	t.eq((await _wait(api.platforms.bind(any)))[0], "broken", "an answer that is too large")
+	await _demo("huge=0&broken=1")
+	t.eq((await _wait(api.platforms.bind(any)))[0] in ["offline", "broken"], true, "an answer cut short")
+	await _demo("broken=0&busy=1")
+	t.eq((await _wait(api.pair.bind(base, "a-device")))[0], "busy", "asked too often")
+	await _demo("busy=0&silent=1")
+	api.patience = 0.6
+	api.patience_long = 0.6
+	slowest = 0
+	t.eq([(await _wait(api.hello.bind(base)))[0], (await _wait(api.platforms.bind(any)))[0]], ["offline", "offline"], "no answer")
+	t.eq(slowest < 300, true, "and the picture does not stop meanwhile")
+	await _demo("silent=0&slow=1")
+	api.patience = 5.0
+	api.patience_long = 5.0
+	t.eq((await _wait(api.hello.bind(base)))[0], "ok", "a slow one is given time")
+	await _demo("slow=0")
+	t.eq((await _wait(api.hello.bind("http://127.0.0.1:1")))[0], "offline", "nobody there")
+	t.eq((await _wait(api.hello.bind(base.replace("http:", "https:"))))[0] in ["unsafe", "offline"], true, "no HTTPS there")
+	t.eq((await _wait(api.hello.bind(base + "/nothing")))[0], "other", "something else there")
+	t.eq([RommApi.outcome(0, 401, false), RommApi.outcome(0, 401, true), RommApi.outcome(0, 403, true), RommApi.outcome(0, 502, true), RommApi.outcome(HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR, 0, true)], ["gate", "refused", "refused", "offline", "unsafe"], "what the numbers mean")
+	for json: Variant in [null, [], {}, {"device_code": "0".repeat(64), "user_code": "ABCD2345", "verification_path_complete": "//example.org/?user_code=ABCD2345"}, {"device_code": "0".repeat(64), "user_code": "<b>", "verification_path_complete": "/pair/device?user_code=ABCD2345"}]:
+		t.eq(RommApi._pairing(json), null, "no such pairing")
+	for json: Variant in [null, {}, {"access_token": 5}, {"access_token": "rmm_1234567890\r\nX: y"}]:
+		t.eq(RommApi._key(json), null, "no such key")
+	Accounts._file.erase_section("romm")
