@@ -7,7 +7,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Added
 
-- Connect your own [RomM](https://romm.app) server in **Settings > Accounts** by scanning a code. Uchii never sees your password, and can only look at your games and fetch them.
+- Connect your own [RomM](https://romm.app) server in **Settings > Accounts** by scanning a code. Uchii never sees your password, and can only look at your games and fetch them. [The guide](https://uchii.spicybackend.dev/docs/romm/) shows how, and how to set up a server.
 - The games on your RomM server stand among the others on the page of their system, with a small cloud on the cover, and search finds them. Hide them with **Games on your RomM server** in **Settings > Emulated games**.
 - Download a game from your RomM server and play it like any other. A download waits while you play, and goes on where it was after a lost connection, sleep or a restart. **Downloads go to** in **Settings > Emulated games** chooses the folder.
 - **Remove download** in a game's menu frees its space again. Your saves stay, and Uchii only ever removes files it downloaded itself and that have not changed since.

@@ -13,6 +13,8 @@ You need no account to use Uchii. Two services can add more if you have a key fo
 | **SteamGridDB** | Covers, banners and logos | An **API key**: [get one](https://www.steamgriddb.com/profile/preferences/api) |
 | **RetroAchievements** | Your points and progress | Your **User name** and **Web API key**: [find them](https://retroachievements.org/settings) |
 
+Your own [RomM server](/docs/romm/#connect-uchii) connects on the same screen. It needs no key: you approve Uchii on the server.
+
 ## Add a key
 
 1. On Uchii, open **Settings > Accounts**. It shows a code.

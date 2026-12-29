@@ -180,29 +180,27 @@ Installed from Flathub, with free programs and button presses sent through Input
 
 ## Games from a RomM server (`app/src/romm`)
 
-The plan, its rules and what real servers do: [docs/romm-plan.md](docs/romm-plan.md). Connecting and the list are built (30 December 2026). **The games do not show anywhere yet, so the changelog says nothing about it.** Whoever adds them to the system pages writes that line.
+The plan, its rules and what real servers do: [docs/romm-plan.md](docs/romm-plan.md). Built on 30 December 2026.
 
 - **Connecting** (`romm_pair.gd`): the player enters the address on the phone page, and approves Uchii on their own server. `romm_address.gd` decides which addresses may use http. `romm_words.gd` has every sentence about it, `romm_phone.gd` the phone's side.
 - The name Uchii gives itself there is made up once (`Accounts.device()`) and outlives "Remove", so that a server knows it again.
 - If the server runs on the same device and the player enters `localhost`, the button on the phone leads to the phone itself. The device's own address works.
 - **The list** (`romm_list.gd`) is `user://romm/games.json`. `romm_library.gd` asks for what changed at the start and after a game, at most every half hour, and on "Check again", and for everything once a week or after an update of Uchii.
-- What is left out is counted (`left_out()`): systems not in Uchii, and names that must not become files. One bad name in a folder leaves out the whole game.
+- What is left out is counted (`left_out()`): systems not in Uchii, and names that must not become files. One dangerous name in a folder leaves out the whole game; a hidden file such as `.DS_Store` is only passed over.
 - Tried with the stand-in, 6000 games in it, and with real servers, 5.0.0 and 5.5.2 with 714. HTTPS was tried with public pages only: bad certificates are refused. Not tried: RomM behind HTTPS or a proxy, a phone, a handheld.
 
-For the next pieces, `_romm` in `main.gd` is the `RommLibrary`:
-
-| To | Use |
-|---|---|
-| Show what is only on the server | `systems()` and `of(system)`, with the signal `changed`. Each is a `RommGame`: `title`, `system`, `size` in bytes, `files`, `cover_there` |
-| Know whether Uchii would show it after a download | `RommGame.fits()`, else the file's type is unknown here |
-| Place the files | `<ROM folder>/<system>/`, then `name_there` if `in_folder`, then the path of each file. Names are checked already |
-| Fetch a cover | `api.picture(cover_there, done)`: bytes, asked for without the key |
-| Fetch a file | `RommApi.file_url(number, name)`, the name without its folders, with `RommApi.headers(key)`. `RommRequest` keeps answers in memory, so it needs a way to write to a file and to send `Range` |
-| Let it know that a game is here now | Nothing: after `RomLibrary.look()` it compares again |
-
+- **Among the others:** `RomLibrary.shown(system)` is what is here and what is only there, by title. `of()`, `roms` and `systems()` are only what is here, so nothing counts, pins or starts a game that is not. `RommLibrary` shows nothing until the games here were compared with its list (`settled`), or a game that is here would show twice for a moment.
+- **Covers** (`romm_covers.gd`) come when their game is on screen, three at a time, without the key, and not while a game runs. After three failures in a row it stops until the server answered again. After a download the game takes over its cover if it has none.
+- **A download** (`romm_download.gd`, one file: `romm_file.gd`): the parts are in `<system folder>/.uchii/<name>/`, on the same drive, so the last step is only a new name. `romm_file.gd` writes on its thread, 256 KB at a time: a file of 4 GB took 2 MB more memory. The note beside a part has the size, MD5 and `ETag` it belongs to. A part without a fitting note starts again.
+- It ends in three ways. **Wait:** no answer, key refused, a login page in between. The queue stays, and goes on after the next look at the server that works, or **Try again**. **Fail:** no room, no folder, a file in the way, not what RomM knows. **Stop:** the parts stay until Uchii ends, in case the player wants it after all.
+- If a file is not what the list says, the list is read again once before that counts as a failure.
+- If Uchii is closed while the files of a folder get their place, `placing` in the queue tells the next start that those files are ours, not in the way.
+- **What is ours** (`romm_record.gd`, `user://romm/downloads.json`): each file with its size, time and MD5, in the folder with every link followed. If the record is lost or broken, nothing can be removed. It outlives **Remove** in Accounts.
+- **Removing** (`romm_remove.gd`) looks at all files before it deletes the first. Size and time must fit; if only the time differs, the MD5 decides, as cards can lose times. A link anywhere on the way is a no. Folders go only when empty, so saves in them stay.
+- **Discs** (`romm_discs.gd`): Uchii writes the `.m3u` for systems whose emulator reads one, and it is in the record too.
 - **Why a store of its own, "romm":** everything that starts, pins, covers or counts ROMs asks for `store == "rom"`, so a game that is not here cannot get in there by accident. After the download the game is found like any other and is a "rom".
-- A list of discs (`.m3u`) that Uchii writes beside the discs does not disturb the comparison: the folder's name counts too.
-- The number of a game changes when it is deleted and added again in RomM. Remember downloads by system and file name.
+- That list of discs does not disturb the comparison: the folder's name counts too.
+- The number of a game changes when it is deleted and added again in RomM, so downloads are remembered by system and file name.
 
 ## Releases (29 December 2026)
 - Licence: GPL-3.0. Repository: github.com/spicybackend/uchii. Its history starts at 0.1.0.

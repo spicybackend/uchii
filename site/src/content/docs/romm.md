@@ -8,11 +8,14 @@ order: 10
 
 <p class="callout note">RomM is made by other people and has its own <a href="https://docs.romm.app/latest/">documentation</a>. This page is the shortest way to a server that works with Uchii. It brings no games: use copies of what you own.</p>
 
+**Already have RomM 5.0 or newer?** Go straight to [Connect Uchii](#connect-uchii).
+
 ## What you need
 
 - A computer that stays on, such as a home server or a NAS, with [Docker](https://docs.docker.com/engine/install/) and Docker Compose. `docker compose version` should print a version.
 - RomM **5.0 or newer**. The steps below install 5.5.
 - Your ROMs on that computer, or room for them.
+- Uchii on a device with Linux, as for all [emulated games](/docs/emulated/).
 
 On **Unraid, Synology or TrueNAS**, follow [RomM's own steps](https://docs.romm.app/latest/install/) for it instead, then go on at [Put your games in](#put-your-games-in).
 
@@ -157,13 +160,13 @@ A game of several files gets a folder of its own. These folder names work for th
 
 These are the names EmuDeck uses, so a collection from there can stay as it is.
 
-Now let RomM look at them: choose **Run scan** on its home page, then **Scan**. Later it notices new files by itself, after about five minutes.
+Now let RomM look at them: choose **Run scan** on its home page, then **Scan**.
+
+RomM notices new files by itself only when `ENABLE_RESCAN_ON_FILESYSTEM_CHANGE` is on, as in the compose file on this page. It then takes about five minutes. Otherwise, choose **Scan** again after you add games.
 
 A game that is **Not identified** still works. It only has no cover or description from the internet.
 
 ## Connect Uchii
-
-<p class="callout note">This part comes with the next version of Uchii. Until then, you can set up the server and fill it.</p>
 
 Your handheld and your phone have to be on the same network as the server.
 
@@ -181,6 +184,51 @@ You have ten minutes for this. Uchii never sees your password, and with those tw
 | **Please update RomM** | Uchii needs RomM 5.0 or newer |
 | **Needs https** | The address is outside your home, see [Away from home](#away-from-home) |
 | **Connect it again** | The key was deleted on the server. Do the four steps once more |
+
+## Download a game
+
+Games on your server stand among the others on the page of their system, with a small cloud on the cover. Search finds them too. A system that is only on the server gets a tile as well.
+
+1. Choose a game with a cloud. Uchii shows how large it is.
+2. Choose **Download**. The cloud becomes a ring that fills up, and the status bar counts along.
+3. When it is here, the cloud is gone. Play it like any other game.
+
+You can choose several: they come one after the other. To stop one, choose it again, or open **Activity** from the status bar.
+
+- **While you play**, downloads wait, and go on when you are back.
+- **After a lost connection, sleep or a restart**, a download goes on where it was.
+- **A game shows only when all of it is here** and Uchii has checked its size, and its checksum where RomM has one for the file.
+- **Without the server**, the list from last time stays, and everything you downloaded works.
+
+New games on the server show up after a while. To see them at once, choose RomM in **Settings > Accounts** and **Check again**.
+
+### Where it goes
+
+Into the folder for that system, in the first ROM folder Uchii finds. If you have none, it makes `ROMs` in your home folder. If the system already has a folder there, such as `sfc` or `Super Nintendo`, Uchii uses that one.
+
+To choose another place, such as a card, open **Settings > Emulated games > Downloads go to**, or **Where it goes** on the game itself.
+
+Uchii never replaces a file that is there already. If one with the same name is in the way, it says so and leaves it alone.
+
+### Remove a download
+
+Open the game's menu with **X** and choose **Remove download**. Uchii says how much space that frees, and asks once. Your saves stay, the cloud comes back, and you can download the game again.
+
+This is only there for games Uchii downloaded itself. If the file has changed since, for example because you patched it, Uchii leaves it alone. Nothing is ever deleted on the server.
+
+If you remove Uchii, your downloads stay.
+
+### Hide the games on the server
+
+Turn off **Games on your RomM server** in **Settings > Emulated games**. Uchii stays connected.
+
+| Uchii says | What to do |
+|---|---|
+| **Your downloads wait** | The server does not answer. They go on when it does, or choose **Try again** on the game |
+| **There is not enough room** | Remove something, or choose another folder under **Downloads go to** |
+| **Another file with its name is there** | Move or rename that file, then download again |
+| **The file on your server is not the one RomM knows** | Run **Scan** in RomM, then download again |
+| **Uchii cannot play this kind of file** | Uchii has no emulator that takes it, so it does not offer the download |
 
 ## Away from home
 
