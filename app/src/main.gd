@@ -891,7 +891,9 @@ func _open(l: Layer) -> void:
 	_layers.append(l)
 	l.closed.connect(func() -> void:
 		_sound("back")
-		_drop(l))
+		_drop(l)
+		# What was changed there may be a value in the menu below.
+		_refresh_menu())
 	l.ticked.connect(func() -> void:
 		if l is RomPage:
 			_choose_pill(false)
