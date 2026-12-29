@@ -9,9 +9,9 @@ extends Node
 ## any other. The system shows none for a finger, so that one we draw.
 
 ## How large it is, for a home screen 800 high.
-const BIG := 0.8
+const BIG := 0.55
 ## Larger for a finger, which covers a part of it.
-const FOR_FINGER := 1.5
+const FOR_FINGER := 1.4
 ## In Game Mode a finger comes as a mouse: it jumps to its place, presses, and
 ## moves only while it is down. So the hand of the mouse comes back for something
 ## that moves a few times, a bit further, with nothing pressed.
