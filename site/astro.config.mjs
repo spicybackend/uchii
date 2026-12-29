@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
+import { darkMode, lightOnly } from './src/lib/theme.mjs';
 
 // The site lives inside the app's repository and uses its pictures, changelog
 // and demo art directly, so they never drift from what the README shows.
@@ -17,5 +18,7 @@ export default defineConfig({
   integrations: [sitemap({ filter: (page) => !/^\/(404|og)(\/|\.|$)/.test(new URL(page).pathname) })],
   vite: {
     server: { fs: { allow: [repoRoot] } },
+    // Light only for now: the dark styles are left out of the built CSS (src/lib/theme.mjs).
+    css: { postcss: { plugins: darkMode ? [] : [lightOnly()] } },
   },
 });

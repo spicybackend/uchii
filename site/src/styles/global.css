@@ -1,6 +1,7 @@
 /* Brand tokens from design/site/site-a.pen. Screens use these names, never raw colours. */
 :root {
-  color-scheme: light dark;
+  /* Dark sets its own color-scheme below, so forms and scrollbars match whichever shows. */
+  color-scheme: light;
 
   --bg: #f6efe9;
   --panel: #fffdfb;
@@ -65,6 +66,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
     --bg: #1d1a20;
     --panel: #29252d;
     --well: #3b3540;

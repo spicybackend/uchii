@@ -8,6 +8,7 @@ import nunitoLatin from '@fontsource-variable/nunito/files/nunito-latin-wght-nor
 import Footer from '../components/Footer.astro';
 import Header, { type NavKey } from '../components/Header.astro';
 import { og } from '../lib/og';
+import { darkMode } from '../lib/theme.mjs';
 
 interface Props {
   title: string;
@@ -43,9 +44,17 @@ const ogImage = new URL(ogPath, Astro.site);
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#F6EFE9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1D1A20" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content={darkMode ? 'light dark' : 'light'} />
+    {
+      darkMode ? (
+        <>
+          <meta name="theme-color" content="#F6EFE9" media="(prefers-color-scheme: light)" />
+          <meta name="theme-color" content="#1D1A20" media="(prefers-color-scheme: dark)" />
+        </>
+      ) : (
+        <meta name="theme-color" content="#F6EFE9" />
+      )
+    }
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="preload" href={nunitoLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
