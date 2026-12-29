@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-30
+
 Uchii brings in games from Epic's own launcher, keeps your place in emulated games, and shows their covers in the shape of the real boxes. [The guides](https://uchii.spicybackend.dev/docs/) cover all of it.
 
 ### Added
