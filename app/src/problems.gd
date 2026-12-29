@@ -85,14 +85,18 @@ static func clean(text: String) -> String:
 			if Accounts.read(service, f[0]).length() > 2:
 				text = text.replace(Accounts.read(service, f[0]), "<%s>" % f[0])
 	var r := RegEx.new()
-	r.compile("(?i)https?://[^\\s\"']+")
+	# Links that start a game have its ids in them.
+	r.compile("(?i)\\b(?:https?|heroic|com\\.epicgames\\.launcher)://[^\\s\"']+")
 	text = r.sub(text, "<address>", true)
 	# A name of a file can hold spaces, so it goes up to the quote or the end
 	# of the line. Our own scripts are no secret.
 	r.compile("(?m)(?<![\\w:/.<])(?:user://|file://|[A-Za-z]:[\\\\/]|~/|/(?=[^\\s/]+/))[^\"'\\n]*")
 	text = r.sub(text, "<file>", true)
-	r.compile("\\b(steam|epic|rom):[\\w-]+")
+	r.compile("\\b(steam|epic|rom):[\\w-]+(?:\\.[\\w-]+)*")
 	text = r.sub(text, "$1:<game>", true)
+	# Most of Epic's ids look like this, and can be looked up.
+	r.compile("(?i)\\b[0-9a-f]{32}\\b")
+	text = r.sub(text, "<id>", true)
 	for name_: String in [OS.get_environment("USER"), OS.get_environment("USERNAME")]:
 		if name_.length() > 2:
 			text = text.replace(name_, "<user>")

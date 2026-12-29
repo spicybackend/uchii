@@ -25,6 +25,10 @@ func cleaning() -> void:
 		["asked https://example.org/x?key=1 twice", "asked <address> twice"],
 		["key is s3cretkey.", "key is <key>."],
 		["starting rom:snes-0a1b2c", "starting rom:<game>"],
+		["starting epic:Quail.One.", "starting epic:<game>."],
+		["env com.epicgames.launcher://apps/ab%3Acd%3AQuail?action=launch&silent=true x", "env <address> x"],
+		["heroic://launch?appName=Quail&runner=legendary", "<address>"],
+		["item 0123456789abcdef0123456789abcdef is odd", "item <id> is odd"],
 		["154 ROM games in 1/2 s", "154 ROM games in 1/2 s"],
 	]:
 		t.eq(Problems.clean(pair[0]), pair[1], "clean: " + pair[0])

@@ -43,6 +43,7 @@ func _init() -> void:
 	load("res://tests/emulator_tests.gd").new(self).run()
 	load("res://tests/border_tests.gd").new(self).run()
 	load("res://tests/cover_tests.gd").new(self).run()
+	load("res://tests/epic_tests.gd").new(self).run()
 	load("res://tests/report_tests.gd").new(self).run()
 	load("res://tests/button_tests.gd").new(self).run()
 	await menus()
@@ -181,7 +182,7 @@ func launcher() -> void:
 	eq(line.call(game("epic", "Quail", "flatpak"), "heroic"), "flatpak run com.heroicgameslauncher.hgl --no-gui --no-sandbox " + url, "Flatpak Heroic")
 	eq(line.call(game("epic", "Quail"), "heroic"), "heroic --no-gui --no-sandbox " + url, "native Heroic")
 	eq(line.call(game("epic", "Quail"), "none"), "xdg-open " + url, "Heroic with no command of its own")
-	for bad: String in ["", "..", "a/b", "620; rm", "a&runner=x", "a b", ".hidden", "a\nb"]:
+	for bad: String in ["", "..", "a/b", "620; rm", "a&runner=x", "a b", ".hidden", "a\nb", "a\n"]:
 		eq(Launcher.launch(game("epic", bad)), 0, "refused id: " + bad)
 
 

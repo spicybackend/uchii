@@ -7,6 +7,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Added
 
+- Games you installed with the Epic Games Launcher show up too, not only those from Heroic. Uchii starts them through that launcher, on Linux and, not tried yet, on Windows. A game that is in both shows once and starts in Heroic.
+- Epic's launcher does not say how long you played, so Uchii counts the time for games you start from it.
 - Borders around older games, such as a handheld's shell or an old television. Choose one for a system or a single game under **Change artwork > Border**. Uchii draws its own to fit your screen, and shows more made by NyNy77 and Nosh01.
 - Under **Change artwork**, the picture you choose shows a loader until it is here.
 - Search SteamGridDB by any name under **Change artwork**, for when it finds the wrong game or none.

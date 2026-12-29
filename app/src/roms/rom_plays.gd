@@ -1,7 +1,7 @@
 class_name RomPlays
 extends RefCounted
 ## When and how long each ROM game was played. No store keeps that for them,
-## so Uchii does.
+## so Uchii does. Nor does Epic's launcher, so its games have such a file too.
 
 var path := ""
 var _plays := {}

@@ -15,11 +15,25 @@ static func scan(covers := false) -> Dictionary:
 	var heroic := HeroicLibrary.scan()
 	if heroic.found:
 		stores.append("Heroic")
-	games.append_array(heroic.games)
+	var epic := EpicLibrary.scan()
+	if epic.found:
+		stores.append("Epic Games")
+	games.append_array(joined(heroic.games, epic.games))
 	for g in games:
 		SteamGrid.dress(g, covers)
 	date(games)
 	return {"stores": stores, "games": sorted(games), "photos": steam.photos}
+
+
+## A game that is in both shows once. Heroic starts it then, as it did before
+## Uchii knew Epic's own launcher, and it knows how long it was played.
+static func joined(heroic: Array[Game], epic: Array[Game]) -> Array[Game]:
+	var out: Array[Game] = heroic.duplicate()
+	var ids := heroic.map(func(g: Game) -> String: return g.id)
+	for g in epic:
+		if g.id not in ids:
+			out.append(g)
+	return out
 
 
 ## No store notes when a game was installed, but its folder was made then.

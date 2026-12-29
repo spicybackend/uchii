@@ -30,7 +30,7 @@
 ## Widgets
 - Built: Most played (wide, large), Play time and Clock (small, wide, large). Five colours. A on an empty slot adds one; A on a widget changes, moves or removes it.
 - Three layers, so a theme can redraw everything: `home_widget.gd` is what the player chose, `widget_facts.gd` is what it says, `pocket_widget.gd` is how Pocket draws it. A theme brings its own drawing class and its own shade for each colour name.
-- `play_log.gd` notes minutes per day and game from now on: Steam and Heroic keep totals only.
+- `play_log.gd` notes minutes per day and game from now on: Steam and Heroic keep totals only, and Epic's launcher nothing.
 - Ideas and the look in all three themes: design/concepts.pen, "Widgets / ...".
 
 ## Stack: Godot 4.8 (chosen 29 December 2026)
@@ -51,7 +51,7 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 ## How the newer parts work
 - Legion buttons: `button_map.gd` loads a changed copy of InputPlumber's current profile over D-Bus (no admin rights). They send F14 and F13 while Uchii shows. A small watcher outside Uchii's process tree puts the original back if Uchii dies.
 - Quick settings over a game (Game Mode only): the button sends the D-Bus signal `ui_r3`, which the game never sees. `button_map.gd` hears it and starts a second Uchii (`panel_window.gd`) on display :0, through systemd-run so gamescope does not count it as a game window. While it is open the controller sends keys, so the game gets nothing. It opens in about 0.6 s and costs nothing while closed.
-- Close game (`game_closer.gd`) goes by the window gamescope has in front, not by store. That window gets WM_DELETE_WINDOW from `x_windows.gd`, because gamescope is no window manager that passes `xdotool windowquit` on. A ROM game that Uchii started is ended by `RomPlayer` instead. After 6 s the rest gets TERM, then KILL. A Steam game is everything under its `reaper`; a Heroic one everything with the same `HEROIC_APP_NAME`; else the family of processes. Steam, Heroic and Uchii are never in it. Tested in Game Mode with a stand-in and with Notepad in Proton, and on a PC with made-up Steam and Heroic families. Not tested: real Steam and Epic games.
+- Close game (`game_closer.gd`) goes by the window gamescope has in front, not by store. That window gets WM_DELETE_WINDOW from `x_windows.gd`, because gamescope is no window manager that passes `xdotool windowquit` on. A ROM game that Uchii started is ended by `RomPlayer` instead. After 6 s the rest gets TERM, then KILL. A Steam game is everything under its `reaper`; a Heroic one everything with the same `HEROIC_APP_NAME`; one from Epic's launcher everything with the same Windows folder (`WINEPREFIX`); else the family of processes. Steam, Heroic, Epic's launcher and Uchii are never in it. Tested in Game Mode with a stand-in and with Notepad in Proton, and on a PC with made-up Steam and Heroic families. Not tested: real Steam and Epic games.
 - Of two overlay windows gamescope shows the more opaque one. Steam's becomes one while it shows its volume popup, so it is made a shade less opaque while our panel is open.
 - Bazzite's OpenGamepadUI loads its own button map when a Steam button is pressed. Uchii hears that and puts its map back within half a second.
 - Themes: `themes.gd` lists each theme, whether it has light, dark or both, and whether its accent can change. Each keeps its own settings (`theme_pocket/...`); the old `look/mode` moves over by itself. A custom accent is made darker or lighter if it would not stand out from the background. The first three presets are the brand colours of `design/brand.pen`; amber and lime are pale on the light background, so thin lines and the glow of the ring use a deeper shade there (`Themes.LINES`, `Look.c.line`). Blue and Green of 0.1.0 became Pool blue and Garden lime (`Themes.REPLACED`).
@@ -81,6 +81,32 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Achievements: Steam's local cache holds the totals and only about a dozen unlocked and locked ones per game. The full list would need a Steam Web API key.
 - Trailers: Steam's HLS pieces joined into an mp4 (854x480, silent, 36 s), played by EIRTeam.FFmpeg. LGPL libraries as separate files. Godot 4.8 crashes on the first import after the add-on arrives; build.sh tries twice.
 - Power mode is missing from quick settings when Steam started Uchii: SteamOS Manager refuses those programs.
+
+## Epic's own launcher (`epic_library.gd`)
+
+The new launcher for Windows and Linux is a preview, so its files can change. Looked at with 0.139, and compared with how Omakade, Hydra, Ludusavi and DLSS Swapper read them. No code was taken from those.
+
+| | Its folder |
+|---|---|
+| Linux package | `~/.local/share/com.epicgames.eglv2`, pictures in `~/.cache/com.epicgames.eglv2/images` |
+| Flathub, `com.epicgames.launcher` | `~/.var/app/com.epicgames.launcher/data/com.epicgames.eglv2`, pictures in `cache` beside `data` |
+| Windows | `%LOCALAPPDATA%\com.epicgames.eglv2`, pictures in `images` |
+| Windows, the older launcher | `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests\*.item`, names in `Catalog/catcache.bin` |
+
+- `installations.jsonl` is a history with one JSON object in each line. The last line with an `installationId` counts. The first line has none: it is about the file. The last one can be cut short during a write.
+- A removed game gets a line with only its `installationId` and `deleted: true`.
+- `complete` is false during the first download and again during every update. An update still has `version` beside `pendingVersion`, a first download only the latter. So a game keeps its tile during an update, with "Update waiting", and a new one gets it when it is there.
+- `artifactId` is the name Heroic knows a game by. So the key is the same, and its place, art and play time stay when a game moves between the two.
+- Names and pictures: `cache/prod/catalog-cache.json`, `items.<itemId>.item`. A game missing there is called after its folder. The list in the folder of the account may know more names, but Uchii stays out of there, as out of settings and logs.
+- Unreal Engine and add-ons are in the same lists and left out.
+- **In both launchers:** Heroic starts it. That changes nothing for those who had it before, and Heroic knows the play time and ends with its game. If Heroic was removed but left its settings and the game, Uchii still tries Heroic.
+- **Starting:** `com.epicgames.launcher://apps/<namespace>%3A<itemId>%3A<artifactId>?action=launch&silent=true`, given to `EpicGamesLauncher`, the Flatpak, or `xdg-open` for an AppImage. Without the first two ids the last one is enough.
+- **Ending:** the launcher may stay open or pass the link on, so the end of its process says nothing. Uchii is back when it has the focus again, as with Steam. The launcher can show itself first, to sign in or update. If something takes the focus after that by itself, within three minutes of the start, it counts as the game (`_is_late_start`).
+- After a minute without a window Uchii shows the home screen again, as with Steam. A long update goes on in the launcher.
+- **Play time** is not in its files. Uchii counts from the moment it loses the focus until it has it back, in `epic_plays.json`. Time in the launcher's own window counts too, and games started elsewhere do not.
+- In Game Mode the launcher has to be a child of Uchii, or gamescope would not show the game. So if the launcher stays open after Uchii is closed, Steam may say that Uchii still runs.
+- Tried with a stand-in for the launcher and made-up files, and the reading with one real installation. Not tried: starting a real game, the Flatpak, Game Mode, Windows.
+- The Flatpak may only write to its own folder. A game in a folder only the sandbox can see would not be found.
 
 ## ROMs and emulators (`app/src/roms`)
 - **Which system a file is for** (`rom_scan.gd`): a folder's name, a type only one system has, a look at a few bytes, or one question for each folder (`roms/answers`). `rom_systems.gd` is the table; it follows ES-DE.
@@ -154,7 +180,7 @@ Installed from Flathub, with free programs and button presses sent through Input
 ## State: prototype 0.1.0
 - Accounts, covers and RetroAchievements were tested against stand-in servers; the real ones only with a made-up key, which both refuse as expected.
 - On the Legion Go (29 December 2026): own menus on the Legion buttons (sent through InputPlumber, not pressed by hand), Steam's map back after a crash, trailers, the phone page through its firewall. 6% of one core at rest, 22% with a trailer, about 245 MB.
-- Epic games through Heroic: tested with a made-up Heroic folder and a stand-in `heroic`, not a real one.
+- Epic games through Heroic or Epic's launcher: tested with made-up folders and stand-ins for both, not with real ones.
 - Quick settings over a game were tested on the Legion Go with a stand-in game and button presses sent by software: no press reached the game, Steam's menu opens from it, and buttons are restored when the game or Uchii ends or is killed.
 - Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel, the Windows build on Windows.
 - ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.

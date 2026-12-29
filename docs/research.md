@@ -31,8 +31,9 @@ Sources are project READMEs, sites and press. Nothing here was installed or run.
 
 ## Finding games
 - **Steam:** `libraryfolders.vdf` and `appmanifest_*.acf`. Launch with `steam://rungameid/<id>`.
-- **Epic on Windows:** JSON `*.item` files in `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests`.
-- **Epic on Linux:** Heroic/Legendary `installed.json`.
+- **Epic's older launcher, Windows:** JSON `*.item` files in `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests`.
+- **Epic's new launcher, Windows and Linux:** `installations.jsonl` in its data folder. See NOTES.md, "Epic's own launcher".
+- **Epic through Heroic:** Legendary's `installed.json`.
 - **ROMs:** folder per system; ES-DE's `ROMs/<system>` layout is the common one.
 
 ## Artwork

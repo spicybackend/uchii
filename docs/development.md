@@ -35,6 +35,8 @@ scripts/demo_library.py /tmp/demo
 HOME=/tmp/demo-home UCHII_STEAM_DIR=/tmp/demo build/linux/uchii
 ```
 
+`UCHII_HEROIC_DIR` and `UCHII_EPIC_DIR` do the same for Heroic and Epic's launcher.
+
 For ROM games, `scripts/demo_roms.py /tmp/roms` makes empty files with invented names; start Uchii with `UCHII_ROM_BASES=/tmp/roms`. `UCHII_COVERS` and `UCHII_CORES` take another address for covers and cores.
 
 The pictures are in `docs/images`, 1600 pixels wide.

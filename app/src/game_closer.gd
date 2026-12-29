@@ -3,7 +3,8 @@ class_name GameCloser
 ## that is and whose. The game is asked first, as if its window was closed, so
 ## that it can save. What is still there after that is made to end.
 ##
-## Steam and Heroic themselves are left alone: they still have saves to sync.
+## Steam, Heroic and Epic's launcher themselves are left alone: they still have
+## saves to sync.
 
 const STEAM_APP := 769
 ## Seconds for the game to end by itself, and then after each firmer step.
@@ -46,22 +47,23 @@ static func _text(numbers: Array[int]) -> String:
 
 
 ## Every process of the game that has `pid`. `all`: parent and command of each
-## process by its id. `heroic_name` gives the game Heroic started a process for.
-static func belonging(pid: int, all: Dictionary, me: int, heroic_name: Callable) -> Array[int]:
+## process by its id. `game_of` gives the game a process was started for, by
+## Heroic or Epic's launcher.
+static func belonging(pid: int, all: Dictionary, me: int, game_of: Callable) -> Array[int]:
 	var out: Array[int] = []
 	var above_me := _above(me, all)
-	if not all.has(pid) or pid == me or pid in above_me:
+	if not all.has(pid) or pid == me or pid in above_me or _is_epic(all[pid].command):
 		return out
-	var game: String = heroic_name.call(pid)
+	var game: String = game_of.call(pid)
 	if game != "":
 		# Not by family: some of Wine's processes have no parent in the game.
 		for p: int in all:
-			if p != me and p not in above_me and heroic_name.call(p) == game:
+			if p != me and p not in above_me and game_of.call(p) == game:
 				out.append(p)
 		return out
 	var top := pid
 	for p in _above(pid, all):
-		if p == me:
+		if p == me or _is_epic(all[p].command):
 			break
 		if all[p].command.contains("reaper SteamLaunch AppId="):
 			# Steam's own helper round each game. It ends with the last of them.
@@ -75,6 +77,11 @@ static func belonging(pid: int, all: Dictionary, me: int, heroic_name: Callable)
 		if q == top or top in _above(q, all):
 			out.append(q)
 	return out
+
+
+## Epic's launcher, which stays when its game ends.
+static func _is_epic(command: String) -> bool:
+	return command.get_slice(" ", 0).get_file() == "EpicGamesLauncher"
 
 
 static func _above(pid: int, all: Dictionary) -> Array[int]:
@@ -94,7 +101,7 @@ static func close() -> void:
 		print("close: no game in front")
 		return
 	var all := _processes()
-	var game := belonging(front.pid, all, me, _heroic_name)
+	var game := belonging(front.pid, all, me, _game_of)
 	if game.is_empty():
 		print("close: process %d is not a game" % front.pid)
 		return
@@ -123,14 +130,24 @@ static func _processes() -> Dictionary:
 	return out
 
 
-static func _heroic_name(pid: int) -> String:
+static func _game_of(pid: int) -> String:
 	var f := FileAccess.open("/proc/%d/environ" % pid, FileAccess.READ)
 	if f == null:
 		return ""
+	return game_in(_split(f.get_buffer(1 << 18)))
+
+
+## Heroic names the game in what it passes on. Epic's launcher does not, but
+## gives each game a Windows folder of its own.
+static func game_in(environment: PackedStringArray) -> String:
 	const KEY := "HEROIC_APP_NAME="
-	for part in _split(f.get_buffer(1 << 18)):
+	const FOLDER := "/com.epicgames.eglv2/compat/compatdata/"
+	for part in environment:
 		if part.begins_with(KEY):
 			return part.trim_prefix(KEY)
+	for part in environment:
+		if part.contains(FOLDER) and part.get_slice("=", 0) in ["WINEPREFIX", "STEAM_COMPAT_DATA_PATH"]:
+			return part.get_slice(FOLDER, 1).get_slice("/", 0)
 	return ""
 
 
