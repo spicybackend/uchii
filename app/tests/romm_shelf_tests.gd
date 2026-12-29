@@ -160,6 +160,16 @@ func menu(l: RommLibrary) -> void:
 	t.eq(opened.size(), 1, "an answer about another one changes nothing")
 	m._answered("offline", null, m._turn)
 	t.eq([opened[-1], opened[0][2].call().ends_with(RommWords.LONG.offline)], ["again", true], "a server that is off is said")
+	# One that waits for the server.
+	d._queue.append(RommDownload.Job.new())
+	d._queue[0].game = g
+	d._waits = "offline"
+	var ids := func() -> Array: return opened[-1][1].call().map(func(r: Array) -> String: return r[0])
+	m.game(g)
+	t.eq([ids.call(), opened[-1][2].call().ends_with("It waits for your server.")], [["again", "stop"], true], "a waiting one can be tried again")
+	m._answered("ok", "", m._turn)
+	t.eq([d.is_stuck(), opened.pop_back(), ids.call()], [false, "again", ["keep", "stop"]], "and goes on when the server answers")
+	d._queue.clear()
 	g = RommGame.new()
 	g.system = "gba"
 	g.files = [[1, "A.rar", 5, ""]]

@@ -1,7 +1,10 @@
 class_name RommMenus
 extends RefCounted
-## The menu of a game that is only on the player's RomM server, and the one for
-## the folder such games go to.
+## The menu of a game that is only on the player's RomM server, the one for the
+## folder such games go to, and the question before one is removed.
+
+## It is over: how it went, see RommRemove, and how many bytes are free again.
+signal removed(game: Game, how: String, bytes: int)
 
 var _romm: RommLibrary
 var _download: RommDownload
@@ -19,6 +22,8 @@ var _how := ""
 var _why := ""
 ## Goes up with each menu, so that a late answer is not about another game.
 var _turn := 0
+## What a look at a download said before it is removed, or empty.
+var _found := []
 ## The game whose menu is open, or was the last.
 var _game: RommGame
 
@@ -46,7 +51,13 @@ func game(g: RommGame) -> void:
 
 
 func _answered(how: String, _version: Variant, turn: int) -> void:
-	if turn == _turn and how != "ok" and how != _how:
+	if turn != _turn:
+		return
+	if how == "ok" and _download.is_stuck() and not _download.is_empty():
+		# It is back.
+		_download.resume()
+		_again.call()
+	elif how != "ok" and how != _how:
 		_how = how
 		_again.call()
 
@@ -56,7 +67,7 @@ func rows(g: RommGame) -> Array:
 		return [["close", "check-circle", "All right", ""]]
 	if _download.has(g):
 		var is_next := _download.current().name_there == g.name_there
-		return [["keep", "check-circle", "All right", ""], ["stop", "x", "Stop the download" if is_next else "Take it off the list", ""]]
+		return [["again", "arrows-clockwise", "Try again", ""] if _download.is_stuck() else ["keep", "check-circle", "All right", ""], ["stop", "x", "Stop the download" if is_next else "Take it off the list", ""]]
 	return [["download", "download-simple", "Download", RommWords.size(g.size)], ["folder", "folder", "Where it goes", RomPlaces.short(RommPlaces.folder(), 24)]]
 
 
@@ -89,11 +100,66 @@ func _picked(id: String, g: RommGame) -> void:
 			if _why == "":
 				_close.call()
 				_download.add(g)
+		"again":
+			_close.call()
+			_download.resume()
 		"stop":
 			_close.call()
 			_download.stop(g)
 		"folder": folder()
 		_: _close.call()
+
+
+## Asks before a download is removed. First it looks whether it is still what
+## came from the server.
+func remove(g: Game) -> void:
+	var r := RommRecord.of(g).duplicate(true)
+	if r.is_empty():
+		return
+	_turn += 1
+	_found = []
+	_menu.call("Remove the download?", func() -> Array:
+		var keep := [["keep", "check-circle", "Keep it", ""]]
+		return keep + [["remove", "trash", "Remove", RommWords.size(_found[1])]] if _found and _found[0] == "ok" else keep
+	, _remove_picked.bind(g, r), false, func() -> String: return remove_note(g, r))
+	WorkerThreadPool.add_task(RommMenus._look.bind(get_instance_id(), _turn, r))
+
+
+func remove_note(g: Game, r: Dictionary) -> String:
+	if _found.is_empty():
+		return "Looking at %s." % g.plain_title()
+	if _found[0] != "ok":
+		return RommRemove.WHY[_found[0]]
+	return "This frees %s. Your saves stay. %s" % [RommWords.size(_found[1]), "You can download it again." if _romm.find(r.system, r.name) else "It is not on your server now, so you could not download it again."]
+
+
+static func _look(id: int, turn: int, r: Dictionary) -> void:
+	_looked.call_deferred(id, turn, RommRemove.look(r))
+
+
+static func _looked(id: int, turn: int, found: Array) -> void:
+	var m := instance_from_id(id) as RommMenus
+	if m and m._turn == turn:
+		m._found = found
+		m._again.call()
+
+
+func _remove_picked(id: String, g: Game, r: Dictionary) -> void:
+	_close.call()
+	if id == "remove":
+		# The menu of the game too.
+		_close.call()
+		WorkerThreadPool.add_task(RommMenus._remove.bind(get_instance_id(), g, r))
+
+
+static func _remove(id: int, g: Game, r: Dictionary) -> void:
+	_gone.call_deferred(id, g, RommRemove.remove(r))
+
+
+static func _gone(id: int, g: Game, out: Array) -> void:
+	var m := instance_from_id(id) as RommMenus
+	if m:
+		m.removed.emit(g, out[0], out[1])
 
 
 ## Where games from the server go.

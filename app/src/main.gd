@@ -1385,6 +1385,8 @@ func _open_game_menu(g: Game, at_home: bool) -> void:
 		if g.store == "rom":
 			rows.append(["emulator", "stack", "Start with", Emulators.name_of(RomPlayer.choice_for(g, _roms))])
 		rows.append(artwork)
+		if not RommRecord.of(g).is_empty() and not _player.is_running():
+			rows.append(["remove_download", "trash", "Remove download", ""])
 		return rows
 	, _game_picked.bind(g))
 
@@ -1400,6 +1402,7 @@ func _game_picked(id: String, g: Game) -> void:
 		"move": _start_move(g.key())
 		"emulator": _rom_menus.emulators.choose(g.system, g)
 		"pin": _roms.pin(g, not _roms.is_pinned(g))
+		"remove_download": _romm_menus.remove(g)
 		"achievements": _open(AchievementsLayer.new(g, SteamAchievements.of(g.steam_user, g.id), _art))
 		"artwork":
 			if not Accounts.has("steamgriddb") and not _has_borders(g):
@@ -1503,6 +1506,12 @@ func _connect_activity() -> void:
 	_romm_download.arrived.connect(_downloaded)
 	_romm_download.failed.connect(func(g: RommGame, why: String) -> void:
 		_activity.end("download", "bad", RommWords.title(g) + " did not arrive", why, _romm_download.add.bind(g)))
+	_romm_menus.removed.connect(func(g: Game, how: String, bytes: int) -> void:
+		if how == "ok":
+			_activity.end("removed", "good", RommWords.title(g) + " is removed", RommWords.size(bytes) + " free again")
+		else:
+			_activity.end("removed", "bad", RommWords.title(g) + " is still here", RommRemove.WHY[how])
+		_roms.look())
 	_romm_download.waits_for_server.connect(func(how: String) -> void:
 		_activity.end("download", "bad", "Your downloads wait", RommWords.long(how), _romm_download.resume))
 

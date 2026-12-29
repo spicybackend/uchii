@@ -70,6 +70,10 @@ static func add(g: RommGame, dir: String, files: Array) -> void:
 		d.games.append({"system": g.system, "name": g.name_there, "folder": g.in_folder, "dir": dir, "files": files, "cover": g.cover_there}), true)
 
 
+static func forget(r: Dictionary) -> void:
+	_with(func(d: Dictionary) -> void: d.games = d.games.filter(func(o: Dictionary) -> bool: return o.dir != r.dir or o.name != r.name), true)
+
+
 ## The entry for a game on this device, or empty when Uchii did not fetch it.
 static func of(g: Game) -> Dictionary:
 	if g.store != "rom" or g.path == "":
