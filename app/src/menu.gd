@@ -7,20 +7,42 @@ signal picked(id: String)
 var _title: String
 var _fill: Callable
 var _show_tiles: bool
+## Text, or a function that gives it when it can change.
+var _note: Variant
 var _items: Array = []
 var _rows: Array[PanelContainer] = []
 var _at := 0
+var _scroll: ScrollContainer
 
 
 ## `fill` gives the rows, `[id, icon, text, value]` each, and is asked again
 ## after every change. `show_tiles` keeps the menu at the top and the rest
-## bright, to see what a choice does.
-func _init(title: String, fill: Callable, show_tiles := false) -> void:
+## bright, to see what a choice does. `note` is a line below the title.
+func _init(title: String, fill: Callable, show_tiles := false, note: Variant = "") -> void:
 	super()
 	_title = title
 	_fill = fill
 	_show_tiles = show_tiles
+	_note = note
 	refresh()
+	resized.connect(_fit)
+
+
+## A long list scrolls instead of leaving the screen.
+func _fit() -> void:
+	if is_inside_tree():
+		var rows := _scroll.get_child(0) as Control
+		_scroll.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, size.y - 84 - 16 - 56 - 60 - (40 if _words() != "" else 0))
+		_show.call_deferred()
+
+
+func _words() -> String:
+	return _note.call() if _note is Callable else _note
+
+
+func _show() -> void:
+	if _at < _rows.size():
+		_scroll.ensure_control_visible(_rows[_at])
 
 
 func refresh() -> void:
@@ -38,7 +60,7 @@ func refresh() -> void:
 	var b := Look.box(Look.c.panel, 40, 24)
 	b.set_content_margin_all(28)
 	card.add_theme_stylebox_override("panel", b)
-	card.custom_minimum_size.x = 600
+	card.custom_minimum_size.x = 760 if _items.any(func(item: Array) -> bool: return item[2].length() + item[3].length() > 40) else 600
 	middle.add_child(card)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 8)
@@ -46,6 +68,19 @@ func refresh() -> void:
 	var head := Look.label(_title, 28, 900)
 	head.custom_minimum_size.y = 52
 	list.add_child(head)
+	var words := _words()
+	if words != "":
+		var note := Look.label(words, 17, 700, Look.c.muted)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		list.add_child(note)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	list.add_child(_scroll)
+	list = VBoxContainer.new()
+	list.size_flags_horizontal = SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 8)
+	_scroll.add_child(list)
 	for i in _items.size():
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
@@ -53,19 +88,21 @@ func refresh() -> void:
 		row.add_child(Look.icon(_items[i][1], 28))
 		var text := Look.label(_items[i][2], 21)
 		text.size_flags_horizontal = SIZE_EXPAND_FILL
+		text.clip_text = true
+		text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		row.add_child(text)
 		row.add_child(Look.label(_items[i][3], 19, 700, Look.c.muted))
 		var p := PanelContainer.new()
 		p.custom_minimum_size.y = 62
 		p.add_child(row)
-		p.gui_input.connect(func(e: InputEvent) -> void:
-			if clicked(e):
-				_at = i
-				_mark()
-				picked.emit(_items[i][0]))
+		on_tap(p, func() -> void:
+			_at = i
+			_mark()
+			picked.emit(_items[i][0]))
 		list.add_child(p)
 		_rows.append(p)
 	_mark()
+	_fit()
 
 
 func move(way: Vector2i) -> void:
@@ -73,6 +110,7 @@ func move(way: Vector2i) -> void:
 	if to != _at:
 		_at = to
 		_mark()
+		_show()
 		ticked.emit()
 
 

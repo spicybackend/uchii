@@ -10,19 +10,31 @@ const KEYS := "abcdefghijklmnopqrstuvwxyz0123456789"
 const KEY := Vector2(76, 58)
 const GAP := 8.0
 
+var _letters := KEYS
+var _cols := COLS
+## The last row: space and delete.
+var _last := 6
 var _at := Vector2i.ZERO
 var _keys := {}
 var _active := true
 
 
-func _init() -> void:
-	custom_minimum_size = Vector2(COLS, 7) * (KEY + Vector2.ONE * GAP) - Vector2.ONE * GAP
-	for i in KEYS.length():
+func _init(letters := KEYS, cols := COLS) -> void:
+	_letters = letters
+	_cols = cols
+	_last = ceili(letters.length() / float(cols))
+	custom_minimum_size = Vector2(cols, _last + 1) * (KEY + Vector2.ONE * GAP) - Vector2.ONE * GAP
+	for i in letters.length():
 		@warning_ignore("integer_division")
-		_add(Vector2i(i % COLS, i / COLS), KEYS[i], 1)
-	_add(Vector2i(0, 6), "Space", 3)
-	_add(Vector2i(3, 6), "Delete", 3)
+		_add(Vector2i(i % cols, i / cols), letters[i], 1)
+	_add(Vector2i(0, _last), "Space", _half())
+	_add(Vector2i(_half(), _last), "Delete", _half())
 	_mark()
+
+
+func _half() -> int:
+	@warning_ignore("integer_division")
+	return _cols / 2
 
 
 func use(on: bool) -> void:
@@ -33,10 +45,15 @@ func use(on: bool) -> void:
 ## False when `way` leads out of the pad.
 func move(way: Vector2i) -> bool:
 	var to := _at + way
-	if way.x != 0 and _at.y == 6:
-		to.x = 3 if way.x > 0 and _at.x < 3 else 0 if way.x < 0 and _at.x >= 3 else -1 if way.x < 0 else COLS
-	if to.x < 0 or to.x >= COLS or to.y < 0 or to.y > 6:
+	if way.x != 0 and _at.y == _last:
+		to.x = _half() if way.x > 0 and _at.x < _half() else 0 if way.x < 0 and _at.x >= _half() else -1 if way.x < 0 else _cols
+	if to.x < 0 or to.x >= _cols or to.y < 0 or to.y > _last:
 		return false
+	if to.y < _last and to.y * _cols + to.x >= _letters.length():
+		# The last letters do not fill their row.
+		if way.x != 0:
+			return false
+		to.y = _last if way.y > 0 else to.y - 1
 	_at = to
 	_mark()
 	return true
@@ -47,16 +64,16 @@ func press() -> void:
 
 
 func _send(cell: Vector2i) -> void:
-	if cell == Vector2i(0, 6):
+	if cell == Vector2i(0, _last):
 		typed.emit(" ")
-	elif cell == Vector2i(3, 6):
+	elif cell == Vector2i(_half(), _last):
 		erased.emit()
 	else:
-		typed.emit(KEYS[cell.y * COLS + cell.x])
+		typed.emit(_letters[cell.y * _cols + cell.x])
 
 
 func _cell(at: Vector2i) -> Vector2i:
-	return at if at.y < 6 else Vector2i(0 if at.x < 3 else 3, 6)
+	return at if at.y < _last else Vector2i(0 if at.x < _half() else _half(), _last)
 
 
 func _add(cell: Vector2i, text: String, wide: int) -> void:

@@ -1,0 +1,15 @@
+roms/bios.tsv in Uchii lists the names, sizes and MD5 checksums of BIOS files.
+It is an extract of dat/System.dat from the libretro database:
+
+  https://github.com/libretro/libretro-database
+  Copyright the libretro team and contributors
+
+Changed: only some systems were kept, and only four columns.
+
+The original and this extract are licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International licence. Its full text is in
+CC-BY-SA-4.0.txt beside this file, and at
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+The rest of Uchii is not under that licence. Uchii has no BIOS files and does
+not say where to get them.

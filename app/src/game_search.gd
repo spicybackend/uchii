@@ -21,6 +21,9 @@ static func find(games: Array[Game], text: String) -> Array[Game]:
 	var found := []
 	for i in games.size():
 		var s := score(games[i].title, wanted)
+		if games[i].is_system():
+			# "snes" as well as "Super Nintendo".
+			s = maxi(s, score(RomSystems.ALL[games[i].id].short, wanted))
 		if s > 0:
 			found.append([s, i])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] if a[0] != b[0] else a[1] < b[1])

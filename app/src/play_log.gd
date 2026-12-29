@@ -26,7 +26,9 @@ func note(games: Array[Game], now: int, offset: int) -> void:
 	var changed := false
 	for g in games:
 		var key := g.key()
-		var before: Variant = _seen.get(key)
+		# Uchii counts ROM games itself, from nothing. The many never played
+		# are not worth a line each.
+		var before: Variant = _seen.get(key, 0 if g.store == "rom" else null)
 		if (before is float or before is int) and int(before) == g.minutes:
 			continue
 		changed = true

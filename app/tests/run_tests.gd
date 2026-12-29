@@ -13,6 +13,7 @@ func eq(got: Variant, want: Variant, what: String) -> void:
 
 
 func _init() -> void:
+	scripts("res://src")
 	vdf()
 	texts()
 	library()
@@ -36,8 +37,23 @@ func _init() -> void:
 	themes()
 	steam_shelf()
 	closing()
+	load("res://tests/rom_tests.gd").new(self).run()
+	load("res://tests/bios_tests.gd").new(self).run()
+	load("res://tests/library_tests.gd").new(self).run()
+	load("res://tests/emulator_tests.gd").new(self).run()
+	load("res://tests/cover_tests.gd").new(self).run()
 	print("%d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
+
+
+## A script nothing here uses could be broken without a test failing.
+func scripts(dir: String) -> void:
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gd"):
+			var s: GDScript = load(dir + "/" + f)
+			eq(s != null and s.can_instantiate(), true, f + " loads")
+	for d in DirAccess.get_directories_at(dir):
+		scripts(dir + "/" + d)
 
 
 func vdf() -> void:

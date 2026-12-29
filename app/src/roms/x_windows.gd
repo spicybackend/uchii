@@ -1,0 +1,189 @@
+class_name XWindows
+## Asks windows to close, as their close button would, so a program quits its
+## own way and saves first. It speaks to the X server itself: xprop cannot send
+## this, and other tools are not on every handheld.
+##
+## Whose a window is, is asked of the server. A program in a Flatpak only knows
+## its number inside the sandbox and writes that on its window.
+
+## Milliseconds to wait for the server, which is on this computer.
+const PATIENCE := 1000
+const ATOM := 4
+
+var _peer := StreamPeerUDS.new()
+var _root := 0
+var _good := false
+
+
+## How many windows of these processes were asked. 0 without an X server.
+## Game Mode has one display for Steam and another for games.
+static func close(pids: Array, display := OS.get_environment("DISPLAY")) -> int:
+	var x := XWindows.new()
+	return x._close(pids, display)
+
+
+func _close(pids: Array, display: String) -> int:
+	if not _connect(display):
+		return 0
+	var protocols := _atom("WM_PROTOCOLS")
+	var delete := _atom("WM_DELETE_WINDOW")
+	var res := _ask(98, 0, _name("X-Resource"))
+	if protocols == 0 or delete == 0 or res.size() < 32 or res[8] == 0:
+		return 0
+	var asked := 0
+	for w in _windows(_root, 0):
+		if _is_shown(w) and _pid(res[9], w) in pids and delete in _numbers(w, protocols, ATOM):
+			_send(25, 0, _u32([w, 0]) + message(w, protocols, delete))
+			asked += 1
+	if asked > 0:
+		# An answer means the server has read all before it.
+		_atom("WM_PROTOCOLS")
+	_peer.disconnect_from_host()
+	return asked
+
+
+## The event that says "please close".
+static func message(window: int, protocols: int, delete: int) -> PackedByteArray:
+	var e := PackedByteArray([33, 32, 0, 0])
+	e.append_array(_u32([window, protocols, delete, 0, 0, 0, 0]))
+	return e
+
+
+# ---- the connection
+
+
+func _connect(display: String) -> bool:
+	var number := display.get_slice(":", 1).get_slice(".", 0)
+	if not display.contains(":") or not number.is_valid_int() or _peer.connect_to_host("/tmp/.X11-unix/X" + number) != OK:
+		return false
+	var key := key_from(FileAccess.get_file_as_bytes(_key_file()), number)
+	var kind := "MIT-MAGIC-COOKIE-1".to_ascii_buffer() if not key.is_empty() else PackedByteArray()
+	var hello := PackedByteArray([0x6c, 0, 11, 0, 0, 0, kind.size(), 0, key.size(), 0, 0, 0])
+	_peer.put_data(hello + _padded(kind) + _padded(key))
+	var head := _read(8)
+	if head.size() < 8 or head[0] != 1:
+		return false
+	var about := _read(head.decode_u16(6) * 4)
+	if about.size() < 32:
+		return false
+	var screen := 32 + ceili(about.decode_u16(16) / 4.0) * 4 + about[21] * 8
+	if about.size() < screen + 4:
+		return false
+	_root = about.decode_u32(screen)
+	_good = true
+	return true
+
+
+static func _key_file() -> String:
+	var file := OS.get_environment("XAUTHORITY")
+	return file if file != "" else OS.get_environment("HOME") + "/.Xauthority"
+
+
+## The key for a display from an Xauthority file. Empty when there is none,
+## which is usual in Gaming Mode.
+static func key_from(file: PackedByteArray, display: String) -> PackedByteArray:
+	var at := 0
+	while at + 2 < file.size():
+		at += 2
+		var parts: Array[PackedByteArray] = []
+		for i in 4:
+			if at + 2 > file.size():
+				return PackedByteArray()
+			var n := file[at] * 256 + file[at + 1]
+			parts.append(file.slice(at + 2, at + 2 + n))
+			at += 2 + n
+		if parts[1].get_string_from_ascii() in ["", display] and parts[2].get_string_from_ascii() == "MIT-MAGIC-COOKIE-1":
+			return parts[3]
+	return PackedByteArray()
+
+
+func _read(size: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	var until := Time.get_ticks_msec() + PATIENCE
+	while out.size() < size:
+		_peer.poll()
+		var got: Array = _peer.get_partial_data(size - out.size())
+		if got[0] != OK or Time.get_ticks_msec() > until:
+			_good = false
+			return PackedByteArray()
+		out.append_array(got[1])
+		if got[1].is_empty():
+			OS.delay_msec(1)
+	return out
+
+
+func _send(what: int, detail: int, body: PackedByteArray) -> void:
+	@warning_ignore("integer_division")
+	var words := 1 + body.size() / 4
+	_peer.put_data(PackedByteArray([what, detail, words & 255, words >> 8]) + body)
+
+
+## The answer to a question, or nothing when the server says it was wrong.
+func _ask(what: int, detail: int, body: PackedByteArray) -> PackedByteArray:
+	if not _good:
+		return PackedByteArray()
+	_send(what, detail, body)
+	while true:
+		var a := _read(32)
+		if a.size() < 32 or a[0] == 0:
+			return PackedByteArray()
+		if a[0] == 1:
+			return a + _read(a.decode_u32(4) * 4)
+	return PackedByteArray()
+
+
+static func _u32(values: Array) -> PackedByteArray:
+	return PackedInt32Array(values).to_byte_array()
+
+
+static func _padded(b: PackedByteArray) -> PackedByteArray:
+	var out := b.duplicate()
+	while out.size() % 4 != 0:
+		out.append(0)
+	return out
+
+
+static func _name(text: String) -> PackedByteArray:
+	return PackedByteArray([text.length(), 0, 0, 0]) + _padded(text.to_ascii_buffer())
+
+
+# ---- questions
+
+
+func _atom(text: String) -> int:
+	var a := _ask(16, 0, _name(text))
+	return a.decode_u32(8) if a.size() >= 32 else 0
+
+
+## Windows below `parent`. On a desktop each is inside a frame of its own.
+func _windows(parent: int, depth: int) -> Array[int]:
+	var out: Array[int] = []
+	var a := _ask(15, 0, _u32([parent]))
+	if a.size() < 32:
+		return out
+	for i in a.decode_u16(16):
+		var w := a.decode_u32(32 + i * 4)
+		out.append(w)
+		if depth < 2:
+			out.append_array(_windows(w, depth + 1))
+	return out
+
+
+func _is_shown(w: int) -> bool:
+	var a := _ask(3, 0, _u32([w]))
+	return a.size() > 26 and a[26] == 2
+
+
+func _numbers(w: int, property: int, type: int) -> Array[int]:
+	var out: Array[int] = []
+	var a := _ask(20, 0, _u32([w, property, type, 0, 64]))
+	if a.size() >= 32 and a[1] == 32:
+		for i in a.decode_u32(16):
+			out.append(a.decode_u32(32 + i * 4))
+	return out
+
+
+## The process a window belongs to, as this computer counts them.
+func _pid(extension: int, w: int) -> int:
+	var a := _ask(extension, 4, _u32([1, w, 2]))
+	return a.decode_u32(44) if a.size() >= 48 and a.decode_u32(8) > 0 else 0

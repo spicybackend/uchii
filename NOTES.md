@@ -51,7 +51,7 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 ## How the newer parts work
 - Legion buttons: `button_map.gd` loads a changed copy of InputPlumber's current profile over D-Bus (no admin rights). They send F14 and F13 while Uchii shows. A small watcher outside Uchii's process tree puts the original back if Uchii dies.
 - Quick settings over a game (Game Mode only): the button sends the D-Bus signal `ui_r3`, which the game never sees. `button_map.gd` hears it and starts a second Uchii (`panel_window.gd`) on display :0, through systemd-run so gamescope does not count it as a game window. While it is open the controller sends keys, so the game gets nothing. It opens in about 0.6 s and costs nothing while closed.
-- Close game (`game_closer.gd`) goes by the window gamescope has in front, not by store. That window gets WM_DELETE_WINDOW directly, because gamescope is no window manager that passes `xdotool windowquit` on. After 6 s the rest gets TERM, then KILL. A Steam game is everything under its `reaper`; a Heroic one everything with the same `HEROIC_APP_NAME`; else the family of processes. Steam, Heroic and Uchii are never in it. Tested in Game Mode with a stand-in and with Notepad in Proton, and on a PC with made-up Steam and Heroic families. Not tested: real Steam and Epic games.
+- Close game (`game_closer.gd`) goes by the window gamescope has in front, not by store. That window gets WM_DELETE_WINDOW from `x_windows.gd`, because gamescope is no window manager that passes `xdotool windowquit` on. A ROM game that Uchii started is ended by `RomPlayer` instead. After 6 s the rest gets TERM, then KILL. A Steam game is everything under its `reaper`; a Heroic one everything with the same `HEROIC_APP_NAME`; else the family of processes. Steam, Heroic and Uchii are never in it. Tested in Game Mode with a stand-in and with Notepad in Proton, and on a PC with made-up Steam and Heroic families. Not tested: real Steam and Epic games.
 - Of two overlay windows gamescope shows the more opaque one. Steam's becomes one while it shows its volume popup, so it is made a shade less opaque while our panel is open.
 - Bazzite's OpenGamepadUI loads its own button map when a Steam button is pressed. Uchii hears that and puts its map back within half a second.
 - Themes: `themes.gd` lists each theme, whether it has light, dark or both, and whether its accent can change. Each keeps its own settings (`theme_pocket/...`); the old `look/mode` moves over by itself. A custom accent is made darker or lighter if it would not stand out from the background. The first three presets are the brand colours of `design/brand.pen`; amber and lime are pale on the light background, so thin lines and the glow of the ring use a deeper shade there (`Themes.LINES`, `Look.c.line`). Blue and Green of 0.1.0 became Pool blue and Garden lime (`Themes.REPLACED`).
@@ -68,15 +68,43 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Trailers: Steam's HLS pieces joined into an mp4 (854x480, silent, 36 s), played by EIRTeam.FFmpeg. LGPL libraries as separate files. Godot 4.8 crashes on the first import after the add-on arrives; build.sh tries twice.
 - Power mode is missing from quick settings when Steam started Uchii: SteamOS Manager refuses those programs.
 
+## ROMs and emulators (`app/src/roms`)
+- **Which system a file is for** (`rom_scan.gd`): a folder's name, a type only one system has, a look at a few bytes, or one question for each folder (`roms/answers`). `rom_systems.gd` is the table; it follows ES-DE.
+- **BIOS files** (`bios.gd`): known by size and MD5 from `app/roms/bios.tsv`, made by `scripts/make_bios_list.py` from libretro's System.dat (CC BY-SA 4.0, so it stays a file of its own). An emulator gets a folder with links under the names it expects.
+- **Settings of our own** are in `user://emulators/<id>`, written by `emulator_setup.gd` and `retroarch_setup.gd`. What the player changes in the emulator stays; only paths and the controller are set at every start. If the emulator had settings before Uchii first started it, theirs are used (`emulators/settings`), decided once so that saves do not move.
+- **Saves** are in `user://saves/<system>`. Where an emulator cannot be given a path, its folder is a link to there.
+- **Inside a Flatpak** `XDG_CONFIG_HOME` and the like are set again by Flatpak, after its own `--env`. So the command is `flatpak run --command=env <id> XDG_CONFIG_HOME=... <program>`. The ROM and BIOS folders are given read-only.
+- PCSX2 makes a folder `PCSX2` inside the one `-datapath` names. Dolphin and Cemu keep a controller by name or id, so that is written at every start.
+- **Ending** (`emulator_run.gd`): close the window, then TERM, then KILL, six seconds each. Closing comes first because Cemu exits at once on TERM and melonDS and Azahar have no handler for it, so a save could be lost. `x_windows.gd` talks to the X server itself: xprop cannot send the message, and in a Flatpak only the server knows whose a window is.
+- **Installing** (`flatpak_install.gd`): `flatpak install --user -y`, not `--noninteractive`, which prints no progress. Without a terminal it asks nothing either.
+- **Cores** come from libretro's buildbot at the first start of a game. Its CRC32 finds damage, not tampering.
+- **Covers** (`rom_covers.gd`): libretro's list of names for a system is fetched once a month and compared without spelling, so other regions and older names are found.
+- No Switch emulator is named, linked or looked for. The player can add one they installed.
+- Linux only: `Emulators.find`, `EmulatorRun`, `XWindows` and `FlatpakInstall` need a Windows side.
+- If Uchii is closed while a game runs, it no longer knows that game after a restart and cannot quit it.
+
+### Tried with the Flatpaks, on Jordane's PC (29 December 2026)
+
+| | Free program it ran | Own settings and saves | Ended by its window |
+|---|---|---|---|
+| RetroArch | GBA, SNES, Mega Drive, N64, Dreamcast, PS1 | Yes, a save state came back | Yes |
+| PPSSPP | PSP cube | Yes | Yes |
+| melonDS | DS homebrew menu | Yes, no game that saves was tried | Yes |
+| Dolphin | GameCube test suite | Yes | Yes |
+| Azahar | 3DS homebrew | Yes | Yes |
+| Cemu | Wii U homebrew | Yes | Yes |
+| PCSX2 | None: it needs a BIOS | It reads our folders and stops at the missing BIOS | Not tried |
+
 ## Releases (29 December 2026)
 - Licence: GPL-3.0. Repository: github.com/spicybackend/uchii. Its history starts at 0.1.0.
 - A hand-written `CHANGELOG.md`, `scripts/release.sh` and a workflow that publishes a pushed `v*` tag. How: AGENTS.md. Changesets needs a `package.json`; release-please and git-cliff write notes from commit messages in a fixed form. For one app this is less to keep up.
 - Screenshots use invented games (`scripts/demo_library.py`, art in `design/demo`, made with pen.dev's image generator).
 
 ## State: prototype 0.1.0
-- 237 checks. Accounts, covers and RetroAchievements were tested against stand-in servers; the real ones only with a made-up key, which both refuse as expected.
+- Accounts, covers and RetroAchievements were tested against stand-in servers; the real ones only with a made-up key, which both refuse as expected.
 - On the Legion Go (29 December 2026): own menus on the Legion buttons (sent through InputPlumber, not pressed by hand), Steam's map back after a crash, trailers, the phone page through its firewall. 6% of one core at rest, 22% with a trailer, about 245 MB.
 - Epic games through Heroic: tested with a made-up Heroic folder and a stand-in `heroic`, not a real one.
 - Quick settings over a game were tested on the Legion Go with a stand-in game and button presses sent by software: no press reached the game, Steam's menu opens from it, and buttons are restored when the game or Uchii ends or is killed.
 - Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel, the Windows build on Windows.
-- Not built: music, ROMs and emulators, ScreenScraper (needs a developer id for the app).
+- ROMs, not tried: real games, real BIOS files, the handheld, Game Mode, an emulator as AppImage, controllers other than an Xbox 360 one.
+- Not built: music, ScreenScraper (needs a developer id for the app).

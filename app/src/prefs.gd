@@ -30,12 +30,39 @@ const DEFAULTS := {
 	"art/covers": true,
 	## Off: playing one takes about four times the processor of a still home screen.
 	"art/trailers": false,
+	## Folders the player added, and the ones found by itself but taken out.
+	"roms/folders": [],
+	"roms/left_out": [],
+	"bios/folders": [],
+	"bios/left_out": [],
+	## `{ folder: system }` for folders whose files do not say, see RomScan.
+	"roms/answers": {},
+	## Fetch covers for ROM games from libretro.
+	"roms/covers": true,
+	## Keys of ROM games with a tile of their own.
+	"roms/pinned": [],
+	## Emulators the player added, see OwnEmulators.
+	"emulators/own": [],
+	## `{ id: "ours" or "own" }`: with whose settings each one starts.
+	"emulators/settings": {},
+	## What starts one game, by its key, or a whole system, see Emulators.
+	"emulators/for_game": {},
+	"emulators/for_system": {},
 }
 
 static var _file: ConfigFile
+## Workers read settings too.
+static var _lock := Mutex.new()
 
 
 static func read(key: String) -> Variant:
+	_lock.lock()
+	var v: Variant = _read(key)
+	_lock.unlock()
+	return v
+
+
+static func _read(key: String) -> Variant:
 	if _file == null:
 		_file = ConfigFile.new()
 		_file.load(FILE)
@@ -53,10 +80,12 @@ static func read(key: String) -> Variant:
 
 
 static func write(key: String, value: Variant) -> void:
-	read(key)
+	_lock.lock()
+	_read(key)
 	var at := key.split("/")
 	_file.set_value(at[0], at[1], value)
 	_file.save(FILE)
+	_lock.unlock()
 
 
 static func flip(key: String) -> void:

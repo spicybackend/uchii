@@ -378,7 +378,7 @@ func _new_tile(s: HomeLayout.Spot) -> Control:
 	var r := _box(s)
 	var t: Control
 	match s.kind:
-		HomeLayout.GAME: t = _game_tile(games[s.n], r.size)
+		HomeLayout.GAME: t = _system_tile(games[s.n], r.size) if games[s.n].is_system() else _game_tile(games[s.n], r.size)
 		HomeLayout.WIDGET: t = PocketWidget.new(widgets[s.n], rows, r.size, _radius(), facts, art, now)
 		_: t = _slot_tile()
 	t.position = r.position
@@ -401,6 +401,16 @@ func _slot_tile() -> Control:
 	return p
 
 
+func _system_tile(g: Game, px: Vector2) -> Control:
+	var back := Panel.new()
+	back.mouse_filter = MOUSE_FILTER_IGNORE
+	back.add_theme_stylebox_override("panel", Look.box(SystemPicture.tint(g.id), _radius(), 8))
+	var pic := SystemPicture.new(g.id, true, g.count)
+	pic.size = px
+	back.add_child(pic)
+	return back
+
+
 func _game_tile(g: Game, px: Vector2) -> Control:
 	var back := Panel.new()
 	back.mouse_filter = MOUSE_FILTER_IGNORE
@@ -420,6 +430,10 @@ func _game_tile(g: Game, px: Vector2) -> Control:
 	pic.size = back.size
 	pic.texture = art.want("tile", g)
 	name_plate.visible = pic.texture == null
+	if g.store == "rom" and pic.texture == null:
+		var made_up := RomPage.MadeUpCover.new(g, _radius())
+		made_up.size = back.size
+		back.add_child(made_up)
 	back.add_child(pic)
 	return back
 
@@ -437,7 +451,7 @@ func _art_came(id: String, texture: Texture2D) -> void:
 func refresh(g: Game) -> void:
 	for i: int in _tiles:
 		var s := layout.spots[i]
-		if s.kind == HomeLayout.GAME and games[s.n] == g:
+		if s.kind == HomeLayout.GAME and games[s.n] == g and not g.is_system():
 			_tiles[i].get_node("Picture").texture = art.want("tile", g)
 
 

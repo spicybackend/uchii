@@ -24,6 +24,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 ## What it does
 
 - **Your games together.** Installed Steam games, and Epic games installed through [Heroic](https://heroicgameslauncher.com).
+- **Your ROMs too.** Uchii finds them in any folder, tidy or not, gives each system a page with covers, and starts a game straight away in its emulator. It can install the emulator for you, or use one you installed yourself. Linux only for now.
 - **A home you arrange.** Hold any tile to pick it up and put it where you like, or keep your games sorted by last played, install date, name or play time. Add widgets: continue playing, most played, a clock, your screenshots and more.
 - **Quick settings.** Volume, brightness and power. On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber) they open over a running game too, and can close it.
 - **Your colours.** Light, dark or by the time of day, with seven accent colours or your own.
@@ -78,7 +79,7 @@ Volume, brightness, sleep and quick settings over a game are Linux only for now.
 
 Run the same lines again to update, or replace the folder on Windows. Your settings stay.
 
-To remove it on Linux, run `~/.local/lib/uchii/uninstall.sh`. Add `--all` to remove your settings too.
+To remove it on Linux, run `~/.local/lib/uchii/uninstall.sh`. Add `--all` to remove your settings too, **and the saves of your ROM games**.
 
 ## Add it to Steam
 
@@ -133,6 +134,25 @@ While Uchii shows, they open its menu and quick settings. In a game started from
 
 </details>
 
+## Emulated games
+
+Put your ROMs in `~/Emulation/roms` or `~/ROMs`, or add any folder in **Settings > Emulated games**. Cards and drives are searched too. Uchii brings no games and no BIOS files: use copies of what you own.
+
+| System | Emulator |
+|---|---|
+| NES, SNES, Nintendo 64, Game Boy, Game Boy Advance, Mega Drive, Master System, Game Gear, Saturn, Dreamcast, PlayStation, arcade | RetroArch |
+| Nintendo DS | melonDS |
+| Nintendo 3DS | Azahar |
+| GameCube, Wii | Dolphin |
+| Wii U | Cemu |
+| PlayStation 2 | PCSX2, needs a BIOS file |
+| PlayStation Portable | PPSSPP |
+| Any other | One you installed yourself: **Emulators > Add your own** |
+
+- **BIOS files** can be in any folder under any name. Uchii knows them by what is in them and says what is missing.
+- **Settings:** Uchii gives each emulator settings of its own and leaves yours alone. An emulator you used before starts with your settings; you can switch in **Emulators**.
+- **Saves** are in `~/.local/share/uchii/saves`, one folder for each system. They stay when you remove a game, an emulator or Uchii.
+
 ## Accounts
 
 You need none. To add one, open **Settings > Accounts** and scan the code with a phone on the same Wi-Fi, then paste your key there.
@@ -147,6 +167,8 @@ Uchii has no account, no ads and no tracking.
 - It **reads** the files Steam and Heroic keep on your computer: installed games, play time, achievements, artwork and screenshots.
 - It **writes** nothing there except its own cover, banner and logo in Steam.
 - It **fetches** missing art from Steam's and Epic's servers, and trailers only if you turn them on.
+- With ROMs it also **fetches** covers from libretro's picture server, which sees the names it is asked for. You can turn that off. RetroArch's cores come from libretro and emulators from Flathub, only when you start or install one.
+- It only **reads** your ROMs and BIOS files.
 - Your **keys** stay on your computer, readable only by you, and go only to the service they are for.
 - Settings, art and logs are in `~/.local/share/uchii`, or `%APPDATA%\uchii` on Windows.
 
@@ -160,6 +182,6 @@ Uchii is free software under the [GNU General Public License v3.0](LICENSE). Use
 
 ## Thanks
 
-Uchii is made with [Godot](https://godotengine.org), [Nunito](https://github.com/googlefonts/nunito), [Phosphor Icons](https://phosphoricons.com) and [EIRTeam.FFmpeg](https://github.com/EIRTeam/EIRTeam.FFmpeg). Their licences come with every download. The look owes a lot to [Cocoon](https://cocoon-shell.com) and [iiSU](https://iisu.network) on Android.
+Uchii is made with [Godot](https://godotengine.org), [Nunito](https://github.com/googlefonts/nunito), [Phosphor Icons](https://phosphoricons.com) and [EIRTeam.FFmpeg](https://github.com/EIRTeam/EIRTeam.FFmpeg). Systems and arcade names follow [ES-DE](https://es-de.org), and BIOS checksums come from [libretro-database](https://github.com/libretro/libretro-database). Their licences come with every download. The look owes a lot to [Cocoon](https://cocoon-shell.com) and [iiSU](https://iisu.network) on Android.
 
 Uchii is not connected to Valve, Epic Games, Lenovo or Nintendo.

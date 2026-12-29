@@ -1,0 +1,383 @@
+class_name RomPage
+extends Layer
+## All games of one system, with their covers. Only the ones on screen exist
+## as tiles, so a thousand games scroll like ten.
+
+signal chosen(game: Game)
+signal more(game: Game)
+## The button for what the system misses.
+signal fix(system: String)
+## A game came into view: a chance to fetch its cover.
+signal shown(game: Game)
+
+const EDGE := 36.0
+const GAP := 18.0
+const TOP := 112.0
+const NAME_TALL := 30.0
+const RING := 7.0
+
+var system := ""
+
+var _library: RomLibrary
+var _art: Art
+var _games: Array[Game] = []
+var _at := 0
+var _cols := 6
+var _tile := 180.0
+var _cells := {}
+var _view := Control.new()
+var _strip := Control.new()
+var _ring := Panel.new()
+var _scroll := 0.0
+var _speed := 0.0
+var _slide: Tween
+var _hop: Tween
+var _down := false
+var _dragged := false
+var _from := Vector2.ZERO
+
+
+## `on`: the game to begin at, by its key.
+func _init(id: String, library: RomLibrary, art: Art, on := "") -> void:
+	super()
+	covers = true
+	system = id
+	_library = library
+	_art = art
+	_games = library.of(id)
+	for i in _games.size():
+		if _games[i].key() == on:
+			_at = i
+	art.loaded.connect(_art_came)
+	resized.connect(refresh)
+	set_process(false)
+	refresh()
+
+
+func hints() -> Array:
+	var out := [["back", "Home"], ["bigger", ""], ["smaller", "Letter"]]
+	if not _games.is_empty():
+		out.append_array([["options", "More"], ["accept", "Play"]])
+	return out
+
+
+## The games changed: stay on the same one.
+func use_library() -> void:
+	var was := current().key() if current() else ""
+	_games = _library.of(system)
+	_at = clampi(_at, 0, maxi(0, _games.size() - 1))
+	for i in _games.size():
+		if _games[i].key() == was:
+			_at = i
+	refresh()
+
+
+func current() -> Game:
+	return _games[_at] if _at < _games.size() else null
+
+
+func move(way: Vector2i) -> void:
+	var to := _at + way.x + way.y * _cols
+	if way.x != 0 and floori(to / float(_cols)) != floori(_at / float(_cols)):
+		return
+	@warning_ignore("integer_division")
+	if way.y > 0 and to >= _games.size() and (_games.size() - 1) / _cols > _at / _cols:
+		to = _games.size() - 1
+	_go(to)
+
+
+func press(action: String) -> void:
+	match action:
+		"accept":
+			if current():
+				chosen.emit(current())
+		"options":
+			if current():
+				more.emit(current())
+		"menu":
+			if _library.state_of(system)[0] != "ready":
+				fix.emit(system)
+		"back": closed.emit()
+		"page_left": _go(maxi(_at % _cols, _at - _cols * _rows_shown()))
+		"page_right": _go(mini(_games.size() - 1, _at + _cols * _rows_shown()))
+		"bigger": _letter(-1)
+		"smaller": _letter(1)
+
+
+func _rows_shown() -> int:
+	return maxi(1, int(_view.size.y / _pitch().y))
+
+
+## To the first game with the next letter, or the one before.
+func _letter(way: int) -> void:
+	if _games.is_empty():
+		return
+	var here := _first_letter(_at)
+	var to := _at
+	while to + way >= 0 and to + way < _games.size() and _first_letter(to) == here:
+		to += way
+	if way < 0:
+		var there := _first_letter(to)
+		while to > 0 and _first_letter(to - 1) == there:
+			to -= 1
+	_go(to)
+
+
+func _first_letter(i: int) -> String:
+	var c := _games[i].title.left(1).to_upper()
+	return c if c > "9" else "0"
+
+
+func _go(to: int) -> void:
+	if to < 0 or to >= _games.size() or to == _at:
+		return
+	_at = to
+	if _hop:
+		_hop.kill()
+	_hop = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_hop.tween_property(_ring, "position", _box(_at).position - Vector2.ONE * RING, 0.14)
+	_scroll_to(_wanted(), true)
+	_mark_names()
+	ticked.emit()
+
+
+# ---- drawing
+
+
+func refresh() -> void:
+	_empty()
+	_cells.clear()
+	_view = Control.new()
+	_strip = Control.new()
+	_ring = Panel.new()
+	if size.x <= 0:
+		return
+	var head := HBoxContainer.new()
+	head.set_anchors_preset(PRESET_TOP_WIDE)
+	head.offset_left = EDGE
+	head.offset_right = -EDGE
+	head.offset_top = 24
+	head.offset_bottom = 88
+	head.add_theme_constant_override("separation", 16)
+	add_child(head)
+	var pic := Panel.new()
+	pic.add_theme_stylebox_override("panel", Look.box(SystemPicture.tint(system), 18))
+	pic.custom_minimum_size = Vector2(64, 64)
+	var shape := SystemPicture.new(system, false)
+	shape.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	pic.add_child(shape)
+	head.add_child(pic)
+	var title := Look.label(RomSystems.name_of(system), 32, 900)
+	title.size_flags_horizontal = SIZE_EXPAND_FILL
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	head.add_child(title)
+	var state := _library.state_of(system)
+	if state[0] not in ["ready", "some"]:
+		var b := Look.pill([Look.glyph(Pad.glyph("menu"), Look.on_accent, Look.c.accent), Look.label(state[1], 18, 900, Look.on_accent)], 46, Look.c.accent, 14, 22)
+		b.size_flags_vertical = SIZE_SHRINK_CENTER
+		on_tap(b, func() -> void: fix.emit(system))
+		head.add_child(b)
+	head.add_child(Look.label("1 game" if _games.size() == 1 else "%d games" % _games.size(), 20, 700, Look.c.muted))
+	_view.clip_contents = true
+	_view.position = Vector2(0, TOP - RING)
+	_view.size = Vector2(size.x, size.y - TOP - 78)
+	_view.gui_input.connect(_touch)
+	add_child(_view)
+	_strip.mouse_filter = MOUSE_FILTER_IGNORE
+	_view.add_child(_strip)
+	_cols = maxi(2, int((size.x - EDGE * 2 + GAP) / (178 + GAP)))
+	_tile = floorf((size.x - EDGE * 2 - GAP * (_cols - 1)) / _cols)
+	_ring.mouse_filter = MOUSE_FILTER_IGNORE
+	var ring := Look.box(Look.c.accent, _radius() + RING)
+	ring.border_color = Look.c.line
+	ring.set_border_width_all(1)
+	_ring.add_theme_stylebox_override("panel", ring)
+	_ring.size = Vector2.ONE * (_tile + RING * 2)
+	_ring.position = _box(_at).position - Vector2.ONE * RING
+	_ring.visible = not _games.is_empty()
+	_strip.add_child(_ring)
+	if _games.is_empty():
+		var none := Look.label("No games here now", 24, 800, Look.c.muted)
+		none.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_view.add_child(none)
+	_scroll_to(_wanted(), false)
+
+
+func _radius() -> float:
+	return minf(_tile * 0.16, 30.0)
+
+
+func _pitch() -> Vector2:
+	return Vector2(_tile + GAP, _tile + NAME_TALL + GAP)
+
+
+func _box(i: int) -> Rect2:
+	@warning_ignore("integer_division")
+	return Rect2(Vector2(EDGE, RING) + Vector2(i % _cols, i / _cols) * _pitch(), Vector2(_tile, _tile))
+
+
+func _max_scroll() -> float:
+	return maxf(0.0, ceilf(_games.size() / float(_cols)) * _pitch().y + RING - _view.size.y)
+
+
+## The least movement that keeps the chosen row, and a bit of the next, in view.
+func _wanted() -> float:
+	var b := _box(_at)
+	var peek := _pitch().y * 0.3
+	return clampf(clampf(_scroll, b.end.y + NAME_TALL + peek - _view.size.y, b.position.y - RING - peek), 0.0, _max_scroll())
+
+
+func _scroll_to(y: float, smooth: bool) -> void:
+	if _slide:
+		_slide.kill()
+	_speed = 0.0
+	if smooth:
+		_slide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_slide.tween_method(_set_scroll, _scroll, y, 0.18)
+	else:
+		_set_scroll(y)
+
+
+func _set_scroll(y: float) -> void:
+	_scroll = y
+	_strip.position.y = -y
+	var from := maxi(0, int((y - RING) / _pitch().y)) * _cols
+	var to := mini(_games.size(), (int((y + _view.size.y) / _pitch().y) + 1) * _cols)
+	for i: int in _cells.keys():
+		if i < from or i >= to:
+			_cells[i].queue_free()
+			_cells.erase(i)
+	for i in range(from, to):
+		if not _cells.has(i):
+			_cells[i] = _cell(i)
+
+
+func _cell(i: int) -> Control:
+	var g := _games[i]
+	var b := _box(i)
+	var c := Control.new()
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	c.position = b.position
+	c.size = b.size + Vector2(0, NAME_TALL)
+	var back := MadeUpCover.new(g, _radius())
+	back.size = b.size
+	c.add_child(back)
+	var pic := RoundedPicture.new(_radius())
+	pic.name = "Picture"
+	pic.size = b.size
+	if g.cover != "" or g.square != "":
+		pic.texture = _art.want("tile", g)
+	back.visible = pic.texture == null
+	back.name = "Back"
+	c.add_child(pic)
+	var name_ := Look.label(g.title, 16, 800, Look.c.text if i == _at else Look.c.muted)
+	name_.name = "Name"
+	name_.position = Vector2(2, _tile + 5)
+	name_.size = Vector2(_tile - 4, NAME_TALL - 4)
+	name_.clip_text = true
+	name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# A made-up cover says it already.
+	name_.visible = not back.visible
+	c.add_child(name_)
+	_strip.add_child(c)
+	shown.emit.call_deferred(g)
+	return c
+
+
+func _mark_names() -> void:
+	for i: int in _cells:
+		_cells[i].get_node("Name").add_theme_color_override("font_color", Look.c.text if i == _at else Look.c.muted)
+
+
+func _art_came(id: String, texture: Texture2D) -> void:
+	if texture == null or not id.begins_with("tile/rom:"):
+		return
+	for i: int in _cells:
+		if "tile/" + _games[i].key() == id:
+			_cells[i].get_node("Picture").texture = texture
+			_cells[i].get_node("Back").visible = false
+			_cells[i].get_node("Name").visible = true
+
+
+func is_showing(g: Game) -> bool:
+	return _cells.keys().any(func(i: int) -> bool: return _games[i] == g)
+
+
+## `g` has a cover now, or another one.
+func refresh_game(g: Game) -> void:
+	for i: int in _cells:
+		if _games[i] == g:
+			var t := _art.want("tile", g)
+			if t:
+				_art_came("tile/" + g.key(), t)
+
+
+# ---- touch: drag to scroll, tap to choose, tap again to play
+
+
+func _touch(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_down = true
+			_dragged = false
+			_from = e.position
+			_speed = 0.0
+		else:
+			if _down and not _dragged:
+				_tap(e.position)
+			_down = false
+			set_process(_dragged and absf(_speed) > 60.0)
+	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		move(Vector2i.UP if e.button_index == MOUSE_BUTTON_WHEEL_UP else Vector2i.DOWN)
+	elif e is InputEventMouseMotion and _down and (_dragged or absf(e.position.y - _from.y) > 14.0):
+		_dragged = true
+		if _slide:
+			_slide.kill()
+		_speed = lerpf(_speed, -e.velocity.y, 0.5)
+		_set_scroll(clampf(_scroll - e.relative.y, 0.0, _max_scroll()))
+
+
+## A flick rolls on for a moment.
+func _process(delta: float) -> void:
+	_speed *= exp(-3.5 * delta)
+	_set_scroll(clampf(_scroll + _speed * delta, 0.0, _max_scroll()))
+	if absf(_speed) < 20.0 or _scroll <= 0.0 or _scroll >= _max_scroll():
+		set_process(false)
+
+
+func _tap(at: Vector2) -> void:
+	for i: int in _cells:
+		if _box(i).grow_individual(0, 0, 0, NAME_TALL).has_point(at + Vector2(0, _scroll)):
+			if i == _at:
+				chosen.emit(_games[i])
+			else:
+				_go(i)
+			return
+
+
+## Shows while there is no real cover: the title on the system's colour.
+class MadeUpCover:
+	extends Panel
+
+
+	func _init(g: Game, radius: float) -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+		add_theme_stylebox_override("panel", Look.box(SystemPicture.tint(g.system), radius))
+		var shape := SystemPicture.new(g.system, false)
+		shape.anchor_left = 0.5
+		shape.anchor_top = 0.5
+		shape.anchor_right = 1.0
+		shape.anchor_bottom = 1.0
+		shape.modulate.a = 0.35
+		add_child(shape)
+		var title := Look.label(g.title, 18, 900)
+		title.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 14)
+		title.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title.clip_text = true
+		title.max_lines_visible = 4
+		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		add_child(title)

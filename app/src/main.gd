@@ -10,6 +10,7 @@ const RESTING := 33000
 const AWAY := 250000
 
 var state := LOADING
+## What has a tile: games from stores, systems, and pinned ROM games.
 var games: Array[Game] = []
 var stores: Array[String] = []
 
@@ -38,8 +39,16 @@ var _ticks := 0
 var _starting: Starting
 var _dark := false
 var _idle := 0.0
-## The game in the banner.
-var _index := 0
+## The one in the banner.
+var _game: Game
+## The one being started or played.
+var _started: Game
+var _store_games: Array[Game] = []
+var _roms := RomLibrary.new()
+var _rom_menus: RomMenus
+var _player := RomPlayer.new()
+var _installer := FlatpakInstall.new()
+var _covers := RomCovers.new()
 var _widgets: Array[HomeWidget] = []
 var _log := PlayLog.new()
 var _hints_left: HBoxContainer
@@ -77,10 +86,35 @@ func _ready() -> void:
 	for service: Node in [_sgdb, _retro, _photos, _trailers]:
 		service.set("web", _web)
 		add_child(service)
+	add_child(_roms)
+	_roms.changed.connect(_roms_changed)
+	_rom_menus = RomMenus.new(_roms, _installer, _open_menu_of, _open, func() -> void: _drop(_layers[-1]))
+	add_child(_covers)
+	_covers.is_seen = func(g: Game) -> bool: return g in games or _layers.any(func(l: Layer) -> bool: return l is RomPage and l.is_showing(g))
+	_covers.got.connect(func(g: Game) -> void:
+		_art.forget(g)
+		if g in games:
+			_grid.refresh(g)
+		for l in _layers:
+			if l is RomPage:
+				l.refresh_game(g))
+	add_child(_installer)
+	_installer.changed.connect(_refresh_menu)
+	_installer.done.connect(_rom_menus.emulators.installed)
+	_player.library = _roms
+	add_child(_player)
+	_player.says.connect(func(text: String) -> void:
+		if _starting:
+			_starting.say(text))
+	_player.failed.connect(_rom_failed)
+	_player.ended.connect(func() -> void:
+		if state in [STARTING, PLAYING]:
+			_go_home()
+		_use_library())
 	_retro.changed.connect(_facts_changed)
 	_photos.changed.connect(_facts_changed)
 	_trailers.ready_to_play.connect(func(g: Game, file: String) -> void:
-		if _can_show_trailer() and games[_index].key() == g.key():
+		if _can_show_trailer() and _game.key() == g.key():
 			_banner.play_video(file))
 	_download.got.connect(func(g: Game) -> void:
 		_art.forget(g)
@@ -115,7 +149,7 @@ func _ready() -> void:
 			return
 		# Heroic stays until its game ends. While it is there it is still
 		# working, on an update or the first start, so keep waiting.
-		if _process_id > 0 and games[_index].store == "epic" and OS.is_process_running(_process_id):
+		if (_process_id > 0 and _started.store == "epic" and OS.is_process_running(_process_id)) or _player.is_running():
 			_start_limit.start()
 		else:
 			_go_home())
@@ -141,13 +175,16 @@ func _notification(what: int) -> void:
 			if state == STARTING:
 				state = PLAYING
 				print("handed over to the game")
-				Prefs.write("home/last_started", {"key": games[_index].key(), "at": int(Time.get_unix_time_from_system())})
+				Prefs.write("home/last_started", {"key": _started.key(), "at": int(Time.get_unix_time_from_system())})
 			_buttons.want("game" if state == PLAYING else "away")
 			OS.low_processor_usage_mode_sleep_usec = AWAY
 		NOTIFICATION_APPLICATION_FOCUS_IN:
 			_wake()
 			_buttons.want("front")
-			if state == PLAYING:
+			if state == PLAYING and _player.is_running():
+				# Emulators change windows while they start.
+				get_tree().create_timer(1.5).timeout.connect(_back_to_front)
+			elif state == PLAYING:
 				print("back from the game")
 				_go_home()
 				rescan()
@@ -168,6 +205,7 @@ func _wake() -> void:
 
 ## Reads the library again on a worker, so the picture never stops.
 func rescan() -> void:
+	_roms.look()
 	if _scanning:
 		_scan_again = true
 		return
@@ -182,29 +220,21 @@ func rescan() -> void:
 
 func _scanned(r: Dictionary) -> void:
 	_scanning = false
-	var was := games[_index].key() if _index < games.size() else ""
-	var now := int(Time.get_unix_time_from_system())
-	_log.note(r.games, now, _utc_offset())
-	games = GameLibrary.sorted(_note_last_started(r.games))
+	_store_games = r.games
 	stores = r.stores
-	_index = 0
-	for i in games.size():
-		if games[i].key() == was:
-			_index = i
 	var is_first := state == LOADING
 	if is_first:
 		state = HOME
-	_photos.use(r.photos, games)
+	_photos.use(r.photos, _store_games)
 	if _has_widget("photo") and _photos.now.is_empty():
 		_photos.next()
-	_build()
-	_note_new_games()
+	_use_library()
 	if is_first:
 		_go_to_start()
-	_download.fill(games)
+	_download.fill(_store_games)
 	_retro.refresh()
 	if _use_covers():
-		_sgdb.cover_all(games, func(g: Game) -> void:
+		_sgdb.cover_all(_store_games, func(g: Game) -> void:
 			SteamGrid.dress(g, true)
 			_art.forget(g)
 			_grid.refresh(g))
@@ -213,14 +243,47 @@ func _scanned(r: Dictionary) -> void:
 		rescan()
 
 
+## Every game there is, on the home screen or not.
+func _all_games() -> Array[Game]:
+	return _store_games + _roms.roms
+
+
+## Puts what was found on the home screen.
+func _use_library() -> void:
+	var was := _game.key() if _game else ""
+	_log.note(_all_games(), int(Time.get_unix_time_from_system()), _utc_offset())
+	_note_last_started(_all_games())
+	games = GameLibrary.sorted(_store_games + _roms.tiles())
+	for g in games:
+		if g.store == "rom":
+			_covers.want(g)
+	_game = games[0] if not games.is_empty() else null
+	for g in games:
+		if g.key() == was:
+			_game = g
+	_build()
+	_note_new_games()
+
+
+## ROMs are looked for apart from the stores: a slow card holds up nothing.
+func _roms_changed() -> void:
+	if state == LOADING:
+		return
+	_use_library()
+	for l in _layers:
+		if l is RomPage:
+			l.use_library()
+	_refresh_menu()
+	_show_focus()
+
+
 ## Steam writes down late when a game was played; Uchii knows at once.
-func _note_last_started(all: Array[Game]) -> Array[Game]:
+func _note_last_started(all: Array[Game]) -> void:
 	var s: Variant = Prefs.read("home/last_started")
 	if s is Dictionary and s.get("key") is String and s.get("at") is int:
 		for g in all:
 			if g.key() == s.key:
 				g.last_played = maxi(g.last_played, s.at)
-	return all
 
 
 ## A new game gets the place after the last one and keeps it.
@@ -262,7 +325,7 @@ func _has_widget(kind: String) -> bool:
 
 
 func _facts() -> WidgetFacts:
-	var f := WidgetFacts.from(games, _log, int(Time.get_unix_time_from_system()), _utc_offset())
+	var f := WidgetFacts.from(_all_games(), _log, int(Time.get_unix_time_from_system()), _utc_offset())
 	f.photo = _photos.now
 	f.retro = _retro.facts
 	return f
@@ -324,9 +387,9 @@ func _build() -> void:
 	_grid.rebuild()
 	_grid.focus(on)
 	_grid.rebuild()
-	if _game_here() >= 0:
-		_index = _game_here()
-	_banner.show_game(games[_index] if _index < games.size() else null)
+	if _game_here():
+		_game = _game_here()
+	_banner.show_game(_game)
 	_tick_status()
 	for l in _layers:
 		l.refresh()
@@ -390,9 +453,9 @@ func _hints(list: Array) -> HBoxContainer:
 func _note() -> Control:
 	var lines := ["Looking for your games", ""]
 	if state != LOADING:
-		lines = ["No games installed yet", "Install one in Steam or Heroic, then choose Look for games again in the menu."]
+		lines = ["No games installed yet", "Install one in Steam or Heroic, or add a folder with ROMs in Settings."]
 		if stores.is_empty():
-			lines = ["No Steam or Heroic here yet", "Open one of them once and sign in, then choose Look for games again in the menu."]
+			lines = ["No Steam or Heroic here yet", "Open one of them once and sign in, or add a folder with ROMs in Settings."]
 	var middle := CenterContainer.new()
 	middle.set_anchors_preset(PRESET_FULL_RECT)
 	middle.mouse_filter = MOUSE_FILTER_IGNORE
@@ -409,25 +472,25 @@ func _note() -> Control:
 func _show_focus() -> void:
 	var s := _grid.spot()
 	var kind := s.kind if s else HomeLayout.SLOT
-	var does := "Play"
 	var here := _game_here()
+	var does := "Open" if here and here.is_system() else "Play"
 	if games.is_empty():
 		_count.text = "Uchii"
 	else:
-		_count.text = "%d of %d" % [_grid.layout.rank(_index) + 1, games.size()]
+		_count.text = "%d of %d" % [_grid.layout.rank(games.find(_game)) + 1, games.size()]
 	var more := "More"
 	if kind == HomeLayout.WIDGET:
 		_count.text = _widgets[s.n].title()
 		more = "Change" if _widgets[s.n].kind == "surprise" else ""
 		does = "Pick a game" if more != "" else "Change"
-		if here >= 0:
+		if here:
 			more = "Change"
 			does = "Continue"
 	elif kind == HomeLayout.SLOT:
 		_count.text = "Empty slot"
 		does = "Add a widget"
 		more = ""
-	_banner.offer_play(here >= 0)
+	_banner.offer_play(here != null)
 	var hints := [["menu", "Menu"], ["accept", does]]
 	if more != "" and not games.is_empty():
 		hints.insert(1, ["options", more])
@@ -444,21 +507,21 @@ func _show_focus() -> void:
 	_hints_right.add_child(row)
 
 
-## The game that A starts here, or -1.
-func _game_here() -> int:
+## The game that A starts here, or the system it opens, or null.
+func _game_here() -> Game:
 	var s := _grid.spot()
 	if s and s.kind == HomeLayout.GAME:
-		return s.n
-	if s and s.kind == HomeLayout.WIDGET and _widgets[s.n].kind == "resume" and _grid.facts.last:
-		return games.find(_grid.facts.last)
-	return -1
+		return games[s.n]
+	if s and s.kind == HomeLayout.WIDGET and _widgets[s.n].kind == "resume":
+		return _grid.facts.last
+	return null
 
 
 func _follow_focus() -> void:
 	var here := _game_here()
-	if here >= 0 and here != _index:
-		_index = here
-		_banner.show_game(games[_index])
+	if here and here != _game:
+		_game = here
+		_banner.show_game(_game)
 
 
 func _on_grid_moved() -> void:
@@ -471,7 +534,7 @@ func _accept() -> void:
 	var s := _grid.spot()
 	if state != HOME or not _layers.is_empty() or s == null:
 		return
-	if _game_here() >= 0:
+	if _game_here():
 		_follow_focus()
 		_play()
 		return
@@ -485,10 +548,10 @@ func _accept() -> void:
 
 
 func _surprise() -> void:
-	var to := randi() % games.size()
-	if to == _index and games.size() > 1:
-		to = (to + 1) % games.size()
-	_grid.go(_grid.layout.find(HomeLayout.GAME, to).rect.position)
+	var from := games.filter(func(g: Game) -> bool: return not g.is_system() and g != _game)
+	if from.is_empty():
+		return
+	_grid.go(_grid.layout.find(HomeLayout.GAME, games.find(from.pick_random())).rect.position)
 	_sound("pick")
 
 
@@ -556,7 +619,7 @@ func _on_press(action: String) -> void:
 				"back": _end_move(false)
 		STARTING:
 			if action == "back":
-				_go_home()
+				_leave_start()
 
 
 func _on_home(action: String) -> void:
@@ -596,10 +659,21 @@ func _zoom(by: int) -> void:
 
 
 func _play() -> void:
-	if state != HOME or games.is_empty():
+	if state != HOME or _game == null:
 		return
-	var g := games[_index]
+	if _game.is_system():
+		_sound("pick")
+		_open_system(_game.id)
+	else:
+		_start(_game)
+
+
+func _start(g: Game) -> void:
+	_started = g
 	_sound("pick")
+	if g.store == "rom":
+		_start_rom(g)
+		return
 	print("starting %s" % g.key())
 	_process_id = Launcher.launch(g)
 	_started_at = Time.get_ticks_msec()
@@ -614,11 +688,77 @@ func _play() -> void:
 	_start_limit.start()
 
 
+## `anyway`: also without the BIOS file it needs.
+func _start_rom(g: Game, anyway := false) -> void:
+	if _player.is_running():
+		_ask_to_quit(g)
+		return
+	print("starting %s" % g.key())
+	if RomPlayer.choice_for(g, _roms) == "":
+		_rom_menus.fix(g.system)
+		return
+	if _roms.state_of(g.system)[0] == "bios" and not anyway:
+		_rom_menus.warn_bios(g, _start_rom.bind(g, true))
+		return
+	_process_id = 0
+	state = STARTING
+	_banner.stop_video()
+	_starting = Starting.new(g, _art)
+	_starting.cancelled.connect(_leave_start)
+	add_child(_starting)
+	_start_limit.start()
+	_player.start(g)
+
+
+## Another game still runs, and what was not saved in it would be lost.
+func _ask_to_quit(next: Game) -> void:
+	var same := next.key() == _player.game.key()
+	_open_menu_of(_player.game.plain_title() + " is still running", func() -> Array: return [
+		["keep", "check-circle", "Keep it running", ""],
+		["quit", "x", "Quit it and start again" if same else "Quit it and start " + next.plain_title(), ""],
+	], func(id: String) -> void:
+		_drop(_layers[-1])
+		if id == "quit":
+			if _player.is_running():
+				_player.ended.connect(_start_rom.bind(next), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+				_player.quit_game()
+			else:
+				_start_rom(next)
+	, false, "Save in the game first if you want to go on from there.")
+
+
+## Back to Uchii before the game showed: it ends too.
+func _leave_start() -> void:
+	if _started.store == "rom":
+		_player.quit_game()
+	_go_home()
+
+
+## The player went back to Uchii while the game still runs.
+func _back_to_front() -> void:
+	if state == PLAYING and get_window().has_focus() and _player.is_running():
+		print("Uchii is in front, the game still runs")
+		_go_home()
+
+
+func _rom_failed(text: String) -> void:
+	if state in [STARTING, PLAYING]:
+		_go_home()
+	_open_menu_of(_player.game.plain_title() + " did not start", func() -> Array: return [
+		["close", "check-circle", "All right", ""],
+		["system", "wrench", "Emulator for %s" % RomSystems.name_of(_player.game.system), ""],
+	], func(id: String) -> void:
+		_drop(_layers[-1])
+		if id == "system":
+			_rom_menus.system(_player.game.system)
+	, false, text)
+
+
 ## Heroic ends with its game, so its end means the game is over, even if the
 ## focus never moved. One that ends at once has only passed the request on to
 ## a Heroic that was open already, and says nothing.
 func _watch_game() -> void:
-	if state not in [STARTING, PLAYING] or _process_id <= 0 or games[_index].store != "epic":
+	if state not in [STARTING, PLAYING] or _process_id <= 0 or _started.store != "epic":
 		return
 	if OS.is_process_running(_process_id):
 		return
@@ -630,6 +770,10 @@ func _watch_game() -> void:
 
 
 func _close_game() -> void:
+	if _player.is_running():
+		# It knows its emulator, and how to end it so that saves are written.
+		_player.quit_game()
+		return
 	if _closer >= 0 and not WorkerThreadPool.is_task_completed(_closer):
 		return
 	_closer = WorkerThreadPool.add_task(GameCloser.close)
@@ -678,9 +822,12 @@ func _drop_all() -> void:
 
 
 func _layers_changed() -> void:
-	for l in _layers:
-		l.visible = l == _layers[-1]
-	var covered := not _layers.is_empty() and _layers[-1].covers
+	# A menu leaves the page it was opened from in sight.
+	var covered := false
+	for i in range(_layers.size() - 1, -1, -1):
+		var top := i == _layers.size() - 1
+		_layers[i].visible = top or (_layers[i].covers and not covered)
+		covered = covered or _layers[i].covers
 	_banner.visible = not covered
 	if _layers.is_empty():
 		_banner.linger()
@@ -692,8 +839,8 @@ func _layers_changed() -> void:
 
 
 ## `on_pick` gets the id of the row chosen; then the menu shows its rows again.
-func _open_menu_of(title: String, fill: Callable, on_pick: Callable, show_tiles := false) -> void:
-	var m := UchiiMenu.new(title, fill, show_tiles)
+func _open_menu_of(title: String, fill: Callable, on_pick: Callable, show_tiles := false, note: Variant = "") -> void:
+	var m := UchiiMenu.new(title, fill, show_tiles, note)
 	m.picked.connect(func(id: String) -> void:
 		on_pick.call(id)
 		# After it, so that turning sounds on is heard and turning them off is not.
@@ -704,8 +851,14 @@ func _open_menu_of(title: String, fill: Callable, on_pick: Callable, show_tiles 
 	_open(m)
 
 
+## What an open menu shows has changed by itself.
+func _refresh_menu() -> void:
+	if not _layers.is_empty() and _layers[-1] is UchiiMenu:
+		_layers[-1].refresh()
+
+
 func _open_menu() -> void:
-	_open_menu_of("Uchii", func() -> Array: return [
+	_open_menu_of("Uchii", func() -> Array: return ([["quit_game", "x", "Quit " + _player.game.plain_title(), "Still running"]] if _player.is_running() else []) + [
 		["search", "magnifying-glass", "Search", ""],
 		["add", "squares-four", "Add a widget", ""],
 		["arrange", "sort-ascending", "Sort games", ""],
@@ -717,6 +870,9 @@ func _open_menu() -> void:
 
 func _menu_picked(id: String) -> void:
 	match id:
+		"quit_game":
+			_drop_all()
+			_player.quit_game()
 		"search":
 			_drop_all()
 			_open_search()
@@ -738,6 +894,7 @@ func _open_settings() -> void:
 		["theme", "palette", "Theme", Themes.ALL[Themes.current()].name],
 		["sound", "speaker-high" if Prefs.read("sound/on") else "speaker-slash", "Sounds", _on_off("sound/on")],
 		["controls", "game-controller", "Controls", ""],
+		["roms", "disc", "Emulated games", RomMenus._count(_roms.roms.size(), "game") if _roms.unclear.is_empty() else "A question for you"],
 		["artwork", "image", "Artwork", ""],
 		["accounts", "key", "Accounts", ""],
 		["scan", "arrows-clockwise", "Look for games again", ""],
@@ -749,6 +906,7 @@ func _setting_picked(id: String) -> void:
 		"theme": _open_menu_of(Themes.ALL[Themes.current()].name, _theme_rows, _theme_picked)
 		"sound": Prefs.flip("sound/on")
 		"controls": _open_controls()
+		"roms": _rom_menus.main()
 		"artwork": _open_menu_of("Artwork", _artwork_rows, _artwork_picked)
 		"accounts": _open_accounts()
 		"scan":
@@ -843,23 +1001,39 @@ func _open_more() -> void:
 	if s and s.kind == HomeLayout.WIDGET:
 		_open_widget_menu(_widgets[s.n])
 	elif s and s.kind == HomeLayout.GAME:
-		var g := games[s.n]
-		_open_menu_of(g.plain_title(), func() -> Array:
-			var rows := [["play", "game-controller", "Play", ""]]
-			if g.achievements > 0:
-				rows.append(["achievements", "medal", "Achievements", "%d of %d" % [g.unlocked, g.achievements]])
+		_open_game_menu(games[s.n], true)
+
+
+## `at_home`: from its tile on the home screen, not from a system's page.
+func _open_game_menu(g: Game, at_home: bool) -> void:
+	_open_menu_of(g.plain_title(), func() -> Array:
+		if g.is_system():
+			return [["play", "game-controller", "Open", RomMenus._count(g.count, "game")], ["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("accept")]]
+		var rows := [["play", "game-controller", "Play", ""]]
+		if g.achievements > 0:
+			rows.append(["achievements", "medal", "Achievements", "%d of %d" % [g.unlocked, g.achievements]])
+		if at_home:
 			rows.append(["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("accept")])
-			rows.append(["artwork", "image", "Change artwork", "" if Accounts.has("steamgriddb") else "Needs a key"])
-			return rows
-		, _game_picked.bind(g))
+		if g.store == "rom":
+			rows.append(["pin", "push-pin-slash", "Take off the home screen", ""] if _roms.is_pinned(g) else ["pin", "push-pin", "Put on the home screen", ""])
+		if g.store == "rom":
+			rows.append(["emulator", "stack", "Start with", Emulators.name_of(RomPlayer.choice_for(g, _roms))])
+		rows.append(["artwork", "image", "Change artwork", "" if Accounts.has("steamgriddb") else "Needs a key"])
+		return rows
+	, _game_picked.bind(g))
 
 
 func _game_picked(id: String, g: Game) -> void:
 	match id:
 		"play":
-			_drop_all()
-			_play()
+			_drop(_layers[-1])
+			if g.is_system():
+				_open_system(g.id)
+			else:
+				_start(g)
 		"move": _start_move(g.key())
+		"emulator": _rom_menus.emulators.choose(g.system, g)
+		"pin": _roms.pin(g, not _roms.is_pinned(g))
 		"achievements": _open(AchievementsLayer.new(g, SteamAchievements.of(g.steam_user, g.id), _art))
 		"artwork":
 			if not Accounts.has("steamgriddb"):
@@ -870,6 +1044,16 @@ func _game_picked(id: String, g: Game) -> void:
 				_art.forget(changed)
 				rescan())
 			_open(l)
+
+
+## The page with the games of one system. `on`: the game to begin at.
+func _open_system(id: String, on := "") -> void:
+	var p := RomPage.new(id, _roms, _art, on)
+	p.chosen.connect(_start)
+	p.more.connect(_open_game_menu.bind(false))
+	p.fix.connect(_rom_menus.fix)
+	p.shown.connect(_covers.want)
+	_open(p)
 
 
 func _on_off(key: String) -> String:
@@ -894,9 +1078,13 @@ func _quick_picked(id: String) -> void:
 
 
 func _open_search(text := "") -> void:
-	var s := SearchLayer.new(games, _art, text)
+	var s := SearchLayer.new(games + _roms.roms.filter(func(g: Game) -> bool: return g not in games), _art, text)
 	s.chosen.connect(func(g: Game) -> void:
 		_drop(s)
+		if g not in games:
+			_sound("pick")
+			_open_system(g.system, g.key())
+			return
 		_grid.go(_grid.layout.find(HomeLayout.GAME, games.find(g)).rect.position)
 		_sound("pick"))
 	_open(s)

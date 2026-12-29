@@ -1,0 +1,131 @@
+class_name EmulatorRun
+## Starts and ends emulators on Linux. A command is always a list of
+## arguments, never a line for a shell.
+
+## Emulators without a handler of their own ignore the wish to end when SDL
+## takes it for them.
+const ENDS_WELL := {"SDL_NO_SIGNAL_HANDLERS": "1"}
+const NEEDS_THAT: Array[String] = ["melonds", "azahar"]
+## What stands around an emulator and is not it.
+const AROUND: Array[String] = ["bwrap", "flatpak", "env", "sh", "prlimit"]
+
+
+## The command for `choice`, which has to be in `installed`.
+static func command(choice: String, installed: Dictionary, s: EmulatorSetup.Start) -> PackedStringArray:
+	var id := Emulators.program_of(choice)
+	var how: Dictionary = installed[id]
+	var c := PackedStringArray(Launcher.CLEAN)
+	var is_box: bool = how.kind == "flatpak"
+	if not Emulators.ALL.has(id):
+		var own := OwnEmulators.arguments(OwnEmulators.of(id).command, s.rom)
+		return c + (PackedStringArray(["flatpak", "run", "--filesystem=%s:ro" % s.rom.get_base_dir(), how.at]) if is_box else PackedStringArray([how.at])) + own
+	if not Emulators.uses_ours(id):
+		var plain := _plain(id, s)
+		return c + (PackedStringArray(["flatpak", "run", "--filesystem=%s:ro" % s.rom.get_base_dir(), how.at]) if is_box else PackedStringArray([how.at])) + plain
+	s.is_flatpak = is_box
+	var args := EmulatorSetup.arguments(id, s)
+	var env := PackedStringArray()
+	for pair: Array in [["XDG_CONFIG_HOME", "config"], ["XDG_DATA_HOME", "data"], ["XDG_CACHE_HOME", "cache"]]:
+		env.append("%s=%s/%s" % [pair[0], s.dir, pair[1]])
+	if id in NEEDS_THAT:
+		for k: String in ENDS_WELL:
+			env.append(k + "=" + ENDS_WELL[k])
+	if not is_box:
+		# Steam follows X11 windows only.
+		return c + PackedStringArray(["-u", "WAYLAND_DISPLAY"]) + env + PackedStringArray([how.at]) + args
+	c.append_array(["flatpak", "run", "--filesystem=" + s.dir, "--filesystem=" + s.saves])
+	for dir in _seen(s):
+		c.append("--filesystem=%s:ro" % dir)
+	# Azahar would put a file for Discord in the player's own applications.
+	c.append_array(["--nofilesystem=xdg-data/applications", "--nosocket=wayland", "--nosocket=fallback-x11", "--socket=x11", "--command=env", how.at])
+	# Flatpak sets these folders itself, after everything on its own command
+	# line, so they are set again inside.
+	return c + env + EmulatorSetup.program_in_flatpak(id) + args
+
+
+## The folders a sandboxed emulator has to read: the game's and those of the
+## BIOS files, which our links lead to.
+static func _seen(s: EmulatorSetup.Start) -> Array[String]:
+	var out: Array[String] = [s.rom if DirAccess.dir_exists_absolute(s.rom) else s.rom.get_base_dir()]
+	if s.rom.get_extension().to_lower() == "rpx" and out[0].get_file() == "code":
+		# The rest of a loose Wii U game is beside that folder.
+		out[0] = out[0].get_base_dir()
+	for path: String in s.bios.values():
+		var dir := path.get_base_dir()
+		if dir not in out:
+			out.append(dir)
+	return out
+
+
+## With the player's own settings: only the game and full screen.
+static func _plain(id: String, s: EmulatorSetup.Start) -> PackedStringArray:
+	match id:
+		"retroarch": return PackedStringArray(["--fullscreen", "-L", s.core, s.rom])
+		"ppsspp": return PackedStringArray(["--fullscreen", "--pause-menu-exit", s.rom])
+		"pcsx2": return PackedStringArray(["-fullscreen", "-batch", "-nogui", "--", s.rom])
+		"dolphin": return PackedStringArray(["-b", "-C", "Dolphin.Display.Fullscreen=True", "-e", s.rom])
+		"cemu": return PackedStringArray(["-f", "-g", s.rom])
+	return PackedStringArray(["-f", s.rom])
+
+
+# ---- ending
+
+
+## Ends an emulator so that it can save: first its window is closed, as the
+## player would do it, then it is asked to end, and only when it still runs
+## after that it is stopped for good. Takes a while: call it from a worker.
+## Returns what it took: "closed", "asked" or "stopped".
+static func end(pid: int, seconds := 6.0) -> String:
+	var all := family(pid)
+	# The process we started may be Flatpak's sandbox. Ending that would leave
+	# the emulator behind, so only what runs inside is asked.
+	var inside := all.keys().filter(func(p: int) -> bool: return all[p] not in AROUND)
+	if inside.is_empty():
+		inside = all.keys()
+	if XWindows.close(inside) > 0 and _ends_within(pid, seconds):
+		return "closed"
+	_signal("TERM", inside)
+	if _ends_within(pid, seconds):
+		return "asked"
+	_signal("KILL", family(pid).keys())
+	return "stopped"
+
+
+static func _ends_within(pid: int, seconds: float) -> bool:
+	var until := Time.get_ticks_msec() + int(seconds * 1000)
+	while OS.is_process_running(pid):
+		if Time.get_ticks_msec() > until:
+			return false
+		OS.delay_msec(100)
+	return true
+
+
+static func _signal(which: String, pids: Array) -> void:
+	if not pids.is_empty():
+		OS.execute("kill", PackedStringArray(["-" + which]) + PackedStringArray(pids.map(func(p: int) -> String: return str(p))))
+
+
+## `{ pid: name }` of a process and all it started.
+static func family(pid: int, proc := "/proc") -> Dictionary:
+	var children := {}
+	var names := {}
+	for d in DirAccess.get_directories_at(proc):
+		if not d.is_valid_int():
+			continue
+		var f := FileAccess.open(proc + "/" + d + "/stat", FileAccess.READ)
+		if f == null:
+			continue
+		var line := f.get_line()
+		# The name stands between brackets and can hold anything.
+		var close := line.rfind(")")
+		names[int(d)] = line.substr(line.find("(") + 1, close - line.find("(") - 1)
+		var parent := int(line.substr(close + 2).get_slice(" ", 1))
+		children[parent] = children.get(parent, []) + [int(d)]
+	var out := {}
+	var todo := [pid]
+	while not todo.is_empty():
+		var p: int = todo.pop_back()
+		if names.has(p) and not out.has(p):
+			out[p] = names[p]
+			todo.append_array(children.get(p, []))
+	return out

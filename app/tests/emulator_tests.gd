@@ -1,0 +1,166 @@
+extends RefCounted
+## Checks for starting and ending emulators, with made-up folders. That the
+## emulators themselves understand all this can only be seen by running them.
+
+var t: SceneTree
+var base := OS.get_user_data_dir() + "/test-run"
+
+
+func _init(runner: SceneTree) -> void:
+	t = runner
+
+
+func run() -> void:
+	OS.execute("rm", ["-rf", base])
+	files()
+	folders()
+	setups()
+	commands()
+	cores()
+	installing()
+	own_programs()
+	ending()
+	OS.execute("rm", ["-rf", base])
+
+
+func files() -> void:
+	var f := base + "/a/x.ini"
+	EmulatorFiles.ini(f, {"UI": {"a": 1, "b": 2}}, {"": {"top": "x"}, "Paths": {"p": "/s"}})
+	t.eq(FileAccess.get_file_as_string(f), "[UI]\na = 1\nb = 2\ntop = x\n[Paths]\np = /s\n".replace("top = x\n", "").insert(0, "top = x\n"), "a new settings file")
+	t.put(f, "top = x\n[UI]\na = 9\n\n[Paths]\np = /old\nq = 3\n")
+	EmulatorFiles.ini(f, {"UI": {"a": 1}}, {"Paths": {"p": "/s"}, "UI": {"c": 4}})
+	t.eq(FileAccess.get_file_as_string(f), "top = x\n[UI]\na = 9\nc = 4\n\n[Paths]\np = /s\nq = 3\n", "what the player changed stays, only ours is set")
+
+
+func folders() -> void:
+	var at := base + "/emu/GC"
+	var to := base + "/saves/gc"
+	t.put(at + "/deep/card.raw", "old save")
+	t.put(at + "/both.raw", "emulator's")
+	t.put(to + "/both.raw", "lasting")
+	EmulatorFiles.lead(at, to)
+	t.eq([FileAccess.get_file_as_string(to + "/deep/card.raw"), FileAccess.get_file_as_string(to + "/both.raw"), FileAccess.get_file_as_string(at + "/both.raw")], ["old save", "lasting", "emulator's"], "saves move over, none is written over")
+	DirAccess.remove_absolute(at + "/both.raw")
+	EmulatorFiles.lead(at, to)
+	t.eq([DirAccess.open(base).is_link(at), FileAccess.get_file_as_string(at + "/deep/card.raw")], [true, "old save"], "then the folder leads there")
+	EmulatorFiles.lead(at, to)
+	t.eq(FileAccess.get_file_as_string(to + "/deep/card.raw"), "old save", "and again changes nothing")
+
+
+func start_of(system: String, id: String) -> EmulatorSetup.Start:
+	var s := EmulatorSetup.Start.new()
+	s.game = Game.new()
+	s.game.system = system
+	s.rom = "/roms/%s/My game (World).x" % system
+	s.core = "/cores/x_libretro.so"
+	s.dir = base + "/emulators/" + id
+	s.saves = base + "/saves"
+	s.pad = "Made-up pad"
+	s.pad_guid = "0300"
+	return s
+
+
+func setups() -> void:
+	for pair: Array in [["retroarch", "snes"], ["ppsspp", "psp"], ["pcsx2", "ps2"], ["dolphin", "gc"], ["azahar", "n3ds"], ["cemu", "wiiu"], ["melonds", "nds"]]:
+		var s := start_of(pair[1], pair[0])
+		var a := EmulatorSetup.arguments(pair[0], s)
+		t.eq(a[-1], s.rom, pair[0] + ": the game comes last, in one piece")
+		t.eq(EmulatorSetup.program_in_flatpak(pair[0]).is_empty(), false, pair[0] + " has a program")
+	var read := func(path: String) -> String: return FileAccess.get_file_as_string(base + "/emulators/" + path)
+	t.eq(read.call("retroarch/game.cfg").contains("savefile_directory = \"%s/saves/snes/saves\"" % base), true, "RetroArch saves for each system")
+	t.eq(read.call("pcsx2/data/PCSX2/inis/PCSX2.ini").contains("MemoryCards = %s/saves/ps2/memcards" % base), true, "PS2 memory cards last")
+	t.eq(read.call("melonds/config/melonDS/melonDS.toml").contains("SaveFilePath = \"%s/saves/nds/saves\"" % base), true, "DS saves not beside the ROM")
+	t.eq(read.call("dolphin/user/Config/GCPadNew.ini").contains("Device = SDL/0/Made-up pad"), true, "the controller by its name")
+	for link: String in ["dolphin/user/GC", "dolphin/user/Wii", "ppsspp/memstick/PSP/SAVEDATA", "azahar/data/azahar-emu/sdmc"]:
+		var at := base + "/emulators/" + link
+		t.eq(DirAccess.open(base).read_link(at).begins_with(base + "/saves/"), true, link + " leads to the saves")
+
+
+func commands() -> void:
+	var box := {"ppsspp": {"kind": "flatpak", "at": "org.ppsspp.PPSSPP"}, "retroarch": {"kind": "program", "at": "/usr/bin/retroarch"}}
+	Prefs.write("emulators/settings", {"ppsspp": "ours", "retroarch": "own"})
+	var s := start_of("psp", "ppsspp")
+	s.bios = {"x": "/my bios/a.bin"}
+	var c := Array(EmulatorRun.command("ppsspp", box, s))
+	t.eq(["--filesystem=/roms/psp:ro" in c, "--filesystem=/my bios:ro" in c, "--filesystem=" + base + "/saves" in c], [true, true, true], "a sandbox may read the game and the BIOS, and write saves")
+	t.eq(c.find("XDG_CONFIG_HOME=%s/emulators/ppsspp/config" % base) > c.find("org.ppsspp.PPSSPP"), true, "our folders are set inside the sandbox")
+	t.eq(c.any(func(x: String) -> bool: return x in ["sh", "bash", "-c"]), false, "no shell")
+	c = Array(EmulatorRun.command("ra:snes9x", box, start_of("snes", "retroarch")))
+	t.eq(c.slice(5), ["/usr/bin/retroarch", "--fullscreen", "-L", "/cores/x_libretro.so", "/roms/snes/My game (World).x"], "with the player's own settings nothing of ours is given")
+	Prefs.write("emulators/settings", {})
+	var id := OwnEmulators.add("Mine", "program", "/opt/my app", "switch", "-f -g {game}")
+	c = Array(EmulatorRun.command(id, {id: {"kind": "program", "at": "/opt/my app"}}, start_of("switch", id)))
+	t.eq(c.slice(5), ["/opt/my app", "-f", "-g", "/roms/switch/My game (World).x"], "an added one with its own command")
+	OwnEmulators.remove(id)
+	var lib := RomLibrary.new()
+	var p := RomPlayer.new()
+	p.library = lib
+	p.quit_game()
+	t.eq(p.is_running(), false, "quitting when nothing runs does nothing")
+	p.free()
+	lib.free()
+
+
+func cores() -> void:
+	const LIST := "2026-12-01 0a1b2c3d snes9x_libretro.so.zip\n.zip\n2026-12-01 FFFFFFFF mgba_libretro.so.zip\n"
+	t.eq([CoreDownload.crc_of(LIST, "mgba"), CoreDownload.crc_of(LIST, "nope")], ["ffffffff", ""], "the checksum from the list")
+	t.eq("%08x" % CoreDownload.crc32("123456789".to_ascii_buffer()), "cbf43926", "the known CRC32 of 123456789")
+	var z := ZIPPacker.new()
+	DirAccess.make_dir_recursive_absolute(base)
+	z.open(base + "/c.zip")
+	z.start_file("x_libretro.so")
+	z.write_file("123456789".to_ascii_buffer())
+	z.close_file()
+	z.close()
+	var zip := FileAccess.get_file_as_bytes(base + "/c.zip")
+	t.eq(CoreDownload.unpack(zip, "00000000", "x", base + "/cores") != "", true, "a damaged core is refused")
+	t.eq(FileAccess.file_exists(base + "/cores/x_libretro.so"), false, "and not kept")
+	t.eq([CoreDownload.unpack(zip, "cbf43926", "x", base + "/cores"), FileAccess.get_file_as_string(base + "/cores/x_libretro.so")], ["", "123456789"], "a good one is")
+
+
+func ending() -> void:
+	t.put(base + "/proc/10/stat", "10 (flatpak) S 1 0")
+	t.put(base + "/proc/11/stat", "11 (a) b (c) S 10 0")
+	t.put(base + "/proc/12/stat", "12 (melonDS) S 11 0")
+	t.put(base + "/proc/13/stat", "13 (other) S 1 0")
+	t.eq(EmulatorRun.family(10, base + "/proc"), {10: "flatpak", 11: "a) b (c", 12: "melonDS"}, "a process and all it started")
+	var pid := OS.create_process("sleep", ["30"])
+	t.eq([EmulatorRun.end(pid, 3.0), OS.is_process_running(pid)], ["asked", false], "one without a window is asked to end")
+	var file := PackedByteArray([1, 0, 0, 2, 65, 66, 0, 1, 55, 0, 18]) + "MIT-MAGIC-COOKIE-1".to_ascii_buffer() + PackedByteArray([0, 2, 7, 8])
+	t.eq([XWindows.key_from(file, "7"), XWindows.key_from(file, "8"), XWindows.key_from(file.slice(0, 9), "7")], [PackedByteArray([7, 8]), PackedByteArray(), PackedByteArray()], "the key of a display")
+	t.eq(XWindows.message(5, 6, 7).size(), 32, "an X event has 32 bytes")
+
+
+func installing() -> void:
+	const TABLE := " 1.\t   \torg.a.Locale\t26.08\ti\tflathub\t< 100.0\u00a0MB\n 2.\t   \torg.a.App\tstable\ti\tflathub\t< 300.0\u00a0MB\n"
+	var parts := FlatpakInstall.parts_of(TABLE)
+	t.eq(parts, [1e8, 3e8] as Array[float], "the parts and their sizes")
+	t.eq([FlatpakInstall.progress_of("Installing 1/2…  50%  1.0 MB/s\nInstalling 2/2…   0%", parts), FlatpakInstall.progress_of("Installing 2/2… ██ 50%  11.1 MB/s", parts), FlatpakInstall.progress_of("Installing 1/2… 50%", [] as Array[float]), FlatpakInstall.progress_of("Looking", parts)], [0.25, 0.625, 0.25, 0.0], "how far it is")
+	const INFO := "            ID: a.b\n Download Size: 4.4\u00a0MB\nInstalled Size: 7.8\u00a0MB\n       Runtime: org.kde.Platform/x86_64/6.11\n"
+	t.eq([FlatpakInstall.download_of(INFO), FlatpakInstall.field(INFO, "Runtime"), FlatpakInstall.download_of("error: x")], [4.4e6, "org.kde.Platform/x86_64/6.11", 0.0], "what Flathub says of an app")
+	t.eq(FlatpakInstall.reason("error: Not enough disk space").contains("space"), true, "why it did not work")
+
+
+func own_programs() -> void:
+	for pair: Array in [["/a/My_Emulator-v1.2-x86_64.AppImage", "My Emulator"], ["/a/thing", "thing"], ["/a/Game Box 2.1.AppImage", "Game Box"], ["/a/x86.AppImage", "x86"]]:
+		t.eq(OwnEmulators.name_from(pair[0]), pair[1], "a name from " + pair[0])
+	var pad := KeyPad.new(CommandLayer.KEYS, 12)
+	var said := []
+	pad.typed.connect(func(text: String) -> void: said.append(text))
+	pad.erased.connect(func() -> void: said.append("erased"))
+	for i in 3:
+		pad.move(Vector2i.DOWN)
+	pad.press()
+	t.eq([pad.move(Vector2i.DOWN), pad.move(Vector2i.RIGHT)], [true, true], "past the short last row of letters")
+	pad.press()
+	t.eq(said, ["-" if CommandLayer.KEYS[36] == "-" else CommandLayer.KEYS[36], "erased"], "a key and the wide keys below")
+	pad.free()
+	var l := CommandLayer.new("X", "-f {game}")
+	var kept := []
+	l.kept.connect(func(c: String) -> void: kept.append(c))
+	l.press("options")
+	l.typed("-g")
+	l.press("smaller")
+	l.press("menu")
+	t.eq(kept, ["-f -g {game}"], "a command changed, the game goes in and out as a whole")
+	l.free()

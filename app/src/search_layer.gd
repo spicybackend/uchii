@@ -170,7 +170,14 @@ func _row(i: int) -> Control:
 	var pic := RoundedPicture.new(16)
 	pic.custom_minimum_size = Vector2.ONE * 60
 	pic.size_flags_vertical = SIZE_SHRINK_CENTER
-	pic.texture = _art.want("tile", g)
+	if g.is_system():
+		pic.visible = false
+		var shape := SystemPicture.new(g.id, false)
+		shape.custom_minimum_size = Vector2.ONE * 60
+		shape.size_flags_vertical = SIZE_SHRINK_CENTER
+		row.add_child(shape)
+	else:
+		pic.texture = _art.want("tile", g)
 	_pictures["tile/" + g.key()] = pic
 	row.add_child(pic)
 	var col := VBoxContainer.new()
@@ -183,7 +190,7 @@ func _row(i: int) -> Control:
 	title.clip_text = true
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(title)
-	col.add_child(Look.label("%s, %s" % [g.store_name(), g.playtime_text().to_lower()], 16, 700, Look.c.muted))
+	col.add_child(Look.label("%s, %s" % [g.store_name(), g.playtime_text().to_lower()] if not g.is_system() else RomMenus._count(g.count, "game"), 16, 700, Look.c.muted))
 	var p := PanelContainer.new()
 	p.custom_minimum_size.y = 80
 	p.add_child(row)

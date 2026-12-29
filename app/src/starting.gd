@@ -4,6 +4,8 @@ extends Control
 
 signal cancelled
 
+var _line: Label
+
 
 func _init(g: Game, art: Art) -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
@@ -47,6 +49,7 @@ func _init(g: Game, art: Art) -> void:
 		column.add_child(name_label)
 	var line := Look.label("Starting in " + ("Heroic" if g.store == "epic" else "Steam"), 24, 800, Color.WHITE)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_line = line
 	column.add_child(line)
 	var hint := HBoxContainer.new()
 	hint.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -61,3 +64,8 @@ func _init(g: Game, art: Art) -> void:
 		var t := create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 		t.tween_property(line, "modulate:a", 0.45, 0.8)
 		t.tween_property(line, "modulate:a", 1.0, 0.8))
+
+
+## Another line than "Starting in ...".
+func say(text: String) -> void:
+	_line.text = text

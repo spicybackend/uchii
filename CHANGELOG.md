@@ -7,7 +7,17 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Added
 
-- Close game, in the quick settings over a game. It works for any game, asks once more, and lets the game save first if it can.
+- Your ROMs: Uchii finds them in the home folder and on cards and drives, tidy or not, and you can add any folder in **Settings > Emulated games**.
+- Each system with games has a tile that opens a page with all of them. Search finds them too, and any game can be put on the home screen.
+- Picking a ROM game goes straight into it, full screen and with your controller, in RetroArch, PPSSPP, PCSX2, Dolphin, Azahar, Cemu or melonDS if they are installed.
+- Install an emulator from **Settings > Emulated games > Emulators** or from a system's page, without a password. You see the size and how far it is, and can stop it.
+- Add an emulator you installed yourself for any system, and change the command it starts with.
+- Choose another emulator or core for one game or a whole system.
+- Uchii recognises BIOS files by what is in them, and says for each system what is still missing.
+- Uchii keeps settings of its own for each emulator and leaves yours alone. An emulator you used before starts with your settings, so your saves are there.
+- Saves of ROM games stay in one folder for each system, also when a game or emulator is removed.
+- Covers for ROM games, fetched from libretro without a key while you look at them. Turn it off in **Settings > Emulated games**.
+- Close game, in the quick settings over a game. It works for any game, asks once more, and lets the game save first if it can. If a ROM game still runs while you are in Uchii, its menu can quit it too.
 - Hold the confirm button, or a finger or the mouse, on a game or widget to pick it up and move it. No menu needed.
 - Games can stay sorted by last played, install date, name or play time, in either direction. Your own order is kept for when you go back to it, and moving a game carries on from the order you see.
 

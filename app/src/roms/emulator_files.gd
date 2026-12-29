@@ -1,0 +1,77 @@
+class_name EmulatorFiles
+## Writes the settings files of Uchii's own copies of the settings, and links
+## their save folders to the lasting ones. Never used on the player's files.
+
+
+## Sets values in a file with `[sections]` and `key = value` lines, the form
+## most emulators use. `first`: only when the file is new, so what the player
+## changed in the emulator stays. `always`: at every start. Both are
+## `{ section: { key: value } }`, "" being the part before any section.
+static func ini(path: String, first: Dictionary, always: Dictionary, between := " = ") -> void:
+	var lines: Array[String] = []
+	var is_new := not FileAccess.file_exists(path)
+	if not is_new:
+		lines.assign(FileAccess.get_file_as_string(path).split("\n"))
+		while not lines.is_empty() and lines[-1] == "":
+			lines.pop_back()
+	var before := lines.duplicate()
+	for values: Dictionary in [first, always] if is_new else [always]:
+		for section: String in values:
+			for key: String in values[section]:
+				_put(lines, section, key, key + between + str(values[section][key]))
+	if is_new or lines != before:
+		write(path, "\n".join(lines) + "\n")
+
+
+static func _put(lines: Array[String], section: String, key: String, line: String) -> void:
+	var at := 0
+	if section != "":
+		at = lines.find("[" + section + "]") + 1
+		if at == 0:
+			lines.append("[" + section + "]")
+			lines.append(line)
+			return
+	var end := at
+	while end < lines.size() and not lines[end].begins_with("["):
+		if lines[end].get_slice("=", 0).strip_edges() == key:
+			lines[end] = line
+			return
+		end += 1
+	while end > at and lines[end - 1].strip_edges() == "":
+		end -= 1
+	lines.insert(end, line)
+
+
+static func write(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f:
+		f.store_string(text)
+
+
+## Makes `at`, inside an emulator's settings, lead to `to`, a folder with
+## saves. If there is a real folder with files already, those move over first.
+static func lead(at: String, to: String) -> void:
+	DirAccess.make_dir_recursive_absolute(to)
+	DirAccess.make_dir_recursive_absolute(at.get_base_dir())
+	var d := DirAccess.open(at.get_base_dir())
+	if d.is_link(at):
+		if d.read_link(at) == to:
+			return
+		d.remove(at)
+	elif d.dir_exists(at):
+		if not _move_all(at, to):
+			# Something could not move: leave it, a save is worth more than order.
+			return
+	d.create_link(to, at)
+
+
+static func _move_all(from: String, to: String) -> bool:
+	DirAccess.make_dir_recursive_absolute(to)
+	var good := true
+	for f in DirAccess.get_files_at(from):
+		var there := to + "/" + f
+		good = (not FileAccess.file_exists(there) and DirAccess.rename_absolute(from + "/" + f, there) == OK) and good
+	for f in DirAccess.get_directories_at(from):
+		good = _move_all(from + "/" + f, to + "/" + f) and good
+	return good and DirAccess.remove_absolute(from) == OK

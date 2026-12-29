@@ -43,6 +43,19 @@ static func clicked(e: InputEvent) -> bool:
 	return e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed
 
 
+## Calls `done` when `on` is tapped, but not when a finger scrolls the list it
+## is in.
+static func on_tap(on: Control, done: Callable) -> void:
+	on.mouse_filter = MOUSE_FILTER_PASS
+	var from := [Vector2.INF]
+	on.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				from[0] = e.global_position
+			elif e.global_position.distance_to(from[0]) < 14.0:
+				done.call())
+
+
 func _dim(strength: float) -> void:
 	var dim := ColorRect.new()
 	dim.color = Color(0.07, 0.05, 0.08, strength)

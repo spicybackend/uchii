@@ -30,6 +30,11 @@ var steam_user := ""
 var art_urls := {}
 ## How the program that starts it was installed: "native" or "flatpak".
 var via := "native"
+## Only for ROMs: the system, see RomSystems, and the file to start.
+var system := ""
+var path := ""
+## Only for a system's own tile: how many games it has.
+var count := 0
 
 
 ## Ids become part of links and file names, so nothing else gets through.
@@ -43,7 +48,14 @@ func plain_title() -> String:
 
 
 func store_name() -> String:
+	if store in ["rom", "system"]:
+		return RomSystems.name_of(system)
 	return {"steam": "Steam", "epic": "Epic"}.get(store, store)
+
+
+## A system on the home screen, which opens a page with its games.
+func is_system() -> bool:
+	return store == "system"
 
 
 func key() -> String:
@@ -52,7 +64,7 @@ func key() -> String:
 
 func playtime_text() -> String:
 	if minutes <= 0:
-		return "Not played yet"
+		return "Not played yet" if last_played <= 0 else "Under a minute played"
 	if minutes < 60:
 		return "%d min played" % minutes
 	var hours := minutes / 60.0

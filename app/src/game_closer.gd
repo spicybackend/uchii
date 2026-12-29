@@ -11,30 +11,6 @@ const PATIENCE := 6.0
 const GRACE := 4.0
 
 
-## Tells a window that it was closed, like the cross in its corner does.
-## xdotool and wmctrl ask the window manager for that, and gamescope is none.
-const ASK := """
-import ctypes, sys
-x = ctypes.CDLL('libX11.so.6')
-L = ctypes.c_long
-class Message(ctypes.Structure):
-    _fields_ = [('type', ctypes.c_int), ('serial', L), ('sent', ctypes.c_int), ('display', ctypes.c_void_p), ('window', L), ('kind', L), ('format', ctypes.c_int), ('data', L * 5), ('rest', L * 24)]
-x.XOpenDisplay.restype = ctypes.c_void_p
-x.XInternAtom.restype = L
-x.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
-x.XSendEvent.argtypes = [ctypes.c_void_p, L, ctypes.c_int, L, ctypes.c_void_p]
-x.XSync.argtypes = [ctypes.c_void_p, ctypes.c_int]
-d = x.XOpenDisplay(None)
-if not d:
-    sys.exit(1)
-w = int(sys.argv[1])
-m = Message(type=33, window=w, kind=x.XInternAtom(d, b'WM_PROTOCOLS', 0), format=32)
-m.data[0] = x.XInternAtom(d, b'WM_DELETE_WINDOW', 0)
-x.XSendEvent(d, w, 0, 0, ctypes.byref(m))
-x.XSync(d, 0)
-"""
-
-
 ## The window gamescope shows: `{window, app, pid, display}`, or nothing.
 ## `props` is what `xprop -root` says.
 static func in_front(props: String) -> Dictionary:
@@ -123,7 +99,7 @@ static func close() -> void:
 		print("close: process %d is not a game" % front.pid)
 		return
 	print("close: app %d, %d processes" % [front.app, game.size()])
-	_run("python3", ["-c", ButtonMap.for_shell(ASK), str(front.window)], front.display)
+	XWindows.close([front.pid], front.display)
 	if not _gone([front.pid] as Array[int], PATIENCE):
 		print("close: it did not end when asked")
 	elif _gone(game, GRACE):
@@ -186,10 +162,8 @@ static func _gone(pids: Array[int], seconds: float) -> bool:
 
 
 ## Without what Steam puts into the programs it starts.
-static func _run(program: String, arguments: Array, display := "") -> String:
+static func _run(program: String, arguments: Array) -> String:
 	var c: Array = ["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH"]
-	if display != "":
-		c.append("DISPLAY=" + display)
 	var out := []
 	if OS.execute("env", PackedStringArray(c + [program] + arguments), out) != 0:
 		print("close: %s did not work" % program)

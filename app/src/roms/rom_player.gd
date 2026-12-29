@@ -1,0 +1,161 @@
+class_name RomPlayer
+extends Node
+## Starts one ROM game, watches it until it ends, and notes how long it was
+## played.
+
+## What to show while it gets ready.
+signal says(text: String)
+## It could not start. `text` is for the player.
+signal failed(text: String)
+## The emulator has ended.
+signal ended
+
+## Shorter than this and it never got to the game.
+const TOO_SHORT := 4000
+
+var library: RomLibrary
+## The game being started or played, or null.
+var game: Game
+var _choice := ""
+var _pid := 0
+var _since := 0
+var _fetch: CoreDownload
+var _stopping := false
+var _watch := Timer.new()
+
+
+func _ready() -> void:
+	_watch.wait_time = 0.5
+	_watch.timeout.connect(_look)
+	add_child(_watch)
+
+
+## Whether an emulator that Uchii started is running.
+func is_running() -> bool:
+	return _pid > 0
+
+
+func emulator() -> String:
+	return Emulators.name_of(_choice)
+
+
+## The usual way to start `g`, or "" when nothing here can.
+static func choice_for(g: Game, lib: RomLibrary) -> String:
+	var c := Emulators.choice_for(g, lib.installed)
+	# Beetle Saturn needs a BIOS file, YabaSanshiro does without.
+	if c == "ra:mednafen_saturn" and Emulators.uses_ours("retroarch") and Bios.status("saturn", lib.known, lib.bios)[1].begins_with("Some"):
+		return "ra:yabasanshiro"
+	return c
+
+
+func start(g: Game) -> void:
+	game = g
+	_choice = choice_for(g, library)
+	_stopping = false
+	if not (FileAccess.file_exists(g.path) or DirAccess.dir_exists_absolute(g.path)):
+		_fail("Its file is not here now. Is the card or drive plugged in?")
+		return
+	if _choice == "":
+		_fail("There is no emulator for it yet.")
+		return
+	says.emit("Starting in " + emulator())
+	if _choice.begins_with("ra:"):
+		var core := _choice.trim_prefix("ra:")
+		if RetroArchSetup.find_core(core, library.installed.retroarch.kind == "flatpak") == "":
+			says.emit("Fetching %s, only this once" % Emulators.CORES[core])
+			_fetch = CoreDownload.new(core)
+			_fetch.done.connect(_fetched)
+			add_child(_fetch)
+			return
+	_launch()
+
+
+func _process(_delta: float) -> void:
+	if _fetch and _fetch.progress() >= 0.0:
+		says.emit("Fetching %s, only this once: %d%%" % [Emulators.CORES[_fetch.core], int(_fetch.progress() * 100)])
+
+
+func _fetched(problem: String) -> void:
+	_fetch.queue_free()
+	_fetch = null
+	if problem != "":
+		_fail(problem)
+	else:
+		says.emit("Starting in " + emulator())
+		_launch()
+
+
+func _launch() -> void:
+	var id := Emulators.program_of(_choice)
+	if Emulators.ALL.has(id) and not Prefs.read("emulators/settings").has(id):
+		# Settled now: an emulator opened by hand later must not change where
+		# the saves of a game are.
+		Emulators.use_ours(id, Emulators.uses_ours(id))
+	var s := EmulatorSetup.Start.new()
+	s.game = game
+	s.rom = RomPlaces.real(game.path)
+	s.dir = ProjectSettings.globalize_path("user://emulators/" + id)
+	s.saves = ProjectSettings.globalize_path("user://saves")
+	DirAccess.make_dir_recursive_absolute(s.dir)
+	DirAccess.make_dir_recursive_absolute(s.saves)
+	s.known = library.known
+	s.bios = needed_bios(id)
+	if _choice.begins_with("ra:"):
+		s.core = RetroArchSetup.find_core(_choice.trim_prefix("ra:"), library.installed.retroarch.kind == "flatpak")
+	var pads := Input.get_connected_joypads()
+	if not pads.is_empty():
+		s.pad = Input.get_joy_name(pads[0])
+		s.pad_guid = Input.get_joy_guid(pads[0])
+	var c := EmulatorRun.command(_choice, library.installed, s)
+	_pid = maxi(0, OS.create_process(c[0], c.slice(1)))
+	_since = Time.get_ticks_msec()
+	print("%s started, process %d" % [emulator(), _pid])
+	if _pid == 0:
+		_fail("%s could not be started." % emulator())
+	else:
+		_watch.start()
+
+
+## Only the files for this emulator's systems: it needs to see no others.
+func needed_bios(id: String) -> Dictionary:
+	var systems: Array = EmulatorSetup.SYSTEMS.get(id, [])
+	var out := {}
+	for e in library.known:
+		if library.bios.has(e.md5) and (e.system in systems or (id == "retroarch" and e.system != "ps2")):
+			out[e.md5] = library.bios[e.md5]
+	return out
+
+
+func _fail(text: String) -> void:
+	_pid = 0
+	failed.emit(text)
+
+
+func _look() -> void:
+	if _pid <= 0 or OS.is_process_running(_pid):
+		return
+	_watch.stop()
+	_pid = 0
+	var took := Time.get_ticks_msec() - _since
+	print("%s has ended after %d s" % [emulator(), took / 1000])
+	@warning_ignore("integer_division")
+	library.plays.add(game, took / 1000, int(Time.get_unix_time_from_system()))
+	library.plays.dress([game] as Array[Game])
+	if took < TOO_SHORT and not _stopping:
+		var why := "It needs a BIOS file, and Uchii did not find one." if library.state_of(game.system)[0] == "bios" else "The file may be damaged, or of a kind it does not know."
+		_fail("%s closed again right away. %s" % [emulator(), why])
+	else:
+		ended.emit()
+
+
+## Ends the game that runs, gently, so that saves are written. Returns at
+## once; `ended` follows when it is gone. Does nothing when nothing runs, and
+## stops a download for a game that has not started.
+func quit_game() -> void:
+	if _fetch:
+		_fetch.queue_free()
+		_fetch = null
+	if is_running() and not _stopping:
+		_stopping = true
+		var pid := _pid
+		WorkerThreadPool.add_task(func() -> void: print("the emulator was ", EmulatorRun.end(pid)))

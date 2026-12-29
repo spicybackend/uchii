@@ -15,6 +15,10 @@ var _logo := TextureRect.new()
 var _title: Label
 var _facts := HBoxContainer.new()
 var _play: PanelContainer
+var _play_text: Label
+## Stands in for a picture of a system or a ROM game.
+var _shape: SystemPicture
+var _base := Panel.new()
 var _status := HBoxContainer.new()
 var _clock: Label
 var _power: HBoxContainer
@@ -26,7 +30,7 @@ var _video: VideoStreamPlayer
 
 func _init(loader: Art) -> void:
 	art = loader
-	var base := Panel.new()
+	var base := _base
 	base.add_theme_stylebox_override("panel", Look.box(Look.c.well, 40, 10))
 	base.set_anchors_preset(PRESET_FULL_RECT)
 	base.mouse_filter = MOUSE_FILTER_IGNORE
@@ -66,7 +70,8 @@ func _init(loader: Art) -> void:
 
 
 func _add_play() -> void:
-	_play = Look.pill([Look.glyph(Pad.glyph("accept"), Look.on_accent, Color.WHITE if Look.on_accent == Look.INK else Look.INK), Look.label("Play", 19, 900, Look.on_accent)], 46, Look.c.accent, 10, 24)
+	_play_text = Look.label("Open" if game and game.is_system() else "Play", 19, 900, Look.on_accent)
+	_play = Look.pill([Look.glyph(Pad.glyph("accept"), Look.on_accent, Color.WHITE if Look.on_accent == Look.INK else Look.INK), _play_text], 46, Look.c.accent, 10, 24)
 	_play.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
 			play.emit())
@@ -100,7 +105,12 @@ func show_game(g: Game) -> void:
 		f.queue_free()
 	if g == null:
 		return
-	_facts.add_child(Look.fact("steam-logo" if g.store == "steam" else "storefront", g.store_name(), Look.BLUE))
+	_play_text.text = "Open" if g.is_system() else "Play"
+	_show_shape(g)
+	if g.is_system():
+		_facts.add_child(Look.fact("game-controller", "1 game" if g.count == 1 else "%d games" % g.count, Look.BLUE))
+	else:
+		_facts.add_child(Look.fact({"steam": "steam-logo", "rom": "disc"}.get(g.store, "storefront"), g.store_name(), Look.BLUE))
 	_facts.add_child(Look.fact("clock", g.playtime_text(), Look.AMBER))
 	var when := g.last_played_text(int(Time.get_unix_time_from_system()), Time.get_time_zone_from_system().bias)
 	if when != "":
@@ -115,6 +125,22 @@ func show_game(g: Game) -> void:
 	# Pictures wait until the player stops on a game.
 	_settle.start()
 	_stay.start()
+
+
+## A system, and a ROM game without a banner, gets its colour and shape.
+func _show_shape(g: Game) -> void:
+	if _shape:
+		_shape.queue_free()
+		_shape = null
+	var plain := g.system != "" and g.hero == ""
+	_base.add_theme_stylebox_override("panel", Look.box(SystemPicture.tint(g.system) if plain else Look.c.well, 40, 10))
+	_title.add_theme_color_override("font_color", Look.c.text if plain else Color.WHITE)
+	_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.0 if plain else 0.55))
+	if plain:
+		_shape = SystemPicture.new(g.system, false)
+		add_child(_shape)
+		move_child(_shape, _base.get_index() + 1)
+	_place()
 
 
 ## `percent` below 0 when there is no battery.
@@ -223,6 +249,9 @@ func _place() -> void:
 	_facts.position = Vector2(20, size.y - 66)
 	_play.reset_size()
 	_play.position = Vector2(size.x - 20 - _play.size.x, size.y - 66)
+	if _shape:
+		_shape.size = Vector2.ONE * (size.y - 90)
+		_shape.position = Vector2(size.x * 0.66, 45)
 	_status.size = Vector2(size.x - 40, 46)
 	_status.alignment = BoxContainer.ALIGNMENT_END
 	_status.position = Vector2(20, 20)
