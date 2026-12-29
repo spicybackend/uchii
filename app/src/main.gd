@@ -671,8 +671,9 @@ func _layers_changed() -> void:
 func _open_menu_of(title: String, fill: Callable, on_pick: Callable, show_tiles := false) -> void:
 	var m := UchiiMenu.new(title, fill, show_tiles)
 	m.picked.connect(func(id: String) -> void:
-		_sound("pick")
 		on_pick.call(id)
+		# After it, so that turning sounds on is heard and turning them off is not.
+		_sound("pick")
 		if m in _layers:
 			m.refresh()
 			_show_focus())
