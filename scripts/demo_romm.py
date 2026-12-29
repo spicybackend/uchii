@@ -90,7 +90,7 @@ def fill(count):
             title = f"{A[k % len(A)]} {B[k // len(A)]}" + (f" {i // (len(A) * len(B)) + 2}" if i >= len(A) * len(B) else "")
             size = 1024 + n % 4096
             if kind == "chd" and i % 3 == 1:
-                add(p, f"{title} (Europe)", [(f"{title} (Europe) (Disc {d}).chd", 300_000 + d, "game") for d in (1, 2)] + [("manual/Book.pdf", 900, "manual")])
+                add(p, f"{title} (Europe)", [(f"{title} (Europe) (Disc {d}).chd", 300_000 + d, "game") for d in (1, 2)] + [("manual/Book.pdf", 900, "manual"), (".DS_Store", 6148, "game")])
             elif kind == "chd":
                 add(p, f"{title} (USA).chd", size=2_000_000 + n)
             else:

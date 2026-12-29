@@ -512,7 +512,12 @@ func reading() -> void:
 		t.eq([RommList.is_safe(bad), _page([_there(1, bad, [["", 1.0, 5.0]])]).left], [false, {1: "name"}], "no file name: " + bad.left(20).c_escape())
 	for good: String in ["Émile's Garden (France).sfc", "Wait... What (World).sfc", "ゲーム.sfc", "A & B; $(x) [!].sfc", "x".repeat(250) + ".sfc"]:
 		t.eq(RommList.is_safe(good), true, "a file name: " + good.left(20))
-	for inside: String in ["../../Out.chd", "../Out.chd", "sub/../../Out.chd", "sub/.hidden/Out.chd", ".Out.chd"]:
+	for hidden: String in [".DS_Store", "._Fine.chd", "sub/.hidden/More.chd", "..more"]:
+		var h := _page([_there(1, "Folder", [["Fine.chd", 1.0, 5.0], [hidden, 2.0, 5.0]])])
+		t.eq([h.left, h.games[1].files.map(func(f: Array) -> String: return f[1])], [{}, ["Fine.chd"]], "something hidden in it is passed over: " + hidden)
+	t.eq(_page([_there(1, "Folder", [[".DS_Store", 1.0, 5.0]])]).left, {1: "empty"}, "and is no game by itself")
+	t.eq([".a", "b/.c", "a", "..", "./a", ".a\\b", ".a/../b", ".a\n", "."].map(RommList.is_hidden), [true, true, false, false, false, false, false, false, false], "hidden, but not dangerous")
+	for inside: String in ["../../Out.chd", "../Out.chd", "sub/../../Out.chd", ".hidden/../../Out.chd", "sub/./Out.chd", ".Out\nx.chd"]:
 		t.eq(_page([_there(1, "Folder", [["Fine.chd", 1.0, 5.0], [inside, 2.0, 5.0]])]).left, {1: "name"}, "one bad name in it: " + inside)
 	t.eq(_page([_there(1, "A.sfc", [["", 1.0, 5.0]], {"missing_from_fs": true}), _there(2, "B.sfc", []), _there(3, "C.sfc", [["", 1.0, 5.0]], {"platform_id": 2.0}), _there(4, "D.sfc", [["", 1.0, 5.0]], {"platform_id": 99.0}), _there(5, "E.sfc", [["", 1.0, 5.0]], {"full_path": "/etc/passwd"}), "odd", {}]).left,
 		{1: "gone", 2: "empty", 3: "system", 4: "system", 5: "name"}, "why a game is left out")

@@ -25,7 +25,7 @@ Being built, for the version after 0.3.0. Written 30 December 2026 from RomM 5.5
 
 1. Ask only for `platforms.read` and `roms.read`.
 2. Never follow a redirect with the token: Godot sends it along to the other host. Never log an address. Ask with `RommRequest`, not with Godot's `HTTPRequest`: on a thread that one cannot be ended while a server is silent, which stops the whole picture, and without a thread it takes a small piece per frame, so 700 games took more than ten seconds.
-3. File names from the server are not trusted: no `/`, nothing called `..`, no hidden names. A game with such a name is left out, and counted.
+3. File names from the server are not trusted: no `/` or `\`, nothing called `..`, no control characters. A game with such a name is left out, and counted. A hidden file inside a game's folder, such as `.DS_Store`, is only passed over. A game that is itself hidden is left out.
 4. Download into a hidden folder beside the target, check the size, then rename. Half a game never shows.
 5. Match a server's game to a local file by system, exact name and size. A match never changes the local file.
 6. Files are fetched one by one, not as RomM's zip: resuming is simple, and Godot would unpack a zip in memory.

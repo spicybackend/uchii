@@ -80,6 +80,9 @@ static func _read_game(r: Dictionary, id: int, system: String) -> Variant:
 			in_folder = true
 		else:
 			return "name"
+		# A Mac leaves a .DS_Store in every folder. That is no part of the game.
+		if is_hidden(path):
+			continue
 		if RommApi.whole(f.get("id")) <= 0 or not Array(path.split("/")).all(is_safe):
 			return "name"
 		files.append([RommApi.whole(f.id), path, maxi(0, RommApi.whole(f.get("file_size_bytes"))), StoreFiles.text(f, "md5_hash")])
@@ -100,6 +103,12 @@ static func is_safe(name_: String) -> bool:
 		if c < 32 or c == 127:
 			return false
 	return true
+
+
+## Something hidden inside a game's folder, and otherwise harmless.
+static func is_hidden(path: String) -> bool:
+	var parts := Array(path.split("/"))
+	return parts.any(func(p: String) -> bool: return p.begins_with(".")) and parts.all(func(p: String) -> bool: return is_safe(p.lstrip(".")))
 
 
 static func _is_time(text: String) -> bool:
