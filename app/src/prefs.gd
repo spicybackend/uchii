@@ -9,6 +9,9 @@ const DEFAULTS := {
 	"theme_pocket/accent": "pool blue",
 	"theme_pocket/custom": "#8A5CD6",
 	"sound/on": true,
+	## Send a report by itself when Uchii breaks: "on", "off", or "ask" until the
+	## player has said which.
+	"reports/auto": "ask",
 	"home/rows": 2,
 	"home/widgets": null,
 	## See HomePlaces.

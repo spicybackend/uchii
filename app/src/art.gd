@@ -21,9 +21,10 @@ func want(kind: String, g: Game) -> Texture2D:
 	if not _is_new(id):
 		return _kept(id)
 	var files := [g.hero, g.cover, g.logo, g.square]
+	var me := get_instance_id()
 	WorkerThreadPool.add_task(func() -> void:
 		var image := _make(kind, files[0], files[1], files[2], files[3])
-		_done.call_deferred(id, image))
+		_give(me, id, image))
 	return null
 
 
@@ -33,10 +34,11 @@ func want_url(url: String) -> Texture2D:
 	var id := "url/" + url
 	if not _is_new(id):
 		return _kept(id)
+	var me := get_instance_id()
 	web.fetch(url, func(code: int, body: PackedByteArray) -> void:
 		WorkerThreadPool.add_task(func() -> void:
 			var image := _shrunk(decode(body), 640) if code == 200 else null
-			_done.call_deferred(id, image)))
+			_give(me, id, image)))
 	return null
 
 
@@ -45,10 +47,18 @@ func want_file(path: String) -> Texture2D:
 	var id := "file/" + path
 	if not _is_new(id):
 		return _kept(id)
+	var me := get_instance_id()
 	WorkerThreadPool.add_task(func() -> void:
 		var image := _shrunk(read(path), 1000)
-		_done.call_deferred(id, image))
+		_give(me, id, image))
 	return null
+
+
+## From a worker. Uchii may have been closed while it was at work.
+static func _give(to: int, id: String, image: Image) -> void:
+	var art := instance_from_id(to) as Art
+	if art:
+		art._done.call_deferred(id, image)
 
 
 ## True once: the caller has to fetch it then.

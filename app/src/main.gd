@@ -35,6 +35,7 @@ var _web := Web.new()
 var _sgdb := SteamGrid.new()
 var _retro := Retro.new()
 var _photos := Photos.new()
+var _reports := Reports.new()
 var _trailers := Trailers.new()
 ## A smoothed guess, -1 when not known.
 var _minutes_left := -1.0
@@ -93,6 +94,7 @@ func _ready() -> void:
 	add_child(_system)
 	add_child(_web)
 	_art.web = _web
+	add_child(_reports)
 	for service: Node in [_sgdb, _retro, _photos, _trailers]:
 		service.set("web", _web)
 		add_child(service)
@@ -172,6 +174,7 @@ func _ready() -> void:
 	_build()
 	rescan()
 	WorkerThreadPool.add_task(func() -> void: SteamShelf.dress())
+	_look_back()
 	_buttons.want("front")
 
 
@@ -998,6 +1001,7 @@ func _open_settings() -> void:
 		["artwork", "image", "Artwork", ""],
 		["accounts", "key", "Accounts", ""],
 		["scan", "arrows-clockwise", "Look for games again", ""],
+		["problems", "warning-circle", "Problems and reports", ""],
 	], _setting_picked)
 
 
@@ -1009,9 +1013,57 @@ func _setting_picked(id: String) -> void:
 		"roms": _rom_menus.main()
 		"artwork": _open_menu_of("Artwork", _artwork_rows, _artwork_picked)
 		"accounts": _open_accounts()
+		"problems": _open_menu_of("Problems and reports", _problem_rows, _problem_picked, false, "Reports help to fix Uchii. They say what broke and which device you have, without names of games, files or people.")
 		"scan":
 			_drop_all()
 			rescan()
+
+
+func _problem_rows() -> Array:
+	var rows := [["report", "paper-plane-tilt", "Report a problem", ""]]
+	if Reports.is_possible():
+		rows.append(["auto", "pulse", "Send one when Uchii breaks", "On" if Reports.is_on() else "Off"])
+	return rows
+
+
+func _problem_picked(id: String) -> void:
+	if id == "auto":
+		Prefs.write(Reports.PREF, "off" if Reports.is_on() else "on")
+	else:
+		_open_menu_of("What is it about?", func() -> Array: return [
+			["Uchii closed by itself", "x-circle", "Uchii closed by itself", ""],
+			["A game does not start", "play", "A game does not start", ""],
+			["Emulated games", "disc", "Emulated games", ""],
+			["The controller", "game-controller", "The controller", ""],
+			["Something looks wrong", "image", "Something looks wrong", ""],
+			["Something else", "question", "Something else", ""],
+		], func(kind: String) -> void:
+			_drop(_layers[-1])
+			_open(ReportLayer.new(kind, _reports)))
+
+
+## After something broke in the last session, until the player has chosen.
+func _look_back() -> void:
+	Problems.begin()
+	if Problems.before == "crash" and Reports.is_on():
+		_reports.send_crash()
+	if Problems.before == "" or Prefs.read(Reports.PREF) != "ask" or not Reports.is_possible():
+		return
+	var kind := "Uchii closed by itself" if Problems.before == "crash" else "Something went wrong in Uchii"
+	_open_menu_of(kind + " last time", func() -> Array: return [
+		["show", "magnifying-glass", "Show me the report", "Nothing is sent yet"],
+		["on", "check-circle", "Always send one when Uchii breaks", ""],
+		["later", "clock", "Not now", ""],
+		["off", "x", "Never ask again", ""],
+	], func(id: String) -> void:
+		_drop(_layers[-1])
+		match id:
+			"show": _open(ReportLayer.new(kind, _reports))
+			"on":
+				Prefs.write(Reports.PREF, "on")
+				_reports.send(kind, Problems.report(kind), Callable())
+			"off": Prefs.write(Reports.PREF, "off")
+	, false, "Sorry about that. A report helps to fix it. It has no names of games, files or people.")
 
 
 ## Only what the theme in use has to choose.

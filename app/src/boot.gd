@@ -9,5 +9,9 @@ func _ready() -> void:
 		SteamShelf.dress()
 		get_tree().quit()
 		return
+	if "--panel" not in OS.get_cmdline_user_args():
+		Problems.listen()
 	var to: Node = PanelWindow.new() if "--panel" in OS.get_cmdline_user_args() else load("res://main.tscn").instantiate()
 	add_child(to)
+	# Past the window, which adds that this is a debug build, see build.sh.
+	DisplayServer.window_set_title.call_deferred("Uchii")

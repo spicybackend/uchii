@@ -63,6 +63,10 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Sorting (`game_sort.gd`, `home/sort`) stays on and leaves the player's own places alone. Moving a game while sorted makes the order that shows the player's own, with one step back. The install date is when the game's folder was made, as no store notes it.
 - **What goes on** (`activity.gd`): every download tells `Activity`, which also decides what the status pill says and for how long. A task under half a second is not mentioned, words go after four seconds, a problem leaves a dot until Activity was opened, and during a game everything waits.
 - **The status pill** (`status_pill.gd`) belongs to `main.gd`, not to the banner, which is made again with every change of the library. It wakes the full frame rate when it moves: at rest Uchii draws 30 frames a second, which shows.
+- **Reports** (`problems.gd` notices and cleans, `reports.gd` sends, `report_layer.gd` shows): to Sentry's free plan, project `uchii`, 5000 a month for all players. `UCHII_REPORTS` sets another address, or `off`; use it in every test.
+  - Uchii posts them itself. Sentry's add-on for Godot was tried: it puts the path of the program, so the user's name, into a crash, and runs a second program alongside. It would add the state of every thread.
+  - Downloads are made with Godot's debug template (`build.sh`). The release one says nothing about most mistakes in scripts, or crashes on them. Speed is the same, memory about 10 MB more.
+  - A crash is found in the log at the next start, by Godot's own words "Program crashed". Being ended by Steam leaves no such words. Not tried on Windows.
 - Holding confirm opens the menu of a tile, holding X moves it: where that can be, the button counts when it is let go (`Pad.can_hold`).
 - Continue playing (`resume`): Uchii notes itself what it started (`home/last_started`), because Steam writes that down late.
 - Keys: `phone_link.gd` is a tiny web page, `accounts.gd` the file. RetroAchievements wants its key in the address, so `web.gd` never logs addresses.

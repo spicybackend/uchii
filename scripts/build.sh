@@ -11,8 +11,10 @@ import() { scripts/godot.sh --headless --path app --import > build/import.log 2>
 import || import || { cat build/import.log; exit 1; }
 
 export_for() { # <preset> <file>
+  # A release build of Godot hides mistakes in scripts, and crashes on some of
+  # them. This one says where they are and goes on, at the same speed.
   # Godot can fail and still exit with 0, so look for the file.
-  scripts/godot.sh --headless --path app --export-release "$1" "../$2" > build/export.log 2>&1 || true
+  scripts/godot.sh --headless --path app --export-debug "$1" "../$2" > build/export.log 2>&1 || true
   [[ -s $2 ]] || { cat build/export.log; echo "The $1 export failed." >&2; exit 1; }
 }
 
