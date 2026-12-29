@@ -132,8 +132,9 @@ const played = [
     flex-direction: column;
     justify-content: center;
     padding: 0 14px;
-    /* Plain widgets, like the app's: no coloured backgrounds. */
-    background: var(--well);
+    /* Plain widgets, like the app's: white with a soft shadow, no coloured backgrounds. */
+    background: var(--panel);
+    box-shadow: var(--shadow);
   }
 
   .time {
@@ -154,7 +155,8 @@ const played = [
     justify-content: center;
     gap: 9px;
     padding: 12px 16px;
-    background: var(--well);
+    background: var(--panel);
+    box-shadow: var(--shadow);
   }
 
   .most-label {
@@ -189,7 +191,8 @@ const played = [
   .track {
     height: 7px;
     border-radius: 999px;
-    background: var(--panel);
+    /* The widget is white now, so the empty part of the bar takes the well colour. */
+    background: var(--well);
     overflow: hidden;
   }
 

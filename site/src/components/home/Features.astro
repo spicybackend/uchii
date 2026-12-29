@@ -182,8 +182,9 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
   .focused {
     grid-area: home;
     display: flex;
-    /* The tile wears the app's focus ring, as if the controller had just landed on it. */
-    border-radius: 42px;
+    /* The tile wears the app's focus ring, as if the controller had just landed on it.
+       Same radius as the tile, so the ring (which adds its offset) runs parallel to its corners. */
+    border-radius: 32px;
     padding: 0;
     outline: 5px solid var(--pool);
     outline-offset: 5px;
