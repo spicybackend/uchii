@@ -17,6 +17,7 @@ func run() -> void:
 	fitting()
 	settings()
 	loaders()
+	art_search()
 	OS.execute("rm", ["-rf", base])
 
 
@@ -149,3 +150,55 @@ func loaders() -> void:
 	art.web.free()
 	art.free()
 	Accounts.forget("steamgriddb")
+
+
+## Answers searches when the check says so.
+class Library_ extends Slow:
+	var asked: Array[String] = []
+	var answers: Array[Callable] = []
+
+	func search(text: String, done: Callable) -> void:
+		asked.append(text)
+		answers.append(done)
+
+
+func art_search() -> void:
+	var rows := SteamGrid.read_games({"data": [{"id": 12.0, "name": "Made up", "release_date": 1000000000.0}, {"id": 13.0, "name": "Made up 2", "release_date": null}, {"id": "x"}, 5]})
+	t.eq([rows, SteamGrid.read_games("nonsense")], [[[12, "Made up", "2001"], [13, "Made up 2", ""]], []], "games by name")
+	var grid := Library_.new()
+	var s := ArtSearch.new(grid, "Made: Up", false)
+	var got := []
+	s.chosen.connect(func(id: int, name_: String) -> void: got.append([id, name_]))
+	s._ask()
+	s.press("options")
+	s._ask()
+	t.eq([grid.asked, s._words()], [["made: up", "made: u"] as Array[String], "Asking SteamGridDB"], "it asks for what is typed")
+	grid.answers[0].call(rows)
+	t.eq(s._rows, [], "a late answer to an older name does not count")
+	grid.answers[1].call(rows)
+	t.eq([s._rows.size(), s._count.text], [2, "2 results"], "the answer to this one does")
+	s._at = 1
+	s.press("accept")
+	t.eq(got, [[13, "Made up 2"]], "the one that was chosen")
+	s.press("back")
+	s.press("page_left")
+	t.eq([s._text, s._rows, s._words()], ["", [], "Type the name of a game"], "all letters gone at once")
+	s._type("x")
+	s._ask()
+	grid.answers[-1].call(null)
+	t.eq(s._words(), "SteamGridDB could not be reached", "offline")
+	s.free()
+	s = ArtSearch.new(grid, "x", true)
+	t.eq(s._rows[0][0], 0, "with a choice made there is a way back")
+	s.free()
+
+	var g := Game.new()
+	g.store = "steam"
+	g.id = "1"
+	var where := []
+	SteamGrid.set_match(g, 13, "Made up 2")
+	grid._where(g, func(w: String) -> void: where.append(w))
+	SteamGrid.set_match(g, 0, "")
+	grid._where(g, func(w: String) -> void: where.append(w))
+	t.eq([where, Prefs.read("art/matches")], [["game/13", "steam/1"], {}], "the chosen page is used until it is taken back")
+	grid.free()

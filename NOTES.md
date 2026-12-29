@@ -97,6 +97,7 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
   - Tried on the PC, all but PCSX2. The map with two targets was not tried on a Legion Go yet.
 - **Covers** (`rom_covers.gd`): libretro's list of names for a system is fetched once a month and compared without spelling, so other regions and older names are found.
 - **Art for systems**: SteamGridDB has a page for each machine; `RomSystems.ART` holds their numbers, as a search by name finds games instead.
+- **Search by hand** (`art_search.gd`): the page on SteamGridDB a player picks for a game is kept in `art/matches` and goes before everything else in `SteamGrid._where`.
 - A whole system's covers are fetched when its page opens, three at a time, the ones on screen first. Three failures in a row end it: that is the connection. Nothing is fetched during a game.
 - No Switch emulator is named, linked or looked for. The player can add one they installed.
 - Linux only: `Emulators.find`, `EmulatorRun`, `XWindows` and `FlatpakInstall` need a Windows side.

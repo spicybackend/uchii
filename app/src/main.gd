@@ -934,7 +934,7 @@ func _layers_changed() -> void:
 		_banner.stop_video()
 	_grid.visible = not covered
 	_place_pill()
-	_pad.writing = not _layers.is_empty() and _layers[-1] is SearchLayer
+	_pad.writing = not _layers.is_empty() and (_layers[-1] is SearchLayer or _layers[-1] is ArtSearch)
 	_show_focus()
 
 
@@ -1192,6 +1192,14 @@ func _game_picked(id: String, g: Game) -> void:
 			l.key_wanted.connect(func() -> void:
 				_drop(l)
 				_open_accounts())
+			l.search_wanted.connect(func() -> void:
+				var was := SteamGrid.match_of(g)
+				var s := ArtSearch.new(_sgdb, g.plain_title() if was.is_empty() else was[1], not was.is_empty())
+				s.chosen.connect(func(id: int, name_: String) -> void:
+					_sound("pick")
+					l.use_match(id, name_)
+					_drop(s))
+				_open(s))
 			l.dressed.connect(func(changed: Game) -> void:
 				_art.forget(changed)
 				rescan())

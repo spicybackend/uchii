@@ -32,6 +32,9 @@ const DEFAULTS := {
 	"controls/fast_button": "rt",
 	## Square covers from SteamGridDB, once there is a key for it.
 	"art/covers": true,
+	## `{ key of a game: [number, name] }`: its page on SteamGridDB, where the
+	## player searched for that.
+	"art/matches": {},
 	## Off: playing one takes about four times the processor of a still home screen.
 	"art/trailers": false,
 	## Folders the player added, and the ones found by itself but taken out.

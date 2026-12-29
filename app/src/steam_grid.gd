@@ -66,8 +66,44 @@ static func is_theirs(url: Variant) -> bool:
 	return host == "steamgriddb.com" or host.ends_with(".steamgriddb.com") or (OS.get_environment("UCHII_SGDB") != "" and host.begins_with("127.0.0.1"))
 
 
+## `done` gets rows `[number, name, year]` for games with a name like `text`,
+## or null when the service could not be asked.
+func search(text: String, done: Callable) -> void:
+	web.ask(_base() + "/search/autocomplete/" + text.uri_encode(), _headers(), func(code: int, json: Variant) -> void:
+		Web.tell(done, read_games(json) if code == 200 else [] if code == 404 else null))
+
+
+static func read_games(json: Variant) -> Array:
+	var out := []
+	if not json is Dictionary or not json.get("data") is Array:
+		return out
+	for one: Variant in json.data:
+		if one is Dictionary and one.get("id") is float and one.id >= 1 and one.get("name") is String:
+			var at: Variant = one.get("release_date")
+			out.append([int(one.id), one.name, str(Time.get_datetime_dict_from_unix_time(int(at)).year) if at is float and at > 0 else ""])
+	return out
+
+
+## The page the player chose for `g`: `[number, name]`, or empty.
+static func match_of(g: Game) -> Array:
+	var all: Dictionary = Prefs.read("art/matches")
+	return all.get(g.key(), [])
+
+
+## `id` 0 goes back to what is found by itself.
+static func set_match(g: Game, id: int, name_: String) -> void:
+	var all: Dictionary = Prefs.read("art/matches").duplicate()
+	if id > 0:
+		all[g.key()] = [id, name_]
+	else:
+		all.erase(g.key())
+	Prefs.write("art/matches", all)
+
+
 func _where(g: Game, done: Callable) -> void:
-	if g.store == "steam":
+	if not match_of(g).is_empty():
+		done.call("game/%d" % int(match_of(g)[0]))
+	elif g.store == "steam":
 		done.call("steam/" + g.id)
 	elif g.is_system():
 		done.call("game/%d" % RomSystems.ART[g.id])

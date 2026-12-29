@@ -9,6 +9,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 - Borders around older games, such as a handheld's shell or an old television. Choose one for a system or a single game under **Change artwork > Border**. Uchii draws its own to fit your screen, and shows more made by NyNy77 and Nosh01.
 - Under **Change artwork**, the picture you choose shows a loader until it is here.
+- Search SteamGridDB by any name under **Change artwork**, for when it finds the wrong game or none.
 - Go up from the top row to the status bar, and open **Activity** there with the controller.
 - Over an emulated game, the quick settings show what the emulator can do: save and load a state, in a slot you choose, or open its own menu. In RetroArch they also fast forward and restart the game.
 - Two buttons together speed up an emulated game: hold **View** and **RT**. Choose other buttons, or on and off instead of holding, in **Settings > Controls**. On a Legion Go the right Legion button works for it too.

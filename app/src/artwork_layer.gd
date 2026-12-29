@@ -7,6 +7,8 @@ extends Layer
 signal dressed(game: Game)
 ## There is no key for SteamGridDB yet and the player wants to add one.
 signal key_wanted
+## The player wants to look for the game by another name.
+signal search_wanted
 
 const BORDER := "border"
 ## Logos are often white: they need something darker behind them.
@@ -31,6 +33,8 @@ var _cells: Array[PanelContainer] = []
 var _pictures := {}
 ## `[tab, cell]` of the picture being fetched for the game, or empty.
 var _busy := []
+## Goes up when another game is asked for, so that late answers do not count.
+var _round := 0
 var _borders_here := {}
 
 
@@ -53,7 +57,7 @@ func _init(g: Game, grid: SteamGrid, art: Art, border := false) -> void:
 
 
 func hints() -> Array:
-	return [["back", "Close"], ["page_left", ""], ["page_right", "Cover, banner, logo" + (", border" if BORDER in _tabs else "")], ["accept", "Add a key" if _needs_key() else "Use this"]]
+	return [["back", "Close"]] + ([["search", "Search"]] if _can_search() else []) + [["page_left", ""], ["page_right", "Cover, banner, logo" + (", border" if BORDER in _tabs else "")], ["accept", "Add a key" if _needs_key() else "Use this"]]
 
 
 func _part() -> String:
@@ -62,6 +66,21 @@ func _part() -> String:
 
 func _needs_key() -> bool:
 	return _part() != BORDER and not Accounts.has("steamgriddb")
+
+
+func _can_search() -> bool:
+	return _part() != BORDER and not _needs_key()
+
+
+## Shows what SteamGridDB has for another game, see ArtSearch.
+func use_match(id: int, name_: String) -> void:
+	SteamGrid.set_match(_game, id, name_)
+	_round += 1
+	for part: String in SteamGrid.PARTS:
+		_found.erase(part)
+	_at = 0
+	_ask()
+	refresh()
 
 
 func _system() -> String:
@@ -80,8 +99,9 @@ func _ask() -> void:
 	if _needs_key() or (_found.has(part) and not _found[part] is bool):
 		return
 	_found[part] = null
+	var mine := _round
 	_grid.options(_game, part, func(list: Variant) -> void:
-		if not is_instance_valid(self):
+		if not is_instance_valid(self) or mine != _round:
 			return
 		_found[part] = list if list is Array else false
 		if part == _part():
@@ -109,6 +129,9 @@ func press(action: String) -> void:
 			refresh()
 			ticked.emit()
 		"accept": _use()
+		"search":
+			if _can_search() and _busy.is_empty():
+				search_wanted.emit()
 
 
 func _use() -> void:
@@ -177,7 +200,14 @@ func refresh() -> void:
 				_tab = i - 1
 				press("page_right"))
 		head.add_child(tab)
+	if _can_search():
+		var search := Look.pill([Look.icon("magnifying-glass", 22), Look.label("Search", 18, 900)], 46, Look.c.panel, 18, 22, 8)
+		on_tap(search, press.bind("search"))
+		head.add_child(search)
+		head.move_child(search, 1)
 	_note = Look.label("", 17, 700, Look.c.muted)
+	_note.clip_text = true
+	_note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	column.add_child(_note)
 	if _needs_key():
 		_note.text = "Covers, banners and logos come from SteamGridDB, which needs a free key"
@@ -384,14 +414,17 @@ func _mark() -> void:
 			b.set_border_width_all(6)
 		_cells[i].add_theme_stylebox_override("panel", b)
 	var found: Array = _found[_part()]
+	var with := SteamGrid.match_of(_game)
+	var other: String = "" if with.is_empty() else with[1]
 	if _part() == BORDER:
 		_note.text = _border_note()
 	elif found.is_empty():
-		_note.text = "SteamGridDB has none for this %s" % ("system" if _game.is_system() else "game")
+		var what: String = SteamGrid.PARTS[_part()][2].to_lower() + "s"
+		_note.text = "SteamGridDB has no %s for %s. Press %s to search by another name" % [what, "“%s”" % other if other != "" else "this system" if _game.is_system() else "this game", Pad.glyph("search")]
 	elif _is_fetching(_at):
 		_note.text = "Fetching it"
 	elif _at == 0:
-		_note.text = "%d to choose from" % found.size()
+		_note.text = "%d to choose from" % found.size() + (", for “%s”" % other if other != "" else "")
 	else:
 		_note.text = "%d of %d, by %s" % [_at, found.size(), found[_at - 1].by] if found[_at - 1].by != "" else "%d of %d" % [_at, found.size()]
 	if _at < _cells.size() and is_inside_tree():
