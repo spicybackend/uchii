@@ -1,6 +1,6 @@
 # Plan: games from your own RomM server
 
-Not built yet. It comes after 0.3.0. Written 30 December 2026 from RomM 5.5.2's source, documents and bug reports; nothing was tried on a running server.
+Being built, for the version after 0.3.0. Written 30 December 2026 from RomM 5.5.2's source, documents and bug reports, then checked against real servers with 5.0.0 and 5.5.2.
 
 [RomM](https://github.com/rommapp/romm) is a server people run at home to keep their ROMs in order. With this, Uchii shows those games beside the ones on the device and fetches one when you want to play it. **Saves are not part of it.** They come later, because a mistake there costs somebody their progress.
 
@@ -12,9 +12,9 @@ Not built yet. It comes after 0.3.0. Written 30 December 2026 from RomM 5.5.2's 
 - **Remove download** in its menu frees the space. The save stays.
 - Without the server everything works, with the list from last time.
 
-## To decide before building
+## Decided
 
-| Question | Suggestion |
+| Question | Answer |
 |---|---|
 | May Uchii add and delete game files? The README says it only reads them | Yes, but it deletes only what it downloaded itself, and only if the file has not changed since |
 | Where do downloads go? | The first ROM folder found, else `~/ROMs`, and the player can change it |
@@ -31,6 +31,17 @@ Not built yet. It comes after 0.3.0. Written 30 December 2026 from RomM 5.5.2's 
 6. Files are fetched one by one, not as RomM's zip: resuming is simple, and Godot would unpack a zip in memory.
 7. Downloads wait while a game runs.
 8. Unknown fields and platforms are passed over. RomM changes its answers in minor versions too.
+
+## What real servers do
+
+Tried with 714 invented games on 5.0.0 and 5.5.2. The same on both, unless it says otherwise.
+
+- Pairing needs no login and no CSRF token: `auth/device/init` answers 201 with an 8-letter code, 600 seconds and an interval of 5. Until the player approves, `auth/device/token` answers 400 with `authorization_pending`, later 400 with `expired_token`. Any other POST without a login is refused for want of that token.
+- The token has 68 characters, does not run out by itself (`expires_at` is null) and gets only the two rights asked for. 5.5 also says its `id`, needed to sign out; 5.0 does not.
+- **A token that no longer works gives 403 on 5.0 and 401 on 5.5.**
+- A page of 250 games with their files is 650 to 780 KB. 5.5 refuses more than 1000 with 422.
+- Files come one by one with their size, category and MD5, and `Range` gives 206 with the right part.
+- `platforms` has `slug`, `fs_slug` and `rom_count`. With these folder names slug and folder were equal; GameCube is `ngc`, Mega Drive `genesis`, 32X `sega32`.
 
 ## The pieces, in order
 
