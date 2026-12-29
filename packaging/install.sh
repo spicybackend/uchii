@@ -11,6 +11,8 @@ mkdir -p "$APP" "$(dirname "$ENTRY")"
 for lib in "$HERE"/*.so*; do
   install -m 644 "$lib" "$APP/lib.new" && mv -f "$APP/lib.new" "$APP/$(basename "$lib")"
 done
+# Versions up to 0.2.0 came with this one.
+rm -f "$APP/libgdffmpeg.linux.template_release.x86_64.so"
 install -m 755 "$HERE/uchii" "$APP/uchii.new" && mv -f "$APP/uchii.new" "$APP/uchii"
 install -m 644 "$HERE/icon.svg" "$HERE/icon.png" "$APP/"
 install -m 755 "$HERE/uninstall.sh" "$APP/uninstall.sh"

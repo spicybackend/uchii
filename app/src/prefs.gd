@@ -52,6 +52,8 @@ const DEFAULTS := {
 	"roms/answers": {},
 	## Fetch covers for ROM games from libretro.
 	"roms/covers": true,
+	## Systems whose page shows covers whole instead of square, see CoverShape.
+	"roms/whole_covers": [],
 	## Start a game at the state saved last, see RomResume.
 	"roms/resume": false,
 	## Keys of ROM games with a tile of their own.

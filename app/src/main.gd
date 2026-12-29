@@ -494,15 +494,25 @@ func _hints(list: Array) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	row.mouse_filter = MOUSE_FILTER_IGNORE
+	var pair: HBoxContainer
 	for h: Array in list:
 		var one := HBoxContainer.new()
 		one.add_theme_constant_override("separation", 8)
 		one.add_child(Look.glyph(Pad.glyph(h[0])))
-		one.add_child(Look.label(h[1], 17, 800, Look.c.muted))
+		if h[1] != "":
+			one.add_child(Look.label(h[1], 17, 800, Look.c.muted))
 		one.gui_input.connect(func(e: InputEvent) -> void:
 			if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
 				_on_press(h[0]))
-		row.add_child(one)
+		# One without words shares those of the next, so it stands close to it.
+		if pair == null:
+			pair = HBoxContainer.new()
+			pair.add_theme_constant_override("separation", 6)
+			pair.mouse_filter = MOUSE_FILTER_IGNORE
+			row.add_child(pair)
+		pair.add_child(one)
+		if h[1] != "":
+			pair = null
 	return row
 
 

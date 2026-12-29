@@ -120,8 +120,8 @@ Save the pictures below, then in Steam on the desktop:
 | X | F2 | The same menu: move, achievements, artwork, or change a widget |
 | Hold X | Hold F2 | Move a game or widget |
 | Y | F3, or just type | Search |
-| LT, RT | +, - | Bigger, smaller |
-| LB, RB | Page Up, Page Down | Skip a screenful |
+| LT, RT | +, - | Bigger, smaller. On the page of a system: square or whole covers |
+| LB, RB | Page Up, Page Down | Skip a screenful. On the page of a system: the letter before or after |
 | Menu, left Legion button | Tab | Menu and settings |
 | View, right Legion button | F1 | Quick settings |
 

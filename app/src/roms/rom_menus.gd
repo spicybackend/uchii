@@ -160,6 +160,10 @@ func system(id: String) -> void:
 			"bios": folders("bios")
 			"choose": emulators.choose(id)
 			"own": emulators.add_own(id)
+			"shape":
+				CoverShape.flip(id)
+				# A page that is open below shows it at once.
+				_library.changed.emit()
 			_: emulators.emulator(pick)
 	, false, note)
 
@@ -209,5 +213,6 @@ func system_rows(id: String) -> Array:
 			rows.append([p, "wrench", Emulators.name_of(p), "Added by you"])
 	if Bios.NEEDS.has(id):
 		rows.append(["bios", "cpu", "BIOS folders", Bios.status(id, _library.known, _library.bios)[1]])
+	rows.append(["shape", "image", "Covers on its page", CoverShape.in_words(id)])
 	rows.append(["own", "plus", "Add an emulator you installed yourself", ""])
 	return rows

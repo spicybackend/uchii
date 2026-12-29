@@ -14,6 +14,9 @@ func run() -> void:
 	library()
 	page()
 	long_names()
+	shapes()
+	glide()
+	rolling()
 	own()
 	finding()
 	choosing()
@@ -85,9 +88,9 @@ func long_names() -> void:
 	p.refresh()
 	for i: int in p._cells:
 		var name_: Label = p._cells[i].get_node("Name")
-		t.eq([name_.size.x <= p._tile, name_.get_minimum_size().x <= p._tile], [true, true], "a long name stays under its own cover")
+		t.eq([name_.size.x <= p._tile.x, name_.get_minimum_size().x <= p._tile.x], [true, true], "a long name stays under its own cover")
 		var made_up: Label = p._cells[i].get_node("Back").get_children().filter(func(n: Node) -> bool: return n is Label)[0]
-		t.eq(Rect2(Vector2.ZERO, Vector2.ONE * p._tile).encloses(made_up.get_rect()), true, "and on a made-up one")
+		t.eq(Rect2(Vector2.ZERO, p._tile).encloses(made_up.get_rect()), true, "and on a made-up one")
 	p.free()
 	art.free()
 
@@ -103,13 +106,11 @@ func page() -> void:
 	p.size = Vector2(1280, 800)
 	p.refresh()
 	t.eq([p.current().title, p._cells.size() < 40], [l.of("snes")[40].title, true], "opens at a game, with only what is on screen")
-	p.press("smaller")
-	t.eq(p.current().title, "B game 0001", "on to the next letter")
-	p.press("smaller")
-	p.press("bigger")
-	t.eq(p.current().title, "B game 0001", "and back to where it starts")
 	p.press("page_right")
-	t.eq(p.current().title > "B game 0010", true, "a screenful on")
+	t.eq(p.current().title, "B game 0001", "on to the next letter")
+	p.press("page_right")
+	p.press("page_left")
+	t.eq(p.current().title, "B game 0001", "and back to where it starts")
 	p._go(2999)
 	p.move(Vector2i.DOWN)
 	p.move(Vector2i.RIGHT)
@@ -122,6 +123,140 @@ func page() -> void:
 	at = Time.get_ticks_msec()
 	GameSearch.find(l.roms, "game 12")
 	print("a search in 3000 games: %d ms" % (Time.get_ticks_msec() - at))
+	l.free()
+	art.free()
+
+
+## Makes a cover in the folder where fetched ones are kept.
+func cover(g: Game, px: Vector2i) -> void:
+	t.put("user://made/%s.webp" % g.id, "")
+	var i := Image.create_empty(px.x, px.y, false, Image.FORMAT_RGB8)
+	i.save_webp("user://made/%s.webp" % g.id, px.x % 2 == 0)
+	g.cover = "user://made/%s.webp" % g.id
+
+
+func shapes() -> void:
+	t.eq(RomSystems.ALL.keys().filter(func(id: String) -> bool: return not CoverShape.BOX.has(id)), [], "every system has a shape")
+	var games := []
+	for i in 40:
+		games.append(rom("n64", "Game %02d" % i))
+	var l := filled(games)
+	var of := l.of("n64")
+	var art := Art.new()
+	var p := RomPage.new("n64", l, art)
+	t.root.add_child(p)
+	p.size = Vector2(1280, 800)
+	p.refresh()
+	t.eq([p._tile.x == p._tile.y, p.hints()[2][1]], [true, "Whole covers"], "square at first")
+	p.move(Vector2i.RIGHT)
+	p.press("smaller")
+	t.eq([CoverShape.is_whole("n64"), CoverShape.is_whole("snes"), p._at, p.hints()[2][1]], [true, false, 1, "Square covers"], "for this system only, and on the same game")
+	t.eq(absf(p._tile.x / p._tile.y - 1.4) < 0.02, true, "wider than tall, like the box")
+	t.eq(p._box(p._cols - 1).end.x <= 1280 - RomPage.EDGE, true, "still inside the screen")
+
+	# A tall box among the wide ones stands in the middle, on its name.
+	var tall := Image.create_empty(70, 100, false, Image.FORMAT_RGB8)
+	art._have["whole/" + of[1].key()] = ImageTexture.create_from_image(tall)
+	of[1].cover = "x.webp"
+	p.refresh()
+	var place := p._box(1)
+	var pic := p._pic_box(1)
+	t.eq([pic.size.y, pic.end.y, absf(pic.get_center().x - place.get_center().x) <= 1.0, absf(pic.size.x / pic.size.y - 0.7) < 0.02], [place.size.y, place.end.y, true, true], "a box of another shape is whole too")
+	t.eq(Rect2(p._ring.position, p._ring.size), pic.grow(RomPage.RING), "the ring is round the picture")
+	p.press("bigger")
+	t.eq([CoverShape.is_whole("n64"), p._tile.x == p._tile.y], [false, true], "and back")
+
+	t.eq([CoverShape.of("n64", of), CoverShape.of("psp", of), CoverShape.of("nope", of)], [1.4, 0.58, 1.0], "without covers it goes by the system")
+	for i in 5:
+		cover(of[i], Vector2i(140 + i % 2, 200))
+	t.eq([CoverShape.size_of(of[0].cover), CoverShape.size_of(of[1].cover)], [Vector2i(140, 200), Vector2i(141, 200)], "the size of a picture, packed either way")
+	t.eq(absf(CoverShape.of("n64", of) - 0.7) < 0.01, true, "with some it goes by them")
+	t.eq(CoverShape.size_of("user://settings.cfg"), Vector2i.ZERO, "what is no picture has no size")
+	p.free()
+	l.free()
+	art.free()
+
+
+## A finger throws the list, but only one that is still moving.
+func glide() -> void:
+	var g := Glide.new()
+	g.catch_at(500, 0.0)
+	for i in 10:
+		g.follow(500 - i * 16, i * 0.016)
+	t.eq([g.let_go(0.150), roundi(g.speed / 100.0)], [true, 10], "as fast as the finger, the other way")
+	var gone := 0.0
+	var frames := 0
+	while g.speed != 0.0 and frames < 1000:
+		gone += g.step(1.0 / 60)
+		frames += 1
+	t.eq([gone > 200 and gone < 320, frames > 40 and frames < 90], [true, true], "it rolls on for about a second")
+	g.catch_at(0, 0.0)
+	g.follow(300, 0.05)
+	t.eq([g.let_go(0.3), g.speed], [false, 0.0], "not after a rest")
+	g.catch_at(0, 0.0)
+	t.eq(g.let_go(0.02), false, "a tap throws nothing")
+	g.follow(0, 0.0)
+	g.follow(9000, 0.01)
+	g.let_go(0.012)
+	t.eq([g.speed, g.catch_at(0, 0.1), g.speed], [-Glide.FASTEST, true, 0.0], "never too fast, and a finger stops it")
+
+
+func finger(on: Control, at: Vector2, down: bool, button := MOUSE_BUTTON_LEFT) -> void:
+	var e := InputEventMouseButton.new()
+	e.device = InputEvent.DEVICE_ID_EMULATION
+	e.button_index = button
+	e.pressed = down
+	e.position = at
+	touch(on, e)
+
+
+func touch(on: Control, e: InputEvent) -> void:
+	if on is PocketGrid:
+		on._gui_input(e)
+	else:
+		on._touch(e)
+
+
+## The home screen and a page roll on after a flick, and after nothing else.
+func rolling() -> void:
+	var games: Array[Game] = []
+	for i in 60:
+		games.append(rom("snes", "Game %02d" % i))
+	var l := filled(games)
+	var art := Art.new()
+	var home := PocketGrid.new(art)
+	home.games = games
+	var p := RomPage.new("snes", l, art)
+	for on: Control in [home, p]:
+		t.root.add_child(on)
+		on.size = Vector2(1280, 800)
+	home.rebuild()
+	p.refresh()
+	for on: Control in [home, p]:
+		var way := Vector2.LEFT if on == home else Vector2.UP
+		var name_ := "home" if on == home else "page"
+		var at := Vector2(700, 500)
+		finger(on, at, true)
+		for i in 8:
+			var e := InputEventMouseMotion.new()
+			e.device = InputEvent.DEVICE_ID_EMULATION
+			e.relative = way * 20
+			at += e.relative
+			e.position = at
+			touch(on, e)
+			OS.delay_msec(4)
+		finger(on, at, false)
+		var let_go_at: float = on._scroll
+		on._process(0.016)
+		t.eq([on.is_processing(), on._scroll > let_go_at], [true, true], name_ + ": rolls on after a flick")
+		var chosen: Variant = on._cell if on == home else on._at
+		finger(on, at, true)
+		finger(on, at, false)
+		t.eq([on._glide.speed, on._cell if on == home else on._at], [0.0, chosen], name_ + ": a touch stops it and chooses nothing")
+		finger(on, at, true, MOUSE_BUTTON_WHEEL_DOWN)
+		on.move(Vector2i.RIGHT)
+		t.eq(on._glide.speed, 0.0, name_ + ": the wheel and the D-pad do not roll on")
+		on.free()
 	l.free()
 	art.free()
 

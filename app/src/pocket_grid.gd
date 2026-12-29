@@ -58,6 +58,7 @@ var _press := Timer.new()
 var _hangs := false
 var _finger := Vector2.ZERO
 var _grip := Vector2.ZERO
+var _glide := Glide.new()
 
 
 func _init(loader: Art) -> void:
@@ -354,6 +355,7 @@ func _wanted_scroll() -> float:
 
 
 func _scroll_to(x: float, smooth: bool) -> void:
+	_glide.speed = 0.0
 	if _slide:
 		_slide.kill()
 	if smooth:
@@ -478,7 +480,10 @@ func _gui_input(e: InputEvent) -> void:
 			_dragged = false
 			_from = e.position
 			_finger = e.position
-			if held == null:
+			if _glide.catch_at(e.position.x):
+				# That was to stop it, not to choose what was under the finger.
+				_dragged = true
+			elif held == null:
 				_press.start()
 			elif _is_on_held(e.position):
 				_hang()
@@ -488,6 +493,7 @@ func _gui_input(e: InputEvent) -> void:
 			move(Vector2i.LEFT if e.button_index == MOUSE_BUTTON_WHEEL_UP else Vector2i.RIGHT)
 	elif e is InputEventMouseMotion and _down:
 		_finger = e.position
+		_glide.follow(e.position.x)
 		if not _dragged and _finger.distance_to(_from) <= 14.0:
 			return
 		if _hangs:
@@ -505,6 +511,7 @@ func _gui_input(e: InputEvent) -> void:
 func cancel_press() -> void:
 	_press.stop()
 	_down = false
+	_glide.speed = 0.0
 	if _hangs:
 		_hangs = false
 		set_process(false)
@@ -515,8 +522,11 @@ func cancel_press() -> void:
 func let_go() -> void:
 	_press.stop()
 	var tapped := _down and not _dragged
+	var rolls := _glide.let_go() and _down and _dragged and not _hangs
+	if not rolls:
+		_glide.speed = 0.0
 	_down = false
-	set_process(false)
+	set_process(rolls)
 	if _hangs:
 		# Dragged there, or tapped while in hand: that is where it stays.
 		_hangs = false
@@ -551,9 +561,19 @@ func _hang() -> void:
 	set_process(true)
 
 
-## Near the sides the grid scrolls along.
+## Rolls on after a flick. With something in hand, the grid scrolls along near
+## the sides.
 func _process(delta: float) -> void:
-	if not _hangs or not _dragged:
+	if not _hangs:
+		if _glide.speed == 0.0:
+			set_process(false)
+			return
+		var next := _scroll + _glide.step(delta)
+		_set_scroll(clampf(next, 0.0, _max_scroll()))
+		if _scroll != next:
+			_glide.speed = 0.0
+		return
+	if not _dragged:
 		return
 	var by := 0.0
 	if _finger.x < SIDE:

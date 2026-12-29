@@ -15,12 +15,15 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Go up from the top row to the status bar, and open **Activity** there with the controller.
 - Over an emulated game, the quick settings show what the emulator can do: save and load a state, in a slot you choose, or open its own menu. In RetroArch they also fast forward and restart the game.
 - Emulated games in RetroArch can start right where you saved a state. Turn on **Start at your last saved state** in **Settings > Emulated games**. If the game itself has saved since, it starts as usual, so nothing newer is lost.
+- See covers whole, in the shape of the system's boxes: a wide one for Nintendo 64, a tall one for PSP. Press **LT** or **RT** on the page of a system to switch between those and square ones. Uchii remembers it for each system.
 - Two buttons together speed up an emulated game: hold **View** and **RT**. Choose other buttons, or on and off instead of holding, in **Settings > Controls**. On a Legion Go the right Legion button works for it too.
 - Report a problem from **Settings > Problems and reports**. You read all of it before you send it, and can also open it on GitHub with your phone. If Uchii ever closes by itself, it asks whether to send one. It sends nothing unless you say so.
 - The buttons on screen look like those of your controller: Xbox, PlayStation, Nintendo or Steam Deck. Uchii follows the one you use, or choose one in **Settings > Controls > Button icons**. **In colour** there gives them the colours of the real ones.
 
 ### Changed
 
+- On the page of a system, **LB** and **RB** now go to the letter before or after, as **LT** and **RT** change the covers there.
+- The home screen rolls on for a moment when you flick it with a finger. Touch it to stop it.
 - Steam's menus are in the quick settings only over games from Steam. In others the Steam button still opens them.
 
 ### Fixed

@@ -104,7 +104,7 @@ func show_loader(tile: Control, g: Game, tall: float) -> void:
 
 ## Drops what was kept for `g`, after its files changed.
 func forget(g: Game) -> void:
-	for kind: String in ["tile", "hero", "logo"]:
+	for kind: String in ["tile", "whole", "hero", "logo"]:
 		_have.erase(kind + "/" + g.key())
 
 
@@ -121,6 +121,13 @@ static func _make(kind: String, hero: String, cover: String, logo: String, squar
 	match kind:
 		"hero":
 			return _mips(read(hero))
+		"whole":
+			# The box as it was, unless the player chose a picture himself.
+			for path: String in [square, cover, hero] if square.get_file().get_basename() == "square" else [cover, square, hero]:
+				var one := read(path)
+				if one:
+					return _shrunk(one, 512)
+			return null
 		"logo":
 			var l := read(logo)
 			if l == null:

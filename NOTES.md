@@ -137,6 +137,8 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 - **Covers** (`rom_covers.gd`): libretro's list of names for a system is fetched once a month and compared without spelling, so other regions and older names are found.
 - **Art for systems**: SteamGridDB has a page for each machine; `RomSystems.ART` holds their numbers, as a search by name finds games instead.
 - **Search by hand** (`art_search.gd`): the page on SteamGridDB a player picks for a game is kept in `art/matches` and goes before everything else in `SteamGrid._where`.
+- Whole covers (`cover_shape.gd`): all places on a page have one shape, the median of the covers there, or a table when there are few. A box of another shape stands in the middle of its place.
+- Rolling on after a flick (`glide.gd`) goes by dragging, not by the kind of device: in Game Mode Steam hands a finger on as a mouse (`STEAM_TOUCH_CLICK_MODE` is 1).
 - A whole system's covers are fetched when its page opens, three at a time, the ones on screen first. Three failures in a row end it: that is the connection. Nothing is fetched during a game.
 - No Switch emulator is named, linked or looked for. The player can add one they installed.
 - Linux only: `Emulators.find`, `EmulatorRun`, `XWindows` and `FlatpakInstall` need a Windows side.

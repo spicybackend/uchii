@@ -23,7 +23,11 @@ var _art: Art
 var _games: Array[Game] = []
 var _at := 0
 var _cols := 6
-var _tile := 180.0
+## The place of a cover, without the name below.
+var _tile := Vector2(180, 180)
+## Covers are whole, in the shape of the system's boxes.
+var _whole := false
+var _shape := 1.0
 var _cells := {}
 var _view := Control.new()
 var _strip := Control.new()
@@ -34,7 +38,7 @@ var resting := false:
 		_ring.visible = not _games.is_empty() and not on
 var _ring := Panel.new()
 var _scroll := 0.0
-var _speed := 0.0
+var _glide := Glide.new()
 var _slide: Tween
 var _hop: Tween
 var _head: HBoxContainer
@@ -72,7 +76,7 @@ func _init(id: String, library: RomLibrary, art: Art, on := "") -> void:
 
 
 func hints() -> Array:
-	var out := [["back", "Home"], ["bigger", ""], ["smaller", "Letter"]]
+	var out := [["back", "Home"], ["bigger", ""], ["smaller", "Square covers" if _whole else "Whole covers"], ["page_left", ""], ["page_right", "Letter"]]
 	if not _games.is_empty():
 		out.append_array([["options", "More"], ["accept", "Play"]])
 	return out
@@ -119,14 +123,13 @@ func press(action: String) -> void:
 			if _library.state_of(system)[0] != "ready":
 				fix.emit(system)
 		"back": closed.emit()
-		"page_left": _go(maxi(_at % _cols, _at - _cols * _rows_shown()))
-		"page_right": _go(mini(_games.size() - 1, _at + _cols * _rows_shown()))
-		"bigger": _letter(-1)
-		"smaller": _letter(1)
-
-
-func _rows_shown() -> int:
-	return maxi(1, int(_view.size.y / _pitch().y))
+		"page_left": _letter(-1)
+		"page_right": _letter(1)
+		# As on the home screen, where they change the size of the tiles.
+		"bigger", "smaller":
+			CoverShape.flip(system)
+			refresh()
+			ticked.emit()
 
 
 ## To the first game with the next letter, or the one before.
@@ -156,7 +159,9 @@ func _go(to: int) -> void:
 	if _hop:
 		_hop.kill()
 	_hop = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_hop.tween_property(_ring, "position", _box(_at).position - Vector2.ONE * RING, 0.14)
+	var round_ := _pic_box(_at).grow(RING)
+	_hop.tween_property(_ring, "position", round_.position, 0.14)
+	_hop.tween_property(_ring, "size", round_.size, 0.14)
 	_scroll_to(_wanted(), true)
 	_mark_names()
 	ticked.emit()
@@ -208,15 +213,21 @@ func refresh() -> void:
 	add_child(_view)
 	_strip.mouse_filter = MOUSE_FILTER_IGNORE
 	_view.add_child(_strip)
-	_cols = maxi(2, int((size.x - EDGE * 2 + GAP) / (178 + GAP)))
-	_tile = floorf((size.x - EDGE * 2 - GAP * (_cols - 1)) / _cols)
+	var was := _whole
+	_whole = CoverShape.is_whole(system)
+	# Not when a cover comes in: the page would jump about.
+	if _whole != was or not _whole:
+		_shape = CoverShape.of(system, _games) if _whole else 1.0
+	# Each shape gets about as much room as a square.
+	_cols = maxi(2, int((size.x - EDGE * 2 + GAP) / (178 * sqrt(_shape) + GAP)))
+	_tile.x = floorf((size.x - EDGE * 2 - GAP * (_cols - 1)) / _cols)
+	_tile.y = floorf(_tile.x / _shape)
 	_ring.mouse_filter = MOUSE_FILTER_IGNORE
 	var ring := Look.box(Look.c.accent, _radius() + RING)
 	ring.border_color = Look.c.line
 	ring.set_border_width_all(1)
 	_ring.add_theme_stylebox_override("panel", ring)
-	_ring.size = Vector2.ONE * (_tile + RING * 2)
-	_ring.position = _box(_at).position - Vector2.ONE * RING
+	_fit_ring()
 	_ring.visible = not _games.is_empty() and not resting
 	_strip.add_child(_ring)
 	if _games.is_empty():
@@ -228,16 +239,46 @@ func refresh() -> void:
 
 
 func _radius() -> float:
-	return minf(_tile * 0.16, 30.0)
+	# A box has nearly sharp corners, and something printed in them.
+	return minf(minf(_tile.x, _tile.y) * (0.06 if _whole else 0.16), 30.0)
 
 
 func _pitch() -> Vector2:
-	return Vector2(_tile + GAP, _tile + NAME_TALL + GAP)
+	return Vector2(_tile.x + GAP, _tile.y + NAME_TALL + GAP)
 
 
 func _box(i: int) -> Rect2:
 	@warning_ignore("integer_division")
-	return Rect2(Vector2(EDGE, RING) + Vector2(i % _cols, i / _cols) * _pitch(), Vector2(_tile, _tile))
+	return Rect2(Vector2(EDGE, RING) + Vector2(i % _cols, i / _cols) * _pitch(), _tile)
+
+
+## Where the picture itself is. A box of another shape stands in the middle of
+## its place, on the name.
+func _pic_box(i: int) -> Rect2:
+	var b := _box(i)
+	var t: Texture2D = _cells[i].get_node("Picture").texture if _whole and _cells.has(i) else null
+	if t == null:
+		return b
+	var px := (t.get_size() * minf(b.size.x / t.get_width(), b.size.y / t.get_height())).round()
+	return Rect2(b.position + Vector2(roundf((b.size.x - px.x) / 2), b.size.y - px.y), px)
+
+
+func _fit_ring() -> void:
+	if _hop:
+		_hop.kill()
+	if not _games.is_empty():
+		var round_ := _pic_box(_at).grow(RING)
+		_ring.position = round_.position
+		_ring.size = round_.size
+
+
+func _fit_picture(i: int) -> void:
+	var pic: Control = _cells[i].get_node("Picture")
+	var b := _pic_box(i)
+	pic.position = b.position - _box(i).position
+	pic.size = b.size
+	if i == _at:
+		_fit_ring()
 
 
 func _max_scroll() -> float:
@@ -254,7 +295,7 @@ func _wanted() -> float:
 func _scroll_to(y: float, smooth: bool) -> void:
 	if _slide:
 		_slide.kill()
-	_speed = 0.0
+	_glide.speed = 0.0
 	if smooth:
 		_slide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_slide.tween_method(_set_scroll, _scroll, y, 0.18)
@@ -273,10 +314,15 @@ func _set_scroll(y: float) -> void:
 			_cells.erase(i)
 	for i in range(from, to):
 		if not _cells.has(i):
-			_cells[i] = _cell(i)
+			_cell(i)
 
 
-func _cell(i: int) -> Control:
+func _kind() -> String:
+	return "whole" if _whole else "tile"
+
+
+## Makes the tile of a game.
+func _cell(i: int) -> void:
 	var g := _games[i]
 	var b := _box(i)
 	var c := Control.new()
@@ -290,7 +336,7 @@ func _cell(i: int) -> Control:
 	pic.name = "Picture"
 	pic.size = b.size
 	if g.cover != "" or g.square != "":
-		pic.texture = _art.want("tile", g)
+		pic.texture = _art.want(_kind(), g)
 	back.visible = pic.texture == null
 	back.name = "Back"
 	c.add_child(pic)
@@ -299,16 +345,17 @@ func _cell(i: int) -> Control:
 	# Before the size: until then a label is never narrower than its text.
 	name_.clip_text = true
 	name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_.position = Vector2(2, _tile + 5)
-	name_.size = Vector2(_tile - 4, NAME_TALL - 4)
+	name_.position = Vector2(2, _tile.y + 5)
+	name_.size = Vector2(_tile.x - 4, NAME_TALL - 4)
 	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# A made-up cover says it already.
 	name_.visible = not back.visible
 	c.add_child(name_)
 	_strip.add_child(c)
-	_art.show_loader(c, g, _tile)
+	_art.show_loader(c, g, _tile.y)
+	_cells[i] = c
+	_fit_picture(i)
 	shown.emit.call_deferred(g)
-	return c
 
 
 func _mark_names() -> void:
@@ -317,14 +364,15 @@ func _mark_names() -> void:
 
 
 func _art_came(id: String, texture: Texture2D) -> void:
-	if texture == null or not id.begins_with("tile/rom:"):
+	if texture == null or not id.begins_with(_kind() + "/rom:"):
 		return
 	for i: int in _cells:
-		if "tile/" + _games[i].key() == id:
+		if _kind() + "/" + _games[i].key() == id:
 			var pic: Control = _cells[i].get_node("Picture")
 			pic.texture = texture
+			_fit_picture(i)
 			_cells[i].get_node("Name").visible = true
-			_art.show_loader(_cells[i], _games[i], _tile)
+			_art.show_loader(_cells[i], _games[i], _tile.y)
 			if _fresh.erase(_games[i].key()):
 				pic.modulate.a = 0.0
 				var t := pic.create_tween()
@@ -347,9 +395,9 @@ func refresh_game(g: Game) -> void:
 	for i: int in _cells:
 		if _games[i].key() == g.key():
 			_fresh[g.key()] = true
-			var t := _art.want("tile", _games[i])
+			var t := _art.want(_kind(), _games[i])
 			if t:
-				_art_came("tile/" + g.key(), t)
+				_art_came(_kind() + "/" + g.key(), t)
 
 
 ## Leaves `wide` free for the status pill.
@@ -362,7 +410,7 @@ func leave_room(wide: float) -> void:
 func _on_fetching(key: String, _on: bool) -> void:
 	for i: int in _cells:
 		if _games[i].key() == key:
-			_art.show_loader(_cells[i], _games[i], _tile)
+			_art.show_loader(_cells[i], _games[i], _tile.y)
 
 
 # ---- touch: drag to scroll, tap to choose, tap again to play, hold for more
@@ -372,32 +420,37 @@ func _touch(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			_down = true
-			_dragged = false
 			_from = e.position
-			_speed = 0.0
-			_press.start()
+			# Caught while it rolled: that was to stop it, not to choose.
+			_dragged = _glide.catch_at(e.position.y)
+			if not _dragged:
+				_press.start()
 		else:
 			_press.stop()
 			if _down and not _dragged:
 				_tap(e.position)
 			_down = false
-			set_process(_dragged and absf(_speed) > 60.0)
+			set_process(_glide.let_go() and _dragged)
 	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		move(Vector2i.UP if e.button_index == MOUSE_BUTTON_WHEEL_UP else Vector2i.DOWN)
-	elif e is InputEventMouseMotion and _down and (_dragged or absf(e.position.y - _from.y) > 14.0):
+	elif e is InputEventMouseMotion and _down:
+		_glide.follow(e.position.y)
+		if not _dragged and absf(e.position.y - _from.y) <= 14.0:
+			return
 		_dragged = true
 		_press.stop()
 		if _slide:
 			_slide.kill()
-		_speed = lerpf(_speed, -e.velocity.y, 0.5)
 		_set_scroll(clampf(_scroll - e.relative.y, 0.0, _max_scroll()))
 
 
 ## A flick rolls on for a moment.
 func _process(delta: float) -> void:
-	_speed *= exp(-3.5 * delta)
-	_set_scroll(clampf(_scroll + _speed * delta, 0.0, _max_scroll()))
-	if absf(_speed) < 20.0 or _scroll <= 0.0 or _scroll >= _max_scroll():
+	var next := _scroll + _glide.step(delta)
+	_set_scroll(clampf(next, 0.0, _max_scroll()))
+	if _scroll != next:
+		_glide.speed = 0.0
+	if _glide.speed == 0.0:
 		set_process(false)
 
 
