@@ -1,4 +1,5 @@
 ---
+import { type Accent, soft } from '../../lib/accents';
 import { rain } from '../../lib/rain';
 import { steamPage } from '../../lib/shots';
 import { downloads, files, installCommand, version } from '../../lib/site';
@@ -9,20 +10,20 @@ import Shot from '../Shot.astro';
 
 const streaks = rain({ width: 300, height: 150, count: 6, seed: 3, thick: 10 });
 const devices = [
-  { icon: 'check-bold', tint: 'mint', name: 'Legion Go with Bazzite', status: 'Used and tested here.' },
+  { icon: 'check-bold', tint: 'lime', name: 'Legion Go with Bazzite', status: 'Used and tested here.' },
   {
     icon: 'question-bold',
-    tint: 'butter',
+    tint: 'amber',
     name: 'Steam Deck, ROG Ally, Legion Go S and others with SteamOS or Bazzite',
     status: 'Should work, not officially tested.',
   },
   {
     icon: 'desktop-bold',
-    tint: 'sky',
+    tint: 'pool',
     name: 'A Linux computer',
     status: 'Starts on Ubuntu 22.04, Debian 12, Fedora 41 and Arch.',
   },
-  { icon: 'flask-bold', tint: 'peach', name: 'Windows', status: 'Early, only tried under Proton.' },
+  { icon: 'flask-bold', tint: 'orange', name: 'Windows', status: 'Early, only tried under Proton.' },
 ];
 ---
 
@@ -31,7 +32,7 @@ const devices = [
     id="install-title"
     eyebrow="Install"
     icon="download-simple-bold"
-    tint="mint"
+    tint="lime"
     title="Get Uchii on your handheld"
     lead={`Free, under the GPL-3.0 licence. Version ${version}.`}
   />
@@ -97,7 +98,7 @@ const devices = [
           {
             devices.map((d) => (
               <li>
-                <span class="device-badge" style={`background:var(--${d.tint})`}>
+                <span class="device-badge" style={`background:${soft(d.tint as Accent)}`}>
                   <Icon name={d.icon} size={22} />
                 </span>
                 <span class="device-text">
@@ -119,7 +120,7 @@ const devices = [
           class="steam-shot"
         />
         <div class="steam-text">
-          <span class="device-badge" style="background:var(--sky)"><Icon name="books-bold" size={22} /></span>
+          <span class="device-badge" style="background:var(--pool-soft)"><Icon name="books-bold" size={22} /></span>
           <h3>Add it to Steam</h3>
           <p>
             On SteamOS and Bazzite the installer does it for you. Uchii gives its own Steam library page a cover, banner and
@@ -205,7 +206,7 @@ const devices = [
   }
 
   .windows .dl-badge {
-    background: var(--sky);
+    background: var(--pool-soft);
   }
 
   .dl-text {
