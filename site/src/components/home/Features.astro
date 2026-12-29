@@ -46,7 +46,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
     </div>
 
     <FeatureTile icon="stack-bold" title="Your games together" accent="red" class="games">
-      <Fragment slot="body">Your installed Steam games, and Epic games installed through Heroic.</Fragment>
+      <Fragment slot="body">Your installed Steam games, and your Epic games from Epic's own launcher or Heroic.</Fragment>
       <div class="launchers">
         <div class="launcher">
           <span class="logo-badge steam" set:html={logo(steamSvg)} />
@@ -59,7 +59,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
             <span class="logo-badge heroic" set:html={logo(heroicSvg)} />
           </span>
           <span class="launcher-name"
-            >Epic Games<span class="visually-hidden">,</span><span class="through"> through Heroic</span></span
+            >Epic Games<span class="visually-hidden">,</span><span class="through"> or Heroic</span></span
           >
         </div>
       </div>
@@ -68,7 +68,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
     <FeatureTile icon="joystick-bold" title="Your ROMs too" accent="purple" class="roms">
       <Fragment slot="body"
         >Uchii finds them in any folder, tidy or not, gives each system a page with covers, and starts a game straight
-        away. It can install the emulator for you.</Fragment
+        away. It can install the emulator, save where you are and speed a game up.</Fragment
       >
       <div class="roms-art">
         <!-- A few system tiles as Uchii shows them. The numbers are made up. -->

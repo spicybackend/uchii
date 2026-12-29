@@ -1,7 +1,7 @@
 ---
 title: Help and problems
 description: Fixes for the problems people run into, where Uchii keeps its files, and how to report a bug.
-order: 10
+order: 11
 ---
 
 Something not right? Look for it below. If it is not here, [tell us about it](#report-a-problem).
@@ -17,10 +17,10 @@ Uchii never replaces art you chose yourself, so if you set a picture for it befo
 
 ## No games show up
 
-Uchii shows what is installed in Steam, and Epic games installed through Heroic.
+Uchii shows what is installed in Steam, and Epic games installed with the Epic Games Launcher or Heroic.
 
-- **No Steam or Heroic here yet**: open one of them once and sign in. Then choose **Settings > Look for games again**.
-- **No games installed yet**: install one in Steam or Heroic, then choose **Look for games again**.
+- **None of them is here yet**: open one of them once and sign in. Then choose **Settings > Look for games again**.
+- **No games installed yet**: install one in any of them, then choose **Look for games again**.
 - **Emulated games are missing**: see [Where Uchii looks](/docs/emulated/#where-uchii-looks). A game may also wait under **Settings > Emulated games > Which system are these for?**
 
 ## Windows warns about Uchii
@@ -38,6 +38,14 @@ Steam keeps only some of them on your device: the newest, and a few still to get
 ## A key is not accepted
 
 Check that you copied the whole key. For RetroAchievements you need both your user name and your Web API key. See [Accounts](/docs/accounts/).
+
+## An emulated game does not start where I saved
+
+**Start at your last saved state** steps aside when the game itself has saved since, so that nothing newer is lost. Your state is still there: choose **Load state** in the quick settings. More in [Playing emulated games](/docs/emulated-play/#go-straight-back-to-where-you-were).
+
+## The buttons on screen are not mine
+
+Choose your controller in **Settings > Controls > Button icons**. If only A and B do the wrong thing, change **Confirm with** there.
 
 ## The Legion buttons do not come back
 
@@ -59,10 +67,18 @@ On Linux, Uchii itself is in `~/.local/lib/uchii`.
 
 ## Report a problem
 
-Open an issue on [GitHub](https://github.com/spicybackend/uchii/issues). It helps to include:
+The quickest way is in Uchii itself:
+
+1. Open **Settings > Problems and reports > Report a problem**, and choose what it is about.
+2. Read what it says. Names of games, files and people are left out.
+3. Choose **Send**. You need no account. Or scan the code with your phone to open it on GitHub, where you can say more.
+
+If Uchii closes by itself, it asks the next time whether to send a report. [Privacy](/docs/privacy/#reports-about-problems) says what is in one.
+
+You can also open an issue on [GitHub](https://github.com/spicybackend/uchii/issues) yourself. It helps to include:
 
 - your device, and its system (for example Bazzite, SteamOS or Windows)
-- your Uchii version: a line near the top of the log says it, as in `Uchii 0.1.0`
+- your Uchii version: a line near the top of the log says it, as in `Uchii 0.3.0`
 - what you did, what you expected, and what happened instead
 - the log file, from the table above
 

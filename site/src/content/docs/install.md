@@ -44,7 +44,7 @@ You need:
 
 - a 64-bit system
 - glibc 2.34 or newer (Ubuntu 20.04 is too old)
-- Steam or Heroic, for the games
+- Steam, the Epic Games Launcher or Heroic, for the games
 
 To start Uchii from Steam as well, see [Add it to Steam](/docs/steam/).
 
@@ -64,6 +64,7 @@ These parts of Uchii work on Linux only:
 
 - volume, brightness, power mode and sleep in [quick settings](/docs/quick-settings/)
 - quick settings over a running game
+- [emulated games](/docs/emulated/)
 - the extra buttons on a Legion Go
 - the Battery widget
 

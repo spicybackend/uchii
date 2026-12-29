@@ -5,7 +5,7 @@ import { iconSvg } from './icons';
 export type Tint = 'peach' | 'butter' | 'mint' | 'sky';
 export const groups: { label: string; slugs: string[] }[] = [
   { label: 'Get started', slugs: ['install', 'steam', 'controls'] },
-  { label: 'Using Uchii', slugs: ['home', 'emulated', 'look', 'quick-settings', 'accounts'] },
+  { label: 'Using Uchii', slugs: ['home', 'emulated', 'emulated-play', 'look', 'quick-settings', 'accounts'] },
   { label: 'More', slugs: ['update-remove', 'troubleshooting', 'privacy'] },
 ];
 export const looks: Record<string, { icon: string; tint: Tint }> = {
@@ -14,6 +14,7 @@ export const looks: Record<string, { icon: string; tint: Tint }> = {
   controls: { icon: 'game-controller-bold', tint: 'mint' },
   home: { icon: 'house-bold', tint: 'peach' },
   emulated: { icon: 'joystick-bold', tint: 'mint' },
+  'emulated-play': { icon: 'floppy-disk-bold', tint: 'butter' },
   look: { icon: 'palette-bold', tint: 'sky' },
   'quick-settings': { icon: 'sliders-horizontal-bold', tint: 'butter' },
   accounts: { icon: 'key-bold', tint: 'mint' },

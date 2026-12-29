@@ -1,7 +1,7 @@
 ---
 title: Accounts
 description: Add your own SteamGridDB or RetroAchievements key from a phone, without typing it on the handheld.
-order: 8
+order: 9
 ---
 
 You need no account to use Uchii. Two services can add more if you have a key for them, and you paste it in from a phone, so there is no long key to type with a controller.
@@ -42,7 +42,7 @@ To change a key, send a new one from your phone.
 
 ## What the keys do
 
-- **SteamGridDB**: Uchii fetches the best-liked SteamGridDB cover for each game, where there is one. Switch back to Uchii's own covers in **Settings > Artwork > Covers**. On any game or system, **X** > **Change artwork** lets you pick another cover, banner or logo.
+- **SteamGridDB**: Uchii fetches the best-liked SteamGridDB cover for each game, where there is one. Switch back to Uchii's own covers in **Settings > Artwork > Covers**. On any game or system, **X** > **Change artwork** lets you pick another cover, banner or logo, and search by another name with **Y**.
 - **RetroAchievements** fills the RetroAchievements widget with your points and recent games. Uchii asks for new numbers about every half hour.
 
 ## Where your keys are kept

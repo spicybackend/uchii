@@ -1,7 +1,7 @@
 ---
 title: Quick settings
 description: Change volume, brightness and power from a panel at the side, on the home screen or over a game.
-order: 7
+order: 8
 ---
 
 Quick settings is a panel at the side of the screen for the things you change most. Open it with **View**, the right Legion button or **F1**, or choose **Quick settings** in the menu.
@@ -21,7 +21,7 @@ On a device with a battery, its level sits at the top. Below it:
 | **Steam menu** | Opens Steam's own menu |
 | **Steam quick access** | Opens Steam's own quick access menu |
 
-A row only shows when your device offers it. The two Steam rows need a handheld whose extra buttons Uchii found, such as the Legion Go. They sit at the bottom, apart from the rest.
+A row only shows when your device offers it. The two Steam rows need a handheld whose extra buttons Uchii found, such as the Legion Go. They sit at the bottom, apart from the rest. Over a game, they show only if it is one from Steam.
 
 On Windows, volume, brightness, power and sleep do not work yet.
 
@@ -39,18 +39,33 @@ On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber), s
 
 Press the right Legion button, or the matching button on other handhelds, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
 
-Over a game it holds **Volume**, **Brightness**, **Sleep**, **Close game** and Steam's two menus. While it is open, use the D-pad or left stick to move, **A** to choose and **B** to close. The game gets none of those presses.
+Over a game it holds **Volume**, **Brightness**, **Sleep** and **Close game**, and Steam's two menus if the game is from Steam. While it is open, use the D-pad or left stick to move, **A** to choose and **B** to close. The game gets none of those presses.
+
+### Emulated games
+
+Over an emulated game there are rows for what the emulator can do. All of them are there in RetroArch, and some in the others:
+
+| Row | What it does |
+|---|---|
+| **Save slot** | Left and right choose where to save and load |
+| **Save state** | Keeps the game exactly as it is now |
+| **Load state** | Goes back to it, after asking once more |
+| **Fast forward** | **On** or **Off** |
+| **Restart game** | Starts it from the beginning, after asking once more |
+| **RetroArch menu** | The emulator's own menu, with its name |
+
+More in [Playing emulated games](/docs/emulated-play/).
 
 ### Close game
 
-Over a game, the panel has a **Close game** row. It works for any game, from Steam, Heroic, an emulator or elsewhere.
+Over a game, the panel has a **Close game** row. It works for any game, from Steam, Epic, an emulator or elsewhere.
 
 1. Choose **Close game**.
 2. The row asks **Sure? Unsaved progress is lost**. Choose it again to go on, or move away to keep playing.
 3. Uchii asks the game to close, as if you had closed its window, so it can save first if it can.
 4. If the game is still there after six seconds, Uchii ends it.
 
-Steam and Heroic themselves stay open, as they may still have saves to sync.
+Steam, Heroic and the Epic Games Launcher themselves stay open, as they may still have saves to sync.
 
 If an emulated game still runs while you are in Uchii, the menu has a row to quit it too.
 
@@ -58,8 +73,8 @@ If an emulated game still runs while you are in Uchii, the menu has a row to qui
 
 When Uchii fetches covers or installs an emulator, the status bar at the top grows to say so, and how far it is. Tiles show which cover is on its way.
 
-**Activity** in the quick settings on the home screen lists all of it, with what went wrong. Pick a row to **Stop** it, **Go on** with something you stopped, or **Try again**.
+Go up to the status bar from the top row and press **A**, or tap it, to open **Activity**. It is in the quick settings too. It lists all of it, with what went wrong. Pick a row to **Stop** it, **Go on** with something you stopped, or **Try again**.
 
 ## Steam's menus
 
-Uchii's quick settings do not replace Steam's. Choose **Steam menu** or **Steam quick access** to open them, whatever the buttons are set to. To give the buttons back to Steam altogether, see [Controls](/docs/controls/#their-settings).
+Uchii's quick settings do not replace Steam's. Choose **Steam menu** or **Steam quick access** to open them, whatever the buttons are set to. Over a game that is not from Steam they are left out, and the Steam button still opens them. To give the buttons back to Steam altogether, see [Controls](/docs/controls/#their-settings).

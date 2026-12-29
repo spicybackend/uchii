@@ -357,7 +357,8 @@
 }
 
 .prose .table-setting td:nth-child(2) strong {
-  display: table;
+  display: block;
+  width: max-content;
   margin: 0 0 6px;
   padding: 3px 10px;
   border-radius: 999px;

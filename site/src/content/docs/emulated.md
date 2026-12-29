@@ -81,15 +81,10 @@ Saves from another setup, such as EmuDeck, are not brought over. To keep using t
 
 ## While you play
 
+- **Save where you are**, go back to it, or speed the game up: see [Playing emulated games](/docs/emulated-play/).
 - **Close game** in the [quick settings](/docs/quick-settings/#close-game) ends the emulator and gives it time to save.
-- **RetroArch's own menu** opens when you press both sticks in.
+- **RetroArch's own menu** opens when you press both sticks in, or from the quick settings.
 - What you change inside an emulator stays. Uchii only sets the folders and the controller again.
-
-## Covers
-
-Covers for emulated games come from libretro, without a key, when you open a system. Its server sees the names of the games it is asked for. Turn this off with **Settings > Emulated games > Covers from libretro**. How far it is shows in [Activity](/docs/quick-settings/#activity).
-
-With a [SteamGridDB key](/docs/accounts/), any game or system can have another cover, banner or logo: choose **More** on its tile, then **Change artwork**.
 
 ## The full guide
 
@@ -97,5 +92,5 @@ With a [SteamGridDB key](/docs/accounts/), any game or system can have another c
 
 ## Next
 
-- [Colours and themes](/docs/look/): light, dark and your accent colour.
+- [Playing emulated games](/docs/emulated-play/): states, fast forward, covers and borders.
 - [Quick settings](/docs/quick-settings/): volume, brightness and closing a game.

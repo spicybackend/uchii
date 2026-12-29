@@ -1,7 +1,7 @@
 ---
 title: Colours and themes
 description: Choose light or dark, pick an accent colour or mix your own, and turn sounds on or off.
-order: 6
+order: 7
 ---
 
 Uchii comes with one theme for now, Pocket. You can make it light or dark and give it your own accent colour. Everything is under **Settings > Theme**.

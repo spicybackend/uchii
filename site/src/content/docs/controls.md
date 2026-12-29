@@ -17,16 +17,18 @@ Uchii is made for the controller, but a keyboard and touch work just as well. Th
 | <kbd class="glyph">X</kbd> | <kbd>F2</kbd> | The same menu: move, achievements, artwork, or change a widget |
 | <span class="glyphs" aria-hidden="true"><kbd class="glyph">X</kbd></span> Hold X | Hold <kbd>F2</kbd> | Pick up a game or widget to move it |
 | <kbd class="glyph">Y</kbd> | <kbd>F3</kbd><span class="key-or"><span class="visually-hidden">,</span> or just type</span> | Search |
-| <kbd class="glyph wide">LT</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RT</kbd> | <kbd>+</kbd><span class="visually-hidden">, </span><kbd>-</kbd> | Bigger, smaller |
-| <kbd class="glyph wide">LB</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RB</kbd> | <kbd>Page Up</kbd><span class="visually-hidden">, </span><kbd>Page Down</kbd> | Skip a screenful |
+| <kbd class="glyph wide">LT</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RT</kbd> | <kbd>+</kbd><span class="visually-hidden">, </span><kbd>-</kbd> | Bigger, smaller. On the page of a system: whole or square covers |
+| <kbd class="glyph wide">LB</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RB</kbd> | <kbd>Page Up</kbd><span class="visually-hidden">, </span><kbd>Page Down</kbd> | Skip a screenful. On the page of a system: the letter before or after |
 | <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="list-bold"></i></kbd></span> Menu, left Legion button | <kbd>Tab</kbd> | Menu and settings |
 | <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="copy-bold"></i></kbd></span> View, right Legion button | <kbd>F1</kbd> | [Quick settings](/docs/quick-settings/) |
+
+Press up from the top row to reach the status bar, and **A** there to open [Activity](/docs/quick-settings/#activity).
 
 <kbd>Space</kbd> also works as <kbd>Enter</kbd>, and <kbd>Backspace</kbd> as <kbd>Escape</kbd>.
 
 ## Touch
 
-- Drag to scroll.
+- Drag to scroll. Flick, and it rolls on for a moment; touch it to stop it.
 - Tap a tile to choose it, and tap it again to play.
 - Hold a finger on a game or widget to open its menu. With a mouse, hold the button down.
 - After **Move** in that menu, drag the tile to its place, or tap where it belongs.
@@ -38,9 +40,27 @@ Search has its own on-screen letters, so you can type with a finger too.
 
 ## Swap A and B
 
-If your hands expect A and B the other way round, open **Settings > Controls** and choose **Confirm with**. It switches between **A, like Xbox** and **B, like Nintendo**. The hints on screen follow your choice, and so does holding: with **B, like Nintendo**, hold **B** for a menu.
+If your hands expect A and B the other way round, open **Settings > Controls** and choose **Confirm with**. It switches between the **bottom button** and the **right button**, and shows what that one is called on your controller. The hints on screen follow your choice, and so does holding: with the right button, hold that one for a menu.
 
-<div class="setting-preview" aria-hidden="true"><span class="setting-name">Confirm with</span><span class="setting-choices"><span class="choice on"><span class="choice-glyph">A</span>A, like Xbox</span><span class="choice"><span class="choice-glyph">B</span>B, like Nintendo</span></span></div>
+<div class="setting-preview" aria-hidden="true"><span class="setting-name">Confirm with</span><span class="setting-choices"><span class="choice on"><span class="choice-glyph">A</span>Bottom button</span><span class="choice"><span class="choice-glyph">B</span>Right button</span></span></div>
+
+## Button icons
+
+The buttons on screen look like those of the controller you use. If Uchii guesses wrong, choose them in **Settings > Controls > Button icons**:
+
+| Choice | What you see |
+|---|---|
+| **Automatic** | Follows the controller you use. This is how Uchii starts |
+| **Xbox** | A, B, X, Y, LB, RT |
+| **PlayStation** | Cross, circle, square, triangle, L1, R2 |
+| **Nintendo** | The letters where Nintendo has them, L, ZR |
+| **Steam Deck** | A, B, X, Y, L1, R2 |
+
+Tick **In colour** there to give them the colours of the real ones. These pages use the names of an Xbox controller.
+
+## Fast forward
+
+Two buttons together speed up an emulated game: hold **View** and press **RT**. **Settings > Controls > Fast forward in emulated games** changes them, see [Playing emulated games](/docs/emulated-play/#fast-forward).
 
 ## The extra buttons on a Legion Go
 

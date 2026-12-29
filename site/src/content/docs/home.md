@@ -4,7 +4,15 @@ description: Arrange your games and widgets, find a game, and change how much fi
 order: 4
 ---
 
-Your installed Steam games, Epic games installed through Heroic and your [emulated games](/docs/emulated/) sit together on one screen. The chosen game shows large at the top, with its store, play time, when you last played and your achievements.
+Your installed Steam games, your Epic games and your [emulated games](/docs/emulated/) sit together on one screen. The chosen game shows large at the top, with its store, play time, when you last played and your achievements.
+
+## Epic games
+
+Uchii shows Epic games you installed with the **Epic Games Launcher** or with **Heroic**, and starts each one through the launcher it belongs to. A game that is in both shows once and starts in Heroic.
+
+- Epic's launcher does not say how long you played, so Uchii counts the time for games you start from it.
+- While such a game updates, it keeps its tile.
+- On Windows, games from the Epic Games Launcher have not been tried yet. Please [say how it goes](https://github.com/spicybackend/uchii/issues).
 
 ## Tiles stay put
 
@@ -80,5 +88,7 @@ Press **X** on a game, or hold **A**, for more:
 
 - **Achievements** shows what Steam keeps on this device: the newest ones and a few still to get. If the list is empty, open the game's page in Steam once.
 - **Change artwork** lets you pick another cover, banner or logo from SteamGridDB. Switch between them with **LB** and **RB**, and press **A** to **Use this**. It needs a [SteamGridDB key](/docs/accounts/).
+  - **The wrong game, or nothing?** Press **Y** there and search by another name. Uchii remembers what you pick for that game, and **Automatic** in the same search takes it back.
+  - Systems and emulated games can have a [border](/docs/emulated-play/#borders) there too, without a key.
 
 With a key, **Settings > Artwork > Covers** switches every game between **Uchii's own** covers and **SteamGridDB**.

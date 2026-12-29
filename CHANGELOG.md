@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+Uchii brings in games from Epic's own launcher, keeps your place in emulated games, and shows their covers in the shape of the real boxes. [The guides](https://uchii.spicybackend.dev/docs/) cover all of it.
+
 ### Added
 
 - Games you installed with the Epic Games Launcher show up too, not only those from Heroic. Uchii starts them through that launcher, on Linux and, not tried yet, on Windows. A game that is in both shows once and starts in Heroic.
