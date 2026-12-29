@@ -273,12 +273,14 @@ done
 
 func speed_up() -> void:
 	var view := SpeedUp.chosen(true)
-	t.eq([view, SpeedUp.words(view, "")], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first")
+	t.eq([view, SpeedUp.words(view, SpeedUp.names("", false))], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first")
 	Prefs.write("controls/fast_with", "right")
 	Prefs.write("controls/fast_how", "toggle")
 	Prefs.write("controls/fast_button", "x")
 	var right := SpeedUp.chosen(true)
-	t.eq([right.with, SpeedUp.chosen(false).with, SpeedUp.words(right, "Right Legion button")], ["right", "view", "Right Legion button + X"], "without that button it is View")
+	t.eq([right.with, SpeedUp.chosen(false).with, SpeedUp.words(right, SpeedUp.names("Legion buttons", false))], ["right", "view", "Right Legion button + X"], "without that button it is View")
+	var swapped := SpeedUp.names("Legion buttons", true)
+	t.eq([SpeedUp.words(view, swapped), SpeedUp.words(right, swapped), swapped.menu], ["Left Legion button + RT", "Menu + X", "Right Legion button"], "swapped, it says which button to press")
 	var ra := SpeedUp.retroarch(view)
 	t.eq([ra.input_enable_hotkey_btn, ra.input_hold_fast_forward_axis, ra.input_toggle_fast_forward_axis], ["6", "+5", "nul"], "RetroArch")
 	ra = SpeedUp.retroarch(right)

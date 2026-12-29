@@ -1053,19 +1053,19 @@ func _control_rows() -> Array:
 		if ButtonMap.can_cover_games():
 			rows.append(["own_in_games", "sliders-horizontal", "Quick settings button in games", "Uchii" if Prefs.read("controls/own_in_games") else "Steam"])
 	if OS.get_name() == "Linux":
-		rows.append(["fast", "fast-forward", "Fast forward in emulated games", SpeedUp.words(_fast_buttons(), _right_name())])
+		rows.append(["fast", "fast-forward", "Fast forward in emulated games", SpeedUp.words(_fast_buttons(), _hold_names())])
 	return rows
 
 
-func _right_name() -> String:
-	return "Right " + _buttons.buttons_name().trim_suffix("s") if _buttons.is_here() else SpeedUp.WITH.right
+func _hold_names() -> Dictionary:
+	return SpeedUp.names(_buttons.buttons_name(), Prefs.read("controls/swap_legion"))
 
 
 func _fast_rows() -> Array:
 	var c := _fast_buttons()
 	var rows := [["how", "fast-forward", "Fast forward", SpeedUp.HOW[Prefs.read("controls/fast_how")]]]
 	if not c.is_empty():
-		rows.append(["with", "game-controller", "Hold down", _right_name() if c.with == "right" else SpeedUp.WITH[c.with]])
+		rows.append(["with", "game-controller", "Hold down", _hold_names()[c.with]])
 		rows.append(["button", "plus", "And press", SpeedUp.BUTTONS[c.button]])
 	return rows
 

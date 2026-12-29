@@ -49,9 +49,21 @@ static func is_pressed(e: InputEvent, button: String) -> bool:
 	return e is InputEventJoypadButton and e.pressed and e.button_index == {"rb": JOY_BUTTON_RIGHT_SHOULDER, "lb": JOY_BUTTON_LEFT_SHOULDER, "x": JOY_BUTTON_X, "y": JOY_BUTTON_Y}[button]
 
 
-## In words, for the settings. `right_name`: what that button is called here.
-static func words(c: Dictionary, right_name: String) -> String:
-	return "Off" if c.is_empty() else "%s + %s" % [right_name if c.with == "right" else WITH[c.with], BUTTONS[c.button]]
+## What to call the buttons to hold. `beside`: the name of the two beside the
+## screen, like "Legion buttons", or "". `swapped`: they trade places with View
+## and Menu, so the name is that of the button the player has to press.
+static func names(beside: String, swapped: bool) -> Dictionary:
+	if beside == "":
+		return WITH
+	var one := beside.trim_suffix("s")
+	if swapped:
+		return {"view": "Left " + one, "menu": "Right " + one, "right": "Menu"}
+	return {"view": "View", "menu": "Menu", "right": "Right " + one}
+
+
+## In words, for the settings. `called`: see `names`.
+static func words(c: Dictionary, called: Dictionary) -> String:
+	return "Off" if c.is_empty() else "%s + %s" % [called[c.with], BUTTONS[c.button]]
 
 
 ## Whether to write it. When the player turns it off, once more, to take it
