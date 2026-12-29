@@ -24,7 +24,7 @@ Being built, for the version after 0.3.0. Written 30 December 2026 from RomM 5.5
 ## Rules that must hold
 
 1. Ask only for `platforms.read` and `roms.read`.
-2. Never follow a redirect with the token: Godot sends it along to the other host. Never log an address.
+2. Never follow a redirect with the token: Godot sends it along to the other host. Never log an address. Never use `HTTPRequest.use_threads`: when a server falls silent, ending such a request stops the whole picture until it speaks again.
 3. File names from the server are not trusted: no `/`, no `..`, no hidden names.
 4. Download into a hidden folder beside the target, check the size, then rename. Half a game never shows.
 5. Match a server's game to a local file by system, exact name and size. A match never changes the local file.
@@ -39,6 +39,8 @@ Tried with 714 invented games on 5.0.0 and 5.5.2. The same on both, unless it sa
 - Pairing needs no login and no CSRF token: `auth/device/init` answers 201 with an 8-letter code, 600 seconds and an interval of 5. Until the player approves, `auth/device/token` answers 400 with `authorization_pending`, later 400 with `expired_token`. Any other POST without a login is refused for want of that token.
 - The token has 68 characters, does not run out by itself (`expires_at` is null) and gets only the two rights asked for. 5.5 also says its `id`, needed to sign out; 5.0 does not.
 - **A token that no longer works gives 403 on 5.0 and 401 on 5.5.**
+- The player can also say no (`access_denied`), allow only one of the two rights, or give the key an end. Asking sooner than the interval gives `slow_down`.
+- **Signing out:** with 5.5 a key can end itself, `DELETE /api/client-tokens/{id}`, without any further right. With 5.0 that is refused (403), so Uchii says where to delete it: in RomM under "Client API Tokens".
 - A page of 250 games with their files is 650 to 780 KB. 5.5 refuses more than 1000 with 422.
 - Files come one by one with their size, category and MD5, and `Range` gives 206 with the right part.
 - `platforms` has `slug`, `fs_slug` and `rom_count`. With these folder names slug and folder were equal; GameCube is `ngc`, Mega Drive `genesis`, 32X `sega32`.

@@ -22,6 +22,10 @@ func run() -> void:
 	t.root.add_child(api)
 	await asking()
 	await misbehaving()
+	keeping()
+	await pairing()
+	await phone()
+	await screen()
 	api.queue_free()
 	OS.set_environment("UCHII_ROMM", "")
 	OS.kill(server.pid)
@@ -92,10 +96,10 @@ func addresses() -> void:
 		["games.example.org", ["https://games.example.org"]],
 		["https://example.org:8443/romm/", ["https://example.org:8443/romm", "https://example.org:8443"]],
 		["https://example.org/a%20b/", ["https://example.org"]],
-		["http://192.168.1.5:8080/login?next=%2F#x", ["http://192.168.1.5:8080/login", "http://192.168.1.5:8080"]],
+		["http://192.168.1.5:8080/login?next=%2F#x", ["http://192.168.1.5:8080/login", "http://192.168.1.5:8080", "https://192.168.1.5:8080/login", "https://192.168.1.5:8080"]],
 		["nas", ["http://nas", "https://nas"]],
 		["my_nas:443", ["https://my_nas"]],
-		["http://[fd00::12]:8080", ["http://[fd00::12]:8080"]],
+		["http://[fd00::12]:8080", ["http://[fd00::12]:8080", "https://[fd00::12]:8080"]],
 		["100.101.102.103:80", ["http://100.101.102.103", "https://100.101.102.103:80"]],
 	]:
 		t.eq(RommAddress.read(pair[0]), ["", Array(pair[1], TYPE_STRING, "", null)], "address: " + pair[0])
@@ -115,7 +119,7 @@ func reports() -> void:
 	for pair: Array in [
 		["could not reach nas.example:8080 now", "could not reach <server> now"],
 		["and nas.example, too", "and <server>, too"],
-		["asked http://nas.example:8080/api/roms", "asked <address>"],
+		["asked http://nas.example:8080/api/roms", "asked <address><file>"],
 		["Bearer rmm_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "Bearer <token>"],
 		["code " + "0a".repeat(32), "code <id>"],
 		["showing romm:712", "showing romm:<game>"],
@@ -130,6 +134,7 @@ func reports() -> void:
 
 
 func asking() -> void:
+	t.eq(["http://a", "http://a:80/b", "https://[::1]", "https://[::1]:8"].map(RommAddress.has_port), [false, true, false, true], "a port of its own")
 	t.eq([RommApi.is_old("4.8.1"), RommApi.is_old("5.0.0"), RommApi.is_old("5.6.0-alpha.1"), RommApi.is_old("12.0"), RommApi.is_old("development")], [true, false, false, false, false], "which versions are too old")
 	t.eq(await _wait(api.hello.bind(base)), ["ok", "5.5.2"], "it says its version")
 	await _demo("version=4.9.0")
@@ -241,3 +246,200 @@ func misbehaving() -> void:
 	for json: Variant in [null, {}, {"access_token": 5}, {"access_token": "rmm_1234567890\r\nX: y"}]:
 		t.eq(RommApi._key(json), null, "no such key")
 	Accounts._file.erase_section("romm")
+
+
+# ---- connecting
+
+
+func keeping() -> void:
+	var file := FileAccess.get_file_as_string(Accounts.FILE) if FileAccess.file_exists(Accounts.FILE) else ""
+	t.put(Accounts.FILE, "[retro]\n\nuser=\"Ann\"\nkey=\"k\"\n")
+	Accounts._file = null
+	t.eq([Accounts.has("retro"), Accounts.has("romm"), Accounts.read("romm", "address")], [true, false, ""], "a file from before RomM")
+	Accounts.write("romm", {"address": "http://nas:8080", "token": "rmm_x"})
+	Accounts._file = null
+	t.eq([Accounts.has("retro"), Accounts.has("romm"), Accounts.read("romm", "token_id")], [true, true, ""], "both are kept")
+	if OS.get_name() != "Windows":
+		t.eq(FileAccess.get_unix_permissions(Accounts.FILE), 384, "only this user can read it")
+	var id := Accounts.device()
+	Accounts.forget("romm")
+	Accounts._file = null
+	t.eq([Accounts.has("romm"), id.length(), Accounts.device() == id], [false, 32, true], "the made-up name of this copy stays the same")
+	Accounts.forget("retro")
+	if file != "":
+		t.put(Accounts.FILE, file)
+		Accounts._file = null
+
+
+var before := 0.0
+
+
+func _pair() -> RommPair:
+	var p := RommPair.new(api)
+	t.root.add_child(p)
+	return p
+
+
+func pairing() -> void:
+	var typed := base.trim_prefix("http://")
+	await _demo("forget=1&interval=1&version=5.5.2")
+	# From the checks before.
+	before = (await _demo()).tokens
+	var p := _pair()
+	var said := []
+	p.changed.connect(func() -> void: said.append(p.state))
+	var done := [0]
+	p.paired.connect(func() -> void: done[0] += 1)
+	p.start(typed + "/some/page?x=1")
+	await _until(func() -> bool: return p.state == "waiting", "it finds the server")
+	t.eq(p.link.begins_with(base + "/pair/device?user_code="), true, "the page to approve it, without what else was typed")
+	await _demo("approve=last")
+	await _until(func() -> bool: return p.state == "ok", "it is approved")
+	t.eq([said, done[0], p.link], [["looking", "waiting", "ok"], 1, ""], "one step after the other")
+	t.eq([Accounts.read("romm", "address"), Accounts.read("romm", "token").length(), Accounts.read("romm", "token_id") != ""], [base, 68, true], "what is kept")
+	var asked: Array = (await _demo()).asked
+	t.eq(asked.any(func(a: Dictionary) -> bool: return a.token), false, "and no key was sent while pairing")
+	# Connected once more: the key from before is ended.
+	p.repeat()
+	await _until(func() -> bool: return p.state == "waiting", "again")
+	await _demo("approve=last")
+	await _until(func() -> bool: return p.state == "ok", "and again")
+	await _until(func() -> bool: return api.get_child_count() == 0, "the old key is told")
+	t.eq((await _demo()).tokens - before, 1.0, "one key is left on the server")
+	p.forget()
+	t.eq([p.state, Accounts.has("romm"), Accounts.read("romm", "address"), Accounts.read("romm", "token_id")], ["left_here", false, "", ""], "nothing is left here at once")
+	await _until(func() -> bool: return p.state == "left", "then the server knows")
+	t.eq((await _demo()).tokens - before, 0.0, "and the key is gone there")
+	# 5.0 does not let a key end itself.
+	await _demo("version=5.0.0")
+	p.start(typed)
+	await _until(func() -> bool: return p.state == "waiting", "5.0 pairs too")
+	await _demo("approve=last")
+	await _until(func() -> bool: return p.state == "ok", "and approves")
+	p.forget()
+	await _until(func() -> bool: return api.get_child_count() == 0, "it answers")
+	t.eq([p.state, RommWords.long(p.state).contains("Client API Tokens")], ["left_here", true], "the player is told where to end it")
+	await _demo("version=5.5.2")
+	await _not_pairing(p, typed)
+	p.free()
+	# Whoever leaves the screen half way hears nothing more.
+	p = _pair()
+	p.start(typed)
+	p.free()
+	await _until(func() -> bool: return api.get_child_count() == 0, "the answer comes to nobody")
+	t.eq(Accounts.has("romm"), false, "and nothing was kept")
+
+
+func _not_pairing(p: RommPair, typed: String) -> void:
+	for one: Array in [["", "address"], ["http://games.example.org", "https"], ["<b>", "address"]]:
+		p.start(one[0])
+		t.eq([p.state, p.is_busy()], [one[1], false], "not an address: " + one[0])
+	p.start(typed)
+	await _until(func() -> bool: return p.state == "waiting", "it waits")
+	await _demo("deny=last")
+	await _until(func() -> bool: return p.state != "waiting", "it is answered")
+	t.eq([p.state, p.can_repeat()], ["denied", true], "the player said no")
+	await _demo("fewer=1")
+	p.repeat()
+	await _until(func() -> bool: return p.state == "waiting", "it waits")
+	await _demo("approve=last")
+	await _until(func() -> bool: return p.state != "waiting", "it is answered")
+	t.eq([p.state, Accounts.has("romm")], ["rights", false], "half of the rights are not enough")
+	await _until(func() -> bool: return api.get_child_count() == 0, "it answers")
+	t.eq((await _demo()).tokens - before, 1.0, "and that key is ended")
+	await _demo("fewer=0")
+	p.start(typed)
+	await _until(func() -> bool: return p.state == "waiting", "it waits")
+	var from := Time.get_ticks_msec()
+	p.clock = func() -> int: return from + 601 * 1000
+	await _until(func() -> bool: return p.state != "waiting", "it is over")
+	t.eq(p.state, "expired", "after ten minutes it runs out")
+	p.clock = func() -> int: return Time.get_ticks_msec()
+	p.start(typed)
+	await _until(func() -> bool: return p.state == "waiting", "it waits")
+	p.stop()
+	await _demo("approve=last&forget=1")
+	await t.create_timer(1.3).timeout
+	t.eq([p.state, p.link, (await _demo()).asked], ["", "", []], "stopped, it asks no more")
+	for bad: Array in [["version=4.8.1", "old", "version=5.5.2"], ["html=1", "other", "html=0"], ["redirect=http://127.0.0.1:1", "moved", "redirect="], ["busy=1", "busy", "busy=0"]]:
+		await _demo(bad[0])
+		p.start(typed)
+		await _until(func() -> bool: return not p.is_busy(), "it ends")
+		t.eq(p.state, bad[1], "a server that is: " + bad[1])
+		await _demo(bad[2])
+	for state: String in ["address", "https", "offline", "unsafe", "moved", "gate", "refused", "busy", "old", "other", "broken", "denied", "expired", "rights", "left", "left_here", "looking", "waiting", "ok", ""]:
+		t.eq([RommWords.SHORT.has(state), RommWords.long(state) != ""], [true, true], "there are words for: " + state)
+
+
+func phone() -> void:
+	var link := PhoneLink.new()
+	link._path = "/secret"
+	var p := _pair()
+	link.pages["romm"] = func() -> Array: return RommPhone.page(p, link.form_of("romm", {"address": p.typed}))
+	var got := []
+	link.got.connect(func(service: String, values: Dictionary) -> void: got.append([service, values]))
+	var form := link.answer("GET /secret HTTP/1.1\r\n\r\n")
+	t.eq([form.contains("name='address'"), form.contains("name='token'"), form.contains("name='service' value='steamgriddb'"), form.contains("name='service' value='retro'")], [true, false, true, true], "the form asks for an address only, and the others are still there")
+	var body := "service=romm&address=romm.local%3A8080&token=rmm_theirs&token_id=1"
+	var reply := link.answer("POST /secret HTTP/1.1\r\nContent-Length: %d\r\n\r\n%s" % [body.length(), body])
+	t.eq(got, [["romm", {"address": "romm.local:8080"}]], "a key cannot be slipped in")
+	t.eq([reply.get_slice("\r\n", 0), reply.contains("\r\nLocation: /secret/romm\r\n")], ["HTTP/1.1 303 See Other", true], "on to the page that waits")
+	for wrong: String in ["GET /romm HTTP/1.1", "GET /secret/retro HTTP/1.1", "GET /secret/romm/x HTTP/1.1", "GET /secretromm HTTP/1.1", "POST /secret/romm HTTP/1.1"]:
+		var answer := link.answer(wrong + "\r\n\r\n")
+		t.eq([answer.get_slice("\r\n", 0), answer.contains("secret")], ["HTTP/1.1 404 Not Found", false], "no page: " + wrong)
+	var page := func() -> String: return link.answer("GET /secret/romm HTTP/1.1\r\n\r\n")
+	p.state = "looking"
+	t.eq([page.call().contains("http-equiv='refresh' content='1'"), page.call().contains("<form")], [true, false], "it looks again by itself")
+	p.state = "waiting"
+	p.link = "http://nas:8080/pair/device?user_code=ABCD2345"
+	t.eq([page.call().contains("href='http://nas:8080/pair/device?user_code=ABCD2345'"), page.call().contains(RommWords.PLAIN)], [true, true], "a button to approve, and a word about http")
+	p.link = "https://nas/'><script>&"
+	t.eq([page.call().contains("<script>"), page.call().contains(RommWords.PLAIN)], [false, false], "nothing gets into the page through an address")
+	p.state = "ok"
+	t.eq([page.call().contains("Connected"), page.call().contains("refresh")], [true, false], "then it is done")
+	p.state = "other"
+	p.typed = "nas'><script>"
+	t.eq([page.call().contains("value='nas&apos;&gt;&lt;script&gt;'"), page.call().contains("<script>")], [true, false], "what was typed is there to correct, and is only text")
+	t.eq([page.call().contains("<form method='post' action='/secret'>"), page.call().contains("not RomM")], [true, true], "or asks once more")
+	link.free()
+	p.free()
+
+
+## The row in Settings > Accounts.
+func screen() -> void:
+	await _demo("forget=1")
+	var l := AccountsLayer.new({"steamgriddb": func(done: Callable) -> void: done.call("ok"), "retro": func(done: Callable) -> void: done.call("ok"), "romm": api.check}, api)
+	var changes := []
+	l.account_changed.connect(func(service: String) -> void: changes.append(service))
+	t.root.add_child(l)
+	t.eq([l._rows.size(), l.hints()], [3, [["back", "Close"]]], "a row for each")
+	l._link.got.emit("romm", {"address": base})
+	t.eq([l._id(), l._state.romm, l.hints()[1]], ["romm", "looking", ["options", "Stop"]], "the row of RomM is chosen, and it can be stopped")
+	await _until(func() -> bool: return l._state.romm == "waiting", "it waits")
+	t.eq(_texts(l).has(l._pair.link), true, "the screen shows where to approve it")
+	await _demo("approve=last")
+	await _until(func() -> bool: return l._state.romm == "ok", "it is connected")
+	t.eq([changes, l.hints()], [["romm"], [["back", "Close"], ["options", "Remove"], ["accept", "Check again"]]], "it can be checked and removed")
+	await _demo("dead=1")
+	l.press("accept")
+	t.eq(l._state.romm, "checking", "it checks")
+	await _until(func() -> bool: return l._state.romm != "checking", "it knows")
+	t.eq([l._state.romm, _texts(l).has("Connect it again")], ["refused", true], "a dead key")
+	await _demo("dead=0")
+	l.press("options")
+	t.eq([Accounts.has("romm"), changes], [false, ["romm", "romm"]], "removed")
+	l.move(Vector2i(0, -1))
+	t.eq([l._id(), l._notes[0].text.begins_with("To add or change a key")], ["retro", true], "the words belong to the row")
+	Accounts.write("retro", {"user": "Ann", "key": "k"})
+	t.eq(l.hints()[1], ["options", "Remove key"], "the others work as before")
+	l.press("options")
+	t.eq([Accounts.has("retro"), changes[-1]], [false, "retro"], "and are removed as before")
+	await _until(func() -> bool: return api.get_child_count() == 0, "it answers")
+	l.free()
+
+
+func _texts(from: Node) -> Array:
+	var out := []
+	for n in from.find_children("*", "Label", true, false):
+		out.append(n.text)
+	return out

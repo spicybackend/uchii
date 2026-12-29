@@ -49,6 +49,7 @@ var _game: Game
 var _started: Game
 var _store_games: Array[Game] = []
 var _roms := RomLibrary.new()
+var _romm := RommApi.new()
 var _rom_menus: RomMenus
 var _player := RomPlayer.new()
 var _installer := FlatpakInstall.new()
@@ -104,6 +105,7 @@ func _ready() -> void:
 	for service: Node in [_sgdb, _retro, _photos, _trailers]:
 		service.set("web", _web)
 		add_child(service)
+	add_child(_romm)
 	add_child(_roms)
 	_roms.changed.connect(_roms_changed)
 	_rom_menus = RomMenus.new(_roms, _installer, _open_menu_of, _open, func() -> void: _drop(_layers[-1]))
@@ -1226,13 +1228,13 @@ func _artwork_picked(id: String) -> void:
 
 
 func _open_accounts() -> void:
-	var a := AccountsLayer.new({"steamgriddb": _sgdb.check, "retro": _retro.check})
+	var a := AccountsLayer.new({"steamgriddb": _sgdb.check, "retro": _retro.check, "romm": _romm.check}, _romm)
 	a.account_changed.connect(func(service: String) -> void:
 		if service == "steamgriddb":
 			for g in games:
 				_art.forget(g)
 			rescan()
-		elif not Accounts.has("retro"):
+		elif service == "retro" and not Accounts.has("retro"):
 			_retro.forget())
 	_open(a)
 

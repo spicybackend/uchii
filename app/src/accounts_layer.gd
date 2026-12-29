@@ -11,22 +11,38 @@ const SAYS := {
 }
 
 var _link := PhoneLink.new()
+var _pair: RommPair
 var _check: Dictionary
 var _state := {}
 var _at := 0
 var _rows: Array[PanelContainer] = []
+## What there is to say about the row the player is on.
+var _notes: Array[Label] = []
 
 
 ## `check`: for each service, a function that calls back with how it went.
-func _init(check: Dictionary) -> void:
+func _init(check: Dictionary, romm: RommApi) -> void:
 	super()
 	_check = check
+	_pair = RommPair.new(romm)
 	for id: String in Accounts.SERVICES:
 		_state[id] = ""
+	_link.pages["romm"] = func() -> Array: return RommPhone.page(_pair, _link.form_of("romm", {"address": _pair.typed}))
 	_link.got.connect(func(service: String, values: Dictionary) -> void:
+		if service == "romm":
+			_at = Accounts.SERVICES.keys().find("romm")
+			_pair.start(values.get("address", ""))
+			return
 		Accounts.write(service, values)
 		_try(service))
+	_pair.changed.connect(func() -> void:
+		_state.romm = _pair.state
+		refresh()
+		# The player looks at the phone, and the footer has other buttons now.
+		ticked.emit())
+	_pair.paired.connect(func() -> void: account_changed.emit("romm"))
 	add_child(_link)
+	add_child(_pair)
 
 
 func _ready() -> void:
@@ -41,7 +57,7 @@ func _try(service: String) -> void:
 	_state[service] = "checking"
 	refresh()
 	_check[service].call(func(how: String) -> void:
-		if not is_instance_valid(self):
+		if not is_instance_valid(self) or _state[service] != "checking":
 			return
 		_state[service] = how
 		refresh()
@@ -50,9 +66,17 @@ func _try(service: String) -> void:
 
 
 func hints() -> Array:
+	if _is_pairing():
+		return [["back", "Close"], ["options", "Stop"]]
 	if Accounts.has(_id()):
-		return [["back", "Close"], ["options", "Remove key"], ["accept", "Check again"]]
+		return [["back", "Close"], ["options", "Remove" if _id() == "romm" else "Remove key"], ["accept", "Check again"]]
+	if _id() == "romm" and _pair.can_repeat():
+		return [["back", "Close"], ["accept", "Try again"]]
 	return [["back", "Close"]]
+
+
+func _is_pairing() -> bool:
+	return _id() == "romm" and _pair.is_busy()
 
 
 func move(way: Vector2i) -> void:
@@ -67,10 +91,21 @@ func press(action: String) -> void:
 	match action:
 		"back", "menu": closed.emit()
 		"accept":
+			if _is_pairing():
+				return
 			if Accounts.has(_id()):
 				_try(_id())
+			elif _id() == "romm" and _pair.can_repeat():
+				_pair.repeat()
 		"options":
-			if Accounts.has(_id()):
+			if _is_pairing():
+				_pair.stop()
+				ticked.emit()
+			elif Accounts.has("romm") and _id() == "romm":
+				_pair.forget()
+				account_changed.emit("romm")
+				ticked.emit()
+			elif Accounts.has(_id()):
 				Accounts.forget(_id())
 				_state[_id()] = ""
 				refresh()
@@ -84,10 +119,11 @@ func _id() -> String:
 
 func refresh() -> void:
 	for n in get_children():
-		if n != _link:
+		if n not in [_link, _pair]:
 			remove_child(n)
 			n.queue_free()
 	_rows.clear()
+	_notes.clear()
 	_dim(0.6)
 	var middle := CenterContainer.new()
 	middle.set_anchors_preset(PRESET_FULL_RECT)
@@ -108,22 +144,46 @@ func refresh() -> void:
 	left.add_child(Look.label("Accounts", 28, 900))
 	for i in Accounts.SERVICES.size():
 		left.add_child(_row(i))
-	left.add_child(_words("To add or change a key, scan the code with your phone and paste it there. The phone must be on the same Wi-Fi. Any computer on it works too.", 17))
-	left.add_child(_words("Keys stay on this device and are only sent to their own service. The page closes when you leave this screen.", 15))
+	# Room for the longest of them, so that the card does not change its size
+	# from row to row.
+	for one: Array in [[17, 76], [15, 44]]:
+		var note := _words("", one[0])
+		note.custom_minimum_size.y = one[1]
+		note.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		left.add_child(note)
+		_notes.append(note)
 	var right := VBoxContainer.new()
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
 	right.add_theme_constant_override("separation", 12)
 	both.add_child(right)
-	if _link.url == "":
+	if _pair.state == "waiting":
+		right.add_child(CodePicture.new(QrCode.make(_pair.link)))
+		right.add_child(_address(_pair.link))
+	elif _link.url == "":
 		right.add_child(_words("Connect to Wi-Fi first, then open this screen again.", 18))
 	else:
 		right.add_child(CodePicture.new(QrCode.make(_link.url)))
-		var address := _words(_link.url, 14)
-		address.custom_minimum_size.x = 300
-		address.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-		address.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		right.add_child(address)
+		right.add_child(_address(_link.url))
 	_mark()
+
+
+func _address(url: String) -> Label:
+	var l := _words(url, 14)
+	l.custom_minimum_size.x = 300
+	l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+## The two lines below the rows.
+func _about() -> Array[String]:
+	if _id() != "romm":
+		return ["To add or change a key, scan the code with your phone and paste it there. The phone must be on the same Wi-Fi. Any computer on it works too.",
+			"Keys stay on this device and are only sent to their own service. The page closes when you leave this screen."]
+	if _state.romm in ["left", "left_here"]:
+		return [RommWords.long(_state.romm), ""]
+	var address := _pair.link if _pair.link != "" else Accounts.read("romm", "address")
+	return [RommWords.long(_state.romm if _state.romm != "checking" else "ok"), RommWords.PLAIN if RommAddress.is_plain(address) else RommWords.PRIVATE]
 
 
 func _words(text: String, points: int) -> Label:
@@ -148,7 +208,7 @@ func _row(i: int) -> Control:
 	col.add_child(Look.label(s.name, 21, 900))
 	col.add_child(Look.label(s["for"], 15, 700, Look.c.muted))
 	row.add_child(col)
-	var how: String = SAYS[_state[id]]
+	var how: String = RommWords.short(_state[id]) if id == "romm" else SAYS[_state[id]]
 	row.add_child(Look.label(how, 17, 800, Look.c.text if _state[id] == "ok" else Look.c.muted))
 	var p := PanelContainer.new()
 	p.custom_minimum_size.y = 80
@@ -165,6 +225,8 @@ func _row(i: int) -> Control:
 func _mark() -> void:
 	for i in _rows.size():
 		_rows[i].add_theme_stylebox_override("panel", Look.row_box(i == _at))
+	for i in _notes.size():
+		_notes[i].text = _about()[i]
 
 
 ## Always dark on white, whatever the theme: some phones read nothing else.

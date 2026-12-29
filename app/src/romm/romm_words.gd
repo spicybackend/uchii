@@ -1,0 +1,43 @@
+class_name RommWords
+## What Uchii says about connecting to a RomM server, on its own screen and on
+## the phone. The names are those of RommApi and RommPair.
+
+const SHORT := {
+	"": "Not set up", "checking": "Checking", "looking": "Looking for it", "waiting": "Waiting for you", "ok": "Connected",
+	"address": "Not an address", "https": "Needs https", "offline": "Could not be reached", "unsafe": "Not trusted",
+	"moved": "Leads elsewhere", "gate": "Asks for a sign-in", "refused": "Connect it again", "busy": "Busy, try again soon",
+	"old": "Please update RomM", "other": "No RomM there", "broken": "Odd answer", "denied": "Not approved",
+	"expired": "Took too long", "rights": "Needs both rights", "left": "Removed", "left_here": "Removed",
+}
+const LONG := {
+	"": "Scan the code with your phone and enter the address of your RomM server. You approve Uchii there, so it never sees your password.",
+	"looking": "Uchii looks for your server. This can take a moment.",
+	"waiting": "Now approve Uchii on your server: with the button on your phone, or scan this code.",
+	"ok": "Uchii can see the games on your server. It may only look at them and fetch them, not change them.",
+	"address": "That is not an address Uchii can use. Enter the one you open RomM with in your browser.",
+	"https": "For a server outside your home the address has to start with https. Otherwise others on the way could read along.",
+	"offline": "Your server does not answer. Is it on, and is this device in the same network?",
+	"unsafe": "This device does not trust the certificate of your server. Add it to the system, or use the address at home.",
+	"moved": "This address leads to another one. Connect again with the one your browser shows in the end.",
+	"gate": "Something in front of your server wants a sign-in of its own. Let Uchii through to /api and /assets, or use the address at home.",
+	"refused": "Your server does not accept Uchii any more. Scan the code and connect it again.",
+	"busy": "Your server was asked too often. Wait a minute, then try again.",
+	"old": "Uchii needs RomM 5.0 or newer. Update your server, then try again.",
+	"other": "Something answers at this address, but it is not RomM. Check the address and the number after the colon.",
+	"broken": "Your server gave an answer Uchii does not understand. Try again, or update RomM.",
+	"denied": "It was not approved on your server. Try again if that was a mistake.",
+	"expired": "It was not approved within ten minutes. Try again.",
+	"rights": "Uchii needs both rights it asks for: to see your systems and to see your games. Try again and leave both on.",
+	"left": "Uchii forgot your server, and its key no longer works there.",
+	"left_here": "Uchii forgot your server. To end its key there too, delete \"Uchii\" in RomM under Client API Tokens.",
+}
+const PLAIN := "Your server uses http, so others on your home network could read along."
+const PRIVATE := "Its address and key stay on this device. The page closes when you leave this screen."
+
+
+static func short(state: String) -> String:
+	return SHORT.get(state, SHORT.broken)
+
+
+static func long(state: String) -> String:
+	return LONG.get(state, "")

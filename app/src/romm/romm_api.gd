@@ -70,6 +70,13 @@ func sign_out(address: String, token: String, id: String, done: Callable) -> voi
 	_ask(HTTPClient.METHOD_DELETE, address, "/api/client-tokens/" + id, token, null, func(_json: Variant) -> Variant: return true, done)
 
 
+## `done` gets only how it went, as the other accounts do it.
+func check(done: Callable) -> void:
+	platforms(func(json: Variant) -> Variant: return true if json is Array else null, func(how: String, _what: Variant) -> void:
+		if done.is_valid():
+			done.call(how))
+
+
 ## `read` works on a worker, here and below: it gets the parsed answer and
 ## returns what `done` needs, or null when that makes no sense.
 func platforms(read: Callable, done: Callable) -> void:
@@ -93,6 +100,11 @@ func picture(path: String, done: Callable) -> void:
 		done.call("broken", null)
 		return
 	_ask(HTTPClient.METHOD_GET, Accounts.read("romm", "address"), _encoded(path), "", null, Callable(), done)
+
+
+## The address of a page of the server, for the player's browser.
+static func page_url(address: String, path: String) -> String:
+	return _real(address) + path
 
 
 ## Where to fetch one file of a game, and what to send along. Whoever does must

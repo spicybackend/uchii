@@ -25,7 +25,8 @@ static func read(text: String) -> Array:
 	if scheme == "http" and not at_home:
 		return ["https", none]
 	var schemes := [scheme]
-	if scheme == "":
+	# At home many servers send http on to https.
+	if scheme != "https":
 		schemes = ["http", "https"] if at_home and port != 443 else ["https"]
 	# A page of RomM copied from the browser has a path too, so it is also
 	# tried without one.
@@ -44,6 +45,10 @@ static func read(text: String) -> Array:
 ## out of reports.
 static func host(address: String) -> String:
 	return address.get_slice("://", 1).get_slice("/", 0)
+
+
+static func has_port(address: String) -> bool:
+	return RegEx.create_from_string(":[0-9]+\\z").search(host(address)) != null
 
 
 static func is_plain(address: String) -> bool:
