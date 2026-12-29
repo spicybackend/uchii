@@ -52,6 +52,7 @@ func _init() -> void:
 	await load("res://tests/activity_tests.gd").new(self).run()
 	await load("res://tests/romm_tests.gd").new(self).run()
 	await load("res://tests/romm_shelf_tests.gd").new(self).run()
+	await load("res://tests/romm_download_tests.gd").new(self).run()
 	print("%d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
 

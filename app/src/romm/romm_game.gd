@@ -40,6 +40,11 @@ func is_same_as(g: Game) -> bool:
 	return g.system == system and (g.path.get_file() == name_there or (in_folder and g.path.contains("/" + name_there + "/")))
 
 
+## The other way round of `from`.
+func record() -> Dictionary:
+	return {"id": number, "title": title, "system": system, "name": name_there, "folder": in_folder, "files": files, "cover": cover_there}
+
+
 static func from(r: Dictionary) -> RommGame:
 	var g := RommGame.new()
 	g.store = "romm"

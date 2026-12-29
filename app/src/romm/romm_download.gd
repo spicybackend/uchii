@@ -1,0 +1,458 @@
+class_name RommDownload
+extends Node
+## Fetches games from the player's RomM server, one after the other. The parts
+## of a game are in a hidden folder until all of them are here and right, and
+## then get their place in one step. What waits is kept, so it goes on after
+## Uchii was closed, the device slept or the connection was gone.
+
+## The queue, or how far it is.
+signal changed
+## A game is in its place.
+signal arrived(game: RommGame)
+## This one did not work. `why` is for the player.
+signal failed(game: RommGame, why: String)
+## Nothing can be fetched now, see RommApi. All of them wait.
+signal waits_for_server(how: String)
+
+## Seconds until it tries again after the connection broke. It counts from the
+## start again when more of the file came than ever before.
+const TRIES: Array[float] = [1.0, 3.0, 10.0, 30.0]
+const WEEK := 7 * 24 * 3600
+## Some room is left, for the system and for saves.
+const SPARE := 64 << 20
+
+const THERE := "Another file with its name is there. Uchii leaves that one alone."
+const FOLDER := "Uchii cannot write there. Choose another folder in Settings, under Emulated games."
+const NO_FOLDER := "The folder for it is not here now. Is the card or drive plugged in?"
+const FULL := "The drive is full. What had come of it was removed again."
+const TOO_LARGE := "The drive does not take a file this large."
+const OTHER := "The file on your server is not the one RomM knows. Scan your library in RomM, then try again."
+const GONE := "It is no longer on your server."
+
+
+class Job:
+	var game: RommGame
+	## The folder of its system, once it began.
+	var dir := ""
+	## All of it is here, and it is getting its place.
+	var placing := false
+	## `{ path: md5 }` of the files that are whole.
+	var whole := {}
+	## The most there ever was of the file that comes now.
+	var best := 0
+	## The server was asked once more what the game is.
+	var asked := false
+	## A file came whole but was not right.
+	var wrong := false
+	## The drive filled up meanwhile.
+	var full := false
+
+	func parts() -> String:
+		return RommPlaces.part_folder(dir, game)
+
+	func part(path: String) -> String:
+		return parts() + "/files/" + path
+
+	func write() -> Dictionary:
+		return {"game": game.record(), "dir": dir, "placing": placing}
+
+
+var paused := false:
+	set(on):
+		paused = on
+		if on:
+			_rest.stop()
+			if _file:
+				_file.stop()
+		else:
+			_next()
+var free_in := RommPlaces.free_in
+var tries := TRIES
+
+var _romm: RommLibrary
+var _queue: Array[Job] = []
+## The file that comes now, or that is just being stopped.
+var _file: RommFile
+## Why nothing moves: "start" until the server answered once, or see RommApi.
+var _waits := "start"
+var _try := 0
+var _asking := false
+var _rest := Timer.new()
+var _beat := Timer.new()
+
+
+func _init(romm: RommLibrary) -> void:
+	_romm = romm
+	_rest.one_shot = true
+	_rest.timeout.connect(_next)
+	add_child(_rest)
+	_beat.wait_time = 0.3
+	_beat.timeout.connect(_on_beat)
+	add_child(_beat)
+	romm.ended.connect(_looked)
+
+
+func _ready() -> void:
+	if not Accounts.has("romm") and not RommRecord.queue().is_empty():
+		RommRecord.keep_queue([])
+	RommRecord.tidy_parts(int(Time.get_unix_time_from_system()))
+	for one: Dictionary in RommRecord.queue():
+		var job := Job.new()
+		job.game = RommGame.from(one.game)
+		job.dir = one.dir
+		job.placing = one.placing
+		_queue.append(job)
+
+
+# ---- what the rest of Uchii asks
+
+
+func is_empty() -> bool:
+	return _queue.is_empty()
+
+
+## How many wait behind the one that comes now.
+func waiting() -> int:
+	return maxi(0, _queue.size() - 1)
+
+
+## The one that comes now, or the next.
+func current() -> RommGame:
+	return _queue[0].game if not _queue.is_empty() else null
+
+
+## Bytes of it that are here.
+func got() -> int:
+	if _queue.is_empty():
+		return 0
+	var out := _file.got if _file else _queue[0].best
+	for f: Array in _queue[0].game.files:
+		out += f[2] if _queue[0].whole.has(f[1]) else 0
+	return mini(out, _queue[0].game.size)
+
+
+func progress_of(g: Game) -> float:
+	var job := _find(g)
+	if job == null:
+		return CloudMark.NOT_COMING
+	return got() / maxf(1.0, job.game.size) if job == _queue[0] else 0.0
+
+
+func has(g: Game) -> bool:
+	return _find(g) != null
+
+
+## The connection broke, and it will try again by itself soon.
+func is_waiting() -> bool:
+	return not _rest.is_stopped()
+
+
+## Nothing moves until the server answers again or the player wants it.
+func is_stuck() -> bool:
+	return _waits != ""
+
+
+func _find(g: Game) -> Job:
+	for job in _queue:
+		if g is RommGame and job.game.system == g.system and job.game.name_there == g.name_there:
+			return job
+	return null
+
+
+## Why `g` could not be fetched now, for the player, or "".
+func problem_with(g: RommGame) -> String:
+	var dir := RommPlaces.folder()
+	if not DirAccess.dir_exists_absolute(dir) and dir != RommPlaces.usual():
+		return NO_FOLDER
+	return _room_for(g.size, dir)
+
+
+func _room_for(bytes: int, dir: String) -> String:
+	var needs := bytes + mini(bytes, SPARE)
+	var free: int = free_in.call(dir)
+	return "" if free >= needs else "There is not enough room: it needs %s, and %s are free." % [RommWords.size(needs), RommWords.size(free)]
+
+
+# ---- what the player does
+
+
+func add(g: RommGame) -> void:
+	if has(g):
+		return
+	var job := Job.new()
+	job.game = g
+	_queue.append(job)
+	_keep()
+	resume()
+
+
+## Takes one off the queue. What is here of it stays until Uchii ends, should
+## the player want it after all.
+func stop(g: RommGame) -> void:
+	var job := _find(g)
+	if job:
+		_leave(job, 0)
+		_next()
+
+
+## Tries again with all that wait.
+func resume() -> void:
+	_waits = ""
+	_try = 0
+	_rest.stop()
+	_next()
+
+
+## Another server, or none.
+func clear() -> void:
+	for job: Job in _queue.duplicate():
+		_leave(job, 0)
+
+
+## `until`: how long its parts are kept, or -1 to drop them now.
+func _leave(job: Job, until: int) -> void:
+	if job == _queue[0] and _file:
+		_file.stop()
+	_queue.erase(job)
+	if job.dir != "" and until < 0:
+		RommPlaces.drop_parts(job.parts())
+		RommRecord.forget_parts(job.parts())
+	elif job.dir != "":
+		RommRecord.keep_parts(job.parts(), until)
+	_keep()
+
+
+func _keep() -> void:
+	RommRecord.keep_queue(_queue.map(func(job: Job) -> Dictionary: return job.write()))
+	if _queue.is_empty():
+		_beat.stop()
+	elif is_inside_tree() and _beat.is_stopped():
+		_beat.start()
+	changed.emit()
+
+
+# ---- one after the other
+
+
+func _next() -> void:
+	if _file or _asking or paused or _waits != "" or not _rest.is_stopped() or _queue.is_empty() or not Accounts.has("romm") or not is_inside_tree():
+		return
+	var job := _queue[0]
+	var why := _begin(job)
+	if why != "":
+		_fail(job, why)
+		return
+	for f: Array in job.game.files:
+		if not job.whole.has(f[1]):
+			_file = _romm.api.file(f, job.part(f[1]), _note_of(job, f), _came.bind(job, f))
+			return
+	why = _place(job)
+	if why != "":
+		_fail(job, why)
+		return
+	_leave(job, -1)
+	arrived.emit(job.game)
+	_next()
+
+
+static func _note_of(job: Job, f: Array) -> String:
+	return "%s/%s.json" % [job.parts(), String(f[1]).md5_text().left(16)]
+
+
+## Looks whether it can go on. Returns why not.
+func _begin(job: Job) -> String:
+	# The server may know it by other numbers now, or have another file.
+	var now := _romm.find(job.game.system, job.game.name_there)
+	if now and now.files != job.game.files:
+		job.whole = {}
+	if now:
+		job.game = now
+	elif _romm.state == "ok":
+		return GONE
+	if job.dir == "":
+		var root := RommPlaces.folder()
+		if not DirAccess.dir_exists_absolute(root) and root != RommPlaces.usual():
+			return NO_FOLDER
+		job.dir = RommPlaces.system_folder(root, job.game.system)
+		if job.dir == "":
+			return FOLDER
+		_keep()
+	elif not DirAccess.dir_exists_absolute(job.dir):
+		return NO_FOLDER
+	if job.placing:
+		_find_placed(job)
+	elif _is_taken(job):
+		return THERE
+	var left := job.game.size
+	for f: Array in job.game.files:
+		var part := job.part(f[1])
+		if job.whole.has(f[1]):
+			left -= f[2]
+		elif FileAccess.file_exists(part):
+			left -= mini(f[2], FileAccess.get_size(part))
+	var why := _room_for(left, job.dir)
+	if why != "":
+		return why
+	for f: Array in job.game.files:
+		if DirAccess.make_dir_recursive_absolute(job.part(f[1]).get_base_dir()) != OK:
+			return FOLDER
+	# A link in there would lead the files to somewhere else.
+	return "" if RomPlaces.real(job.parts() + "/files") == job.parts() + "/files" else FOLDER
+
+
+## Whether something with one of its names is there already. The folder of a
+## game may be: saves can be left in it.
+static func _is_taken(job: Job) -> bool:
+	var top := job.dir + "/" + job.game.name_there
+	if not job.game.in_folder:
+		return RommPlaces.is_taken(top)
+	if not RommPlaces.is_taken(top):
+		return false
+	return not DirAccess.dir_exists_absolute(top) or RomPlaces.real(top) != top or job.game.files.any(func(f: Array) -> bool: return RommPlaces.is_taken(top + "/" + f[1]))
+
+
+func _came(how: String, _what: Variant, job: Job, f: Array) -> void:
+	var file := _file
+	_file = null
+	if job not in _queue:
+		_next()
+		return
+	if file.got > job.best:
+		job.best = file.got
+		_try = 0
+	match "full" if job.full else how:
+		"ok":
+			job.whole[f[1]] = file.md5
+			job.best = 0
+			_try = 0
+			_next()
+		"stopped": _next()
+		"offline", "busy":
+			if _try >= tries.size():
+				_wait_for_server(how)
+			else:
+				_try += 1
+				_rest.start(tries[_try - 1])
+				changed.emit()
+		"changed", "gone":
+			_drop(job, f)
+			_ask_again(job, GONE if how == "gone" else OTHER)
+		"wrong":
+			_drop(job, f)
+			if job.wrong:
+				_fail(job, OTHER)
+			else:
+				job.wrong = true
+				_next()
+		"full": _fail(job, FULL if free_in.call(job.dir) < SPARE else TOO_LARGE)
+		"unwritable": _fail(job, FOLDER)
+		_: _wait_for_server(how)
+
+
+func _drop(job: Job, f: Array) -> void:
+	for path: String in [job.part(f[1]), _note_of(job, f)]:
+		DirAccess.remove_absolute(path)
+	job.best = 0
+
+
+## The list we have may be older than what is on the server.
+func _ask_again(job: Job, why: String) -> void:
+	if job.asked:
+		_fail(job, why)
+		return
+	job.asked = true
+	_asking = true
+	_romm.look()
+
+
+func _looked(how: String) -> void:
+	_asking = false
+	if how == "ok":
+		resume()
+	elif how == "stopped":
+		_next()
+	elif _waits == "" and not _queue.is_empty() and _file == null:
+		_wait_for_server(how)
+
+
+func _wait_for_server(how: String) -> void:
+	_waits = how
+	waits_for_server.emit(how)
+	changed.emit()
+
+
+func _fail(job: Job, why: String) -> void:
+	# What came of it is of use when only the place was the trouble.
+	_leave(job, -1 if why in [FULL, TOO_LARGE, OTHER, GONE] else int(Time.get_unix_time_from_system()) + WEEK)
+	failed.emit(job.game, why)
+	_next()
+
+
+func _on_beat() -> void:
+	if _file == null:
+		return
+	var job := _queue[0]
+	# Something else fills the drive. The system needs the rest of it more.
+	if job.game.size - got() > free_in.call(job.dir):
+		job.full = true
+		_file.stop()
+	changed.emit()
+
+
+# ---- the last step
+
+
+## After it was cut short in the middle of this: what has its place already.
+static func _find_placed(job: Job) -> void:
+	for f: Array in job.game.files:
+		var at := job.dir + "/" + _path_of(job.game, f[1])
+		if not FileAccess.file_exists(job.part(f[1])) and FileAccess.file_exists(at) and FileAccess.get_size(at) == f[2]:
+			job.whole[f[1]] = ""
+
+
+## Below the folder of the system.
+static func _path_of(g: RommGame, path: String) -> String:
+	return g.name_there + "/" + path if g.in_folder else path
+
+
+func _place(job: Job) -> String:
+	if not job.placing:
+		if _is_taken(job):
+			return THERE
+		job.placing = true
+		_keep()
+	var g := job.game
+	var all := {}
+	for f: Array in g.files:
+		all[f[1]] = job.whole[f[1]]
+	var discs := RommDiscs.list_for(g)
+	var top := job.dir + "/" + g.name_there
+	if not discs.is_empty() and not RommPlaces.is_taken(top + "/" + discs[0]):
+		var l := FileAccess.open(job.part(discs[0]), FileAccess.WRITE)
+		if l:
+			l.store_string(discs[1])
+			l.close()
+			all[discs[0]] = ""
+	if g.in_folder and not RommPlaces.is_taken(top):
+		# All of it at once.
+		if DirAccess.rename_absolute(job.parts() + "/files", top) != OK:
+			return FOLDER
+	else:
+		for path: String in all:
+			var at := job.dir + "/" + _path_of(g, path)
+			if not FileAccess.file_exists(job.part(path)):
+				continue
+			if RommPlaces.is_taken(at):
+				return THERE
+			DirAccess.make_dir_recursive_absolute(at.get_base_dir())
+			if DirAccess.rename_absolute(job.part(path), at) != OK:
+				return FOLDER
+	if not discs.is_empty() and FileAccess.get_md5(top + "/" + discs[0]) == String(discs[1]).md5_text():
+		all[discs[0]] = String(discs[1]).md5_text()
+	var files := []
+	for path: String in all:
+		var at := job.dir + "/" + _path_of(g, path)
+		if FileAccess.file_exists(at):
+			files.append([_path_of(g, path), FileAccess.get_size(at), FileAccess.get_modified_time(at), all[path]])
+	RommRecord.add(g, job.dir, files)
+	return ""

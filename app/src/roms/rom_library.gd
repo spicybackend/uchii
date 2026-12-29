@@ -40,6 +40,7 @@ func look() -> void:
 		for g in s.games:
 			SteamGrid.dress(g, covers)
 		RomCovers.dress(s.games)
+		RommRecord.dress(s.games)
 		# Only those on the home screen can be sorted by when they came.
 		var at_home: Array[Game] = []
 		for g in s.games:

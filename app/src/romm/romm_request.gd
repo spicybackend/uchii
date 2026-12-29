@@ -1,6 +1,7 @@
 class_name RommRequest
 extends RefCounted
-## One question to a RomM server, asked and read on a thread of its own.
+## One question to a RomM server, asked and read on a thread of its own. For a
+## file see RommFile.
 ##
 ## Godot's HTTPRequest is not used, for two reasons. On a thread it waits for
 ## the next byte and cannot be ended before that comes, so a server that falls
@@ -39,6 +40,11 @@ func start(after: Callable) -> void:
 	_thread.start(RommRequest._run.bind(self, after))
 
 
+## Ends it soon, without waiting for that: `after` still comes.
+func stop() -> void:
+	_stop = true
+
+
 ## Ends it soon, wherever it is, and waits for that. Main thread.
 func finish(now := false) -> void:
 	_stop = _stop or now
@@ -48,39 +54,51 @@ func finish(now := false) -> void:
 
 static func _run(r: RommRequest, after: Callable) -> void:
 	var client := HTTPClient.new()
-	var bytes := PackedByteArray()
-	r.how = r._fetch(client, bytes)
+	r._work(client)
 	client.close()
-	if r.how in ["ok", "no"] and r.read.is_valid():
-		var j := JSON.new()
-		var json: Variant = j.data if j.parse(bytes.get_string_from_utf8()) == OK else null
-		if r.how == "ok":
-			r.what = r.read.call(json)
-			r.how = "ok" if r.what != null else "broken"
-		else:
-			r.how = RommApi.WAITING.get(json.get("detail") if json is Dictionary else null, "other")
-	elif r.how == "ok":
-		r.what = bytes
-	elif r.how == "no":
-		r.how = "other"
 	after.call_deferred(r)
 
 
-## Fills `into`, and says how it went. "no" is an answer that says why not.
-func _fetch(client: HTTPClient, into: PackedByteArray) -> String:
+func _work(client: HTTPClient) -> void:
+	var bytes := PackedByteArray()
+	how = _fetch(client, bytes)
+	if how in ["ok", "no"] and read.is_valid():
+		var j := JSON.new()
+		var json: Variant = j.data if j.parse(bytes.get_string_from_utf8()) == OK else null
+		if how == "ok":
+			what = read.call(json)
+			how = "ok" if what != null else "broken"
+		else:
+			how = RommApi.WAITING.get(json.get("detail") if json is Dictionary else null, "other")
+	elif how == "ok":
+		what = bytes
+	elif how == "no":
+		how = "other"
+
+
+## Asks, and waits until the answer begins. "" when it does.
+func _ask(client: HTTPClient, with: PackedStringArray, end: int) -> String:
 	var parts := RommAddress.parts(address)
 	var plain := RommAddress.is_plain(address)
 	if client.connect_to_host(parts[0], parts[1], null if plain else TLSOptions.client()) != OK:
 		return "offline"
-	var end := Time.get_ticks_msec() + int(patience_all * 1000)
 	if not _wait(client, [HTTPClient.STATUS_RESOLVING, HTTPClient.STATUS_CONNECTING], end):
 		return "offline"
 	if client.get_status() == HTTPClient.STATUS_TLS_HANDSHAKE_ERROR:
 		return "unsafe"
-	if client.get_status() != HTTPClient.STATUS_CONNECTED or client.request(method, parts[2] + path, headers, body) != OK:
+	if client.get_status() != HTTPClient.STATUS_CONNECTED or client.request(method, parts[2] + path, with, body) != OK:
 		return "offline"
 	if not _wait(client, [HTTPClient.STATUS_REQUESTING], end) or not client.has_response():
 		return "offline"
+	return ""
+
+
+## Fills `into`, and says how it went. "no" is an answer that says why not.
+func _fetch(client: HTTPClient, into: PackedByteArray) -> String:
+	var end := Time.get_ticks_msec() + int(patience_all * 1000)
+	var problem := _ask(client, headers, end)
+	if problem != "":
+		return problem
 	var answer := RommApi.outcome(client.get_response_code(), with_key)
 	if answer not in ["ok", "no"]:
 		return answer

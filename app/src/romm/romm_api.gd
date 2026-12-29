@@ -111,7 +111,11 @@ static func page_url(address: String, path: String) -> String:
 ## Where to fetch one file of a game, and what to send along. Whoever does must
 ## not follow a redirect either.
 static func file_url(id: int, name_: String) -> String:
-	return "%s/api/roms/%d/files/content/%s" % [_real(Accounts.read("romm", "address")), id, name_.uri_encode()]
+	return _real(Accounts.read("romm", "address")) + _file_path(id, name_)
+
+
+static func _file_path(id: int, name_: String) -> String:
+	return "/api/roms/%d/files/content/%s" % [id, name_.uri_encode()]
 
 
 static func headers(token: String) -> PackedStringArray:
@@ -119,6 +123,25 @@ static func headers(token: String) -> PackedStringArray:
 	if token != "":
 		out.append("Authorization: Bearer " + token)
 	return out
+
+
+## Fetches one file of a game, `[number, path, bytes, md5]`, into the file
+## `into`, or the rest of it, as `note` tells. `done` gets how it went, see
+## RommFile.
+func file(f: Array, into: String, note: String, done: Callable) -> RommFile:
+	var r := RommFile.new()
+	r.address = _real(Accounts.read("romm", "address"))
+	r.path = _file_path(f[0], String(f[1]).get_file())
+	r.headers = headers(Accounts.read("romm", "token"))
+	r.with_key = true
+	r.patience = patience
+	r.into = into
+	r.note = note
+	r.size = f[2]
+	r.sum = f[3]
+	r.done = done
+	_begin(r)
+	return r
 
 
 static func is_picture(path: String) -> bool:
@@ -156,6 +179,10 @@ func _ask(method: int, address: String, path: String, token: String, body: Varia
 	r.most = most
 	r.read = read
 	r.done = done
+	_begin(r)
+
+
+func _begin(r: RommRequest) -> void:
 	_open.append(r)
 	r.start(RommApi._finished.bind(get_instance_id()))
 

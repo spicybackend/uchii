@@ -101,9 +101,21 @@ func all() -> Array[Game]:
 	return out
 
 
+## The game with this file name on the server, here or not, or null.
+func find(system: String, name_: String) -> RommGame:
+	for r: Dictionary in _list.games.values():
+		if r.name == name_ and r.system == system:
+			return RommGame.from(r)
+	return null
+
+
 ## All games Uchii could show, here or not.
 func count() -> int:
 	return _list.games.size()
+
+
+func is_here(g: RommGame) -> bool:
+	return _here.has(g.number)
 
 
 func count_here() -> int:
@@ -192,9 +204,12 @@ func look() -> void:
 
 
 func stop() -> void:
+	var was := _busy
 	_turn += 1
 	_busy = false
 	_held = false
+	if was:
+		ended.emit("stopped")
 
 
 func _got_systems(how: String, systems_: Variant, turn: int) -> void:

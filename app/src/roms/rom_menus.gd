@@ -9,6 +9,8 @@ var _menu: Callable
 var _open: Callable
 var _close: Callable
 var emulators: EmulatorMenus
+## Opens the menu for where downloads go.
+var choose_folder := Callable()
 
 
 func _init(library: RomLibrary, installer: FlatpakInstall, menu: Callable, open: Callable, close: Callable) -> void:
@@ -31,6 +33,7 @@ func main() -> void:
 		]
 		if Accounts.has("romm"):
 			rows.append(["server", "cloud", "Games on your RomM server", "On" if Prefs.read(RommLibrary.SHOW) else "Off"])
+			rows.append(["downloads", "download-simple", "Downloads go to", RomPlaces.short(RommPlaces.folder(), 24)])
 		if not _library.unclear.is_empty():
 			rows.push_front(["ask", "question", "Which system are these for?", _count(_library.unclear.size(), "folder")])
 		return rows
@@ -48,6 +51,7 @@ func _picked(id: String) -> void:
 		"server":
 			Prefs.flip(RommLibrary.SHOW)
 			_library.changed.emit()
+		"downloads": choose_folder.call()
 		"ask": unclear()
 
 
@@ -59,7 +63,7 @@ static func _count(n: int, what: String) -> String:
 
 
 func folders(kind: String) -> void:
-	var note := "Any folder will do, tidy or not. Uchii only reads it." if kind == "roms" else "Uchii knows a BIOS file by what is in it, so its name and place do not matter."
+	var note := "Any folder will do, tidy or not. Uchii never changes your own files." if kind == "roms" else "Uchii knows a BIOS file by what is in it, so its name and place do not matter."
 	_menu.call("ROM folders" if kind == "roms" else "BIOS folders", func() -> Array:
 		var rows := []
 		var added: Array = Prefs.read(kind + "/folders")

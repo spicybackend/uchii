@@ -150,7 +150,8 @@ func hidden(l: RommLibrary, roms: RomLibrary) -> void:
 
 func menu(l: RommLibrary) -> void:
 	var opened := []
-	var m := RommMenus.new(l, func(title: String, fill: Callable, _pick: Callable, _bright: bool, note: Variant) -> void: opened.append([title, fill, note]), func() -> void: pass, func() -> void: opened.append("again"))
+	var d := RommDownload.new(l)
+	var m := RommMenus.new(l, d, func(title: String, fill: Callable, _pick: Callable, _bright: bool, note: Variant) -> void: opened.append([title, fill, note]), Callable(), func() -> void: opened.append("closed"), func() -> void: opened.append("again"))
 	var g: RommGame = l.of("gba")[0]
 	m.game(g)
 	t.eq([opened[0][0], opened[0][2].call()], [g.title, "Game Boy Advance, %s. It is on your server, not on this device yet." % RommWords.size(g.size)], "what it is, and how large")
@@ -163,7 +164,8 @@ func menu(l: RommLibrary) -> void:
 	g.system = "gba"
 	g.files = [[1, "A.rar", 5, ""]]
 	m.game(g)
-	t.eq(opened[-1][2].call().ends_with(RommWords.NOT_FOR_US), true, "and so is a file that is of no use")
+	t.eq([opened[-1][2].call().ends_with(RommWords.NOT_FOR_US), opened[-1][1].call().map(func(r: Array) -> String: return r[0])], [true, ["close"]], "and so is a file that is of no use, which cannot be fetched")
+	d.free()
 
 
 func covers(l: RommLibrary) -> void:
@@ -180,7 +182,7 @@ func covers(l: RommLibrary) -> void:
 		c.want(g)
 		c.want(g)
 	await t.create_timer(0.2).timeout
-	t.eq([got, (await _demo()).asked], [[], []], "during a game no cover is fetched")
+	t.eq([got, (await _demo()).asked.filter(func(a: Dictionary) -> bool: return a.path.begins_with("/assets/"))], [[], []], "during a game no cover is fetched")
 	c.paused = false
 	await _until(func() -> bool: return got.size() == 5, "five covers come")
 	t.eq([with.slice(2, 5).all(func(g: Game) -> bool: return got.find(g) < 4), most[0]], [true, 3], "the last asked for comes first, three at a time")

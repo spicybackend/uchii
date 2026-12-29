@@ -60,6 +60,8 @@ const DEFAULTS := {
 	"roms/pinned": [],
 	## Show the games of the RomM server that are not on this device.
 	"romm/show": true,
+	## Where its games go, one of the ROM folders. "" for the first there is.
+	"romm/folder": "",
 	## Emulators the player added, see OwnEmulators.
 	"emulators/own": [],
 	## `{ id: "ours" or "own" }`: with whose settings each one starts.

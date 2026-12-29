@@ -195,12 +195,9 @@ static func read(file: String) -> RommList:
 	if not j is Dictionary or not StoreFiles.text(j, "version").begins_with("%d " % FORMAT) or not j.get("games") is Array:
 		return out
 	for r: Variant in j.games:
-		if not _is_record(r):
+		if not is_record(r):
 			return RommList.new()
-		r.id = int(r.id)
-		for f: Array in r.files:
-			f[0] = int(f[0])
-			f[2] = int(f[2])
+		_mend(r)
 		out.games[r.id] = r
 	var others: Variant = j.get("left")
 	for id: String in others if others is Dictionary else {}:
@@ -212,7 +209,23 @@ static func read(file: String) -> RommList:
 	return out
 
 
-static func _is_record(r: Variant) -> bool:
+## JSON knows no whole numbers.
+static func _mend(r: Dictionary) -> void:
+	r.id = int(r.id)
+	for f: Array in r.files:
+		f[0] = int(f[0])
+		f[2] = int(f[2])
+
+
+## A game as `save` writes it. Whole numbers are whole again after this.
+static func is_whole_record(r: Variant) -> bool:
+	if not is_record(r):
+		return false
+	_mend(r)
+	return true
+
+
+static func is_record(r: Variant) -> bool:
 	return r is Dictionary and r.get("id") is float and r.get("title") is String and r.get("system") is String and RomSystems.ALL.has(r.system) and r.get("name") is String and is_safe(r.name) \
 		and r.get("folder") is bool and r.get("cover") is String and r.get("files") is Array \
 		and r.files.all(func(f: Variant) -> bool: return f is Array and f.size() == 4 and f[0] is float and f[1] is String and Array(f[1].split("/")).all(is_safe) and f[2] is float and f[3] is String)

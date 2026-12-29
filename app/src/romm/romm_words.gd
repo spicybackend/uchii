@@ -56,6 +56,12 @@ static func _some(n: int, what: String) -> String:
 	return "%d %s%s" % [n, what, "" if n == 1 else "s"]
 
 
+## A name that fits in the status pill.
+static func title(g: Game) -> String:
+	var out := g.plain_title()
+	return out if out.length() <= 28 else out.left(27).strip_edges() + "…"
+
+
 ## 0.4 MB is "400 KB", as shops and drives count.
 static func size(bytes: int) -> String:
 	if bytes < 1000000:

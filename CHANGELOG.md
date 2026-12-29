@@ -9,6 +9,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 - Connect your own [RomM](https://romm.app) server in **Settings > Accounts** by scanning a code. Uchii never sees your password, and can only look at your games and fetch them.
 - The games on your RomM server stand among the others on the page of their system, with a small cloud on the cover, and search finds them. Hide them with **Games on your RomM server** in **Settings > Emulated games**.
+- Download a game from your RomM server and play it like any other. A download waits while you play, and goes on where it was after a lost connection, sleep or a restart. **Downloads go to** in **Settings > Emulated games** chooses the folder.
+- A game of several discs that you download shows once, and you can change the disc while you play.
 - A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. It hides when you go on with the controller, a finger or the keyboard.
 - **Settings > Controls > What the buttons do** lists what View, Menu and the two Legion or system buttons open, in Uchii and in games, and how to fast forward.
 - Over an emulated game, the quick settings say which buttons fast forward it.

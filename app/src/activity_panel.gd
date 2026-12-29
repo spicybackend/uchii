@@ -145,8 +145,11 @@ func _row(i: int) -> Control:
 	words.add_theme_constant_override("separation", 0)
 	var detail := Look.label(_detail(item), 16, 700, Look.c.muted)
 	detail.name = "Detail"
+	if item is Activity.Past:
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detail.max_lines_visible = 4
 	for l: Label in [Look.label(item.title, 19), detail]:
-		l.clip_text = true
+		l.clip_text = l.autowrap_mode == TextServer.AUTOWRAP_OFF
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		words.add_child(l)
 	detail.visible = detail.text != ""

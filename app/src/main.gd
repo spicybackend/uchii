@@ -52,6 +52,7 @@ var _store_games: Array[Game] = []
 var _roms := RomLibrary.new()
 var _romm := RommLibrary.new()
 var _romm_covers := RommCovers.new(_romm.api)
+var _romm_download := RommDownload.new(_romm)
 var _romm_menus: RommMenus
 var _romm_told := false
 ## What is here or on the server changed, and the screen does not show it yet.
@@ -125,10 +126,12 @@ func _ready() -> void:
 	_roms.changed.connect(func() -> void: _romm.use_local(_roms.roms))
 	_romm.settled.connect(_games_changed)
 	_romm.changed.connect(_games_changed)
-	_romm_menus = RommMenus.new(_romm, _open_menu_of, func() -> void: _drop(_layers[-1]), _refresh_menu)
+	_romm_menus = RommMenus.new(_romm, _romm_download, _open_menu_of, _open, func() -> void: _drop(_layers[-1]), _refresh_menu)
 	_rom_menus = RomMenus.new(_roms, _installer, _open_menu_of, _open, func() -> void: _drop(_layers[-1]))
+	_rom_menus.choose_folder = _romm_menus.folder
 	add_child(_covers)
 	add_child(_romm_covers)
+	add_child(_romm_download)
 	_connect_activity()
 	_romm_covers.is_seen = func(g: Game) -> bool: return _layers.any(func(l: Layer) -> bool: return l is RomPage and l.is_showing(g))
 	_covers.is_seen = func(g: Game) -> bool: return games.any(func(one: Game) -> bool: return one.key() == g.key()) or _layers.any(func(l: Layer) -> bool: return l is RomPage and l.is_showing(g))
@@ -1326,6 +1329,7 @@ func _open_accounts() -> void:
 			if Accounts.has("romm"):
 				_romm.start_over()
 			else:
+				_romm_download.clear()
 				_romm.forget()
 		elif not Accounts.has("retro"):
 			_retro.forget())
@@ -1437,6 +1441,8 @@ func _open_system(id: String, on := "") -> void:
 	p.fix.connect(_rom_menus.fix)
 	p.shown.connect(_covers.want)
 	p.shown.connect(_romm_covers.want)
+	p.progress_of = _romm_download.progress_of
+	p.show_progress()
 	_open(p)
 	_covers.want_all(id, _roms.of(id))
 
@@ -1493,6 +1499,12 @@ func _connect_activity() -> void:
 	_romm.going.connect(func(done: int, of: int) -> void:
 		_activity.go("romm", "Reading your RomM games", "", "%d of %d" % [done, of], float(done) / maxi(1, of), _romm.stop, _romm.look))
 	_romm.ended.connect(_romm_ended)
+	_romm_download.changed.connect(_downloading)
+	_romm_download.arrived.connect(_downloaded)
+	_romm_download.failed.connect(func(g: RommGame, why: String) -> void:
+		_activity.end("download", "bad", RommWords.title(g) + " did not arrive", why, _romm_download.add.bind(g)))
+	_romm_download.waits_for_server.connect(func(how: String) -> void:
+		_activity.end("download", "bad", "Your downloads wait", RommWords.long(how), _romm_download.resume))
 
 
 ## Without the server the list from last time is there, so only a key that is
@@ -1504,6 +1516,26 @@ func _romm_ended(how: String) -> void:
 	if how == "refused" and not _romm_told:
 		_activity.end("romm", "bad", "Your RomM server turned Uchii away", "Connect it again in Settings, under Accounts")
 	_romm_told = how == "refused"
+
+
+func _downloading() -> void:
+	for l in _layers:
+		if l is RomPage:
+			l.show_progress()
+	var g := _romm_download.current()
+	if g == null or _romm_download.is_stuck():
+		_activity.drop("download")
+		return
+	var value := _romm_download.progress_of(g)
+	var about := "%s of %s" % [RommWords.size(_romm_download.got()), RommWords.size(g.size)] if not _romm_download.is_waiting() else "Waiting for your server"
+	if _romm_download.waiting() > 0:
+		about += ", %d more after it" % _romm_download.waiting()
+	_activity.go("download", "Downloading " + RommWords.title(g), about, "%d%%" % int(value * 100), value, _romm_download.stop.bind(g), _romm_download.add.bind(g))
+
+
+func _downloaded(g: RommGame) -> void:
+	_activity.end("download", "good", RommWords.title(g) + " is here", RomSystems.name_of(g.system))
+	_roms.look()
 
 
 func _store_art_going(done: int, of: int, title: String, stop: Callable, again: Callable) -> void:
@@ -1551,6 +1583,7 @@ func _play_quietly(on: bool) -> void:
 	_activity.quiet = on
 	_covers.paused = on
 	_romm_covers.paused = on
+	_romm_download.paused = on
 	_romm.paused = on
 
 

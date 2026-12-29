@@ -25,7 +25,13 @@ was asked and changes how it behaves, as do the names after the options:
   bad=1             adds games with names that must not become files
   cut=1000          the next file breaks off after so many bytes
   norange=1         always sends a file from its start
-  add=NAME          a new SNES game (gone=ID: its file is lost, delete=ID: it
+  pace=100000       bytes of a file in a second
+  hang=1000         the next file falls silent after so many bytes
+  swap=ID           this file has other bytes from now on, which RomM has not
+                    noticed (grow=ID: one more; renew=ID: that, and it noticed)
+  big=4000          adds a PlayStation game of so many megabytes
+  add=NAME          a new SNES game, of 4 KB, or of so many with kilo=300 (NAME
+                    can end in .zip) (gone=ID: its file is lost, delete=ID: it
                     is no longer in the list, which nothing else tells)
   forget=1          empties the list of what was asked
 """
@@ -64,9 +70,18 @@ def moment():
 def content(file, start=0, end=None):
     """The bytes of an invented file: always the same, and nothing in them."""
     end = file["size"] if end is None else end
-    row = bytes((i + file["id"]) % 251 for i in range(251))
+    row = bytes((i + file["id"] + file.get("other", 0)) % 251 for i in range(251))
     first = start % 251
     return (row * ((end - start) // 251 + 2))[first:first + end - start]
+
+
+def md5(file):
+    if file["path"].endswith(".zip"):
+        return hashlib.md5(b"what is inside").hexdigest()
+    h = hashlib.md5()
+    for at in range(0, file["size"], 1 << 24):
+        h.update(content(file, at, min(file["size"], at + (1 << 24))))
+    return h.hexdigest()
 
 
 def add(platform, name, parts=None, size=4096):
@@ -74,8 +89,8 @@ def add(platform, name, parts=None, size=4096):
     n = max(roms, default=0) + 1
     rom = {"id": n, "platform": platform, "name": name, "at": moment(), "gone": False, "files": [], "folder": parts is not None}
     for path, bytes_, category in parts or [(name, size, "game")]:
-        f = {"id": 5000 + len(files), "rom": n, "path": path, "size": bytes_, "category": category}
-        f["md5"] = hashlib.md5(content(f)).hexdigest()
+        f = {"id": max(files, default=5000) + 1, "rom": n, "path": path, "size": bytes_, "category": category}
+        f["md5"] = md5(f)
         files[f["id"]] = f
         rom["files"].append(f)
     roms[n] = rom
@@ -112,7 +127,7 @@ def show_file(rom, f):
     if not rom["folder"]:
         path, name = base, f["path"]
     out = {"id": f["id"], "rom_id": rom["id"], "file_name": name, "file_path": path, "file_size_bytes": f["size"], "full_path": f"{path}/{name}", "is_top_level": path in (base, f"{base}/{rom['name']}"),
-           "created_at": rom["at"], "updated_at": rom["at"], "last_modified": rom["at"], "crc_hash": f"{zlib.crc32(content(f)):08x}", "md5_hash": f["md5"], "sha1_hash": "", "ra_hash": None, "chd_sha1_hash": "",
+           "created_at": rom["at"], "updated_at": rom["at"], "last_modified": rom["at"], "crc_hash": "", "md5_hash": f["md5"], "sha1_hash": "", "ra_hash": None, "chd_sha1_hash": "",
            "archive_members": None, "category": f["category"], "track_meta": None}
     if is_new():
         out |= {"missing_from_fs": rom["gone"], "doc_meta": None}
@@ -174,15 +189,27 @@ def change(name, value):
             if c["user_code"] == code:
                 c["state"] = name
     elif name == "add":
-        add(0, value + " (World).sfc")
+        add(0, value if value.endswith(".zip") else value + " (World).sfc", size=now.get("kilo", 4) * 1024)
     elif name == "gone":
         roms[int(value)] |= {"gone": True, "at": moment()}
     elif name == "delete":
-        del roms[int(value)]
+        for f in roms.pop(int(value))["files"]:
+            del files[f["id"]]
     elif name == "bad":
         add_bad()
     elif name == "forget":
         asked.clear()
+    elif name in ("swap", "renew"):
+        f = files[int(value)]
+        f["other"] = f.get("other", 0) + 7
+        if name == "renew":
+            f["size"] += 1
+            f["md5"] = md5(f)
+            roms[f["rom"]]["at"] = moment()
+    elif name == "grow":
+        files[int(value)]["more"] = 1
+    elif name == "big":
+        add(6, "Enormous (World).chd", size=int(value) * 1000000)
     else:
         now[name] = value if name in ("version", "redirect") else int(value)
 
@@ -212,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
         if at.path == "/pair/device":
             code = re.sub("[^A-Z0-9]", "", q.get("user_code", ""))
             return self.send(200, f"<!doctype html><meta name='viewport' content='width=device-width'><title>Stand-in RomM</title><h1>Authorize device</h1><p>Code {code}</p><p><a href='/_demo?approve={code}'>Approve</a></p>", "text/html")
-        asked.append({"method": self.command, "path": unquote(self.path), "host": self.headers.get("Host"), "token": "Authorization" in self.headers})
+        asked.append({"method": self.command, "path": unquote(self.path), "host": self.headers.get("Host"), "token": "Authorization" in self.headers, "range": self.headers.get("Range")})
         if now.get("silent"):
             time.sleep(60)
             return None
@@ -305,24 +332,33 @@ class Handler(BaseHTTPRequestHandler):
         return self.send(200, out | ({} if is_new() else {"filter_values": {}}))
 
     def file(self, f):
-        start, end = 0, f["size"]
+        whole = f["size"] + f.get("more", 0)
+        start, end = 0, whole
         m = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range") or "")
-        part = bool(m) and not now.get("norange")
+        tag = f'"{f["id"]:x}-{whole:x}-{f.get("other", 0)}"'
+        part = bool(m) and not now.get("norange") and self.headers.get("If-Range", tag) == tag
         if part:
             start, end = int(m[1]), min(end, int(m[2]) + 1 if m[2] else end)
-            if start >= f["size"]:
-                return self.send(416, b"", more={"Content-Range": f"bytes */{f['size']}"})
+            if start >= whole:
+                return self.send(416, b"", more={"Content-Range": f"bytes */{whole}"})
         self.send_response(206 if part else 200)
         self.send_header("Content-Type", "application/octet-stream")
         self.send_header("Content-Length", str(end - start))
         self.send_header("Accept-Ranges", "bytes")
+        self.send_header("ETag", tag)
         self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + quote(f["path"].rpartition("/")[2]))
         if part:
-            self.send_header("Content-Range", f"bytes {start}-{end - 1}/{f['size']}")
+            self.send_header("Content-Range", f"bytes {start}-{end - 1}/{whole}")
         self.end_headers()
-        cut = now.pop("cut", 0)
-        self.wfile.write(content(f, start, min(end, start + cut) if cut else end))
-        self.close_connection = bool(cut)
+        cut, hang, pace = now.pop("cut", 0), now.pop("hang", 0), now.get("pace", 0)
+        stop = min(end, start + (cut or hang)) if cut or hang else end
+        step = max(1, pace // 20) if pace else 1 << 20
+        for at in range(start, stop, step):
+            self.wfile.write(content(f, at, min(stop, at + step)))
+            time.sleep(0.05 if pace else 0)
+        if hang:
+            time.sleep(60)
+        self.close_connection = bool(cut or hang)
         return None
 
 
