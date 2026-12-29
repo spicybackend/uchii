@@ -1,0 +1,2485 @@
+{
+  "version": "2.28",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "text",
+          "id": "bNQTf",
+          "x": 0,
+          "y": -70,
+          "name": "Label A  In the status pill (recommended)",
+          "fill": "#3B2F33",
+          "fontFamily": "Nunito",
+          "fontSize": 40,
+          "fontWeight": "900",
+          "content": "A  In the status pill (recommended)"
+        },
+        {
+          "type": "frame",
+          "id": "xh2jp",
+          "x": 0,
+          "y": 0,
+          "name": "A  In the status pill (recommended)",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1920,
+          "height": 1200,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "notifications/light-home.jpg",
+            "mode": "cover"
+          },
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "ciG7s",
+              "x": 53,
+              "y": 66,
+              "name": "Pill row",
+              "width": 1800,
+              "height": 68,
+              "justifyContent": "end",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "G30cn",
+                  "name": "Status pill",
+                  "height": 68,
+                  "fill": "$panel",
+                  "cornerRadius": 34,
+                  "gap": 14,
+                  "padding": [
+                    0,
+                    26,
+                    0,
+                    16
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "d5V9G",
+                      "name": "Progress ring",
+                      "width": 38,
+                      "height": 38,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "s6dtJc",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Track",
+                          "width": 38,
+                          "height": 38,
+                          "fill": "$well",
+                          "innerRadius": 0.7
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "evDsC",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Done",
+                          "width": 38,
+                          "height": 38,
+                          "fill": "$accent",
+                          "innerRadius": 0.7,
+                          "startAngle": 90,
+                          "sweepAngle": -100.80000000000001
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "wtivz",
+                      "name": "Text Getting covers",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 26,
+                      "fontWeight": "800",
+                      "content": "Getting covers"
+                    },
+                    {
+                      "type": "text",
+                      "id": "f9wlJ8",
+                      "name": "Text 42 of 150",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 26,
+                      "fontWeight": "700",
+                      "content": "42 of 150"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "o7ZbiQ",
+                      "name": "Divider",
+                      "width": 3,
+                      "height": 28,
+                      "fill": "$well",
+                      "cornerRadius": 2
+                    },
+                    {
+                      "type": "text",
+                      "id": "xU0Nx",
+                      "name": "Text 10:29 pm",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 26,
+                      "fontWeight": "800",
+                      "content": "10:29 pm"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "kuCgY",
+          "x": 2080,
+          "y": -70,
+          "name": "Label B  A card above the button hints",
+          "fill": "#3B2F33",
+          "fontFamily": "Nunito",
+          "fontSize": 40,
+          "fontWeight": "900",
+          "content": "B  A card above the button hints"
+        },
+        {
+          "type": "frame",
+          "id": "XMduZ",
+          "x": 2080,
+          "y": 0,
+          "name": "B  A card above the button hints",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1920,
+          "height": 1200,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "notifications/light-home.jpg",
+            "mode": "cover"
+          },
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "t0XRI",
+              "x": 0,
+              "y": 950,
+              "name": "Card row",
+              "width": 1920,
+              "justifyContent": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "I5NJw",
+                  "name": "Card",
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "#3B1F1433",
+                    "offset": {
+                      "x": 0,
+                      "y": 6
+                    },
+                    "blur": 24
+                  },
+                  "fill": "$panel",
+                  "cornerRadius": 36,
+                  "gap": 20,
+                  "padding": [
+                    22,
+                    32,
+                    22,
+                    24
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ljYB2",
+                      "name": "Badge",
+                      "width": 56,
+                      "height": 56,
+                      "fill": "#A9CDEB",
+                      "cornerRadius": 99,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "cBnUf",
+                          "name": "Icon image",
+                          "width": 33.6,
+                          "height": 33.6,
+                          "library": "phosphor",
+                          "icon": "image",
+                          "fill": "#2B2024"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Dhz4Q",
+                      "name": "Words",
+                      "layout": "vertical",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "b1L0l",
+                          "name": "Line",
+                          "width": 520,
+                          "justifyContent": "space_between",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ftgBW",
+                              "name": "Text Getting covers",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 27,
+                              "fontWeight": "800",
+                              "content": "Getting covers"
+                            },
+                            {
+                              "type": "text",
+                              "id": "BQZ5I",
+                              "name": "Text 42 of 150",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 27,
+                              "fontWeight": "700",
+                              "content": "42 of 150"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "hoK5m",
+                          "name": "Bar",
+                          "width": 520,
+                          "height": 10,
+                          "fill": "$well",
+                          "cornerRadius": 5,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "yDSBl",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Bar done",
+                              "width": 145.60000000000002,
+                              "height": 10,
+                              "fill": "$accent",
+                              "cornerRadius": 5
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "LPru3",
+          "x": 4160,
+          "y": -70,
+          "name": "Label C  A widget you can place",
+          "fill": "#3B2F33",
+          "fontFamily": "Nunito",
+          "fontSize": 40,
+          "fontWeight": "900",
+          "content": "C  A widget you can place"
+        },
+        {
+          "type": "frame",
+          "id": "JTubr",
+          "x": 4160,
+          "y": 0,
+          "name": "C  A widget you can place",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1920,
+          "height": 1200,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "notifications/light-home.jpg",
+            "mode": "cover"
+          },
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "c923b",
+              "x": 1400,
+              "y": 628,
+              "name": "Cover up",
+              "width": 450,
+              "height": 220,
+              "fill": "$bg"
+            },
+            {
+              "type": "frame",
+              "id": "Eecy2",
+              "x": 1413,
+              "y": 640,
+              "name": "Activity widget",
+              "width": 423,
+              "height": 195,
+              "fill": "$panel",
+              "cornerRadius": 42,
+              "layout": "vertical",
+              "padding": [
+                24,
+                28
+              ],
+              "justifyContent": "space_between",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "K8xpj",
+                  "name": "Getting covers",
+                  "layout": "vertical",
+                  "gap": 12,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "kFbEh",
+                      "name": "Line",
+                      "width": 367,
+                      "justifyContent": "space_between",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "LdRqw",
+                          "name": "Text Getting covers",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 23,
+                          "fontWeight": "800",
+                          "content": "Getting covers"
+                        },
+                        {
+                          "type": "text",
+                          "id": "W4CUZ",
+                          "name": "Text 42 of 150",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 23,
+                          "fontWeight": "700",
+                          "content": "42 of 150"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "kHZtj",
+                      "name": "Bar",
+                      "width": 367,
+                      "height": 10,
+                      "fill": "$well",
+                      "cornerRadius": 5,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "id": "iFA3U",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Bar done",
+                          "width": 102.76,
+                          "height": 10,
+                          "fill": "$accent",
+                          "cornerRadius": 5
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "C4yqA",
+                  "name": "Installing Dolphin",
+                  "layout": "vertical",
+                  "gap": 12,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "GeJRb",
+                      "name": "Line",
+                      "width": 367,
+                      "justifyContent": "space_between",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "x9c97o",
+                          "name": "Text Installing Dolphin",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 23,
+                          "fontWeight": "800",
+                          "content": "Installing Dolphin"
+                        },
+                        {
+                          "type": "text",
+                          "id": "A1yhA",
+                          "name": "Text 63%",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 23,
+                          "fontWeight": "700",
+                          "content": "63%"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "eSQUV",
+                      "name": "Bar",
+                      "width": 367,
+                      "height": 10,
+                      "fill": "$well",
+                      "cornerRadius": 5,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "id": "aU7xi",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Bar done",
+                          "width": 231.21,
+                          "height": 10,
+                          "fill": "$accent",
+                          "cornerRadius": 5
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "wvYcF",
+          "x": 0,
+          "y": 1400,
+          "name": "A states",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1920,
+          "height": 1200,
+          "fill": "$bg",
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "i05cF",
+              "x": 60,
+              "y": 60,
+              "name": "State It starts",
+              "width": 1800,
+              "height": 160,
+              "fill": "$well",
+              "cornerRadius": 40,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "iKBjO",
+                  "x": 48,
+                  "y": 36,
+                  "name": "Words",
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "OOV5D",
+                      "name": "Text It starts",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 32,
+                      "fontWeight": "900",
+                      "content": "It starts"
+                    },
+                    {
+                      "type": "text",
+                      "id": "iHewt",
+                      "name": "Text Says what it does,",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "content": "Says what it does, for four seconds."
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "oO8z2",
+                  "x": -48,
+                  "y": 46,
+                  "name": "Pill row",
+                  "width": 1800,
+                  "height": 68,
+                  "justifyContent": "end",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "RKs8l",
+                      "name": "Status pill",
+                      "height": 68,
+                      "fill": "$panel",
+                      "cornerRadius": 34,
+                      "gap": 14,
+                      "padding": [
+                        0,
+                        26,
+                        0,
+                        16
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "bp2kN",
+                          "name": "Progress ring",
+                          "width": 38,
+                          "height": 38,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "tVsPQ",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 38,
+                              "height": 38,
+                              "fill": "$well",
+                              "innerRadius": 0.7
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "N2TE3",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Done",
+                              "width": 38,
+                              "height": 38,
+                              "fill": "$accent",
+                              "innerRadius": 0.7,
+                              "startAngle": 90,
+                              "sweepAngle": -100.80000000000001
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "HW8VK",
+                          "name": "Text Getting covers",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 26,
+                          "fontWeight": "800",
+                          "content": "Getting covers"
+                        },
+                        {
+                          "type": "text",
+                          "id": "lm9Lj",
+                          "name": "Text 42 of 150",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 26,
+                          "fontWeight": "700",
+                          "content": "42 of 150"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "ya5nU",
+                          "name": "Divider",
+                          "width": 3,
+                          "height": 28,
+                          "fill": "$well",
+                          "cornerRadius": 2
+                        },
+                        {
+                          "type": "text",
+                          "id": "eAdiO",
+                          "name": "Text 10:29 pm",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 26,
+                          "fontWeight": "800",
+                          "content": "10:29 pm"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "N3N2Z",
+              "x": 60,
+              "y": 244,
+              "name": "State It goes on",
+              "width": 1800,
+              "height": 160,
+              "fill": "$well",
+              "cornerRadius": 40,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "J58YcC",
+                  "x": 48,
+                  "y": 36,
+                  "name": "Words",
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ngVZ1",
+                      "name": "Text It goes on",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 32,
+                      "fontWeight": "900",
+                      "content": "It goes on"
+                    },
+                    {
+                      "type": "text",
+                      "id": "C0szcj",
+                      "name": "Text Shrinks to a ring,",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "content": "Shrinks to a ring, so home stays calm."
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "mgO57",
+                  "x": -48,
+                  "y": 46,
+                  "name": "Pill row",
+                  "width": 1800,
+                  "height": 68,
+                  "justifyContent": "end",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "bx2Dt",
+                      "name": "Status pill",
+                      "height": 68,
+                      "fill": "$panel",
+                      "cornerRadius": 34,
+                      "gap": 14,
+                      "padding": [
+                        0,
+                        26,
+                        0,
+                        16
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "wJ0va",
+                          "name": "Progress ring",
+                          "width": 38,
+                          "height": 38,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "cApRh",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 38,
+                              "height": 38,
+                              "fill": "$well",
+                              "innerRadius": 0.7
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "GiCmp",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Done",
+                              "width": 38,
+                              "height": 38,
+                              "fill": "$accent",
+                              "innerRadius": 0.7,
+                              "startAngle": 90,
+                              "sweepAngle": -162
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "jMUm4",
+                          "name": "Divider",
+                          "width": 3,
+                          "height": 28,
+                          "fill": "$well",
+                          "cornerRadius": 2
+                        },
+                        {
+                          "type": "text",
+                          "id": "jrlK6",
+                          "name": "Text 10:29 pm",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 26,
+                          "fontWeight": "800",
+                          "content": "10:29 pm"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "BzWC2",
+              "x": 60,
+              "y": 428,
+              "name": "State More than one",
+              "width": 1800,
+              "height": 160,
+              "fill": "$well",
+              "cornerRadius": 40,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "C8CSBO",
+                  "x": 48,
+                  "y": 36,
+                  "name": "Words",
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "c98AfZ",
+                      "name": "Text More than one",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 32,
+                      "fontWeight": "900",
+                      "content": "More than one"
+                    },
+                    {
+                      "type": "text",
+                      "id": "rJokO",
+                      "name": "Text One ring for all o",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "content": "One ring for all of them together."
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "n77QGD",
+                  "x": -48,
+                  "y": 46,
+                  "name": "Pill row",
+                  "width": 1800,
+                  "height": 68,
+                  "justifyContent": "end",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "k1pUX",
+                      "name": "Status pill",
+                      "height": 68,
+                      "fill": "$panel",
+                      "cornerRadius": 34,
+                      "gap": 14,
+                      "padding": [
+                        0,
+                        26,
+                        0,
+                        16
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "vSQ7V",
+                          "name": "Progress ring",
+                          "width": 38,
+                          "height": 38,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "kiRtV",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 38,
+                              "height": 38,
+                              "fill": "$well",
+                              "innerRadius": 0.7
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "kBVLa",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Done",
+                              "width": 38,
+                              "height": 38,
+                              "fill": "$accent",
+                              "innerRadius": 0.7,
+                              "startAngle": 90,
+                              "sweepAngle": -198.00000000000003
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "f6GuM",
+                          "name": "Text 2 things going on",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 26,
+                          "fontWeight": "800",
+                          "content": "2 things going on"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "wvZKZ",
+                          "name": "Divider",
+                          "width": 3,
+                          "height": 28,
+                          "fill": "$well",
+                          "cornerRadius": 2
+                        },
+                        {
+                          "type": "text",
+                          "id": "zYsWa",
+                          "name": "Text 10:29 pm",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 26,
+                          "fontWeight": "800",
+                          "content": "10:29 pm"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "iguIq",
+              "x": 60,
+              "y": 612,
+              "name": "State Something finished",
+              "width": 1800,
+              "height": 160,
+              "fill": "$well",
+              "cornerRadius": 40,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "ntwfj",
+                  "x": 48,
+                  "y": 36,
+                  "name": "Words",
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "bxxw2",
+                      "name": "Text Something finished",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 32,
+                      "fontWeight": "900",
+                      "content": "Something finished"
+                    },
+                    {
+                      "type": "text",
+                      "id": "KtztR",
+                      "name": "Text Four seconds, then",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "content": "Four seconds, then it is gone."
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "o33s41",
+                  "x": -48,
+                  "y": 46,
+                  "name": "Pill row",
+                  "width": 1800,
+                  "height": 68,
+                  "justifyContent": "end",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ry3DZ",
+                      "name": "Status pill",
+                      "height": 68,
+                      "fill": "$panel",
+                      "cornerRadius": 34,
+                      "gap": 14,
+                      "padding": [
+                        0,
+                        26,
+                        0,
+                        16
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "TSYs6",
+                          "name": "Badge",
+                          "width": 40,
+                          "height": 40,
+                          "fill": "#BFDDB4",
+                          "cornerRadius": 99,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "d64S7z",
+                              "name": "Icon check",
+                              "width": 24,
+                              "height": 24,
+                              "library": "phosphor",
+                              "icon": "check",
+                              "fill": "#2B2024"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "p3iQfD",
+                          "name": "Text Super Nintendo has",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 26,
+                          "fontWeight": "800",
+                          "content": "Super Nintendo has its covers"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "qOEeO",
+                          "name": "Divider",
+                          "width": 3,
+                          "height": 28,
+                          "fill": "$well",
+                          "cornerRadius": 2
+                        },
+                        {
+                          "type": "text",
+                          "id": "A1Ry0A",
+                          "name": "Text 10:29 pm",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 26,
+                          "fontWeight": "800",
+                          "content": "10:29 pm"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "D2T6Xi",
+              "x": 60,
+              "y": 796,
+              "name": "State Something went wrong",
+              "width": 1800,
+              "height": 160,
+              "fill": "$well",
+              "cornerRadius": 40,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "MEdKy",
+                  "x": 48,
+                  "y": 36,
+                  "name": "Words",
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "B1kjr",
+                      "name": "Text Something went wro",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 32,
+                      "fontWeight": "900",
+                      "content": "Something went wrong"
+                    },
+                    {
+                      "type": "text",
+                      "id": "ZUmUw",
+                      "name": "Text Eight seconds, and",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "content": "Eight seconds, and says where to look."
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Y5GGW",
+                  "x": -48,
+                  "y": 46,
+                  "name": "Pill row",
+                  "width": 1800,
+                  "height": 68,
+                  "justifyContent": "end",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "P01HT",
+                      "name": "Status pill",
+                      "height": 68,
+                      "fill": "$panel",
+                      "cornerRadius": 34,
+                      "gap": 14,
+                      "padding": [
+                        0,
+                        26,
+                        0,
+                        16
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "BT2u2",
+                          "name": "Badge",
+                          "width": 40,
+                          "height": 40,
+                          "fill": "$amber",
+                          "cornerRadius": 99,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "L0ONCT",
+                              "name": "Icon warning",
+                              "width": 24,
+                              "height": 24,
+                              "library": "phosphor",
+                              "icon": "warning",
+                              "fill": "#2B2024"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "FUHGS",
+                          "name": "Text Dolphin was not in",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 26,
+                          "fontWeight": "800",
+                          "content": "Dolphin was not installed"
+                        },
+                        {
+                          "type": "text",
+                          "id": "rLRNu",
+                          "name": "Text See Activity",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 26,
+                          "fontWeight": "700",
+                          "content": "See Activity"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "so2qf",
+                          "name": "Divider",
+                          "width": 3,
+                          "height": 28,
+                          "fill": "$well",
+                          "cornerRadius": 2
+                        },
+                        {
+                          "type": "text",
+                          "id": "n51dCr",
+                          "name": "Text 10:29 pm",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 26,
+                          "fontWeight": "800",
+                          "content": "10:29 pm"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "R1obVc",
+              "x": 60,
+              "y": 980,
+              "name": "State You missed it",
+              "width": 1800,
+              "height": 160,
+              "fill": "$well",
+              "cornerRadius": 40,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "idIby",
+                  "x": 48,
+                  "y": 36,
+                  "name": "Words",
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "WvIoM",
+                      "name": "Text You missed it",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 32,
+                      "fontWeight": "900",
+                      "content": "You missed it"
+                    },
+                    {
+                      "type": "text",
+                      "id": "nTpqu",
+                      "name": "Text A dot stays until ",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "content": "A dot stays until you open Activity."
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "XnfMG",
+                  "x": -48,
+                  "y": 46,
+                  "name": "Pill row",
+                  "width": 1800,
+                  "height": 68,
+                  "justifyContent": "end",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "UcHje",
+                      "name": "Status pill",
+                      "height": 68,
+                      "fill": "$panel",
+                      "cornerRadius": 34,
+                      "gap": 14,
+                      "padding": [
+                        0,
+                        26,
+                        0,
+                        16
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "Z5bWh",
+                          "name": "Unseen dot",
+                          "width": 16,
+                          "height": 16,
+                          "fill": "$amber"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "N4b9L",
+                          "name": "Divider",
+                          "width": 3,
+                          "height": 28,
+                          "fill": "$well",
+                          "cornerRadius": 2
+                        },
+                        {
+                          "type": "text",
+                          "id": "Irirn",
+                          "name": "Text 10:29 pm",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 26,
+                          "fontWeight": "800",
+                          "content": "10:29 pm"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "CcJgv",
+          "x": 0,
+          "y": 1330,
+          "name": "Label A  Every state of the pill",
+          "fill": "#3B2F33",
+          "fontFamily": "Nunito",
+          "fontSize": 40,
+          "fontWeight": "900",
+          "content": "A  Every state of the pill"
+        },
+        {
+          "type": "text",
+          "id": "zQ4lh",
+          "x": 2080,
+          "y": 1330,
+          "name": "Label Loading on the tiles",
+          "fill": "#3B2F33",
+          "fontFamily": "Nunito",
+          "fontSize": 40,
+          "fontWeight": "900",
+          "content": "Loading on the tiles"
+        },
+        {
+          "type": "frame",
+          "id": "Scbq6",
+          "x": 2080,
+          "y": 1400,
+          "name": "Loading on the tiles",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1920,
+          "height": 1200,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "notifications/light-page.jpg",
+            "mode": "cover"
+          },
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "U1Wtoi",
+              "x": 1300,
+              "y": 36,
+              "name": "Cover up",
+              "width": 600,
+              "height": 104,
+              "fill": "$bg"
+            },
+            {
+              "type": "frame",
+              "id": "anrEe",
+              "x": 65,
+              "y": 50,
+              "name": "Pill row",
+              "width": 1800,
+              "height": 68,
+              "justifyContent": "end",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "qtULU",
+                  "name": "Status pill",
+                  "height": 68,
+                  "fill": "$panel",
+                  "cornerRadius": 34,
+                  "gap": 14,
+                  "padding": [
+                    0,
+                    26,
+                    0,
+                    16
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "uJ1P9",
+                      "name": "Progress ring",
+                      "width": 38,
+                      "height": 38,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "XjKZr",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Track",
+                          "width": 38,
+                          "height": 38,
+                          "fill": "$well",
+                          "innerRadius": 0.7
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "R2siGY",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Done",
+                          "width": 38,
+                          "height": 38,
+                          "fill": "$accent",
+                          "innerRadius": 0.7,
+                          "startAngle": 90,
+                          "sweepAngle": -18
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "CTJ9P",
+                      "name": "Text Getting covers",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 26,
+                      "fontWeight": "800",
+                      "content": "Getting covers"
+                    },
+                    {
+                      "type": "text",
+                      "id": "NJtt3",
+                      "name": "Text 5 of 150",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 26,
+                      "fontWeight": "700",
+                      "content": "5 of 150"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "T0Iiif",
+              "x": 54,
+              "y": 168,
+              "name": "Cover tiny-orchard",
+              "width": 278,
+              "height": 278,
+              "fill": {
+                "type": "image",
+                "enabled": true,
+                "url": "demo/tiny-orchard.jpg",
+                "mode": "cover"
+              },
+              "cornerRadius": 39,
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "xbuxg",
+                  "x": 29,
+                  "y": 150,
+                  "name": "Logo",
+                  "width": 220,
+                  "height": 110,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "demo/tiny-orchard-logo.png",
+                    "mode": "contain"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "ArXnr",
+              "x": 360,
+              "y": 168,
+              "name": "Cover comet-kart",
+              "width": 278,
+              "height": 278,
+              "fill": {
+                "type": "image",
+                "enabled": true,
+                "url": "demo/comet-kart.jpg",
+                "mode": "cover"
+              },
+              "cornerRadius": 39,
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "f3iGO9",
+                  "x": 29,
+                  "y": 150,
+                  "name": "Logo",
+                  "width": 220,
+                  "height": 110,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "demo/comet-kart-logo.png",
+                    "mode": "contain"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "rLXEA",
+              "x": 666,
+              "y": 168,
+              "name": "Cover iron-petals",
+              "width": 278,
+              "height": 278,
+              "fill": {
+                "type": "image",
+                "enabled": true,
+                "url": "demo/iron-petals.jpg",
+                "mode": "cover"
+              },
+              "cornerRadius": 39,
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "wMIhd",
+                  "x": 29,
+                  "y": 150,
+                  "name": "Logo",
+                  "width": 220,
+                  "height": 110,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "demo/iron-petals-logo.png",
+                    "mode": "contain"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "ZIGjJ",
+              "x": 972,
+              "y": 168,
+              "name": "Cover saltwind",
+              "width": 278,
+              "height": 278,
+              "fill": {
+                "type": "image",
+                "enabled": true,
+                "url": "demo/saltwind.jpg",
+                "mode": "cover"
+              },
+              "cornerRadius": 39,
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "tu0Ps",
+                  "x": 29,
+                  "y": 150,
+                  "name": "Logo",
+                  "width": 220,
+                  "height": 110,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "demo/saltwind-logo.png",
+                    "mode": "contain"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "kMu64",
+              "x": 1278,
+              "y": 168,
+              "name": "Cover starhopper-kit",
+              "width": 278,
+              "height": 278,
+              "fill": {
+                "type": "image",
+                "enabled": true,
+                "url": "demo/starhopper-kit.jpg",
+                "mode": "cover"
+              },
+              "cornerRadius": 39,
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "r4xFm",
+                  "x": 29,
+                  "y": 150,
+                  "name": "Logo",
+                  "width": 220,
+                  "height": 110,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "demo/starhopper-kit-logo.png",
+                    "mode": "contain"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "nzVBC",
+              "x": 1604,
+              "y": 370,
+              "name": "Loader",
+              "width": 56,
+              "height": 56,
+              "fill": "$panel",
+              "cornerRadius": 28,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Ix52h",
+                  "name": "Progress ring",
+                  "width": 34,
+                  "height": 34,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "ellipse",
+                      "id": "H1XDva",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Track",
+                      "width": 34,
+                      "height": 34,
+                      "fill": "$well",
+                      "innerRadius": 0.7
+                    },
+                    {
+                      "type": "ellipse",
+                      "id": "vqt7b",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Done",
+                      "width": 34,
+                      "height": 34,
+                      "fill": "$accent",
+                      "innerRadius": 0.7,
+                      "startAngle": 90,
+                      "sweepAngle": -288
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "x3VH9",
+              "x": 74,
+              "y": 721,
+              "name": "Loader",
+              "width": 56,
+              "height": 56,
+              "fill": "$panel",
+              "cornerRadius": 28,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "GAv28",
+                  "name": "Progress ring",
+                  "width": 34,
+                  "height": 34,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "ellipse",
+                      "id": "R3cExm",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Track",
+                      "width": 34,
+                      "height": 34,
+                      "fill": "$well",
+                      "innerRadius": 0.7
+                    },
+                    {
+                      "type": "ellipse",
+                      "id": "S3MQR",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Done",
+                      "width": 34,
+                      "height": 34,
+                      "fill": "$accent",
+                      "innerRadius": 0.7,
+                      "startAngle": 90,
+                      "sweepAngle": -162
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Z3HMLc",
+              "x": 380,
+              "y": 721,
+              "name": "Loader",
+              "width": 56,
+              "height": 56,
+              "fill": "$panel",
+              "cornerRadius": 28,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "K4qHI",
+                  "name": "Progress ring",
+                  "width": 34,
+                  "height": 34,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "ellipse",
+                      "id": "pOidR",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Track",
+                      "width": 34,
+                      "height": 34,
+                      "fill": "$well",
+                      "innerRadius": 0.7
+                    },
+                    {
+                      "type": "ellipse",
+                      "id": "IB5V2",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Done",
+                      "width": 34,
+                      "height": 34,
+                      "fill": "$accent",
+                      "innerRadius": 0.7,
+                      "startAngle": 90,
+                      "sweepAngle": -54
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "f49FIY",
+          "x": 4160,
+          "y": 1330,
+          "name": "Label Activity, opened from the quick settings",
+          "fill": "#3B2F33",
+          "fontFamily": "Nunito",
+          "fontSize": 40,
+          "fontWeight": "900",
+          "content": "Activity, opened from the quick settings"
+        },
+        {
+          "type": "frame",
+          "id": "Z2iAoF",
+          "x": 4160,
+          "y": 1400,
+          "name": "Activity, opened from the quick settings",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1920,
+          "height": 1200,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "notifications/light-quick.jpg",
+            "mode": "cover"
+          },
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "JByK3",
+              "x": 1164,
+              "y": 36,
+              "name": "Activity panel",
+              "width": 720,
+              "height": 1038,
+              "fill": "$panel",
+              "cornerRadius": 60,
+              "layout": "vertical",
+              "gap": 12,
+              "padding": [
+                48,
+                39
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "VJXPR",
+                  "name": "Heading",
+                  "padding": [
+                    0,
+                    0,
+                    12,
+                    2
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "g2EITu",
+                      "name": "Text Activity",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 36,
+                      "fontWeight": "900",
+                      "content": "Activity"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "scii0",
+                  "name": "Section Now",
+                  "padding": [
+                    10,
+                    0,
+                    0,
+                    28
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "UPCsU",
+                      "name": "Text Now",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 23,
+                      "fontWeight": "800",
+                      "content": "Now"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "BzStY",
+                  "name": "Row Getting covers",
+                  "width": "fill_container",
+                  "height": 120,
+                  "stroke": "$accent",
+                  "strokeWidth": 6,
+                  "strokeAlignment": "inner",
+                  "fill": "$well",
+                  "cornerRadius": 33,
+                  "gap": 22,
+                  "padding": [
+                    0,
+                    28
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "H3KL9",
+                      "name": "Progress ring",
+                      "width": 46,
+                      "height": 46,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "Jhtxi",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Track",
+                          "width": 46,
+                          "height": 46,
+                          "fill": "$well",
+                          "innerRadius": 0.7
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "fvvfO",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Done",
+                          "width": 46,
+                          "height": 46,
+                          "fill": "$accent",
+                          "innerRadius": 0.7,
+                          "startAngle": 90,
+                          "sweepAngle": -100.80000000000001
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "chFFn",
+                      "name": "Words",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "UlNhR",
+                          "name": "Text Getting covers",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 27,
+                          "fontWeight": "800",
+                          "content": "Getting covers"
+                        },
+                        {
+                          "type": "text",
+                          "id": "TRJSk",
+                          "name": "Text Super Nintendo, 42",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 23,
+                          "fontWeight": "700",
+                          "content": "Super Nintendo, 42 of 150"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "Nhvu6",
+                      "name": "Text Stop",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "content": "Stop"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "NzB17",
+                  "name": "Row Installing Dolphin",
+                  "width": "fill_container",
+                  "height": 120,
+                  "cornerRadius": 33,
+                  "gap": 22,
+                  "padding": [
+                    0,
+                    28
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "R2aohJ",
+                      "name": "Progress ring",
+                      "width": 46,
+                      "height": 46,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "KTqRf",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Track",
+                          "width": 46,
+                          "height": 46,
+                          "fill": "$well",
+                          "innerRadius": 0.7
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "NumHB",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Done",
+                          "width": 46,
+                          "height": 46,
+                          "fill": "$accent",
+                          "innerRadius": 0.7,
+                          "startAngle": 90,
+                          "sweepAngle": -226.8
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "CmHL0",
+                      "name": "Words",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "EhIwe",
+                          "name": "Text Installing Dolphin",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 27,
+                          "fontWeight": "800",
+                          "content": "Installing Dolphin"
+                        },
+                        {
+                          "type": "text",
+                          "id": "gzZY9",
+                          "name": "Text 63%",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 23,
+                          "fontWeight": "700",
+                          "content": "63%"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "R6M0E",
+                      "name": "Text Stop",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "content": "Stop"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "X7J0SZ",
+                  "name": "Section Earlier",
+                  "padding": [
+                    10,
+                    0,
+                    0,
+                    28
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Zf4DG",
+                      "name": "Text Earlier",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 23,
+                      "fontWeight": "800",
+                      "content": "Earlier"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "v632Fk",
+                  "name": "Row PCSX2 was not installed",
+                  "width": "fill_container",
+                  "height": 120,
+                  "cornerRadius": 33,
+                  "gap": 22,
+                  "padding": [
+                    0,
+                    28
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "vFyi3",
+                      "name": "Badge",
+                      "width": 46,
+                      "height": 46,
+                      "fill": "$amber",
+                      "cornerRadius": 99,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "EdohG",
+                          "name": "Icon warning",
+                          "width": 27.599999999999998,
+                          "height": 27.599999999999998,
+                          "library": "phosphor",
+                          "icon": "warning",
+                          "fill": "#2B2024"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "R9f0NF",
+                      "name": "Words",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "u3PGy7",
+                          "name": "Text PCSX2 was not inst",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 27,
+                          "fontWeight": "800",
+                          "content": "PCSX2 was not installed"
+                        },
+                        {
+                          "type": "text",
+                          "id": "TthN4",
+                          "name": "Text There is not enoug",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 23,
+                          "fontWeight": "700",
+                          "content": "There is not enough space"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "PnqL0",
+                      "name": "Text Try again",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "content": "Try again"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "vH06S",
+                  "name": "Row Game Boy Advance has its covers",
+                  "width": "fill_container",
+                  "height": 120,
+                  "cornerRadius": 33,
+                  "gap": 22,
+                  "padding": [
+                    0,
+                    28
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "MxtTa",
+                      "name": "Badge",
+                      "width": 46,
+                      "height": 46,
+                      "fill": "#BFDDB4",
+                      "cornerRadius": 99,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "wPUKb",
+                          "name": "Icon check",
+                          "width": 27.599999999999998,
+                          "height": 27.599999999999998,
+                          "library": "phosphor",
+                          "icon": "check",
+                          "fill": "#2B2024"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lYjqM",
+                      "name": "Words",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "j0UkJx",
+                          "name": "Text Game Boy Advance h",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 27,
+                          "fontWeight": "800",
+                          "content": "Game Boy Advance has its covers"
+                        },
+                        {
+                          "type": "text",
+                          "id": "J0VjEh",
+                          "name": "Text 61 found, 3 have n",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 23,
+                          "fontWeight": "700",
+                          "content": "61 found, 3 have none"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "TdDg3",
+          "x": 0,
+          "y": 2730,
+          "name": "Label A  In the dark",
+          "fill": "#3B2F33",
+          "fontFamily": "Nunito",
+          "fontSize": 40,
+          "fontWeight": "900",
+          "content": "A  In the dark"
+        },
+        {
+          "type": "frame",
+          "id": "o1L5v",
+          "x": 0,
+          "y": 2800,
+          "name": "A  In the dark",
+          "theme": {
+            "mode": "dark"
+          },
+          "width": 1920,
+          "height": 1200,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "notifications/dark-home.jpg",
+            "mode": "cover"
+          },
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "ngGZk",
+              "x": 53,
+              "y": 66,
+              "name": "Pill row",
+              "width": 1800,
+              "height": 68,
+              "justifyContent": "end",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "pvLoO",
+                  "name": "Status pill",
+                  "height": 68,
+                  "fill": "$panel",
+                  "cornerRadius": 34,
+                  "gap": 14,
+                  "padding": [
+                    0,
+                    26,
+                    0,
+                    16
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "M0qT4",
+                      "name": "Progress ring",
+                      "width": 38,
+                      "height": 38,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "HPUzF",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Track",
+                          "width": 38,
+                          "height": 38,
+                          "fill": "$well",
+                          "innerRadius": 0.7
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "ivMjd",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Done",
+                          "width": 38,
+                          "height": 38,
+                          "fill": "$accent",
+                          "innerRadius": 0.7,
+                          "startAngle": 90,
+                          "sweepAngle": -100.80000000000001
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "Myn3v",
+                      "name": "Text Getting covers",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 26,
+                      "fontWeight": "800",
+                      "content": "Getting covers"
+                    },
+                    {
+                      "type": "text",
+                      "id": "E3hFtI",
+                      "name": "Text 42 of 150",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 26,
+                      "fontWeight": "700",
+                      "content": "42 of 150"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "caVme",
+                      "name": "Divider",
+                      "width": 3,
+                      "height": 28,
+                      "fill": "$well",
+                      "cornerRadius": 2
+                    },
+                    {
+                      "type": "text",
+                      "id": "FyfhW",
+                      "name": "Text 10:29 pm",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 26,
+                      "fontWeight": "800",
+                      "content": "10:30 pm"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "themes": {
+    "mode": [
+      "light",
+      "dark"
+    ]
+  },
+  "variables": {
+    "bg": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#F6EFE9",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#1D1A20",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "panel": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFDFB",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#29252D",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "well": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#EADFD6",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#3B3540",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "text": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#3B2F33",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#F7EFEA",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "muted": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#75636A",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#B7A9B0",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "accent": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#0AA5DE",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#4CCBF5",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "good": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#4E9E5A",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#7CC588",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "amber": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#F7C98B",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#F7C98B",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    }
+  },
+  "fileToken": "ec648085-b98d-4311-9933-ee0e4725dc5e"
+}
