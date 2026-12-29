@@ -85,6 +85,10 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
   - RetroArch writes everything from `--appendconfig` into its own settings when it ends. So the values before the first border are kept in `before_border.cfg` and set again at the first start without one.
   - The community's pictures come from one commit of libretro/overlay-borders. Its licence is MIT, but the pictures were added by its keeper, not their makers, and show brands. So they are fetched by the player and never shipped, nor shown in our own pictures.
   - Raise `Borders.VERSION` when a drawing changes: finished ones are kept.
+- **In the quick settings over an emulator** (`in_game.gd`): `ButtonMap` writes what is possible to `panel.json` just before it starts the panel, and the panel answers with a word.
+  - RetroArch reads commands from its standard input, a named pipe only the player can open. Its network commands stay off: they listen on every address.
+  - The others get keys through the X server's XTEST. Shift has to be down well before F1: Dolphin otherwise sees F1 alone, which loads the old state, and then saves that over the new one.
+  - Tried on the PC with RetroArch, Dolphin, melonDS and PPSSPP. PCSX2's keys come from its settings file and were not tried, as that needs a BIOS. Not tried in Game Mode yet.
 - **Covers** (`rom_covers.gd`): libretro's list of names for a system is fetched once a month and compared without spelling, so other regions and older names are found.
 - **Art for systems**: SteamGridDB has a page for each machine; `RomSystems.ART` holds their numbers, as a search by name finds games instead.
 - A whole system's covers are fetched when its page opens, three at a time, the ones on screen first. Three failures in a row end it: that is the connection. Nothing is fetched during a game.

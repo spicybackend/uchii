@@ -84,6 +84,8 @@ func _ready() -> void:
 	add_child(_pad)
 	add_child(_buttons)
 	_buttons.close_wanted.connect(_close_game)
+	_buttons.game_wanted.connect(_player.do)
+	_buttons.game = _game_under_panel
 	add_child(_system)
 	add_child(_web)
 	_art.web = _web
@@ -167,6 +169,13 @@ func _ready() -> void:
 	rescan()
 	WorkerThreadPool.add_task(func() -> void: SteamShelf.dress())
 	_buttons.want("front")
+
+
+## Steam's menus only have something to say about games of its own. In others
+## its button still opens them.
+func _game_under_panel() -> Dictionary:
+	var store := _started.store if _started else ""
+	return {"steam": store == "steam", "about": _player.about() if store == "rom" else {"rows": []}}
 
 
 func _notification(what: int) -> void:

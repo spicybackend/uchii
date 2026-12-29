@@ -10,6 +10,11 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Borders around older games, such as a handheld's shell or an old television. Choose one for a system or a single game under **Change artwork > Border**. Uchii draws its own to fit your screen, and shows more made by NyNy77 and Nosh01.
 - Under **Change artwork**, the picture you choose shows a loader until it is here.
 - Go up from the top row to the status bar, and open **Activity** there with the controller.
+- Over an emulated game, the quick settings show what the emulator can do: save and load a state, or open its own menu. In RetroArch they also fast forward and restart the game.
+
+### Changed
+
+- Steam's menus are in the quick settings only over games from Steam. In others the Steam button still opens them.
 
 ### Fixed
 

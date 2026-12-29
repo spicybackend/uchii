@@ -32,7 +32,8 @@ func _ready() -> void:
 	_pad.keys_only = true
 	add_child(_pad)
 	add_child(_system)
-	_panel = QuickPanel.new(_system, SystemStatus.battery(), true, true)
+	var under := ButtonMap.read_game()
+	_panel = QuickPanel.new(_system, SystemStatus.battery(), under.steam, true, null, under.about)
 	add_child(_panel)
 	add_child(_hints())
 	_pad.moved.connect(func(way: Vector2i) -> void: _panel.move(way))

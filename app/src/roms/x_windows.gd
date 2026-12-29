@@ -1,6 +1,6 @@
 class_name XWindows
 ## Asks windows to close, as their close button would, so a program quits its
-## own way and saves first. It speaks to the X server itself: xprop cannot send
+## own way and saves first. And presses keys for the program in front. It speaks to the X server itself: xprop cannot send
 ## this, and other tools are not on every handheld.
 ##
 ## Whose a window is, is asked of the server. A program in a Flatpak only knows
@@ -40,6 +40,37 @@ func _close(pids: Array, display: String) -> int:
 		_atom("WM_PROTOCOLS")
 	_peer.disconnect_from_host()
 	return asked
+
+
+## Presses these keys together, as a keyboard would. Emulators look at the keys
+## now and then, so they stay down for a moment: for a worker.
+static func press(keys: Array, display := OS.get_environment("DISPLAY")) -> bool:
+	var x := XWindows.new()
+	if not x._connect(display):
+		return false
+	var test := x._ask(98, 0, _name("XTEST"))
+	if test.size() < 32 or test[8] == 0:
+		return false
+	# One after the other, and back in the other order. Dolphin saves with Shift
+	# and F1 but loads with F1: were it to see F1 first, it would go back to the
+	# old state and save that over the new.
+	var back := keys.duplicate()
+	back.reverse()
+	for step: Array in [[2, keys], [3, back]]:
+		for k: int in step[1]:
+			x._send(test[9], 2, key_event(step[0], k))
+			# Asking for something makes sure that it has arrived.
+			x._atom("WM_PROTOCOLS")
+			OS.delay_msec(100)
+	x._peer.disconnect_from_host()
+	return true
+
+
+## `kind`: 2 for down, 3 for up.
+static func key_event(kind: int, key: int) -> PackedByteArray:
+	var e := PackedByteArray([kind, key])
+	e.resize(32)
+	return e
 
 
 ## The event that says "please close".

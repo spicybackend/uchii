@@ -11,6 +11,8 @@ extends Node
 
 ## The player wants the game under our panel to end.
 signal close_wanted
+## Something for the emulator under our panel, see InGame.
+signal game_wanted(what: String)
 
 const BUS := "org.shadowblip.InputPlumber"
 const DEVICE := "/org/shadowblip/InputPlumber/CompositeDevice"
@@ -27,6 +29,8 @@ const PANEL_KEYS := {
 const PANEL_REST: Array[String] = ["North", "West", "Guide", "Select", "Start", "LeftBumper", "RightBumper", "LeftStick", "RightStick", "LeftPaddle1", "LeftPaddle2", "RightPaddle1", "RightPaddle2", "RightPaddle3"]
 const NOBODY := "KeyF24"
 const UNIT := "uchii-panel"
+## Tells the panel, which is a program of its own, what game it is over.
+const GAME := "user://panel.json"
 ## Ends with Uchii, even when that is killed: Steam would wait for it and not
 ## start Uchii again.
 const LISTEN_SCRIPT := """
@@ -50,6 +54,9 @@ var _listener: Thread
 var _listener_id := 0
 ## The second Uchii that shows the panel over a game.
 var _panel_open := false
+## Asked when the panel opens: `{ steam, about }`. `steam`: a game of Steam's,
+## so its menus have something to say about it.
+var game := func() -> Dictionary: return {"steam": true, "about": {"rows": []}}
 var _again := Timer.new()
 
 
@@ -247,7 +254,7 @@ func _listen() -> void:
 			"panel":
 				if _want == "game" and not _panel_open:
 					_panel_open = true
-					WorkerThreadPool.add_task(_show_panel)
+					_tell_panel.call_deferred()
 			"map": _again.start.call_deferred()
 
 
@@ -257,6 +264,24 @@ static func meaning(line: String) -> String:
 	if line.contains("'ProfileName': <'") and not line.contains("'ProfileName': <'" + MARK):
 		return "map"
 	return ""
+
+
+func _tell_panel() -> void:
+	var f := FileAccess.open(GAME, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(game.call()))
+		f.close()
+	WorkerThreadPool.add_task(_show_panel)
+
+
+## What `_tell_panel` wrote. Steam's menus are offered when that is unclear.
+static func read_game() -> Dictionary:
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(GAME)) if FileAccess.file_exists(GAME) else null
+	var out := {"steam": true, "about": {"rows": []}}
+	if got is Dictionary and got.get("about") is Dictionary and got.about.get("rows") is Array:
+		out.steam = got.get("steam") != false
+		out.about = got.about
+	return out
 
 
 ## Runs until the panel closes. It starts outside Steam's process tree, or
@@ -286,6 +311,8 @@ func _show_panel() -> void:
 		steam_menu.call_deferred(pick == "steam_quick")
 	elif pick == "close_game":
 		close_wanted.emit.call_deferred()
+	elif pick != "":
+		game_wanted.emit.call_deferred(pick)
 
 
 func _end_panel() -> void:

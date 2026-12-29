@@ -20,6 +20,7 @@ func run() -> void:
 	installing()
 	own_programs()
 	ending()
+	in_game()
 	OS.execute("rm", ["-rf", base])
 
 
@@ -166,3 +167,57 @@ func own_programs() -> void:
 	l.press("menu")
 	t.eq(kept, ["-f -g {game}"], "a command changed, the game goes in and out as a whole")
 	l.free()
+
+
+## Leaves the volume of this computer alone.
+class Untouched extends SystemControl:
+	func read() -> void:
+		pass
+
+
+func in_game() -> void:
+	Prefs.write("emulators/settings", {"retroarch": "ours", "dolphin": "ours", "cemu": "ours", "ppsspp": "own"})
+	var g := Game.new()
+	g.store = "rom"
+	g.system = "snes"
+	g.path = "/roms/snes/Made-up game (World).sfc"
+	var about := InGame.about("ra:snes9x", g, true)
+	t.eq([about.rows, about.fast, about.saved, about.menu], [["save", "load", "fast", "restart", "menu"], true, 0, "RetroArch"], "what RetroArch can do")
+	t.put("user://saves/snes/states/Made-up game (World).state", "x")
+	t.eq(InGame.about("ra:snes9x", g, false).saved > 0, true, "it knows when the state was saved")
+	OS.execute("rm", ["-rf", ProjectSettings.globalize_path("user://saves/snes")])
+	t.eq([InGame.about("dolphin", g, false).rows, InGame.about("cemu", g, false).rows, InGame.about("ppsspp", g, false).rows], [["save", "load"], [], []], "others can do less, and nothing with the player's own settings")
+	Prefs.write("emulators/settings", {})
+	t.eq([InGame.ago(100, 130), InGame.ago(0, 5 * 60), InGame.ago(0, 7300), InGame.ago(0, 90000), InGame.ago(0, 400000)], ["Just now", "5 min ago", "2 h ago", "Yesterday", "4 days ago"], "how long ago")
+
+	# The way in: a stand-in reads what we say, without a name being a command.
+	var door := InGame.door(base)
+	var c := InGame.through(door, ["head", "-n", "1", "-", "$(touch %s/oops)" % base])
+	t.eq([c[0], c[-1]], ["sh", "$(touch %s/oops)" % base], "the command itself is not changed")
+	var io := OS.execute_with_pipe(c[0], InGame.through(door, ["head", "-n", "1"]).slice(1))
+	t.eq([InGame.tell(door, "SAVE_STATE"), io.stdio.get_line()], [true, "SAVE_STATE"], "it hears us")
+	var e := XWindows.key_event(2, 67)
+	t.eq([e.size(), e[0], e[1]], [32, 2, 67], "a pressed key for the X server")
+
+	var system := Untouched.new()
+	var got := []
+	var ids := func(steam: bool, what: Dictionary) -> QuickPanel:
+		var p := QuickPanel.new(system, [80, false], steam, true, null, what)
+		p.picked.connect(func(id: String) -> void: got.append(id))
+		return p
+	var steam_game: QuickPanel = ids.call(true, {"rows": []})
+	t.eq(steam_game._ids, ["sleep", "close_game", "steam", "steam_quick"], "over a game of Steam's")
+	var rom: QuickPanel = ids.call(false, about)
+	t.eq(rom._ids, ["save", "fast", "restart", "menu", "sleep", "close_game"], "over an emulator, before anything was saved")
+	about.saved = 1
+	var saved: QuickPanel = ids.call(false, JSON.parse_string(JSON.stringify(about)))
+	t.eq(saved._ids.slice(0, 2), ["save", "load"], "and after")
+	saved.press("accept")
+	saved.move(Vector2i.DOWN)
+	saved.press("accept")
+	t.eq(got, ["save"], "going back to a state asks first")
+	saved.press("accept")
+	t.eq(got, ["save", "load"], "and then does it")
+	for p: QuickPanel in [steam_game, rom, saved]:
+		p.free()
+	system.free()

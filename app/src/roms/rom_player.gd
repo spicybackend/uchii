@@ -24,6 +24,10 @@ var _stopping := false
 ## Counts, so that one that was called off starts nothing.
 var _drawing := 0
 var _border := ""
+## Where RetroArch hears us, see InGame, or "".
+var _door := ""
+## The game runs faster than it should.
+var _fast := false
 var _watch := Timer.new()
 
 
@@ -132,6 +136,9 @@ func _launch() -> void:
 		s.pad_guid = Input.get_joy_guid(pads[0])
 		s.pad = EmulatorSetup.pad_name(Input.get_joy_name(pads[0]), s.pad_guid)
 	var c := EmulatorRun.command(_choice, library.installed, s)
+	_fast = false
+	_door = InGame.door(s.dir) if id == "retroarch" and Emulators.uses_ours(id) and OS.get_name() == "Linux" else ""
+	c = InGame.through(_door, c)
 	_pid = maxi(0, OS.create_process(c[0], c.slice(1)))
 	_since = Time.get_ticks_msec()
 	print("%s started, process %d" % [emulator(), _pid])
@@ -171,6 +178,30 @@ func _look() -> void:
 		_fail("%s closed again right away. %s" % [emulator(), why])
 	else:
 		ended.emit()
+
+
+## What the quick settings can do to the game now, see InGame.about.
+func about() -> Dictionary:
+	return InGame.about(_choice, game, _fast) if is_running() else {"rows": []}
+
+
+## One of those.
+func do(what: String) -> void:
+	var how: Variant = InGame.ALL.get(Emulators.program_of(_choice), {}).get(what)
+	if how == null or not is_running():
+		return
+	print("%s: %s" % [emulator(), what])
+	if what == "fast":
+		_fast = not _fast
+	var door := _door
+	WorkerThreadPool.add_task(func() -> void:
+		if how is Array:
+			# The game is in front again only a moment after the panel has gone.
+			OS.delay_msec(250)
+			if not XWindows.press(how):
+				print("no key could be pressed")
+		elif door != "" and not InGame.tell(door, how):
+			print("RetroArch did not hear it"))
 
 
 ## Ends the game that runs, gently, so that saves are written. Returns at

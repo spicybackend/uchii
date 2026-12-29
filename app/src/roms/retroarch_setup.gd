@@ -55,6 +55,8 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 	var set_now := Borders.change(config, s.dir, s.border)
 	set_now.merge({
 		"system_directory": system, "savefile_directory": saves + "/saves", "savestate_directory": saves + "/states", "libretro_directory": s.dir + "/cores",
+		# How our quick settings reach it, see InGame.
+		"stdin_cmd_enable": "true",
 	})
 	EmulatorFiles.ini(now, {}, {"": _quoted(set_now)})
 	return PackedStringArray(["--config", config, "--appendconfig", now, "--fullscreen", "-L", s.core, s.rom])

@@ -14,20 +14,23 @@ var _at := 0
 var _tall := 62.0
 ## Until the player moves, the panel starts at the top.
 var _used := false
-## Closing a game asks once more, in the row itself.
-var _sure := false
+## The row that asks once more, because something can be lost, or "".
+var _sure := ""
+## What can be done to an emulator under the panel, see InGame.about.
+var _game := {"rows": []}
 var _ids: Array[String] = []
 var _rows: Array[PanelContainer] = []
 
 
 ## `battery` as SystemStatus gives it. `with_steam`: offer Steam's own menus.
-func _init(system: SystemControl, battery: Array, with_steam: bool, over_game := false, activity: Activity = null) -> void:
+func _init(system: SystemControl, battery: Array, with_steam: bool, over_game := false, activity: Activity = null, game := {"rows": []}) -> void:
 	super()
 	_system = system
 	_battery = battery
 	_with_steam = with_steam
 	_over_game = over_game
 	_activity = activity
+	_game = game
 	resized.connect(refresh)
 	system.changed.connect(refresh)
 	refresh()
@@ -50,8 +53,8 @@ func move(way: Vector2i) -> void:
 		var to := clampi(_at + way.y, 0, _ids.size() - 1)
 		if to != _at:
 			_at = to
-			if _sure:
-				_sure = false
+			if _sure != "":
+				_sure = ""
 				refresh()
 			_mark()
 			ticked.emit()
@@ -77,11 +80,11 @@ func _pick() -> void:
 			var all := _system.powers
 			_system.set_power(all[(all.find(_system.power) + 1) % all.size()])
 			ticked.emit()
-		"close_game":
-			if _sure:
-				picked.emit("close_game")
+		"close_game", "load", "restart":
+			if _sure == _ids[_at]:
+				picked.emit(_sure)
 			else:
-				_sure = true
+				_sure = _ids[_at]
 				_used = true
 				refresh()
 				ticked.emit()
@@ -111,26 +114,48 @@ func refresh() -> void:
 		items.append(["activity", "pulse", "Activity", _activity.summary()])
 	if not _over_game:
 		items.append(["settings", "gear-six", "Uchii settings", ""])
+	# What belongs to the emulator stands apart.
+	var parts := []
+	if not _game.rows.is_empty():
+		parts.append(items.size())
+		items.append_array(_game_rows())
+		parts.append(items.size())
 	items.append(["sleep", "moon-stars", "Sleep", ""])
 	if _over_game:
-		items.append(["close_game", "x-circle", "Sure? Unsaved progress is lost" if _sure else "Close game", ""])
-	# What belongs to a store is apart from the rest, at the end.
-	var store_from := items.size()
+		items.append(["close_game", "x-circle", "Sure? Unsaved progress is lost" if _sure == "close_game" else "Close game", ""])
+	# And what belongs to a store, at the end.
 	if _with_steam:
+		parts.append(items.size())
 		items.append(["steam", "steam-logo", "Steam menu", ""])
 		items.append(["steam_quick", "sliders-horizontal", "Steam quick access", ""])
 	# Values arrive a moment after the panel opens: stay on the same row.
 	var was := _ids[_at] if _at < _ids.size() else ""
 	_ids.clear()
 	# On a low screen the rows move closer.
-	_tall = clampf((size.y - 108 - 52 - 48 - 14 - 8 * (items.size() + 2)) / items.size(), 48, 62) if size.y > 0 else 62.0
+	_tall = clampf((size.y - 108 - 52 - 48 - (14 + 8) * parts.size() - 8 * (items.size() + 1)) / items.size(), 48, 62) if size.y > 0 else 62.0
 	for i in items.size():
-		if i == store_from:
+		if i in parts:
 			list.add_child(_divider())
 		_ids.append(items[i][0])
 		list.add_child(_row(i, items[i]))
 	_at = maxi(0, _ids.find(was)) if _used else 0
 	_mark()
+
+
+func _game_rows() -> Array:
+	var out := []
+	for what: String in _game.rows:
+		match what:
+			"save": out.append(["save", "floppy-disk", "Save state", ""])
+			"load":
+				var at := int(_game.saved)
+				# Without one there is nothing to go back to.
+				if at != 0:
+					out.append(["load", "clock-counter-clockwise", "Sure? Unsaved progress is lost" if _sure == "load" else "Load state", "" if at < 0 or _sure == "load" else InGame.ago(at, int(Time.get_unix_time_from_system()))])
+			"fast": out.append(["fast", "fast-forward", "Fast forward", "On" if _game.fast else "Off"])
+			"restart": out.append(["restart", "arrow-counter-clockwise", "Sure? Unsaved progress is lost" if _sure == "restart" else "Restart game", ""])
+			"menu": out.append(["menu", "list", "%s menu" % _game.menu, ""])
+	return out
 
 
 func _divider() -> Control:
@@ -172,8 +197,8 @@ func _row(i: int, item: Array) -> Control:
 		if clicked(e):
 			var other := _at != i
 			_at = i
-			if other and _sure:
-				_sure = false
+			if other and _sure != "":
+				_sure = ""
 				refresh()
 			_mark()
 			_pick())
