@@ -19,10 +19,10 @@ reviews:
     base_branches: [main]
 
   # Made by scripts, art, or lock files: nothing for a reviewer to read.
+  # Design files (.pen) stay in: they are text and can hold game names.
   path_filters:
     - "!**/*.uid"
     - "!**/*.import"
-    - "!**/*.pen"
     - "!**/*.{png,jpg,jpeg,webp,svg,ogg,wav,ttf,otf,gz}"
     - "!app/roms/bios.tsv"
     - "!site/pnpm-lock.yaml"
