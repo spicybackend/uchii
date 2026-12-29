@@ -876,4 +876,10 @@ func holding() -> void:
 	for e: InputEvent in [InputEventScreenTouch.new(), InputEventScreenDrag.new(), InputEventMouseMotion.new(), InputEventMouseButton.new()]:
 		pad._input(e)
 	eq(awake[0], 4, "a finger and the mouse wake Uchii too")
+	var meant := [0]
+	pad.meant.connect(func() -> void: meant[0] += 1)
+	pad._input(InputEventMouseMotion.new())
+	eq(meant[0], 0, "a pointer that only moves says nothing about the player")
+	pad._input(InputEventMouseButton.new())
+	eq(meant[0], 1, "a click does")
 	pad.free()

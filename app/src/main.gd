@@ -141,9 +141,8 @@ func _ready() -> void:
 		_grid.refresh(g))
 	_pad.moved.connect(_on_move)
 	_pad.pressed.connect(_on_press)
-	_pad.used.connect(func() -> void:
-		_may_follow = false
-		_wake())
+	_pad.used.connect(_wake)
+	_pad.meant.connect(func() -> void: _may_follow = false)
 	_pad.wrote.connect(_on_text)
 	_pad.can_hold = _can_hold
 	_pad.held.connect(_on_hold)

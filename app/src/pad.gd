@@ -6,6 +6,9 @@ signal moved(direction: Vector2i)
 signal pressed(action: String)
 ## Anything at all came in, a finger or the mouse too.
 signal used
+## The same without a pointer that only moves: it also does by itself, when
+## windows open and close under it.
+signal meant
 ## A button was kept down for which `can_hold` says yes.
 signal held(action: String)
 ## Letters from a keyboard. "\b" deletes.
@@ -110,6 +113,8 @@ func _use(device: int) -> void:
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouse or e is InputEventScreenTouch or e is InputEventScreenDrag:
 		used.emit()
+		if not e is InputEventMouseMotion:
+			meant.emit()
 		return
 	if keys_only and (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
@@ -126,6 +131,7 @@ func _input(e: InputEvent) -> void:
 			_button("k%d" % e.physical_keycode, _swapped(EXTRA[e.physical_keycode]), e.pressed)
 	elif e is InputEventKey and e.pressed and _write(e):
 		used.emit()
+		meant.emit()
 	elif e is InputEventKey and not e.echo:
 		if KEY_WAYS.has(e.keycode):
 			_hold("k%d" % e.keycode, KEY_WAYS[e.keycode] if e.pressed else Vector2i.ZERO)
@@ -149,6 +155,7 @@ func _process(delta: float) -> void:
 		if _down_for >= HOLD:
 			_maybe = ""
 			used.emit()
+			meant.emit()
 			held.emit(_maybe_for)
 	if _held.is_empty():
 		return
@@ -157,6 +164,7 @@ func _process(delta: float) -> void:
 		_wait = AGAIN
 		moved.emit(_held.values()[-1])
 		used.emit()
+		meant.emit()
 
 
 ## Forgets what is held. A button let go while another window has the focus
@@ -177,6 +185,7 @@ func _button(from: String, action: String, down: bool) -> void:
 		_maybe_for = action
 		_down_for = 0.0
 		used.emit()
+		meant.emit()
 	else:
 		_press(action)
 
@@ -184,6 +193,7 @@ func _button(from: String, action: String, down: bool) -> void:
 func _press(action: String) -> void:
 	_maybe = ""
 	used.emit()
+	meant.emit()
 	pressed.emit(action)
 
 
@@ -219,6 +229,7 @@ func _hold(from: String, way: Vector2i) -> void:
 	_wait = FIRST
 	_maybe = ""
 	used.emit()
+	meant.emit()
 	moved.emit(way)
 
 
