@@ -16,31 +16,63 @@ const ESCAPE := 9
 ## `{ emulator: { what: the command, or the keys } }`. Tried with each, see
 ## NOTES.md. Cemu has nothing of the kind.
 const ALL := {
-	"retroarch": {"save": "SAVE_STATE", "load": "LOAD_STATE", "fast": "FAST_FORWARD", "restart": "RESET", "menu": "MENU_TOGGLE"},
+	"retroarch": {"save": "SAVE_STATE", "load": "LOAD_STATE_SLOT", "fast": "FAST_FORWARD", "restart": "RESET", "menu": "MENU_TOGGLE"},
 	"dolphin": {"save": [SHIFT, F1], "load": [F1]},
 	"melonds": {"save": [SHIFT, F1], "load": [F1]},
 	"pcsx2": {"save": [F1], "load": [F3], "menu": [ESCAPE]},
 	"ppsspp": {"menu": [ESCAPE]},
 }
+## The first and the last slot, with the numbers the emulator itself shows.
+## These two have a key for each, F1 to F8. The others choose in their menu.
+const SLOTS := {"retroarch": [0, 9], "dolphin": [1, 8], "melonds": [1, 8]}
 
 
-## What the panel has to know about the game under it: `{ rows, fast, saved,
-## menu }`. `saved` is when the state was saved, 0 for never, -1 for unknown.
-static func about(choice: String, game: Game, fast: bool) -> Dictionary:
+## What the panel has to know about the game under it: `{ rows, fast, menu,
+## slot, slots, saved }`. `slots` are the first and last, or empty. `saved` is
+## when each was saved: 0 for never, and -1 for all when that is unknown.
+static func about(choice: String, game: Game, fast: bool, slot: int) -> Dictionary:
 	var id := Emulators.program_of(choice)
 	if not ALL.has(id) or not Emulators.uses_ours(id):
 		return {"rows": []}
-	return {"rows": ALL[id].keys(), "fast": fast, "saved": saved_at(id, game), "menu": Emulators.ALL[id].name}
+	var out := {"rows": ALL[id].keys(), "fast": fast, "menu": Emulators.ALL[id].name, "slot": slot, "slots": SLOTS.get(id, []), "saved": [-1]}
+	if SLOTS.has(id):
+		out.rows.push_front("slot")
+		out.saved = range(SLOTS[id][0], SLOTS[id][1] + 1).map(func(n: int) -> int: return saved_at(id, game, n))
+	return out
+
+
+## The slot a game starts with: the one saved last, else the first.
+static func first_slot(choice: String, game: Game) -> int:
+	var id := Emulators.program_of(choice)
+	var best: int = SLOTS.get(id, [0])[0]
+	for n in range(SLOTS[id][0], SLOTS[id][1] + 1) if SLOTS.has(id) else []:
+		if saved_at(id, game, n) > maxi(0, saved_at(id, game, best)):
+			best = n
+	return best
+
+
+static func saved_at(id: String, game: Game, slot: int) -> int:
+	var file := state_file(id, game, slot)
+	if file == "":
+		return -1
+	return FileAccess.get_modified_time(file) if FileAccess.file_exists(file) else 0
 
 
 ## These two name a state after the file of the game.
-static func saved_at(id: String, game: Game) -> int:
-	var file := ProjectSettings.globalize_path("user://saves/%s/states/%s" % [game.system, game.path.get_file().get_basename()])
+static func state_file(id: String, game: Game, slot: int) -> String:
+	var base := ProjectSettings.globalize_path("user://saves/%s/states/%s" % [game.system, game.path.get_file().get_basename()])
 	match id:
-		"retroarch": file += ".state"
-		"melonds": file += ".ml1"
-		_: return -1
-	return FileAccess.get_modified_time(file) if FileAccess.file_exists(file) else 0
+		"retroarch": return base + ".state" + (str(slot) if slot > 0 else "")
+		"melonds": return base + ".ml%d" % slot
+	return ""
+
+
+## The keys for this, in that slot.
+static func keys(id: String, what: String, slot: int) -> Array:
+	var out: Array = ALL[id][what].duplicate()
+	if SLOTS.has(id):
+		out[-1] += slot - 1
+	return out
 
 
 ## How long ago, short enough for a row.
@@ -79,3 +111,104 @@ static func through(file: String, command: PackedStringArray) -> PackedStringArr
 static func tell(file: String, word: String) -> bool:
 	# Godot runs this through a shell itself, which must not fill in ours.
 	return OS.execute("timeout", ["1", "sh", "-c", ButtonMap.for_shell("printf '%s\\n' \"$1\" >\"$0\""), ButtonMap.for_shell(file), word]) == 0
+
+
+## From one press of a button to the next, or RetroArch takes them for one.
+const STEP := 100
+## What a state is called while it is out of the way.
+const ASIDE := ".kept"
+static var _one_by_one := Mutex.new()
+
+
+## RetroArch cannot be told in which slot to save, only to go one up or down,
+## and the player can do that in its menu too. So `from` is only where we think
+## it is, and what it writes may belong somewhere else.
+##
+## All other states are locked meanwhile. RetroArch waits for a locked file, so
+## when nothing comes they step aside, it writes, and they come back. What it
+## wrote goes to the slot that was meant. Gives the slot RetroArch is at, or -2
+## when nothing was saved. For a worker.
+static func save_in(door_: String, game: Game, from: int, to: int) -> int:
+	_one_by_one.lock()
+	_go(door_, from, to)
+	var file := state_file("retroarch", game, to)
+	var others := _states(game).filter(func(f: String) -> bool: return f not in [file, file + ".png"])
+	var was := {file: _stamp(file)}
+	_lock(others, true)
+	tell(door_, ALL.retroarch.save)
+	var got := _wait(game, was, others)
+	if got == "":
+		for f: String in others:
+			DirAccess.rename_absolute(f, f + ASIDE)
+		got = _wait(game, was, [])
+	if got != "" and got != file:
+		for end: String in ["", ".png"]:
+			if FileAccess.file_exists(got + end):
+				DirAccess.rename_absolute(got + end, file + end)
+	_come_back(others)
+	if got != file:
+		tell(door_, "SHOW_MSG " + ("Not saved" if got == "" else "Moved to slot %d" % to))
+	_one_by_one.unlock()
+	if got == "":
+		return -2
+	var end := got.trim_prefix(state_file("retroarch", game, 0))
+	return -1 if end == ".auto" else int(end)
+
+
+## The state that is new since then and finished, or "".
+static func _wait(game: Game, was: Dictionary, known: Array) -> String:
+	for i in 25:
+		OS.delay_msec(100)
+		for f: String in _states(game):
+			if f.ends_with(".png") or f.ends_with(ASIDE) or f in known or _stamp(f) == was.get(f, []):
+				continue
+			# Its picture comes after it.
+			var last := []
+			while last != _stamp(f) + _stamp(f + ".png"):
+				last = _stamp(f) + _stamp(f + ".png")
+				OS.delay_msec(500)
+			return f
+	return ""
+
+
+## Loading can say which. The steps are for what RetroArch then shows.
+static func load_from(door_: String, from: int, slot: int) -> void:
+	_one_by_one.lock()
+	_go(door_, from, slot)
+	tell(door_, "%s %d" % [ALL.retroarch.load, slot])
+	_one_by_one.unlock()
+
+
+static func _go(door_: String, from: int, to: int) -> void:
+	for i in absi(to - from):
+		tell(door_, "STATE_SLOT_PLUS" if to > from else "STATE_SLOT_MINUS")
+		OS.delay_msec(STEP)
+
+
+## All of the game's states and their pictures.
+static func _states(game: Game) -> Array:
+	var first := state_file("retroarch", game, 0)
+	var dir := first.get_base_dir()
+	return Array(DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray()).filter(func(f: String) -> bool: return f.begins_with(first.get_file())).map(func(f: String) -> String: return dir + "/" + f)
+
+
+static func _stamp(file: String) -> Array:
+	return [FileAccess.get_modified_time(file), FileAccess.get_md5(file)] if FileAccess.file_exists(file) else []
+
+
+static func _lock(files: Array, on: bool) -> void:
+	for f: String in files:
+		if FileAccess.file_exists(f):
+			FileAccess.set_unix_permissions(f, FileAccess.UNIX_READ_OWNER if on else FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+
+
+static func _come_back(files: Array) -> void:
+	for f: String in files:
+		if FileAccess.file_exists(f + ASIDE):
+			DirAccess.rename_absolute(f + ASIDE, f)
+	_lock(files, false)
+
+
+## In case Uchii ended in the middle of it.
+static func tidy(game: Game) -> void:
+	_come_back(_states(game).map(func(f: String) -> String: return f.trim_suffix(ASIDE)))

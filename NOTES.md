@@ -87,6 +87,7 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
   - Raise `Borders.VERSION` when a drawing changes: finished ones are kept.
 - **In the quick settings over an emulator** (`in_game.gd`): `ButtonMap` writes what is possible to `panel.json` just before it starts the panel, and the panel answers with a word.
   - RetroArch reads commands from its standard input, a named pipe only the player can open. Its network commands stay off: they listen on every address.
+  - RetroArch 1.22 cannot be told in which slot to save, only to go up or down, and its own menu changes the slot too. So `save_in` checks where the state went and moves it. Locking the other states is not enough: RetroArch waits for a locked file and then writes over it. Newer versions have `SAVE_STATE_SLOT`.
   - The others get keys through the X server's XTEST. Shift has to be down well before F1: Dolphin otherwise sees F1 alone, which loads the old state, and then saves that over the new one.
   - Tried on the PC with RetroArch, Dolphin, melonDS and PPSSPP. PCSX2's keys come from its settings file and were not tried, as that needs a BIOS. Not tried in Game Mode yet.
 - **Covers** (`rom_covers.gd`): libretro's list of names for a system is fetched once a month and compared without spelling, so other regions and older names are found.

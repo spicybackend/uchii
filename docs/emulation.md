@@ -104,14 +104,14 @@ Saves of one emulator may not work in another.
 - **Close game** in the quick settings ends any emulator and gives it time to save. On a handheld with InputPlumber they open over the game.
 - The quick settings also have what the emulator itself can do, when it uses Uchii's settings:
 
-  | | Save and load state | Fast forward, restart | Its own menu |
-  |---|---|---|---|
-  | RetroArch | Yes | Yes | Yes |
-  | PCSX2 | Yes | | Yes |
-  | Dolphin, melonDS | Yes | | |
-  | PPSSPP | In its menu | | Yes |
+  | | Save and load state | Slots | Fast forward, restart | Its own menu |
+  |---|---|---|---|---|
+  | RetroArch | Yes | 0 to 9 | Yes | Yes |
+  | PCSX2 | Yes | In its menu | | Yes |
+  | Dolphin, melonDS | Yes | 1 to 8 | | |
+  | PPSSPP | In its menu | In its menu | | Yes |
 
-  There is one state for each game, and saving again replaces it. The game's own saves are apart from it.
+  Press left or right on **Save slot** to choose where to save and load. Saving again in a slot replaces what was in it. A game starts with the slot you saved last, except in Dolphin, which starts with slot 1. The game's own saves are apart from all this.
 - **RetroArch's own menu** opens when you press both sticks in.
 - What you change inside an emulator stays. Uchii only sets the folders and the controller again.
 

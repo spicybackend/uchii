@@ -12,7 +12,8 @@ extends Node
 ## The player wants the game under our panel to end.
 signal close_wanted
 ## Something for the emulator under our panel, see InGame.
-signal game_wanted(what: String)
+## `slot`: where to save or load, -1 for none.
+signal game_wanted(what: String, slot: int)
 
 const BUS := "org.shadowblip.InputPlumber"
 const DEVICE := "/org/shadowblip/InputPlumber/CompositeDevice"
@@ -295,6 +296,7 @@ func _show_panel() -> void:
 	c.append_array([OS.get_executable_path(), "--log-file", ProjectSettings.globalize_path("user://logs/panel.log"), "--", "--panel"])
 	var io := OS.execute_with_pipe("env", c)
 	var pick := ""
+	var slot := -1
 	if not io.is_empty():
 		var pipe: FileAccess = io.stdio
 		while true:
@@ -303,6 +305,8 @@ func _show_panel() -> void:
 				break
 			if line.begins_with("pick "):
 				pick = line.trim_prefix("pick ")
+			if line.begins_with("slot "):
+				slot = int(line.trim_prefix("slot "))
 			if line.begins_with("panel: "):
 				print(line)
 	_panel_open = false
@@ -311,8 +315,9 @@ func _show_panel() -> void:
 		steam_menu.call_deferred(pick == "steam_quick")
 	elif pick == "close_game":
 		close_wanted.emit.call_deferred()
-	elif pick != "":
-		game_wanted.emit.call_deferred(pick)
+	# Also without a pick: the slot stays chosen.
+	elif pick != "" or slot >= 0:
+		game_wanted.emit.call_deferred(pick, slot)
 
 
 func _end_panel() -> void:

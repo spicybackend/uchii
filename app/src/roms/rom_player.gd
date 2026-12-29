@@ -28,6 +28,9 @@ var _border := ""
 var _door := ""
 ## The game runs faster than it should.
 var _fast := false
+## The slot for states the player chose, and the one RetroArch is at.
+var _slot := 0
+var _ra_slot := 0
 var _watch := Timer.new()
 
 
@@ -137,6 +140,9 @@ func _launch() -> void:
 		s.pad = EmulatorSetup.pad_name(Input.get_joy_name(pads[0]), s.pad_guid)
 	var c := EmulatorRun.command(_choice, library.installed, s)
 	_fast = false
+	_slot = InGame.first_slot(_choice, game)
+	_ra_slot = 0
+	InGame.tidy(game)
 	_door = InGame.door(s.dir) if id == "retroarch" and Emulators.uses_ours(id) and OS.get_name() == "Linux" else ""
 	c = InGame.through(_door, c)
 	_pid = maxi(0, OS.create_process(c[0], c.slice(1)))
@@ -182,25 +188,43 @@ func _look() -> void:
 
 ## What the quick settings can do to the game now, see InGame.about.
 func about() -> Dictionary:
-	return InGame.about(_choice, game, _fast) if is_running() else {"rows": []}
+	return InGame.about(_choice, game, _fast, _slot) if is_running() else {"rows": []}
 
 
-## One of those.
-func do(what: String) -> void:
-	var how: Variant = InGame.ALL.get(Emulators.program_of(_choice), {}).get(what)
+## One of those, in this slot.
+func do(what: String, slot: int) -> void:
+	var id := Emulators.program_of(_choice)
+	if slot >= 0:
+		_slot = slot
+	var how: Variant = InGame.ALL.get(id, {}).get(what)
 	if how == null or not is_running():
 		return
-	print("%s: %s" % [emulator(), what])
+	print("%s: %s %d" % [emulator(), what, _slot])
 	if what == "fast":
 		_fast = not _fast
 	var door := _door
+	var from := _ra_slot
+	var to := _slot
+	var of := game
+	if id == "retroarch" and what in ["save", "load"]:
+		_ra_slot = to
 	WorkerThreadPool.add_task(func() -> void:
 		if how is Array:
 			# The game is in front again only a moment after the panel has gone.
 			OS.delay_msec(250)
-			if not XWindows.press(how):
+			if not XWindows.press(InGame.keys(id, what, to)):
 				print("no key could be pressed")
-		elif door != "" and not InGame.tell(door, how):
+		elif door == "":
+			pass
+		elif what == "save":
+			var at := InGame.save_in(door, of, from, to)
+			if at == -2:
+				print("RetroArch did not save")
+			else:
+				set_deferred("_ra_slot", at)
+		elif what == "load":
+			InGame.load_from(door, from, to)
+		elif not InGame.tell(door, how):
 			print("RetroArch did not hear it"))
 
 

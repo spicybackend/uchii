@@ -76,6 +76,8 @@ func _close(pick: String) -> void:
 		return
 	_closing = true
 	_panel.visible = false
+	if _panel.slot >= 0:
+		print("slot %d" % _panel.slot)
 	if pick == "sleep":
 		_system.sleep()
 	elif pick != "":

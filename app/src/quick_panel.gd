@@ -18,6 +18,8 @@ var _used := false
 var _sure := ""
 ## What can be done to an emulator under the panel, see InGame.about.
 var _game := {"rows": []}
+## The slot for states, -1 when the emulator has none we can choose.
+var slot := -1
 var _ids: Array[String] = []
 var _rows: Array[PanelContainer] = []
 
@@ -31,6 +33,8 @@ func _init(system: SystemControl, battery: Array, with_steam: bool, over_game :=
 	_over_game = over_game
 	_activity = activity
 	_game = game
+	if "slot" in _game.rows:
+		slot = int(_game.slot)
 	resized.connect(refresh)
 	system.changed.connect(refresh)
 	refresh()
@@ -71,6 +75,20 @@ func _change(by: int) -> void:
 			if _system.powers[to] != _system.power:
 				_system.set_power(_system.powers[to])
 				ticked.emit()
+		"slot": _set_slot(clampi(slot + by, int(_game.slots[0]), int(_game.slots[1])))
+
+
+func _set_slot(to: int) -> void:
+	if to != slot:
+		slot = to
+		_used = true
+		refresh()
+		ticked.emit()
+
+
+## When the chosen slot was saved, see InGame.about.
+func _saved() -> int:
+	return int(_game.saved[slot - int(_game.slots[0])]) if slot >= 0 else -1
 
 
 func _pick() -> void:
@@ -80,7 +98,11 @@ func _pick() -> void:
 			var all := _system.powers
 			_system.set_power(all[(all.find(_system.power) + 1) % all.size()])
 			ticked.emit()
+		"slot": _set_slot(slot + 1 if slot < int(_game.slots[1]) else int(_game.slots[0]))
 		"close_game", "load", "restart":
+			# An empty slot has nothing to go back to.
+			if _ids[_at] == "load" and _saved() == 0:
+				return
 			if _sure == _ids[_at]:
 				picked.emit(_sure)
 			else:
@@ -146,12 +168,12 @@ func _game_rows() -> Array:
 	var out := []
 	for what: String in _game.rows:
 		match what:
+			"slot": out.append(["slot", "stack", "Save slot", "‹  %d  ›" % slot])
 			"save": out.append(["save", "floppy-disk", "Save state", ""])
 			"load":
-				var at := int(_game.saved)
-				# Without one there is nothing to go back to.
-				if at != 0:
-					out.append(["load", "clock-counter-clockwise", "Sure? Unsaved progress is lost" if _sure == "load" else "Load state", "" if at < 0 or _sure == "load" else InGame.ago(at, int(Time.get_unix_time_from_system()))])
+				var at := _saved()
+				var when := "Empty" if at == 0 else InGame.ago(at, int(Time.get_unix_time_from_system())) if at > 0 else ""
+				out.append(["load", "clock-counter-clockwise", "Sure? Unsaved progress is lost" if _sure == "load" else "Load state", "" if _sure == "load" else when])
 			"fast": out.append(["fast", "fast-forward", "Fast forward", "On" if _game.fast else "Off"])
 			"restart": out.append(["restart", "arrow-counter-clockwise", "Sure? Unsaved progress is lost" if _sure == "restart" else "Restart game", ""])
 			"menu": out.append(["menu", "list", "%s menu" % _game.menu, ""])

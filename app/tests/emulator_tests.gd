@@ -181,12 +181,18 @@ func in_game() -> void:
 	g.store = "rom"
 	g.system = "snes"
 	g.path = "/roms/snes/Made-up game (World).sfc"
-	var about := InGame.about("ra:snes9x", g, true)
-	t.eq([about.rows, about.fast, about.saved, about.menu], [["save", "load", "fast", "restart", "menu"], true, 0, "RetroArch"], "what RetroArch can do")
-	t.put("user://saves/snes/states/Made-up game (World).state", "x")
-	t.eq(InGame.about("ra:snes9x", g, false).saved > 0, true, "it knows when the state was saved")
+	var about := InGame.about("ra:snes9x", g, true, 0)
+	t.eq([about.rows, about.fast, about.saved.max(), about.slots, about.menu], [["slot", "save", "load", "fast", "restart", "menu"], true, 0, [0, 9], "RetroArch"], "what RetroArch can do")
+	t.eq(InGame.first_slot("ra:snes9x", g), 0, "without a state the first slot")
+	t.put("user://saves/snes/states/Made-up game (World).state3", "x")
+	var three: Array = InGame.about("ra:snes9x", g, false, 0).saved
+	t.eq([three.size(), three[0], three[3] > 0], [10, 0, true], "it knows which slots have a state")
+	t.eq(InGame.first_slot("ra:snes9x", g), 3, "a game starts with the slot saved last")
+	saving(g)
 	OS.execute("rm", ["-rf", ProjectSettings.globalize_path("user://saves/snes")])
-	t.eq([InGame.about("dolphin", g, false).rows, InGame.about("cemu", g, false).rows, InGame.about("ppsspp", g, false).rows], [["save", "load"], [], []], "others can do less, and nothing with the player's own settings")
+	t.eq([InGame.keys("dolphin", "save", 1), InGame.keys("dolphin", "save", 3), InGame.keys("melonds", "load", 8), InGame.keys("pcsx2", "load", 0)], [[50, 67], [50, 69], [74], [69]], "a key for each slot")
+	t.eq(InGame.about("pcsx2", g, false, 0).rows[0], "save", "PCSX2 chooses the slot in its own menu")
+	t.eq([InGame.about("dolphin", g, false, 1).rows, InGame.about("cemu", g, false, 0).rows, InGame.about("ppsspp", g, false, 0).rows], [["slot", "save", "load"], [], []], "others can do less, and nothing with the player's own settings")
 	Prefs.write("emulators/settings", {})
 	t.eq([InGame.ago(100, 130), InGame.ago(0, 5 * 60), InGame.ago(0, 7300), InGame.ago(0, 90000), InGame.ago(0, 400000)], ["Just now", "5 min ago", "2 h ago", "Yesterday", "4 days ago"], "how long ago")
 
@@ -208,12 +214,20 @@ func in_game() -> void:
 	var steam_game: QuickPanel = ids.call(true, {"rows": []})
 	t.eq(steam_game._ids, ["sleep", "close_game", "steam", "steam_quick"], "over a game of Steam's")
 	var rom: QuickPanel = ids.call(false, about)
-	t.eq(rom._ids, ["save", "fast", "restart", "menu", "sleep", "close_game"], "over an emulator, before anything was saved")
-	about.saved = 1
+	t.eq(rom._ids, ["slot", "save", "load", "fast", "restart", "menu", "sleep", "close_game"], "over an emulator")
+	about.saved[1] = 5
 	var saved: QuickPanel = ids.call(false, JSON.parse_string(JSON.stringify(about)))
-	t.eq(saved._ids.slice(0, 2), ["save", "load"], "and after")
+	saved.move(Vector2i.LEFT)
+	t.eq(saved.slot, 0, "there is nothing before the first slot")
+	saved.move(Vector2i.DOWN)
 	saved.press("accept")
 	saved.move(Vector2i.DOWN)
+	saved.press("accept")
+	saved.press("accept")
+	t.eq([got, saved._sure], [["save"], ""], "an empty slot has nothing to load")
+	for way: Vector2i in [Vector2i.UP, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.DOWN]:
+		saved.move(way)
+	t.eq(saved.slot, 1, "the next slot")
 	saved.press("accept")
 	t.eq(got, ["save"], "going back to a state asks first")
 	saved.press("accept")
@@ -221,3 +235,36 @@ func in_game() -> void:
 	for p: QuickPanel in [steam_game, rom, saved]:
 		p.free()
 	system.free()
+
+
+## A stand-in for RetroArch, which is not at the slot we think and, like it,
+## waits for a file it may not write.
+func saving(g: Game) -> void:
+	var first := InGame.state_file("retroarch", g, 0)
+	t.put(base + "/fake.sh", """slot=3; n=0
+while read word; do
+	case $word in
+		STATE_SLOT_PLUS) slot=$((slot + 1));;
+		STATE_SLOT_MINUS) [ $slot -ge 0 ] && slot=$((slot - 1));;
+		SAVE_STATE)
+			n=$((n + 1)); s=$slot; [ $slot = 0 ] && s=; [ $slot = -1 ] && s=.auto
+			until echo "new $n" 2>/dev/null > "$1$s"; do sleep 0.02; done;;
+	esac
+done
+""")
+	t.put("user://saves/snes/states/Made-up game (World).state5", "precious")
+	var door := InGame.door(base)
+	var c := InGame.through(door, ["sh", base + "/fake.sh", first])
+	var pid := OS.create_process(c[0], c.slice(1))
+	var read := func(slot: int) -> String: return FileAccess.get_file_as_string(InGame.state_file("retroarch", g, slot)).strip_edges() if FileAccess.file_exists(InGame.state_file("retroarch", g, slot)) else ""
+	t.eq(InGame.save_in(door, g, 0, 2), 5, "a full slot was next, and now we know where it is")
+	t.eq([read.call(2), read.call(5), read.call(3)], ["new 1", "precious", "x"], "the state is where it was meant to be, and none is lost")
+	t.eq(InGame.save_in(door, g, 5, 3), 3, "then it is right at once")
+	t.eq([read.call(3), read.call(5)], ["new 2", "precious"], "over the old one")
+	t.eq(InGame.save_in(door, g, 0, 1), 4, "an empty slot was next")
+	t.eq([read.call(1), read.call(4)], ["new 3", ""], "that is moved too")
+	t.eq(FileAccess.get_unix_permissions(first + "5") & FileAccess.UNIX_WRITE_OWNER != 0, true, "none stays locked")
+	OS.kill(pid)
+	DirAccess.rename_absolute(first + "5", first + "5" + InGame.ASIDE)
+	InGame.tidy(g)
+	t.eq([read.call(5), FileAccess.file_exists(first + "5" + InGame.ASIDE)], ["precious", false], "and comes back when Uchii ended in between")
