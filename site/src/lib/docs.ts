@@ -21,6 +21,8 @@ export const looks: Record<string, { icon: string; tint: Tint }> = {
   troubleshooting: { icon: 'lifebuoy-bold', tint: 'peach' },
   privacy: { icon: 'shield-check-bold', tint: 'mint' },
 };
+/** The line under "Docs", on the docs index and its link preview. */
+export const docsIntro = 'Short guides to put Uchii on your device, find your way round and fix what goes wrong.';
 export const groupOf = (slug: string) => groups.find((g) => g.slugs.includes(slug))?.label ?? 'Docs';
 /** Every doc in menu order, so previous and next follow the sidebar. */
 export const order = groups.flatMap((g) => g.slugs);

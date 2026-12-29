@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
 
 // The site lives inside the app's repository and uses its pictures, changelog
@@ -12,6 +13,8 @@ export default defineConfig({
   trailingSlash: 'ignore',
   // Scoped styles carry a data attribute, so they win over the global sheet regardless of load order.
   scopedStyleStrategy: 'attribute',
+  // The 404 page and the link-preview pictures are not pages to search for.
+  integrations: [sitemap({ filter: (page) => !/^\/(404|og)(\/|\.|$)/.test(new URL(page).pathname) })],
   vite: {
     server: { fs: { allow: [repoRoot] } },
   },

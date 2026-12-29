@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://uchii.spicybackend.dev/sitemap-index.xml

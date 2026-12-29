@@ -58,8 +58,26 @@ number, the download buttons and What's new follow.
 ## Pictures in `public/`
 
 - `favicon-32.png` and `apple-touch-icon.png` are `app/icon.svg` at 32 and 180 pixels (ImageMagick).
-- `og.png` (1200 x 630, for link previews) shows the icon, the name, "All your games, at home." and
-  `docs/images/home-light.webp`. Make it again by hand when the look changes.
+
+## Share pictures
+
+Every page has its own link-preview picture (1200 x 630 PNG), drawn at build time so it never
+drifts from the page: the home page with a close-up of `docs/images/home-light.webp`, one for each
+docs page with its title, line and icon, the docs index, What's new with the newest version from
+`CHANGELOG.md`, and a plain one for any other page. `/og.png`, the old address, still shows the home picture.
+
+- Where they are: `/og/index.png`, `/og/docs.png`, `/og/docs/<page>.png`, `/og/whats-new.png`, `/og/site.png`.
+- Which page uses which, and the words that describe each picture: `src/lib/og/index.ts`.
+  Pages pass theirs to `Base.astro` as `ogImage` and `ogImageAlt`.
+- The designs: `src/lib/og/cards.ts`. Colours are read from `global.css`, so they follow the brand.
+- Drawing: `src/lib/og/draw.ts`, with [satori](https://github.com/vercel/satori) (layout to SVG) and
+  [resvg](https://github.com/yisibl/resvg-js) (SVG to PNG). Satori can't read WOFF2, so the static
+  `@fontsource/nunito` stays on 5.x, the last with WOFF files.
+- To look at one, run `pnpm dev` and open <http://localhost:4321/og/docs/install.png>, or `pnpm build`
+  and open `dist/og/`. Words should stay 28px or more and keep 100px or more from the left and right.
+
+`sitemap-index.xml` is made by `@astrojs/sitemap` (without the 404 page and the pictures), and
+`public/robots.txt` points to it.
 
 ## Licences
 
@@ -71,7 +89,9 @@ The site is GPL-3.0, like Uchii. What it ships from others:
 | Phosphor Icons | MIT |
 | Steam and Epic Games logos (Simple Icons) | CC0-1.0 |
 | Heroic Games Launcher logo | GPL-3.0 |
-| Astro, marked | MIT, used to build; not shipped |
+| Astro, marked, @astrojs/sitemap | MIT, used to build; not shipped |
+| satori, resvg-js | MPL-2.0, used to build; not shipped |
+| sharp | Apache-2.0, used to build; not shipped |
 
 `public/licences.txt` holds all of their notices and is linked from the footer. Update it when
 something is added. `public/fonts-licence.txt` is the older file with only the fonts, kept so its

@@ -7,6 +7,7 @@ import '../styles/prose.css';
 import nunitoLatin from '@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2?url';
 import Footer from '../components/Footer.astro';
 import Header, { type NavKey } from '../components/Header.astro';
+import { og } from '../lib/og';
 
 interface Props {
   title: string;
@@ -14,12 +15,25 @@ interface Props {
   current?: NavKey;
   /** For the 404 page: no canonical address, and kept out of search results. */
   noindex?: boolean;
+  /** The page's link-preview picture, a path from lib/og; pages without one get the plain Uchii card. */
+  ogImage?: string;
+  /** What the picture shows, in plain words. */
+  ogImageAlt?: string;
+  /** "article" for docs pages. */
+  ogType?: 'website' | 'article';
 }
 
-const { title, description, current, noindex = false } = Astro.props;
+const {
+  title,
+  description,
+  current,
+  noindex = false,
+  ogImage: ogPath = og.site.path,
+  ogImageAlt = og.site.alt,
+  ogType = 'website',
+} = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const ogImage = new URL('/og.png', Astro.site);
-const ogImageAlt = 'The Uchii icon and name, beside "All your games, at home."';
+const ogImage = new URL(ogPath, Astro.site);
 ---
 
 <!doctype html>
@@ -37,7 +51,8 @@ const ogImageAlt = 'The Uchii icon and name, beside "All your games, at home."';
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta property="og:type" content="website" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="Uchii" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
