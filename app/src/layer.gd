@@ -6,6 +6,9 @@ extends Control
 signal closed
 signal ticked
 
+## How wide a panel at the side is.
+const SIDE := 480.0
+
 ## Covers the whole screen: the home screen behind it is hidden.
 var covers := false
 
@@ -64,6 +67,24 @@ func _dim(strength: float) -> void:
 		if clicked(e):
 			closed.emit())
 	add_child(dim)
+
+
+## The panel at the right side, and the list in it.
+func _side_card(wide := SIDE) -> VBoxContainer:
+	var card := PanelContainer.new()
+	var b := Look.box(Look.c.panel, 40, 24)
+	b.set_content_margin_all(26)
+	card.add_theme_stylebox_override("panel", b)
+	card.set_anchors_preset(PRESET_RIGHT_WIDE)
+	card.offset_left = -wide - 24
+	card.offset_right = -24
+	card.offset_top = 24
+	card.offset_bottom = -84
+	add_child(card)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	card.add_child(list)
+	return list
 
 
 func _empty() -> void:

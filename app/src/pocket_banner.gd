@@ -19,9 +19,6 @@ var _play_text: Label
 ## Stands in for a picture of a system or a ROM game.
 var _shape: SystemPicture
 var _base := Panel.new()
-var _status := HBoxContainer.new()
-var _clock: Label
-var _power: HBoxContainer
 var _fade: Tween
 var _settle := Timer.new()
 var _stay := Timer.new()
@@ -50,11 +47,6 @@ func _init(loader: Art) -> void:
 	_facts.add_theme_constant_override("separation", 10)
 	add_child(_facts)
 	_add_play()
-	_clock = Look.label("", 18)
-	_power = HBoxContainer.new()
-	_power.add_theme_constant_override("separation", 6)
-	_status.add_child(Look.pill([_clock, _power]))
-	add_child(_status)
 	_settle.one_shot = true
 	_settle.wait_time = 0.09
 	_settle.timeout.connect(_load)
@@ -141,17 +133,6 @@ func _show_shape(g: Game) -> void:
 		add_child(_shape)
 		move_child(_shape, _base.get_index() + 1)
 	_place()
-
-
-## `percent` below 0 when there is no battery.
-func show_status(time: String, percent: int, charging: bool) -> void:
-	_clock.text = time
-	for n in _power.get_children():
-		n.queue_free()
-	if percent >= 0:
-		var level := "battery-charging" if charging else "battery-high" if percent > 60 else "battery-medium" if percent > 20 else "battery-low"
-		_power.add_child(Look.icon(level, 26))
-		_power.add_child(Look.label("%d%%" % percent, 17))
 
 
 ## Play belongs to the game's own tile: hidden while on a widget or a slot.
@@ -252,6 +233,3 @@ func _place() -> void:
 	if _shape:
 		_shape.size = Vector2.ONE * (size.y - 90)
 		_shape.position = Vector2(size.x * 0.66, 45)
-	_status.size = Vector2(size.x - 40, 46)
-	_status.alignment = BoxContainer.ALIGNMENT_END
-	_status.position = Vector2(20, 20)

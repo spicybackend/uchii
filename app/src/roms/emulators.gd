@@ -106,6 +106,14 @@ static func has_flatpak(id: String) -> bool:
 # ---- what the player chose
 
 
+## The name of the emulator with this Flatpak.
+static func of_flatpak(what: String) -> String:
+	for id: String in ALL:
+		if ALL[id].flatpak == what:
+			return ALL[id].name
+	return what
+
+
 ## Whether `id` starts with Uchii's settings. Someone who used it before has
 ## settings and saves of their own, and keeps those until they choose.
 static func uses_ours(id: String) -> bool:

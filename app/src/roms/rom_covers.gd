@@ -1,12 +1,19 @@
 class_name RomCovers
 extends Node
 ## Covers for ROM games from libretro's picture server, which needs no key. A
-## cover is fetched when its game is on screen, one at a time, and kept.
+## cover is fetched when its game is on screen or its system was opened, a few
+## at a time, and kept.
 ##
 ## The server has a list of names for each system. It is fetched once a month,
 ## so a cover is found also when the file has another region or spelling.
 
 signal got(game: Game)
+## The cover of `game` is on its way, or no longer.
+signal busy(game: Game, on: bool)
+## How far fetching all covers of a system is.
+signal going(system: String, done: int, of: int)
+## `problem` is "" when all were asked for.
+signal ended(system: String, found: int, of: int, problem: String)
 
 const SERVER := "https://thumbnails.libretro.com/"
 const FOLDER := "user://rom_covers"
@@ -21,7 +28,19 @@ var is_seen := func(_g: Game) -> bool: return true
 
 var _web := Web.new()
 var _queue: Array[Game] = []
-var _now: Game
+## `{ key: game }`
+var _now := {}
+## Games that wait for the list of their system.
+var _waiting := {}
+## `{ system: { waits: { key: true }, of, found } }`
+var _all := {}
+## Failures in a row. After a few it is the connection, not the picture.
+var _fails := 0
+## Set while a game is played: it needs the computer more.
+var paused := false:
+	set(on):
+		paused = on
+		_next()
 ## `{ system: { short name: [names] } }`
 var _names := {}
 ## Systems whose list could not be fetched, or games without a cover, are not
@@ -56,37 +75,100 @@ static func dress(games: Array[Game]) -> void:
 			g.cover = file_of(g)
 
 
+func _is_wanted(g: Game) -> bool:
+	return g.cover == "" and g.square == "" and g.store == "rom" and Prefs.read("roms/covers") and not _given_up.has(g.key()) and not _given_up.has(g.system) and RomSystems.ALL[g.system].covers != ""
+
+
 ## `g` is on screen. The one asked for last goes first.
 func want(g: Game) -> void:
-	if g.cover != "" or g.square != "" or g.store != "rom" or not Prefs.read("roms/covers") or _given_up.has(g.key()) or _given_up.has(g.system) or RomSystems.ALL[g.system].covers == "":
+	if not _is_wanted(g) or _now.has(g.key()):
 		return
 	_queue.erase(g)
 	_queue.append(g)
 	_next()
 
 
+## The covers of a whole system, after the ones on screen.
+func want_all(system: String, games: Array[Game]) -> void:
+	if _all.has(system):
+		return
+	var missing := games.filter(func(g: Game) -> bool: return _is_wanted(g) and not _is_known_without(g))
+	if missing.is_empty():
+		return
+	var waits := {}
+	for g: Game in missing:
+		waits[g.key()] = true
+	_all[system] = {"waits": waits, "of": missing.size(), "found": 0}
+	_fails = 0
+	# The last one in the queue is the next, so the first game goes in last.
+	var first: Array[Game] = []
+	for g: Game in missing:
+		if g not in _queue and not _now.has(g.key()):
+			first.push_front(g)
+	_queue = first + _queue
+	going.emit(system, 0, missing.size())
+	_next()
+
+
+## Leaves this system alone until `forgive`.
+func stop(system: String) -> void:
+	_given_up[system] = true
+	_all.erase(system)
+
+
+## What failed before may be tried again.
+func forgive() -> void:
+	_given_up.clear()
+
+
 func _next() -> void:
-	if _now:
-		return
-	while not _queue.is_empty() and _now == null:
+	while not paused and _now.size() < Web.AT_ONCE and not _queue.is_empty():
 		var g: Game = _queue.pop_back()
-		if is_seen.call(g):
-			_now = g
-	if _now == null:
+		if not _is_wanted(g) or not (_is_in_all(g) or is_seen.call(g)):
+			_leave(g, false)
+			continue
+		if _is_known_without(g):
+			_given_up[g.key()] = true
+			_leave(g, false)
+			continue
+		_now[g.key()] = g
+		busy.emit(g, true)
+		if _names.has(g.system):
+			_fetch(g)
+		elif _waiting.has(g.system):
+			_waiting[g.system].append(g)
+		else:
+			_waiting[g.system] = [g]
+			_load_names(g.system)
+
+
+func _is_in_all(g: Game) -> bool:
+	return _all.has(g.system) and _all[g.system].waits.has(g.key())
+
+
+## `g` is dealt with, one way or the other.
+func _leave(g: Game, found: bool) -> void:
+	if _now.erase(g.key()):
+		busy.emit(g, false)
+	if not _is_in_all(g):
 		return
-	var system := _now.system
-	if _given_up.has(system) or _is_known_without(_now):
-		_skip()
-	elif _names.has(system):
-		_fetch()
+	var all: Dictionary = _all[g.system]
+	all.waits.erase(g.key())
+	all.found += 1 if found else 0
+	if all.waits.is_empty():
+		_all.erase(g.system)
+		ended.emit(g.system, all.found, all.of, "")
 	else:
-		_load_names(system)
+		going.emit(g.system, all.of - all.waits.size(), all.of)
 
 
-func _skip() -> void:
-	_given_up[_now.key()] = true
-	_now = null
-	_next.call_deferred()
+## Nothing more comes for this system.
+func _give_up(system: String) -> void:
+	_given_up[system] = true
+	var all: Variant = _all.get(system)
+	_all.erase(system)
+	if all:
+		ended.emit(system, all.found, all.of, "Check the internet connection")
 
 
 static func _is_known_without(g: Game) -> bool:
@@ -106,8 +188,10 @@ func _load_names(system: String) -> void:
 	_web.fetch(_folder_url(system), func(code: int, body: PackedByteArray) -> void:
 		if code != 200:
 			# Offline, or none for this system.
-			_given_up[system] = true
-			_now = null
+			for g: Game in _waiting[system]:
+				_leave_quietly(g)
+			_waiting.erase(system)
+			_give_up(system)
 			_next()
 			return
 		WorkerThreadPool.add_task(func() -> void:
@@ -118,7 +202,10 @@ func _load_names(system: String) -> void:
 
 func _have_names(system: String, names: Dictionary) -> void:
 	_names[system] = names
-	_fetch()
+	var all: Array = _waiting.get(system, [])
+	_waiting.erase(system)
+	for g: Game in all:
+		_fetch(g)
 
 
 static func _folder_url(system: String) -> String:
@@ -206,8 +293,7 @@ static func _words(name_: String) -> Dictionary:
 # ---- one cover
 
 
-func _fetch() -> void:
-	var g := _now
+func _fetch(g: Game) -> void:
 	var name_ := best(g, _names[g.system])
 	if name_ == "":
 		_none(g)
@@ -216,7 +302,7 @@ func _fetch() -> void:
 		if code == 404:
 			_none(g)
 		elif code != 200:
-			_skip()
+			_failed(g)
 		else:
 			WorkerThreadPool.add_task(func() -> void:
 				var good := _keep(body, file_of(g))
@@ -243,13 +329,33 @@ func _kept(g: Game, good: bool) -> void:
 	if not good:
 		_none(g)
 		return
+	_fails = 0
 	g.cover = file_of(g)
-	_now = null
 	got.emit(g)
+	_leave(g, true)
 	_next()
 
 
 ## Remembered for a month, so it is not asked for at every start.
 func _none(g: Game) -> void:
+	_fails = 0
 	_save(file_of(g).get_basename() + ".none", PackedByteArray())
-	_skip()
+	_given_up[g.key()] = true
+	_leave(g, false)
+	_next.call_deferred()
+
+
+func _failed(g: Game) -> void:
+	_fails += 1
+	_given_up[g.key()] = true
+	if _fails >= 3:
+		_leave_quietly(g)
+		_give_up(g.system)
+	else:
+		_leave(g, false)
+	_next.call_deferred()
+
+
+func _leave_quietly(g: Game) -> void:
+	_now.erase(g.key())
+	busy.emit(g, false)

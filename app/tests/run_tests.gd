@@ -43,6 +43,7 @@ func _init() -> void:
 	load("res://tests/emulator_tests.gd").new(self).run()
 	load("res://tests/cover_tests.gd").new(self).run()
 	await menus()
+	await load("res://tests/activity_tests.gd").new(self).run()
 	print("%d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
 

@@ -32,6 +32,11 @@ var _scroll := 0.0
 var _speed := 0.0
 var _slide: Tween
 var _hop: Tween
+var _head: HBoxContainer
+## Kept free at the top right, for the status pill.
+var _room := 0.0
+## Games whose cover came just now: it fades in.
+var _fresh := {}
 var _down := false
 var _dragged := false
 var _from := Vector2.ZERO
@@ -51,6 +56,7 @@ func _init(id: String, library: RomLibrary, art: Art, on := "") -> void:
 		if _games[i].key() == on:
 			_at = i
 	art.loaded.connect(_art_came)
+	art.fetching.connect(_on_fetching)
 	resized.connect(refresh)
 	set_process(false)
 	_press.one_shot = true
@@ -161,11 +167,12 @@ func refresh() -> void:
 	var head := HBoxContainer.new()
 	head.set_anchors_preset(PRESET_TOP_WIDE)
 	head.offset_left = EDGE
-	head.offset_right = -EDGE
+	head.offset_right = -EDGE - _room
 	head.offset_top = 24
 	head.offset_bottom = 88
 	head.add_theme_constant_override("separation", 16)
 	add_child(head)
+	_head = head
 	var pic := Panel.new()
 	pic.add_theme_stylebox_override("panel", Look.box(SystemPicture.tint(system), 18))
 	pic.custom_minimum_size = Vector2(64, 64)
@@ -289,6 +296,7 @@ func _cell(i: int) -> Control:
 	name_.visible = not back.visible
 	c.add_child(name_)
 	_strip.add_child(c)
+	_art.show_loader(c, g, _tile)
 	shown.emit.call_deferred(g)
 	return c
 
@@ -303,9 +311,17 @@ func _art_came(id: String, texture: Texture2D) -> void:
 		return
 	for i: int in _cells:
 		if "tile/" + _games[i].key() == id:
-			_cells[i].get_node("Picture").texture = texture
-			_cells[i].get_node("Back").visible = false
+			var pic: Control = _cells[i].get_node("Picture")
+			pic.texture = texture
 			_cells[i].get_node("Name").visible = true
+			_art.show_loader(_cells[i], _games[i], _tile)
+			if _fresh.erase(_games[i].key()):
+				pic.modulate.a = 0.0
+				var t := pic.create_tween()
+				t.tween_property(pic, "modulate:a", 1.0, 0.3)
+				t.tween_callback(_cells[i].get_node("Back").hide)
+			else:
+				_cells[i].get_node("Back").visible = false
 
 
 func is_showing(g: Game) -> bool:
@@ -314,11 +330,29 @@ func is_showing(g: Game) -> bool:
 
 ## `g` has a cover now, or another one.
 func refresh_game(g: Game) -> void:
+	# After another look at the library these are other objects.
+	for one in _games:
+		if one.key() == g.key():
+			one.cover = g.cover
 	for i: int in _cells:
-		if _games[i] == g:
-			var t := _art.want("tile", g)
+		if _games[i].key() == g.key():
+			_fresh[g.key()] = true
+			var t := _art.want("tile", _games[i])
 			if t:
 				_art_came("tile/" + g.key(), t)
+
+
+## Leaves `wide` free for the status pill.
+func leave_room(wide: float) -> void:
+	_room = wide
+	if is_instance_valid(_head):
+		_head.offset_right = -EDGE - wide
+
+
+func _on_fetching(key: String, _on: bool) -> void:
+	for i: int in _cells:
+		if _games[i].key() == key:
+			_art.show_loader(_cells[i], _games[i], _tile)
 
 
 # ---- touch: drag to scroll, tap to choose, tap again to play, hold for more

@@ -17,7 +17,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Uchii keeps settings of its own for each emulator and leaves yours alone. An emulator you used before starts with your settings, so your saves are there.
 - Saves of ROM games stay in one folder for each system, also when a game or emulator is removed.
 - Choose a cover, banner and logo for a system too, from SteamGridDB with your key: **More > Change artwork**.
-- Covers for ROM games, fetched from libretro without a key while you look at them. Turn it off in **Settings > Emulated games**.
+- Covers for ROM games, fetched from libretro without a key when you open a system. Turn it off in **Settings > Emulated games**.
+- See what Uchii is doing: the status bar grows to tell you when it fetches covers or installs an emulator, and how far it is. Tiles show which cover is on its way. **Activity** in the quick settings lists it all, to stop it or try again.
 - Close game, in the quick settings over a game. It works for any game, asks once more, and lets the game save first if it can. If a ROM game still runs while you are in Uchii, its menu can quit it too.
 - Hold X on a game or widget to pick it up and move it. Hold A, a finger or the mouse to open its menu. After **Move** there, you can also drag it to its place.
 - Games can stay sorted by last played, install date, name or play time, in either direction. Your own order is kept for when you go back to it, and moving a game carries on from the order you see.

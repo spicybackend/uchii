@@ -3,6 +3,8 @@ extends Node
 ## Loads pictures off the main thread and keeps the recent ones.
 
 signal loaded(id: String, texture: Texture2D)
+## A picture for the game with this key is being fetched, or no longer.
+signal fetching(key: String, on: bool)
 
 const TILE := 384
 const KEEP := 90
@@ -10,6 +12,7 @@ const KEEP := 90
 var web: Web
 var _have := {}
 var _busy := {}
+var _fetching := {}
 
 
 ## The picture if it is here already. If not, null, and `loaded` follows.
@@ -63,6 +66,30 @@ func _kept(id: String) -> Texture2D:
 	_have.erase(id)
 	_have[id] = t
 	return t
+
+
+func mark(g: Game, on: bool) -> void:
+	if on:
+		_fetching[g.key()] = true
+	else:
+		_fetching.erase(g.key())
+	fetching.emit(g.key(), on)
+
+
+func is_fetching(g: Game) -> bool:
+	return _fetching.has(g.key())
+
+
+## Puts a loader on `tile`, or takes it off. Only where there is no picture.
+func show_loader(tile: Control, g: Game, tall: float) -> void:
+	var has := tile.has_node("Loader")
+	var wants: bool = is_fetching(g) and tile.get_node("Picture").texture == null
+	if wants and not has:
+		tile.add_child(ProgressRing.on_tile(tall))
+	elif has and not wants:
+		var old := tile.get_node("Loader")
+		old.name = "Gone"
+		old.queue_free()
 
 
 ## Drops what was kept for `g`, after its files changed.

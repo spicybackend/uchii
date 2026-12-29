@@ -9,10 +9,16 @@ const PARTS := {
 	"logo": ["logos", "", "Logo"],
 }
 
+## For `cover_all`: which game it is at, and how far. Over when both numbers
+## are the same.
+signal busy(game: Game, on: bool)
+signal going(done: int, of: int)
+
 var web: Web
 ## SteamGridDB's own numbers for games that are not on Steam.
 var _ids := {}
 var _round := 0
+var _of := 0
 
 
 static func _base() -> String:
@@ -143,23 +149,38 @@ func cover_all(games: Array[Game], each: Callable) -> void:
 		var files := Array(DirAccess.get_files_at(dir)) if DirAccess.dir_exists_absolute(dir) else []
 		if not files.any(func(f: String) -> bool: return f.begins_with("auto.")):
 			missing.append(g)
+	_of = missing.size()
 	_cover_next(missing, each, _round)
 
 
+func stop_covers() -> void:
+	_round += 1
+	going.emit(_of, _of)
+
+
 func _cover_next(missing: Array[Game], each: Callable, round_: int) -> void:
-	if missing.is_empty() or round_ != _round:
+	if round_ != _round:
+		return
+	going.emit(_of - missing.size(), _of)
+	if missing.is_empty():
 		return
 	var g: Game = missing.pop_front()
+	busy.emit(g, true)
 	options(g, "square", func(found: Variant) -> void:
 		if found == null:
 			# Offline, or the key was refused: the rest would fail as well.
+			busy.emit(g, false)
+			if round_ == _round:
+				going.emit(_of, _of)
 			return
 		if found.is_empty():
 			DirAccess.make_dir_recursive_absolute(folder(g))
 			FileAccess.open(folder(g) + "/auto.none", FileAccess.WRITE)
+			busy.emit(g, false)
 			_cover_next(missing, each, round_)
 			return
 		choose(g, "auto", found[0].url, func(ok: bool) -> void:
+			busy.emit(g, false)
 			if ok:
 				each.call(g)
 			_cover_next(missing, each, round_)))

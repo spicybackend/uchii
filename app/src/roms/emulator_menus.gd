@@ -91,17 +91,6 @@ func _rows_of(id: String) -> Array:
 
 
 ## Tells that it did not work. When it did, the rows say so by themselves.
-func installed(flatpak: String, problem: String) -> void:
-	_library.look()
-	if problem == "":
-		return
-	var name_ := flatpak
-	for id: String in Emulators.ALL:
-		if Emulators.ALL[id].flatpak == flatpak:
-			name_ = Emulators.ALL[id].name
-	_menu.call(name_ + " was not installed", func() -> Array: return [["", "check-circle", "All right", ""]], func(_id: String) -> void: _close.call(), false, problem)
-
-
 # ---- your own
 
 

@@ -64,6 +64,7 @@ func _init(loader: Art) -> void:
 	_plus.z_index = 1
 	_strip.add_child(_plus)
 	art.loaded.connect(_art_came)
+	art.fetching.connect(_on_fetching)
 	_press.one_shot = true
 	_press.wait_time = Pad.HOLD
 	_press.timeout.connect(_on_hold)
@@ -434,7 +435,15 @@ func _game_tile(g: Game, px: Vector2) -> Control:
 		made_up.size = back.size
 		back.add_child(made_up)
 	back.add_child(pic)
+	art.show_loader(back, g, px.y)
 	return back
+
+
+func _on_fetching(key: String, _on: bool) -> void:
+	for i: int in _tiles:
+		var s := layout.spots[i]
+		if s.kind == HomeLayout.GAME and games[s.n].key() == key and _tiles[i].has_node("Picture"):
+			art.show_loader(_tiles[i], games[s.n], _tile)
 
 
 func _art_came(id: String, texture: Texture2D) -> void:
@@ -445,6 +454,7 @@ func _art_came(id: String, texture: Texture2D) -> void:
 		if s.kind == HomeLayout.GAME and "tile/" + games[s.n].key() == id:
 			_tiles[i].get_node("Picture").texture = texture
 			_tiles[i].get_node("Name").visible = false
+			art.show_loader(_tiles[i], games[s.n], _tile)
 
 
 func refresh(g: Game) -> void:

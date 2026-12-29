@@ -66,7 +66,7 @@ Put them in any folder, under any name: Uchii knows a BIOS file by what is in it
 
 ### Let Uchii install it
 
-Open **Settings > Emulated games > Emulators**, pick one and choose **Install**. You see how large it is and how far it is, and can stop it. They come from [Flathub](https://flathub.org), for your user only.
+Open **Settings > Emulated games > Emulators**, pick one and choose **Install**. You see how large it is and how far it is, and can stop it. It goes on while you do something else. They come from [Flathub](https://flathub.org), for your user only.
 
 ### Use one you have
 
@@ -113,7 +113,8 @@ Saves from another setup, such as EmuDeck, are not brought over. To keep using t
 
 ## Covers and system art
 
-- **Games** get covers from [libretro](https://thumbnails.libretro.com) while you look at them. Turn that off with **Covers from libretro**. Their server sees the names of the games it is asked for.
+- **Games** get covers from [libretro](https://thumbnails.libretro.com) for a whole system when you open it. Turn that off with **Covers from libretro**. Their server sees the names of the games it is asked for.
+- **How far it is** shows at the top right. Open **Activity** in the quick settings to stop it or try again.
 - **Any game or system** can have another cover, banner or logo from [SteamGridDB](https://www.steamgriddb.com): choose **More** on its tile, then **Change artwork**. It needs a [free key](../README.md#accounts).
 
 ## When something goes wrong

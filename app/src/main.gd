@@ -49,6 +49,8 @@ var _rom_menus: RomMenus
 var _player := RomPlayer.new()
 var _installer := FlatpakInstall.new()
 var _covers := RomCovers.new()
+var _activity := Activity.new()
+var _pill := StatusPill.new()
 var _widgets: Array[HomeWidget] = []
 var _log := PlayLog.new()
 var _hints_left: HBoxContainer
@@ -90,7 +92,8 @@ func _ready() -> void:
 	_roms.changed.connect(_roms_changed)
 	_rom_menus = RomMenus.new(_roms, _installer, _open_menu_of, _open, func() -> void: _drop(_layers[-1]))
 	add_child(_covers)
-	_covers.is_seen = func(g: Game) -> bool: return g in games or _layers.any(func(l: Layer) -> bool: return l is RomPage and l.is_showing(g))
+	_connect_activity()
+	_covers.is_seen = func(g: Game) -> bool: return games.any(func(one: Game) -> bool: return one.key() == g.key()) or _layers.any(func(l: Layer) -> bool: return l is RomPage and l.is_showing(g))
 	_covers.got.connect(func(g: Game) -> void:
 		_art.forget(g)
 		if g in games:
@@ -100,7 +103,7 @@ func _ready() -> void:
 				l.refresh_game(g))
 	add_child(_installer)
 	_installer.changed.connect(_refresh_menu)
-	_installer.done.connect(_rom_menus.emulators.installed)
+	_installer.done.connect(_installed)
 	_player.library = _roms
 	add_child(_player)
 	_player.says.connect(func(text: String) -> void:
@@ -174,6 +177,7 @@ func _notification(what: int) -> void:
 				_banner.stop_video()
 			if state == STARTING:
 				state = PLAYING
+				_play_quietly(true)
 				print("handed over to the game")
 				Prefs.write("home/last_started", {"key": _started.key(), "at": int(Time.get_unix_time_from_system())})
 			_buttons.want("game" if state == PLAYING else "away")
@@ -234,13 +238,17 @@ func _scanned(r: Dictionary) -> void:
 	_download.fill(_store_games)
 	_retro.refresh()
 	if _use_covers():
-		_sgdb.cover_all(_store_games, func(g: Game) -> void:
-			SteamGrid.dress(g, true)
-			_art.forget(g)
-			_grid.refresh(g))
+		_cover_store_games()
 	if _scan_again:
 		_scan_again = false
 		rescan()
+
+
+func _cover_store_games() -> void:
+	_sgdb.cover_all(_store_games, func(g: Game) -> void:
+		SteamGrid.dress(g, true)
+		_art.forget(g)
+		_grid.refresh(g))
 
 
 ## Every game there is, on the home screen or not.
@@ -383,6 +391,7 @@ func _build() -> void:
 	if games.is_empty():
 		_banner.add_child(_note())
 	_view.resized.connect(_place)
+	_pill.recolour()
 	_place()
 	_grid.rebuild()
 	_grid.focus(on)
@@ -405,6 +414,7 @@ func _place() -> void:
 	_banner.size = Vector2(s.x - 48, banner)
 	_grid.position = Vector2(0, banner + 24 + 20)
 	_grid.size = Vector2(s.x, s.y - _grid.position.y - 82)
+	_place_pill()
 
 
 func _footer() -> Control:
@@ -579,7 +589,7 @@ func _tick() -> void:
 func _tick_status() -> void:
 	var b := SystemStatus.battery()
 	var now := Time.get_datetime_dict_from_system()
-	_banner.show_status(SystemStatus.clock(now), b[0], b[1])
+	_pill.show_status(SystemStatus.clock(now), b[0], b[1])
 	# The use of the moment jumps about, so only a part of each step counts.
 	var left := SystemStatus.minutes_left()
 	_minutes_left = float(left) if left < 0 or _minutes_left < 0 else lerpf(_minutes_left, left, 0.1)
@@ -785,6 +795,7 @@ func _go_home() -> void:
 		_starting.queue_free()
 		_starting = null
 	state = HOME
+	_play_quietly(false)
 	_tick()
 	_banner.linger()
 
@@ -834,6 +845,7 @@ func _layers_changed() -> void:
 	else:
 		_banner.stop_video()
 	_grid.visible = not covered
+	_place_pill()
 	_pad.writing = not _layers.is_empty() and _layers[-1] is SearchLayer
 	_show_focus()
 
@@ -935,7 +947,8 @@ func _theme_picked(id: String) -> void:
 			a.tried.connect(func() -> void:
 				Themes.apply(_dark)
 				_grid.recolour()
-				_banner.recolour())
+				_banner.recolour()
+				_pill.recolour())
 			a.closed.connect(_build)
 			_open(a)
 
@@ -1076,6 +1089,7 @@ func _open_system(id: String, on := "") -> void:
 	p.fix.connect(_rom_menus.fix)
 	p.shown.connect(_covers.want)
 	_open(p)
+	_covers.want_all(id, _roms.of(id))
 
 
 func _on_off(key: String) -> String:
@@ -1083,7 +1097,7 @@ func _on_off(key: String) -> String:
 
 
 func _open_quick() -> void:
-	var q := QuickPanel.new(_system, SystemStatus.battery(), _buttons.is_here())
+	var q := QuickPanel.new(_system, SystemStatus.battery(), _buttons.is_here(), false, _activity)
 	q.picked.connect(func(id: String) -> void:
 		_sound("pick")
 		_drop(q)
@@ -1093,10 +1107,106 @@ func _open_quick() -> void:
 
 func _quick_picked(id: String) -> void:
 	match id:
+		"activity": _open_activity()
 		"settings": _open_settings()
 		"steam": _buttons.steam_menu(false)
 		"steam_quick": _buttons.steam_menu(true)
 		"sleep": _system.sleep()
+
+
+# ---- what goes on
+
+
+func _open_activity() -> void:
+	var p := ActivityPanel.new(_activity)
+	p.rebuilt.connect(_show_focus)
+	_open(p)
+
+
+func _connect_activity() -> void:
+	add_child(_activity)
+	add_child(_pill)
+	_activity.shows.connect(_pill.show_news)
+	_pill.moving.connect(_wake)
+	_pill.resized.connect(_leave_room)
+	_pill.tapped.connect(func() -> void:
+		if state == HOME and not _activity.is_empty():
+			_sound("pick")
+			_open_activity())
+	for from: Node in [_covers, _download, _sgdb]:
+		from.connect("busy", _art.mark)
+	_covers.going.connect(func(system: String, done: int, of: int) -> void:
+		_activity.go("covers/" + system, "Getting covers", RomSystems.name_of(system), "%d of %d" % [done, of], float(done) / of, _covers.stop.bind(system), _covers_again.bind(system)))
+	_covers.ended.connect(_covers_ended)
+	_download.going.connect(_store_art_going.bind("Getting artwork", _download.stop, func() -> void: _download.fill(_store_games)))
+	_sgdb.going.connect(_store_art_going.bind("Getting covers", _sgdb.stop_covers, _cover_store_games))
+	_installer.changed.connect(_installing)
+
+
+func _store_art_going(done: int, of: int, title: String, stop: Callable, again: Callable) -> void:
+	if done >= of:
+		_activity.drop("store/" + title)
+	else:
+		_activity.go("store/" + title, title, "Your games", "%d of %d" % [done, of], float(done) / of, stop, again)
+
+
+func _covers_again(system: String) -> void:
+	_covers.forgive()
+	_covers.want_all(system, _roms.of(system))
+
+
+func _covers_ended(system: String, found: int, of: int, problem: String) -> void:
+	var id := "covers/" + system
+	var name_ := RomSystems.name_of(system)
+	if problem != "":
+		_activity.end(id, "bad", "No covers for %s now" % name_, problem, _covers_again.bind(system))
+	elif found == 0:
+		_activity.end(id, "good", "No new covers for " + name_, "", Callable(), false)
+	else:
+		_activity.end(id, "good", name_ + " has its covers", "%d found" % found + ("" if found == of else ", %d %s none" % [of - found, "has" if of - found == 1 else "have"]))
+
+
+func _installing() -> void:
+	if _installer.id == "":
+		_activity.drop("install")
+		return
+	var what := _installer.id
+	_activity.go("install", "Installing " + Emulators.of_flatpak(what), "", "%d%%" % int(_installer.progress * 100), _installer.progress, _installer.cancel, _installer.install.bind(what))
+
+
+func _installed(what: String, problem: String) -> void:
+	var name_ := Emulators.of_flatpak(what)
+	if problem == "":
+		_activity.end("install", "good", name_ + " is ready")
+	else:
+		_activity.end("install", "bad", name_ + " was not installed", problem, _installer.install.bind(what))
+	_roms.look()
+
+
+## Nothing disturbs a game: what there is to say waits, and so do the covers.
+func _play_quietly(on: bool) -> void:
+	_activity.quiet = on
+	_covers.paused = on
+
+
+## On the banner at home, and in the corner of a system's page.
+func _place_pill() -> void:
+	var page: Layer
+	for l in _layers:
+		if l.covers:
+			page = l
+	_pill.visible = page == null or page is RomPage
+	_pill.corner = Vector2(size.x - 44, 44) if page == null else Vector2(size.x - RomPage.EDGE, 33)
+	# Above what it is part of, below what is open over that.
+	var under: Node = page if page else _view
+	move_child(_pill, under.get_index() + (0 if _pill.get_index() < under.get_index() else 1))
+	_leave_room()
+
+
+func _leave_room() -> void:
+	for l in _layers:
+		if l is RomPage:
+			l.leave_room(_pill.size.x + 18)
 
 
 func _open_search(text := "") -> void:
