@@ -79,7 +79,7 @@ Volume, brightness, sleep and quick settings over a game are Linux only for now.
 
 Run the same lines again to update, or replace the folder on Windows. Your settings stay.
 
-To remove it on Linux, run `~/.local/lib/uchii/uninstall.sh`. Add `--all` to remove your settings too, **and the saves of your ROM games**.
+To remove it on Linux, run `~/.local/lib/uchii/uninstall.sh`. Add `--all` to remove your settings too. The saves of your ROM games stay unless you also add `--saves`.
 
 ## Add it to Steam
 

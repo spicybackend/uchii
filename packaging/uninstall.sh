@@ -1,8 +1,18 @@
 #!/usr/bin/env bash
-# Removes Uchii. With --all the settings, saved art and saves of ROM games go too.
+# Removes Uchii. --all also removes its settings and art, --saves the saves of
+# ROM games. Those cannot be got back, so they only go when asked for.
 set -euo pipefail
+ALL=false SAVES=false
+for a in "$@"; do
+  case $a in
+    --all) ALL=true ;;
+    --saves) SAVES=true ;;
+    *) echo "Usage: uninstall.sh [--all] [--saves]" >&2; exit 1 ;;
+  esac
+done
+DATA=$HOME/.local/share/uchii
 # The pictures Uchii gave its Steam shortcut, unless they were changed since.
-NOTES=$HOME/.local/share/uchii/steam_art.txt
+NOTES=$DATA/steam_art.txt
 if [[ -r $NOTES ]]; then
   while read -r sum path; do
     [[ -f $path && $(sha256sum < "$path") == "$sum "* ]] && rm -f "$path"
@@ -10,11 +20,10 @@ if [[ -r $NOTES ]]; then
   rm -f "$NOTES"
 fi
 rm -rf "$HOME/.local/lib/uchii" "$HOME/.local/share/applications/uchii.desktop"
-SAVES=$HOME/.local/share/uchii/saves
-if [[ ${1:-} == --all ]]; then
-  [[ -d $SAVES ]] && echo "The saves of your ROM games are removed too."
-  rm -rf "$HOME/.local/share/uchii"
-elif [[ -d $SAVES ]]; then
-  echo "The saves of your ROM games are still in $SAVES"
+$SAVES && rm -rf "$DATA/saves"
+if $ALL && [[ -d $DATA ]]; then
+  find "$DATA" -mindepth 1 -maxdepth 1 ! -name saves -exec rm -rf {} +
+  rmdir --ignore-fail-on-non-empty "$DATA"
 fi
+[[ -d $DATA/saves ]] && echo "The saves of your ROM games are still in $DATA/saves"
 echo "Removed. If it is still in Steam: right-click Uchii there > Manage > Remove non-Steam game."
