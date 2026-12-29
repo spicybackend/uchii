@@ -46,7 +46,7 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Cost: a Godot thread wakes 1000 times a second (about 1% of one core), even behind a game. Qt Quick is the fallback if battery use is bad.
 - Tauri was not measured: it uses WebKitGTK on Linux, which others report as slow.
 - X11 on purpose: Steam tracks focus, and so the controller layout, for X11 windows only.
-- Steam is read by our own code. Heronite's crates (GPL-3.0) are not used, so the licence is still open.
+- Steam is read by our own code. Heronite's crates (GPL-3.0) are not used.
 
 ## How the newer parts work
 - Legion buttons: `button_map.gd` loads a changed copy of InputPlumber's current profile over D-Bus (no admin rights). They send F14 and F13 while Uchii shows. A small watcher outside Uchii's process tree puts the original back if Uchii dies.
@@ -65,6 +65,7 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Power mode is missing from quick settings when Steam started Uchii: SteamOS Manager refuses those programs.
 
 ## Releases (29 December 2026)
+- Licence: GPL-3.0. Repository: github.com/spicybackend/uchii. Its history starts at 0.1.0.
 - A hand-written `CHANGELOG.md`, `scripts/release.sh` and a workflow that publishes a pushed `v*` tag. How: AGENTS.md. Changesets needs a `package.json`; release-please and git-cliff write notes from commit messages in a fixed form. For one app this is less to keep up.
 - Screenshots use invented games (`scripts/demo_library.py`, art in `design/demo`, made with pen.dev's image generator).
 
@@ -75,6 +76,3 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Quick settings over a game were tested on the Legion Go with a stand-in game and button presses sent by software: no press reached the game, Steam's menu opens from it, and buttons are restored when the game or Uchii ends or is killed.
 - Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel, the Windows build on Windows.
 - Not built: music, ROMs and emulators, ScreenScraper (needs a developer id for the app).
-
-## Waiting on Jordane
-- Licence, before anything is published.

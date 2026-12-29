@@ -18,6 +18,7 @@ export_for() { # <preset> <file>
 
 licences() { # <folder>
   mkdir -p "$1/licences"
+  cp LICENSE "$1/licences/Uchii-GPL-3.0.txt"
   cp app/fonts/OFL.txt "$1/licences/Nunito-OFL.txt"
   cp app/icons/LICENSE "$1/licences/Phosphor-MIT.txt"
   cp packaging/Godot-MIT.txt packaging/EIRTeam-MIT.txt packaging/FFmpeg-notice.txt "$1/licences/"

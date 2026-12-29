@@ -12,7 +12,7 @@ The first version of Uchii, a cosy home for your games on handheld PCs.
 - A home screen with your installed Steam games, and Epic games installed through Heroic.
 - Tiles stay where you put them. Sorting happens only when you ask, and can be undone.
 - Widgets: Continue playing, Most played, Play time, Clock and more, in several sizes.
-- Light and dark, with ten accent colours or one you mix yourself.
+- Light and dark, with nine accent colours or one you mix yourself.
 - Quick settings for volume, brightness and more. On handhelds with InputPlumber they also open over a game.
 - Search, achievements, and covers from SteamGridDB with your own key.
 - RetroAchievements points and progress, with your own key.

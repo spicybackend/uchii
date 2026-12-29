@@ -30,7 +30,7 @@ Uchii is a controller-first game launcher for handheld PCs, made with Godot 4.8 
 - Write to Steam's or Heroic's files, except Uchii's own cover, banner and logo (`steam_shelf.gd`).
 - Log a web address that can hold a key.
 - Link to ROMs, BIOS files or Switch emulators.
-- Add code or art without checking that its licence allows sharing it. Ship the licence text (`packaging`, `scripts/build.sh`).
+- Add code or art without checking that its licence fits GPL-3.0, which Uchii is under. Ship the licence text (`packaging`, `scripts/build.sh`).
 
 ## Changelog and releases
 

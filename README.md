@@ -9,6 +9,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 
 [![Latest release](https://img.shields.io/github/v/release/spicybackend/uchii?color=0AA5DE&label=download)](https://github.com/spicybackend/uchii/releases/latest)
 [![CI](https://github.com/spicybackend/uchii/actions/workflows/ci.yml/badge.svg)](https://github.com/spicybackend/uchii/actions/workflows/ci.yml)
+[![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-74AB16)](LICENSE)
 
 **[Install](#install)** · **[Add it to Steam](#add-it-to-steam)** · **[Controls](#controls)** · **[What's new](CHANGELOG.md)**
 
@@ -154,6 +155,10 @@ Uchii has no account, no ads and no tracking.
 ## Help build it
 
 [docs/development.md](docs/development.md) shows how to build Uchii and run it on a handheld over the network. [AGENTS.md](AGENTS.md) has the rules for changes and releases.
+
+## Licence
+
+Uchii is free software under the [GNU General Public License v3.0](LICENSE). Use it, change it and share it. If you share a changed version, share its source under the same licence.
 
 ## Thanks
 
