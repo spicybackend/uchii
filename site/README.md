@@ -18,6 +18,9 @@ pnpm preview   # serves dist/ as the real site would
 ```
 
 `.github/workflows/site.yml` runs `pnpm check` and `pnpm build`, then puts `dist/` on Cloudflare Pages.
+A pull request from a branch in this repository gets a preview at
+`https://<branch>.uchii-launcher.pages.dev`, linked in a comment on the pull request and
+updated on every push. Pull requests from forks only build: they get no secrets.
 
 ## Where things come from
 
