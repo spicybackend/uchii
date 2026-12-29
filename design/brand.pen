@@ -60,7 +60,8 @@
                       "height": 340,
                       "scriptUri": "brand/tile.js",
                       "inputs": {
-                        "candy": "cyan",
+                        "candy": "none",
+                        "ground": "white",
                         "house": true,
                         "ring": "cyan"
                       }
@@ -211,6 +212,14 @@
                         "position": 0
                       },
                       {
+                        "color": "#0AA5DE",
+                        "position": 0.5
+                      },
+                      {
+                        "color": "#4CCBF5",
+                        "position": 0.5
+                      },
+                      {
                         "color": "#4CCBF5",
                         "position": 1
                       }
@@ -285,7 +294,15 @@
                         "position": 0
                       },
                       {
-                        "color": "#FFD166",
+                        "color": "#FFB21A",
+                        "position": 0.5
+                      },
+                      {
+                        "color": "#FFC44D",
+                        "position": 0.5
+                      },
+                      {
+                        "color": "#FFC44D",
                         "position": 1
                       }
                     ]
@@ -359,7 +376,15 @@
                         "position": 0
                       },
                       {
-                        "color": "#C6EB6B",
+                        "color": "#A3D62F",
+                        "position": 0.5
+                      },
+                      {
+                        "color": "#B9E457",
+                        "position": 0.5
+                      },
+                      {
+                        "color": "#B9E457",
                         "position": 1
                       }
                     ]
@@ -904,7 +929,8 @@
                               "inputs": {
                                 "candy": "none",
                                 "ground": "white",
-                                "house": true
+                                "house": true,
+                                "ring": "cyan"
                               }
                             },
                             {

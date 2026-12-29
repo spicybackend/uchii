@@ -5,6 +5,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Changed
+
+- Uchii has a new icon: the smiling house in blue on a white tile, with the blue ring of the home screen around it. Its cover and banner in Steam match, after Steam restarts.
+
 ## 0.3.0 - 2026-12-30
 
 Uchii brings in games from Epic's own launcher, keeps your place in emulated games, and shows their covers in the shape of the real boxes. [The guides](https://uchii.spicybackend.dev/docs/) cover all of it.
