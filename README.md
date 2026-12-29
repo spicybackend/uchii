@@ -25,7 +25,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 
 - **Your games together.** Installed Steam games, and Epic games installed through [Heroic](https://heroicgameslauncher.com).
 - **Your ROMs too.** Uchii finds them in any folder, tidy or not, gives each system a page with covers, and starts a game straight away in its emulator. It can install the emulator for you, or use one you installed yourself. Linux only for now.
-- **A home you arrange.** Hold any tile to pick it up and put it where you like, or keep your games sorted by last played, install date, name or play time. Add widgets: continue playing, most played, a clock, your screenshots and more.
+- **A home you arrange.** Hold X on any tile to move it where you like, or keep your games sorted by last played, install date, name or play time. Add widgets: continue playing, most played, a clock, your screenshots and more.
 - **Quick settings.** Volume, brightness and power. On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber) they open over a running game too, and can close it.
 - **Your colours.** Light, dark or by the time of day, with seven accent colours or your own.
 - **Achievements.** From Steam, and from RetroAchievements with your key.
@@ -115,16 +115,17 @@ Save the pictures below, then in Steam on the desktop:
 |---|---|---|
 | D-pad, left stick | Arrows | Move |
 | A | Enter | Play |
-| Hold A | Hold Enter | Pick up a game or widget to move it |
+| Hold A | Hold Enter | Open the menu of a game or widget |
 | B | Escape | Back |
-| X | F2 | More: move, achievements, artwork, or change a widget |
+| X | F2 | The same menu: move, achievements, artwork, or change a widget |
+| Hold X | Hold F2 | Move a game or widget |
 | Y | F3, or just type | Search |
 | LT, RT | +, - | Bigger, smaller |
 | LB, RB | Page Up, Page Down | Skip a screenful |
 | Menu, left Legion button | Tab | Menu and settings |
 | View, right Legion button | F1 | Quick settings |
 
-Touch works too: drag to scroll, tap to choose, tap again to play, hold to pick something up and drag it. If your hands expect A and B the other way round, swap them in **Settings > Controls**.
+Touch works too: drag to scroll, tap to choose, tap again to play, hold for a menu. After **Move**, drag the tile or tap where it belongs. If your hands expect A and B the other way round, swap them in **Settings > Controls**.
 
 <details>
 <summary><b>The two extra buttons on a Legion Go</b></summary>

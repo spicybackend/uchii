@@ -5,8 +5,9 @@ extends Control
 
 signal moved
 signal chosen
-## A finger or the mouse was kept on something, and later let it go.
-signal picked_up
+## A finger or the mouse was kept on something.
+signal kept
+## What was in hand is let go.
 signal put_down
 
 const GAP := 20.0
@@ -50,8 +51,6 @@ var _from := Vector2.ZERO
 var _press := Timer.new()
 ## Something hangs on the finger: where that is, and where it took hold of it.
 var _hangs := false
-## It was in hand already when the finger came down.
-var _was_held := false
 var _finger := Vector2.ZERO
 var _grip := Vector2.ZERO
 
@@ -455,8 +454,8 @@ func refresh(g: Game) -> void:
 			_tiles[i].get_node("Picture").texture = art.want("tile", g)
 
 
-## Touch and mouse: drag to scroll, tap to choose, tap again to play. Hold to
-## pick up, then drag; or let go and tap where it belongs.
+## Touch and mouse: drag to scroll, tap to choose, tap again to play. Hold for
+## the menu. What is being moved can be dragged, or tap where it belongs.
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
@@ -501,18 +500,12 @@ func cancel_press() -> void:
 func let_go() -> void:
 	_press.stop()
 	var tapped := _down and not _dragged
-	var dropped := _hangs and _dragged
-	var was_hanging := _hangs
 	_down = false
-	_hangs = false
 	set_process(false)
-	if dropped:
+	if _hangs:
+		# Dragged there, or tapped while in hand: that is where it stays.
+		_hangs = false
 		put_down.emit()
-	elif was_hanging and _was_held:
-		# Tapped while in hand: that is where it stays.
-		put_down.emit()
-	elif was_hanging:
-		_rebuild_softly()
 	elif tapped:
 		_tap(_from)
 
@@ -530,17 +523,14 @@ func _on_hold() -> void:
 	var s := layout.at(cell)
 	if not _down or _dragged or held != null or s == null or s.kind == HomeLayout.SLOT or not _box(s).has_point(_from + Vector2(_scroll, 0)):
 		return
+	# What opens now has nothing to do with where the finger goes next.
+	_down = false
 	go(cell)
-	picked_up.emit()
-	if held != null:
-		_hang()
-		_was_held = false
-		_follow_finger()
+	kept.emit()
 
 
 ## What is held hangs on the finger from now on.
 func _hang() -> void:
-	_was_held = true
 	_hangs = true
 	_grip = _finger + Vector2(_scroll, 0) - _box(spot()).position
 	set_process(true)

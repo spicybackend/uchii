@@ -61,7 +61,7 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Home screen order: every tile stays where the player put it, unless a sort is on. `home_places.gd` keeps the cell of each game, per number of rows; a number of rows nobody arranged takes its order from the last one that was. The first start lays games out with the last played first and freezes that. A new game goes after the last one, a removed one leaves a gap, a game under a new or resized widget waits in the nearest empty slot.
 - Moving (`HomeLayout.step_aside`): what is held trades places with what is beside it, and each step is kept, so going back undoes it. If a widget is in the way, the widget goes to one side and everything along that side to the other. Only when nothing fits side by side does it hop over, to the first place that fits.
 - Sorting (`game_sort.gd`, `home/sort`) stays on and leaves the player's own places alone. Moving a game while sorted makes the order that shows the player's own, with one step back. The install date is when the game's folder was made, as no store notes it.
-- Holding: where something can be picked up, the confirm button counts when it is let go (`Pad.can_hold`).
+- Holding confirm opens the menu of a tile, holding X moves it: where that can be, the button counts when it is let go (`Pad.can_hold`).
 - Continue playing (`resume`): Uchii notes itself what it started (`home/last_started`), because Steam writes that down late.
 - Keys: `phone_link.gd` is a tiny web page, `accounts.gd` the file. RetroAchievements wants its key in the address, so `web.gd` never logs addresses.
 - Achievements: Steam's local cache holds the totals and only about a dozen unlocked and locked ones per game. The full list would need a Steam Web API key.

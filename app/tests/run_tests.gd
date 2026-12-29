@@ -818,7 +818,7 @@ func holding() -> void:
 	var pad := Pad.new()
 	var got := []
 	pad.pressed.connect(func(a: String) -> void: got.append(a))
-	pad.held.connect(func() -> void: got.append("held"))
+	pad.held.connect(func(a: String) -> void: got.append("held " + a))
 	pad.moved.connect(func(_w: Vector2i) -> void: got.append("moved"))
 	var key := func(code: Key, down: bool) -> void:
 		var e := InputEventKey.new()
@@ -829,7 +829,7 @@ func holding() -> void:
 	key.call(KEY_ENTER, false)
 	eq(got, ["accept"], "at once where nothing can be held")
 	got.clear()
-	pad.can_hold = func() -> bool: return true
+	pad.can_hold = func(_a: String) -> bool: return true
 	key.call(KEY_ENTER, true)
 	pad._process(0.2)
 	eq(got, [], "otherwise it waits")
@@ -840,7 +840,20 @@ func holding() -> void:
 	pad._process(0.2)
 	pad._process(0.3)
 	key.call(KEY_ENTER, false)
-	eq(got, ["held"], "a long one, and letting go is not a press")
+	eq(got, ["held accept"], "a long one, and letting go is not a press")
+	got.clear()
+	key.call(KEY_F2, true)
+	key.call(KEY_F2, false)
+	key.call(KEY_F2, true)
+	pad._process(0.5)
+	key.call(KEY_F2, false)
+	eq(got, ["options", "held options"], "the button for more has both as well")
+	got.clear()
+	pad.can_hold = func(a: String) -> bool: return a == "accept"
+	key.call(KEY_F2, true)
+	eq(got, ["options"], "at once where only the other can be held")
+	pad.can_hold = func(_a: String) -> bool: return true
+	key.call(KEY_F2, false)
 	got.clear()
 	key.call(KEY_ENTER, true)
 	key.call(KEY_RIGHT, true)

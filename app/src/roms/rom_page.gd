@@ -35,6 +35,8 @@ var _hop: Tween
 var _down := false
 var _dragged := false
 var _from := Vector2.ZERO
+## Counts how long a finger stays in one place.
+var _press := Timer.new()
 
 
 ## `on`: the game to begin at, by its key.
@@ -51,6 +53,10 @@ func _init(id: String, library: RomLibrary, art: Art, on := "") -> void:
 	art.loaded.connect(_art_came)
 	resized.connect(refresh)
 	set_process(false)
+	_press.one_shot = true
+	_press.wait_time = Pad.HOLD
+	_press.timeout.connect(_on_hold)
+	add_child(_press, false, INTERNAL_MODE_BACK)
 	refresh()
 
 
@@ -315,7 +321,7 @@ func refresh_game(g: Game) -> void:
 				_art_came("tile/" + g.key(), t)
 
 
-# ---- touch: drag to scroll, tap to choose, tap again to play
+# ---- touch: drag to scroll, tap to choose, tap again to play, hold for more
 
 
 func _touch(e: InputEvent) -> void:
@@ -325,7 +331,9 @@ func _touch(e: InputEvent) -> void:
 			_dragged = false
 			_from = e.position
 			_speed = 0.0
+			_press.start()
 		else:
+			_press.stop()
 			if _down and not _dragged:
 				_tap(e.position)
 			_down = false
@@ -334,6 +342,7 @@ func _touch(e: InputEvent) -> void:
 		move(Vector2i.UP if e.button_index == MOUSE_BUTTON_WHEEL_UP else Vector2i.DOWN)
 	elif e is InputEventMouseMotion and _down and (_dragged or absf(e.position.y - _from.y) > 14.0):
 		_dragged = true
+		_press.stop()
 		if _slide:
 			_slide.kill()
 		_speed = lerpf(_speed, -e.velocity.y, 0.5)
@@ -348,14 +357,28 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-func _tap(at: Vector2) -> void:
+func _game_at(at: Vector2) -> int:
 	for i: int in _cells:
 		if _box(i).grow_individual(0, 0, 0, NAME_TALL).has_point(at + Vector2(0, _scroll)):
-			if i == _at:
-				chosen.emit(_games[i])
-			else:
-				_go(i)
-			return
+			return i
+	return -1
+
+
+func _tap(at: Vector2) -> void:
+	var i := _game_at(at)
+	if i >= 0 and i == _at:
+		chosen.emit(_games[i])
+	elif i >= 0:
+		_go(i)
+
+
+func _on_hold() -> void:
+	var i := _game_at(_from)
+	if not _down or _dragged or i < 0:
+		return
+	_down = false
+	_go(i)
+	more.emit(_games[i])
 
 
 ## Shows while there is no real cover: the title on the system's colour.

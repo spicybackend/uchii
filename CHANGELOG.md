@@ -19,7 +19,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Choose a cover, banner and logo for a system too, from SteamGridDB with your key: **More > Change artwork**.
 - Covers for ROM games, fetched from libretro without a key while you look at them. Turn it off in **Settings > Emulated games**.
 - Close game, in the quick settings over a game. It works for any game, asks once more, and lets the game save first if it can. If a ROM game still runs while you are in Uchii, its menu can quit it too.
-- Hold the confirm button, or a finger or the mouse, on a game or widget to pick it up and move it. No menu needed.
+- Hold X on a game or widget to pick it up and move it. Hold A, a finger or the mouse to open its menu. After **Move** there, you can also drag it to its place.
 - Games can stay sorted by last played, install date, name or play time, in either direction. Your own order is kept for when you go back to it, and moving a game carries on from the order you see.
 
 ### Changed

@@ -6,8 +6,8 @@ signal moved(direction: Vector2i)
 signal pressed(action: String)
 ## Anything at all came in, a finger or the mouse too.
 signal used
-## The confirm button was kept down.
-signal held
+## A button was kept down for which `can_hold` says yes.
+signal held(action: String)
 ## Letters from a keyboard. "\b" deletes.
 signal wrote(text: String)
 
@@ -44,11 +44,13 @@ var _held := {}
 var _stick := Vector2.ZERO
 var _triggers := {}
 var _wait := 0.0
-## Says whether holding the confirm button does something now. Then a press
-## counts when it is let go, as only then it is clear which of the two it is.
+## Says whether holding the button for an action does something now. Then a
+## press counts when it is let go, as only then it is clear which of the two
+## it is.
 var can_hold := Callable()
-## Where the confirm button is down and may become a hold.
+## The button that is down and may become a hold, and what it is for.
 var _maybe := ""
+var _maybe_for := ""
 var _down_for := 0.0
 ## Set while there is a text to type into: letters win over shortcuts.
 var writing := false
@@ -102,7 +104,7 @@ func _process(delta: float) -> void:
 		if _down_for >= HOLD:
 			_maybe = ""
 			used.emit()
-			held.emit()
+			held.emit(_maybe_for)
 	if _held.is_empty():
 		return
 	_wait -= delta
@@ -124,9 +126,10 @@ func release() -> void:
 func _button(from: String, action: String, down: bool) -> void:
 	if not down:
 		if _maybe == from:
-			_press("accept")
-	elif action == "accept" and can_hold.is_valid() and can_hold.call():
+			_press(_maybe_for)
+	elif action in ["accept", "options"] and can_hold.is_valid() and can_hold.call(action):
 		_maybe = from
+		_maybe_for = action
 		_down_for = 0.0
 		used.emit()
 	else:

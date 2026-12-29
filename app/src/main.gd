@@ -124,8 +124,8 @@ func _ready() -> void:
 	_pad.pressed.connect(_on_press)
 	_pad.used.connect(_wake)
 	_pad.wrote.connect(_on_text)
-	_pad.can_hold = _can_pick_up
-	_pad.held.connect(_pick_up)
+	_pad.can_hold = _can_hold
+	_pad.held.connect(_on_hold)
 	for s: String in ["move", "pick", "back"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://sounds/%s.wav" % s)
@@ -366,9 +366,9 @@ func _build() -> void:
 	_grid.held = held
 	_grid.sort_by = sort
 	_grid.sort_flipped = Prefs.read("home/sort_flipped")
-	_grid.picked_up.connect(func() -> void:
-		if _can_pick_up():
-			_pick_up())
+	_grid.kept.connect(func() -> void:
+		if _can_hold("accept"):
+			_on_hold("accept"))
 	_grid.put_down.connect(func() -> void:
 		if state == MOVING:
 			_end_move(true))
@@ -996,6 +996,27 @@ func _open_accounts() -> void:
 
 
 ## What else there is for the thing the player is on.
+## Holding confirm opens the menu of what the player is on, and holding the
+## button for that menu moves it.
+func _can_hold(action: String) -> bool:
+	if state != HOME:
+		return false
+	if not _layers.is_empty():
+		return action == "accept" and _layers[-1] is RomPage and _layers[-1].current() != null
+	var s := _grid.spot() if _grid else null
+	return s != null and s.kind != HomeLayout.SLOT
+
+
+func _on_hold(action: String) -> void:
+	_sound("pick")
+	if action == "options":
+		_start_move(_grid.focus_key())
+	elif _layers.is_empty():
+		_open_more()
+	else:
+		_layers[-1].press("options")
+
+
 func _open_more() -> void:
 	var s := _grid.spot()
 	if s and s.kind == HomeLayout.WIDGET:
@@ -1009,12 +1030,12 @@ func _open_game_menu(g: Game, at_home: bool) -> void:
 	var artwork := ["artwork", "image", "Change artwork", "" if Accounts.has("steamgriddb") else "Needs a key"]
 	_open_menu_of(g.plain_title(), func() -> Array:
 		if g.is_system():
-			return [["play", "game-controller", "Open", RomMenus._count(g.count, "game")], ["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("accept")], artwork]
+			return [["play", "game-controller", "Open", RomMenus._count(g.count, "game")], ["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("options")], artwork]
 		var rows := [["play", "game-controller", "Play", ""]]
 		if g.achievements > 0:
 			rows.append(["achievements", "medal", "Achievements", "%d of %d" % [g.unlocked, g.achievements]])
 		if at_home:
-			rows.append(["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("accept")])
+			rows.append(["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("options")])
 		if g.store == "rom":
 			rows.append(["pin", "push-pin-slash", "Take off the home screen", ""] if _roms.is_pinned(g) else ["pin", "push-pin", "Put on the home screen", ""])
 		if g.store == "rom":
@@ -1132,7 +1153,7 @@ func _open_widget_menu(w: HomeWidget) -> void:
 	_open_menu_of(w.title(), func() -> Array:
 		var rows := [
 			["tint", "palette", "Colour", w.tint.capitalize()],
-			["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("accept")],
+			["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("options")],
 			["remove", "trash", "Remove", ""],
 		]
 		if w.can_resize():
@@ -1181,16 +1202,6 @@ func _own_places() -> void:
 func _restore_widgets() -> void:
 	for n in _cells_before.size():
 		_widgets[n].cells = _cells_before[n].duplicate()
-
-
-func _can_pick_up() -> bool:
-	var s := _grid.spot() if _grid else null
-	return state == HOME and _layers.is_empty() and s != null and s.kind != HomeLayout.SLOT
-
-
-func _pick_up() -> void:
-	_start_move(_grid.focus_key())
-	_sound("pick")
 
 
 ## `what`: a widget or the key of a game.
