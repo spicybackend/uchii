@@ -14,6 +14,8 @@ var _over_game: bool
 var _at := 0
 ## Until the player moves, the panel starts at the top.
 var _used := false
+## Closing a game asks once more, in the row itself.
+var _sure := false
 var _ids: Array[String] = []
 var _rows: Array[PanelContainer] = []
 
@@ -46,6 +48,9 @@ func move(way: Vector2i) -> void:
 		var to := clampi(_at + way.y, 0, _ids.size() - 1)
 		if to != _at:
 			_at = to
+			if _sure:
+				_sure = false
+				refresh()
 			_mark()
 			ticked.emit()
 	else:
@@ -70,6 +75,14 @@ func _pick() -> void:
 			var all := _system.powers
 			_system.set_power(all[(all.find(_system.power) + 1) % all.size()])
 			ticked.emit()
+		"close_game":
+			if _sure:
+				picked.emit("close_game")
+			else:
+				_sure = true
+				_used = true
+				refresh()
+				ticked.emit()
 		_: picked.emit(_ids[_at])
 
 
@@ -106,18 +119,37 @@ func refresh() -> void:
 		items.append(["power", "lightning", "Power", SystemControl.POWER.get(_system.power, "Custom")])
 	if not _over_game:
 		items.append(["settings", "gear-six", "Uchii settings", ""])
+	items.append(["sleep", "moon-stars", "Sleep", ""])
+	if _over_game:
+		items.append(["close_game", "x-circle", "Sure? Unsaved progress is lost" if _sure else "Close game", ""])
+	# What belongs to a store is apart from the rest, at the end.
+	var store_from := items.size()
 	if _with_steam:
 		items.append(["steam", "steam-logo", "Steam menu", ""])
 		items.append(["steam_quick", "sliders-horizontal", "Steam quick access", ""])
-	items.append(["sleep", "moon-stars", "Sleep", ""])
 	# Values arrive a moment after the panel opens: stay on the same row.
 	var was := _ids[_at] if _at < _ids.size() else ""
 	_ids.clear()
 	for i in items.size():
+		if i == store_from:
+			list.add_child(_divider())
 		_ids.append(items[i][0])
 		list.add_child(_row(i, items[i]))
 	_at = maxi(0, _ids.find(was)) if _used else 0
 	_mark()
+
+
+func _divider() -> Control:
+	var line := ColorRect.new()
+	line.color = Color(Look.c.text, 0.12)
+	line.custom_minimum_size.y = 2
+	line.mouse_filter = MOUSE_FILTER_IGNORE
+	var room := MarginContainer.new()
+	room.mouse_filter = MOUSE_FILTER_IGNORE
+	for side: String in ["top", "bottom", "left", "right"]:
+		room.add_theme_constant_override("margin_" + side, 6 if side in ["top", "bottom"] else 18)
+	room.add_child(line)
+	return room
 
 
 func _row(i: int, item: Array) -> Control:
@@ -144,7 +176,11 @@ func _row(i: int, item: Array) -> Control:
 	p.add_child(row)
 	p.gui_input.connect(func(e: InputEvent) -> void:
 		if clicked(e):
+			var other := _at != i
 			_at = i
+			if other and _sure:
+				_sure = false
+				refresh()
 			_mark()
 			_pick())
 	_rows.append(p)

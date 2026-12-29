@@ -5,8 +5,13 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Added
+
+- Close game, in the quick settings over a game. It works for any game, asks once more, and lets the game save first if it can.
+
 ### Changed
 
+- In the quick settings, Steam's own menus are at the bottom, apart from the rest.
 - Choosing an accent colour goes round: left from the first colour is the last, and right from the last is the first.
 - The accent colours Blue and Green are gone, as Pool blue and Garden lime are so close to them. If you used one, you now have the other.
 

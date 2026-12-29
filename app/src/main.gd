@@ -24,6 +24,8 @@ var _count: Label
 ## What is open over the home screen; the last one has the controller.
 var _layers: Array[Layer] = []
 var _buttons := ButtonMap.new()
+## The task that is closing a game.
+var _closer := -1
 var _system := SystemControl.new()
 var _web := Web.new()
 var _sgdb := SteamGrid.new()
@@ -65,6 +67,7 @@ func _ready() -> void:
 	add_child(_download)
 	add_child(_pad)
 	add_child(_buttons)
+	_buttons.close_wanted.connect(_close_game)
 	add_child(_system)
 	add_child(_web)
 	_art.web = _web
@@ -609,6 +612,12 @@ func _watch_game() -> void:
 		print("Heroic has ended")
 		_go_home()
 		rescan()
+
+
+func _close_game() -> void:
+	if _closer >= 0 and not WorkerThreadPool.is_task_completed(_closer):
+		return
+	_closer = WorkerThreadPool.add_task(GameCloser.close)
 
 
 func _go_home() -> void:

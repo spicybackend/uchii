@@ -32,6 +32,7 @@ func _init() -> void:
 	grid()
 	themes()
 	steam_shelf()
+	closing()
 	print("%d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
 
@@ -515,6 +516,30 @@ func themes() -> void:
 	eq(Look.LIGHT.accent, Themes.ACCENTS[Prefs.DEFAULTS["theme_pocket/accent"]][0], "the theme itself is not changed")
 	Themes.trying = null
 	Themes.apply(false)
+
+
+func closing() -> void:
+	var props := "GAMESCOPE_FOCUSED_WINDOW(CARDINAL) = 77\nGAMESCOPE_FOCUSABLE_WINDOWS(CARDINAL) = 55, 769, 20, 77, 1234, 42\nGAMESCOPE_FOCUS_DISPLAY(CARDINAL) = 12602, 0, 75\n"
+	eq(GameCloser.in_front(props), {"window": 77, "app": 1234, "pid": 42, "display": ":1"}, "the window in front")
+	eq([GameCloser.in_front(""), GameCloser.in_front("GAMESCOPE_FOCUSED_WINDOW(CARDINAL) = 9\n")], [{}, {}], "none in front")
+	# Steam (20) runs Uchii (31) and a game (42); Heroic is ours (50) or was open already (70).
+	var steam := "reaper SteamLaunch AppId=%d -- x"
+	var all := {1: [0, "init"], 20: [1, "steam"], 30: [20, steam % 99], 31: [30, "uchii"], 40: [20, steam % 1234], 41: [40, "proton"], 42: [41, "game.exe"], 43: [40, "wineserver"],
+		50: [31, "heroic"], 51: [50, "legendary"], 52: [51, "epic.exe"], 53: [1, "wineserver"], 60: [31, "flatpak run emulator"], 61: [60, "emulator"], 70: [1, "heroic"], 71: [70, "other.exe"], 80: [1, "something"], 81: [80, "child"]}
+	for p: int in all:
+		all[p] = {"parent": all[p][0], "command": all[p][1]}
+	var heroic := func(p: int) -> String: return {51: "Fern", 52: "Fern", 53: "Fern", 71: "Moss"}.get(p, "")
+	var of := func(p: int) -> Array:
+		var out := GameCloser.belonging(p, all, 31, heroic)
+		out.sort()
+		return out
+	eq(of.call(42), [41, 42, 43], "a Steam game, and not Steam")
+	eq(of.call(52), [51, 52, 53], "an Epic game, and not Heroic")
+	eq(of.call(71), [71], "one from a Heroic that was open")
+	eq(of.call(61), [60, 61], "an emulator we started")
+	eq(of.call(80), [80, 81], "anything else")
+	eq([GameCloser.is_over("5 (a) Z b) S 1 5"), GameCloser.is_over("5 (game) Z 1 5"), GameCloser.is_over("")], [false, true, true], "ended, but still listed")
+	eq([of.call(31), of.call(30), of.call(20), of.call(999)], [[], [], [], []], "never us, nor Steam")
 
 
 func steam_shelf() -> void:

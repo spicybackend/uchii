@@ -9,6 +9,9 @@ extends Node
 ## our quick settings over it; the controller sends keys to that panel until it
 ## closes. No admin rights are needed.
 
+## The player wants the game under our panel to end.
+signal close_wanted
+
 const BUS := "org.shadowblip.InputPlumber"
 const DEVICE := "/org/shadowblip/InputPlumber/CompositeDevice"
 const FACE := "org.shadowblip.Input.CompositeDevice"
@@ -281,6 +284,8 @@ func _show_panel() -> void:
 	_work(_want)
 	if pick in ["steam", "steam_quick"]:
 		steam_menu.call_deferred(pick == "steam_quick")
+	elif pick == "close_game":
+		close_wanted.emit.call_deferred()
 
 
 func _end_panel() -> void:
