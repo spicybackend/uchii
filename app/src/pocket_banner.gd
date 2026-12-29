@@ -133,7 +133,7 @@ func _show_shape(g: Game) -> void:
 		_shape.queue_free()
 		_shape = null
 	var plain := g.system != "" and g.hero == ""
-	_base.add_theme_stylebox_override("panel", Look.box(SystemPicture.tint(g.system) if plain else Look.c.well, 40, 10))
+	_base.add_theme_stylebox_override("panel", Look.box(SystemPicture.tint(g.system) if plain and g.logo == "" else ArtworkLayer.BEHIND_LOGO if plain else Look.c.well, 40, 10))
 	_title.add_theme_color_override("font_color", Look.c.text if plain else Color.WHITE)
 	_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.0 if plain else 0.55))
 	if plain:

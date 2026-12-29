@@ -63,6 +63,8 @@ static func is_theirs(url: Variant) -> bool:
 func _where(g: Game, done: Callable) -> void:
 	if g.store == "steam":
 		done.call("steam/" + g.id)
+	elif g.is_system():
+		done.call("game/%d" % RomSystems.ART[g.id])
 	elif _ids.has(g.key()):
 		done.call(_ids[g.key()])
 	else:

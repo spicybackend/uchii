@@ -41,7 +41,7 @@ const ALL := {
 	"n3ds": {"name": "Nintendo 3DS", "short": "3DS", "tint": "peach",
 		"folders": ["3ds", "nintendo3ds", "new3ds"],
 		"types": ["3ds", "3dsx", "cci", "cxi", "zcci", "zcxi", "z3dsx"], "own": ["3ds", "3dsx", "cci", "cxi", "zcci", "zcxi", "z3dsx"],
-		"run": ["azahar"], "covers": "Nintendo - Nintendo 3DS"},
+		"run": ["ra:azahar", "azahar"], "covers": "Nintendo - Nintendo 3DS"},
 	"gc": {"name": "GameCube", "short": "GameCube", "tint": "sky",
 		"folders": ["gamecube", "ngc", "gcn", "nintendogamecube"],
 		"types": ["iso", "gcm", "gcz", "rvz", "wia", "ciso", "tgc", "dol", "m3u"], "own": ["gcm", "tgc"],
@@ -114,6 +114,15 @@ const ALL := {
 		"folders": ["mamecurrent", "mameadvmame", "mame2003", "mame2010", "mamemame4all"],
 		"types": ["zip", "7z"], "own": [], "arcade": true,
 		"run": ["ra:mame", "ra:mame2003_plus", "ra:fbneo"], "covers": "MAME"},
+}
+
+## SteamGridDB's pages for the machines themselves. A search by name can end at
+## a game that is called much the same.
+const ART := {
+	"nes": 5321195, "snes": 5321369, "n64": 5321187, "gb": 5330114, "gbc": 5331036, "gba": 5321240, "nds": 5327260, "n3ds": 5283557,
+	"gc": 5327259, "wii": 5299128, "wiiu": 5283561, "switch": 5271314, "psx": 5327251, "ps2": 5327252, "ps3": 5327253, "psp": 5327257,
+	"mastersystem": 5450226, "megadrive": 5353218, "segacd": 5461937, "sega32x": 5495151, "gamegear": 5432252, "saturn": 5414839,
+	"dreamcast": 5327256, "neogeo": 5459988, "arcade": 5351300, "mame": 5250066,
 }
 
 ## Types that several systems use: only a folder's name, a look inside or the

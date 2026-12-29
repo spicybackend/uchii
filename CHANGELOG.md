@@ -16,6 +16,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Uchii recognises BIOS files by what is in them, and says for each system what is still missing.
 - Uchii keeps settings of its own for each emulator and leaves yours alone. An emulator you used before starts with your settings, so your saves are there.
 - Saves of ROM games stay in one folder for each system, also when a game or emulator is removed.
+- Choose a cover, banner and logo for a system too, from SteamGridDB with your key: **More > Change artwork**.
 - Covers for ROM games, fetched from libretro without a key while you look at them. Turn it off in **Settings > Emulated games**.
 - Close game, in the quick settings over a game. It works for any game, asks once more, and lets the game save first if it can. If a ROM game still runs while you are in Uchii, its menu can quit it too.
 - Hold the confirm button, or a finger or the mouse, on a game or widget to pick it up and move it. No menu needed.
@@ -34,10 +35,6 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - The ring round the chosen tile glows in Lamp amber and Garden lime too.
 - Scrolling by touch or mouse is as smooth as with the controller. It ran at 30 frames a second after a short pause.
 - Turning Sounds on now makes a sound, and turning them off no longer does.
-
-### Known issues
-
-- 3DS games can close right after they start. That is a fault in Azahar 2127.1.1, mended in the version after it.
 
 ## 0.1.0 - 2026-12-29
 

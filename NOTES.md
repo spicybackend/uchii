@@ -79,6 +79,7 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - **Installing** (`flatpak_install.gd`): `flatpak install --user -y`, not `--noninteractive`, which prints no progress. Without a terminal it asks nothing either.
 - **Cores** come from libretro's buildbot at the first start of a game. Its CRC32 finds damage, not tampering.
 - **Covers** (`rom_covers.gd`): libretro's list of names for a system is fetched once a month and compared without spelling, so other regions and older names are found.
+- **Art for systems**: SteamGridDB has a page for each machine; `RomSystems.ART` holds their numbers, as a search by name finds games instead.
 - No Switch emulator is named, linked or looked for. The player can add one they installed.
 - Linux only: `Emulators.find`, `EmulatorRun`, `XWindows` and `FlatpakInstall` need a Windows side.
 - If Uchii is closed while a game runs, it no longer knows that game after a restart and cannot quit it.
@@ -107,8 +108,9 @@ Installed from Flathub, with free programs and button presses sent through Input
 | Cemu | Wii U homebrew | Yes: D-pad and L | Yes |
 | PPSSPP, melonDS | Programs that use no buttons | Not proven | Yes |
 | Azahar | Crashes at the start | Seen on the PC only | - |
+| RetroArch, Azahar core | 3DS homebrew, 4 starts of 4 | Yes: A and B | Yes |
 
-- Azahar 2127.1.1 loads icons on the wrong thread (azahar-emu/azahar#2958). On the Legion Go that corrupted its memory in nearly every start; on the PC in none. Fixed after that release. One CPU core, fewer folders in its list or other SDL settings do not avoid it.
+- Azahar 2127.1.1 loads icons on the wrong thread (azahar-emu/azahar#2958). On the Legion Go that corrupted its memory in nearly every start; on the PC in none. Fixed after that release. One CPU core, fewer folders in its list or other SDL settings do not avoid it. So 3DS games start in RetroArch first: its core is made from Azahar's newest source and has no Qt.
 - Behind Steam Input, Godot gives a controller the name Steam has for the real one. SDL calls it "Steam Virtual Gamepad" as a gamepad, and Dolphin goes by that (`EmulatorSetup.pad_name`). Its number is the same everywhere.
 - PCSX2 gets one BIOS: that of the game's region, else the newest (`Bios.for_ps2`).
 - An emulator outlives Uchii when only Uchii is ended. Steam then says "Game already running" until the emulator is closed too.

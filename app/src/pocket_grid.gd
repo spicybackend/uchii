@@ -378,7 +378,7 @@ func _new_tile(s: HomeLayout.Spot) -> Control:
 	var r := _box(s)
 	var t: Control
 	match s.kind:
-		HomeLayout.GAME: t = _system_tile(games[s.n], r.size) if games[s.n].is_system() else _game_tile(games[s.n], r.size)
+		HomeLayout.GAME: t = _system_tile(games[s.n], r.size) if games[s.n].is_system() and games[s.n].square == "" else _game_tile(games[s.n], r.size)
 		HomeLayout.WIDGET: t = PocketWidget.new(widgets[s.n], rows, r.size, _radius(), facts, art, now)
 		_: t = _slot_tile()
 	t.position = r.position
@@ -451,7 +451,7 @@ func _art_came(id: String, texture: Texture2D) -> void:
 func refresh(g: Game) -> void:
 	for i: int in _tiles:
 		var s := layout.spots[i]
-		if s.kind == HomeLayout.GAME and games[s.n] == g and not g.is_system():
+		if s.kind == HomeLayout.GAME and games[s.n] == g and _tiles[i].has_node("Picture"):
 			_tiles[i].get_node("Picture").texture = art.want("tile", g)
 
 

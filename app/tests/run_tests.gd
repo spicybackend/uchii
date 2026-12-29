@@ -490,6 +490,17 @@ func artwork() -> void:
 	eq(g.square, "", "a note that there is none is no picture")
 	DirAccess.remove_absolute(dir + "/auto.none")
 	DirAccess.remove_absolute(dir)
+	# A system has pictures of its own, from the page of the machine itself.
+	eq(RomSystems.ART.keys(), RomSystems.ALL.keys().filter(func(id: String) -> bool: return RomSystems.ART.has(id)), "only systems there are")
+	eq(RomSystems.ART.size(), RomSystems.ALL.size(), "every system has a page with art")
+	var ps2 := game("system", "ps2")
+	ps2.system = "ps2"
+	var where := []
+	var sgdb := SteamGrid.new()
+	sgdb._where(ps2, func(at: String) -> void: where.append(at))
+	sgdb.free()
+	eq(where, ["game/5327252"], "a system is not searched for by name")
+	eq(SteamGrid.folder(ps2), "user://art/custom/system/ps2", "apart from any game's pictures")
 
 
 func achievements() -> void:

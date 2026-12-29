@@ -27,7 +27,7 @@ const CORES := {
 	"mesen": "Mesen", "nestopia": "Nestopia", "fceumm": "FCEUmm", "snes9x": "Snes9x", "bsnes": "bsnes", "mupen64plus_next": "Mupen64Plus-Next", "parallel_n64": "ParaLLEl N64",
 	"gambatte": "Gambatte", "sameboy": "SameBoy", "mgba": "mGBA", "gpsp": "gpSP", "melondsds": "melonDS DS", "mednafen_psx_hw": "Beetle PSX HW", "mednafen_psx": "Beetle PSX", "pcsx_rearmed": "PCSX ReARMed",
 	"genesis_plus_gx": "Genesis Plus GX", "picodrive": "PicoDrive", "blastem": "BlastEm", "mednafen_saturn": "Beetle Saturn", "yabasanshiro": "YabaSanshiro", "flycast": "Flycast",
-	"fbneo": "FinalBurn Neo", "geolith": "Geolith", "mame": "MAME", "mame2003_plus": "MAME 2003-Plus",
+	"azahar": "Azahar", "fbneo": "FinalBurn Neo", "geolith": "Geolith", "mame": "MAME", "mame2003_plus": "MAME 2003-Plus",
 }
 
 

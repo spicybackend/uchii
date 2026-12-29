@@ -6,6 +6,8 @@ extends Layer
 signal dressed(game: Game)
 
 const TABS: Array[String] = ["square", "hero", "logo"]
+## Logos are often white: they need something darker behind them.
+const BEHIND_LOGO := Color("#6F6470")
 ## Columns and the height of a picture for its width.
 const SHAPE := {"square": [6, 1.0], "hero": [3, 0.323], "logo": [4, 0.5]}
 
@@ -162,7 +164,7 @@ func _cell(i: int, px: Vector2, found: Array) -> Control:
 	var p := PanelContainer.new()
 	p.custom_minimum_size = px
 	if i == 0:
-		var l := Look.label("Uchii's own" if _part() == "square" else "Original", 20, 900)
+		var l := Look.label("Uchii's own" if _part() == "square" or _game.is_system() else "Original", 20, 900)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		p.add_child(l)
 	else:
@@ -189,8 +191,7 @@ func _cell(i: int, px: Vector2, found: Array) -> Control:
 
 func _mark() -> void:
 	for i in _cells.size():
-		# Logos are often white: they need something darker behind them.
-		var back: Color = Color("#6F6470") if _part() == "logo" and i > 0 else Look.c.panel
+		var back: Color = BEHIND_LOGO if _part() == "logo" and i > 0 else Look.c.panel
 		var b := Look.box(back, 26)
 		b.set_content_margin_all(10)
 		if i == _at:
@@ -199,7 +200,7 @@ func _mark() -> void:
 		_cells[i].add_theme_stylebox_override("panel", b)
 	var found: Array = _found[_part()]
 	if found.is_empty():
-		_note.text = "SteamGridDB has none for this game"
+		_note.text = "SteamGridDB has none for this %s" % ("system" if _game.is_system() else "game")
 	elif _at == 0:
 		_note.text = "%d to choose from" % found.size()
 	else:

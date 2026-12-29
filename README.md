@@ -8,7 +8,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 [![CI](https://github.com/spicybackend/uchii/actions/workflows/ci.yml/badge.svg)](https://github.com/spicybackend/uchii/actions/workflows/ci.yml)
 [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-74AB16)](LICENSE)
 
-**[Install](#install)** · **[Add it to Steam](#add-it-to-steam)** · **[Controls](#controls)** · **[What's new](CHANGELOG.md)**
+**[Install](#install)** · **[Add it to Steam](#add-it-to-steam)** · **[Controls](#controls)** · **[Emulated games](docs/emulation.md)** · **[What's new](CHANGELOG.md)**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.webp">
@@ -29,7 +29,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 - **Quick settings.** Volume, brightness and power. On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber) they open over a running game too, and can close it.
 - **Your colours.** Light, dark or by the time of day, with seven accent colours or your own.
 - **Achievements.** From Steam, and from RetroAchievements with your key.
-- **Better covers.** From SteamGridDB, with your key.
+- **Better art.** Covers, banners and logos for games and systems from SteamGridDB, with your key.
 - **Light on the battery.** About 6% of one processor core at rest on a Legion Go, and trailers stay off until you turn them on.
 
 | Accent colours | Quick settings |
@@ -136,22 +136,9 @@ While Uchii shows, they open its menu and quick settings. In a game started from
 
 ## Emulated games
 
-Put your ROMs in `~/Emulation/roms` or `~/ROMs`, or add any folder in **Settings > Emulated games**. Cards and drives are searched too. Uchii brings no games and no BIOS files: use copies of what you own.
+Put your ROMs in `~/Emulation/roms` or `~/ROMs`, on the device or a card, and open a system's tile. Uchii installs the emulator if you have none, knows BIOS files by what is in them, and keeps the saves in one place. It brings no games and no BIOS files: use copies of what you own.
 
-| System | Emulator |
-|---|---|
-| NES, SNES, Nintendo 64, Game Boy, Game Boy Advance, Mega Drive, Master System, Game Gear, Saturn, Dreamcast, PlayStation, arcade | RetroArch |
-| Nintendo DS | melonDS |
-| Nintendo 3DS | Azahar |
-| GameCube, Wii | Dolphin |
-| Wii U | Cemu |
-| PlayStation 2 | PCSX2, needs a BIOS file |
-| PlayStation Portable | PPSSPP |
-| Any other | One you installed yourself: **Emulators > Add your own** |
-
-- **BIOS files** can be in any folder under any name. Uchii knows them by what is in them and says what is missing.
-- **Settings:** Uchii gives each emulator settings of its own and leaves yours alone. An emulator you used before starts with your settings; you can switch in **Emulators**.
-- **Saves** are in `~/.local/share/uchii/saves`, one folder for each system. They stay when you remove a game, an emulator or Uchii.
+**[How to set up emulated games](docs/emulation.md)** has the emulator for each system, BIOS files, saves, and how to add an emulator of your own.
 
 ## Accounts
 

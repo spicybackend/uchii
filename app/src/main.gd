@@ -1006,9 +1006,10 @@ func _open_more() -> void:
 
 ## `at_home`: from its tile on the home screen, not from a system's page.
 func _open_game_menu(g: Game, at_home: bool) -> void:
+	var artwork := ["artwork", "image", "Change artwork", "" if Accounts.has("steamgriddb") else "Needs a key"]
 	_open_menu_of(g.plain_title(), func() -> Array:
 		if g.is_system():
-			return [["play", "game-controller", "Open", RomMenus._count(g.count, "game")], ["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("accept")]]
+			return [["play", "game-controller", "Open", RomMenus._count(g.count, "game")], ["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("accept")], artwork]
 		var rows := [["play", "game-controller", "Play", ""]]
 		if g.achievements > 0:
 			rows.append(["achievements", "medal", "Achievements", "%d of %d" % [g.unlocked, g.achievements]])
@@ -1018,7 +1019,7 @@ func _open_game_menu(g: Game, at_home: bool) -> void:
 			rows.append(["pin", "push-pin-slash", "Take off the home screen", ""] if _roms.is_pinned(g) else ["pin", "push-pin", "Put on the home screen", ""])
 		if g.store == "rom":
 			rows.append(["emulator", "stack", "Start with", Emulators.name_of(RomPlayer.choice_for(g, _roms))])
-		rows.append(["artwork", "image", "Change artwork", "" if Accounts.has("steamgriddb") else "Needs a key"])
+		rows.append(artwork)
 		return rows
 	, _game_picked.bind(g))
 

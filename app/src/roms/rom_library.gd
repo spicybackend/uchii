@@ -99,6 +99,7 @@ func tiles() -> Array[Game]:
 			t.count += 1
 			t.minutes += g.minutes
 			t.last_played = maxi(t.last_played, g.last_played)
+		SteamGrid.dress(t, false)
 		out.append(t)
 	var pinned: Array = Prefs.read("roms/pinned")
 	for g in roms:
