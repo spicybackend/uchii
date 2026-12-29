@@ -36,7 +36,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
 
   <div class="bento">
     <div class="focused">
-      <FeatureTile icon="squares-four-bold" title="A home you arrange" tint="sky" class="home">
+      <FeatureTile icon="squares-four-bold" title="A home you arrange" accent="pool" class="home">
         <Fragment slot="body"
           >Hold X to move any tile where you like, make tiles bigger or smaller, or keep games sorted by last played, install
           date, name or play time. Add widgets for continue playing, most played, a clock and more.</Fragment
@@ -45,7 +45,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
       </FeatureTile>
     </div>
 
-    <FeatureTile icon="stack-bold" title="Your games together" tint="mint" class="games">
+    <FeatureTile icon="stack-bold" title="Your games together" accent="red" class="games">
       <Fragment slot="body">Your installed Steam games, and Epic games installed through Heroic.</Fragment>
       <div class="launchers">
         <div class="launcher">
@@ -65,7 +65,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
       </div>
     </FeatureTile>
 
-    <FeatureTile icon="joystick-bold" title="Your ROMs too" tint="peach" class="roms">
+    <FeatureTile icon="joystick-bold" title="Your ROMs too" accent="purple" class="roms">
       <Fragment slot="body"
         >Uchii finds them in any folder, tidy or not, gives each system a page with covers, and starts a game straight
         away. It can install the emulator for you.</Fragment
@@ -94,7 +94,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
       </div>
     </FeatureTile>
 
-    <FeatureTile icon="trophy-bold" title="Achievements" tint="butter" class="achievements">
+    <FeatureTile icon="trophy-bold" title="Achievements" accent="amber" class="achievements">
       <Fragment slot="body">From Steam, and from RetroAchievements with your key.</Fragment>
       <span class="medal"><Icon name="trophy-fill" size={22} /></span>
       <span class="medal"><Icon name="medal-fill" size={22} /></span>
@@ -102,7 +102,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
       <span class="medal locked"><Icon name="lock-simple-bold" size={22} /></span>
     </FeatureTile>
 
-    <FeatureTile icon="image-square-bold" title="Better covers" tint="peach" class="covers">
+    <FeatureTile icon="image-square-bold" title="Better covers" accent="pool" class="covers">
       <Fragment slot="body">From SteamGridDB, with your key.</Fragment>
       <div class="compare">
         <figure>
@@ -123,7 +123,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
       </div>
     </FeatureTile>
 
-    <FeatureTile icon="sliders-horizontal-bold" title="Quick settings" tint="sky" class="quick">
+    <FeatureTile icon="sliders-horizontal-bold" title="Quick settings" accent="orange" class="quick">
       <Fragment slot="body"
         >Volume, brightness and power. On a handheld with InputPlumber they open over a running game too, and can close
         it.</Fragment
@@ -135,7 +135,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
       </div>
     </FeatureTile>
 
-    <FeatureTile icon="palette-bold" title="Your colours" tint="butter" class="colours">
+    <FeatureTile icon="palette-bold" title="Your colours" accent="pink" class="colours">
       <Fragment slot="body">Light, dark or by the time of day, with seven accent colours or your own.</Fragment>
       <ul class="swatches" aria-label="The accent colours">
         {
@@ -148,7 +148,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
       </ul>
     </FeatureTile>
 
-    <FeatureTile icon="battery-high-bold" title="Light on battery" tint="mint" class="battery">
+    <FeatureTile icon="battery-high-bold" title="Light on battery" accent="lime" class="battery">
       <Fragment slot="body"
         >About 6% of one processor core at rest on a Legion Go. Trailers stay off until you turn them on.</Fragment
       >
@@ -182,8 +182,9 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
   .focused {
     grid-area: home;
     display: flex;
-    /* The tile wears the app's focus ring, as if the controller had just landed on it. */
-    border-radius: 42px;
+    /* The tile wears the app's focus ring, as if the controller had just landed on it.
+       Same radius as the tile, so the ring (which adds its offset) runs parallel to its corners. */
+    border-radius: 32px;
     padding: 0;
     outline: 5px solid var(--pool);
     outline-offset: 5px;
