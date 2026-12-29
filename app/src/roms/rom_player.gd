@@ -28,6 +28,8 @@ var _border := ""
 var fast_buttons := func() -> Dictionary: return SpeedUp.chosen(false)
 ## Where RetroArch hears us, see InGame, or "".
 var _door := ""
+## What it was when the game started: the emulator knows only that.
+var fast_now := {}
 ## The game runs faster than it should.
 var _fast := false
 ## The slot for states the player chose, and the one RetroArch is at.
@@ -135,6 +137,7 @@ func _launch() -> void:
 	s.bios = needed_bios(id)
 	s.border = _border
 	s.fast = fast_buttons.call()
+	fast_now = s.fast
 	if _choice.begins_with("ra:"):
 		s.core = RetroArchSetup.find_core(_choice.trim_prefix("ra:"), library.installed.retroarch.kind == "flatpak")
 	var pads := Input.get_connected_joypads()

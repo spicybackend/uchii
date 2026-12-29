@@ -37,15 +37,23 @@ Turn on **Settings > Emulated games > Start at your last saved state**. A game i
 
 ## Fast forward
 
-Hold **View** and press **RT** to speed a game up. Let go, and it runs as usual again. To change that, open **Settings > Controls > Fast forward in emulated games**:
+Hold the button that opens [quick settings over a game](/docs/quick-settings/#over-a-game) and press **RT** to speed a game up. Let go, and it runs as usual again. A short press of that button alone still opens the quick settings.
+
+| Where you play | Hold | And press |
+|---|---|---|
+| Legion Go in Game Mode | **Right Legion button** | **RT** |
+| The same, with the Legion buttons [swapped](/docs/controls/#with-the-swap-on) | **Menu** | **RT** |
+| Anywhere else, or with another controller | **View** | **RT** |
+
+Over a game, the quick settings say which buttons it is. To change them, open **Settings > Controls > Fast forward in emulated games**:
 
 | Setting | Choices | What it does |
 |---|---|---|
 | **Fast forward** | **While held**, **On and off**, **Off** | Keep the buttons down, or press them once to start and once to stop |
-| **Hold down** | **View**, **Menu**, **Right Legion button** | The first button. The last choice shows only where Uchii's quick settings open over games, and a short press still opens those |
-| **And press** | **RT**, **RB**, **LB**, **X**, **Y** | The second button |
+| **Buttons** | | Hold the first button you want and press the second. The first can be View, Menu or the quick settings button, the second RT, RB, LB, A, B, X or Y |
+| **Use the usual buttons** | | Goes back to those in the table above. Shows only after you changed them |
 
-A change counts from the next time you start a game. If you [swapped the Legion buttons](/docs/controls/#with-the-swap-on) with View and Menu, hold the **left Legion button** instead of View. The settings, and the quick settings over a game, name the buttons you really press.
+A change counts from the next time you start a game. A button that opens Steam's menu in games cannot be used, and Uchii tells you when you press one.
 
 It works in RetroArch, PCSX2, Dolphin, PPSSPP and melonDS. In DS games it is always RT alone, and many Game Boy games speed up with RT alone too.
 

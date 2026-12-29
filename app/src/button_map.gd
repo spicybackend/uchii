@@ -69,6 +69,13 @@ var _other_at := -SHORT
 ## so its menus have something to say about it.
 var game := func() -> Dictionary: return {"steam": true, "about": {"rows": []}}
 var _again := Timer.new()
+## ShortcutLayer is open: it needs the buttons also where they are Steam's.
+var learning := false:
+	set(on):
+		learning = on
+		check()
+## The button that goes together with the right one, see SpeedUp.
+var goes_with := "rt"
 
 
 func _ready() -> void:
@@ -187,7 +194,7 @@ func _work(mode: String) -> void:
 		var next := original
 		if mode != "off":
 			var ours := mode
-			if (mode == "front" and not Prefs.read("controls/own_menus")) or (mode in IN_GAME and not (Prefs.read("controls/own_in_games") and can_cover_games())):
+			if (mode == "front" and not Prefs.read("controls/own_menus") and not learning) or (mode in IN_GAME and not (Prefs.read("controls/own_in_games") and can_cover_games())):
 				ours = "away"
 			next = remapped(original, ours, Prefs.read("controls/swap_legion"))
 		if name_of(next) != name_of(now):
@@ -321,7 +328,7 @@ func _open_panel() -> void:
 
 ## In front of a game this is all Uchii does with the controller, see main.gd.
 func _input(e: InputEvent) -> void:
-	if _want == "combo" and SpeedUp.is_pressed(e, Prefs.read("controls/fast_button")):
+	if _want == "combo" and SpeedUp.is_pressed(e, goes_with):
 		_other_at = Time.get_ticks_msec()
 
 

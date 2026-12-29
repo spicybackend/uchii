@@ -195,17 +195,23 @@ func _ready() -> void:
 
 
 func _fast_buttons() -> Dictionary:
-	return SpeedUp.chosen(_buttons.is_here() and ButtonMap.can_cover_games() and Prefs.read("controls/own_in_games"))
+	return SpeedUp.chosen(_has_quick_button())
+
+
+## The button that opens our quick settings in games is there, on the
+## controller that is used.
+func _has_quick_button() -> bool:
+	return _buttons.is_here() and ButtonIcons.is_own() and ButtonMap.can_cover_games() and Prefs.read("controls/own_in_games")
 
 
 ## The right button works together with others in the game that runs now.
 func _is_combo() -> bool:
-	return _started != null and _started.store == "rom" and _player.is_ours() and _fast_buttons().get("with") == "right"
+	return _started != null and _started.store == "rom" and _player.is_ours() and _player.fast_now.get("with") == "right"
 
 
 ## How to fast forward the game that runs, said in the quick settings over it.
 func _fast_reminder() -> String:
-	var c := _fast_buttons()
+	var c := _player.fast_now
 	if c.is_empty() or not _player.can_fast_forward():
 		return ""
 	return SpeedUp.reminder(c, _hold_names(), _player.fast_alone())
@@ -237,6 +243,7 @@ func _notification(what: int) -> void:
 				print("handed over to the game")
 				Prefs.write("home/last_started", {"key": _started.key(), "at": int(Time.get_unix_time_from_system())})
 			_pad.keys_only = state == PLAYING
+			_buttons.goes_with = _player.fast_now.get("button", "rt")
 			_buttons.want(("combo" if _is_combo() else "game") if state == PLAYING else "away")
 			OS.low_processor_usage_mode_sleep_usec = AWAY_COMBO if state == PLAYING and _is_combo() else AWAY
 		NOTIFICATION_APPLICATION_FOCUS_IN:
@@ -701,6 +708,8 @@ func _on_move(way: Vector2i) -> void:
 
 
 func _on_press(action: String) -> void:
+	if not _layers.is_empty() and _layers[-1] is ShortcutLayer:
+		return
 	match state:
 		HOME:
 			if action == "quick" and not (not _layers.is_empty() and _layers[-1] is QuickPanel):
@@ -1188,17 +1197,29 @@ func _fast_rows() -> Array:
 	var c := _fast_buttons()
 	var rows := [["how", "fast-forward", "Fast forward", SpeedUp.HOW[Prefs.read("controls/fast_how")]]]
 	if not c.is_empty():
-		rows.append(["with", "game-controller", "Hold down", _hold_names()[c.with]])
-		rows.append(["button", "plus", "And press", SpeedUp.button_name(c.button)])
+		rows.append(["buttons", "game-controller", "Buttons", SpeedUp.words(c, _hold_names())])
+		var usual := SpeedUp.usual(_has_quick_button())
+		if [c.with, c.button] != [usual.with, usual.button]:
+			rows.append(["usual", "arrow-counter-clockwise", "Use the usual buttons", SpeedUp.words(usual, _hold_names())])
 	return rows
 
 
-## Each row goes on to its next choice.
 func _fast_picked(id: String) -> void:
-	var all: Array = {"how": SpeedUp.HOW.keys(), "with": SpeedUp.WITH.duplicate(), "button": SpeedUp.BUTTONS.keys()}[id]
-	if id == "with" and not (_buttons.is_here() and ButtonMap.can_cover_games() and Prefs.read("controls/own_in_games")):
-		all.erase("right")
-	Prefs.write("controls/fast_" + id, all[(all.find(Prefs.read("controls/fast_" + id)) + 1) % all.size()])
+	match id:
+		"how":
+			var all := SpeedUp.HOW.keys()
+			Prefs.write("controls/fast_how", all[(all.find(Prefs.read("controls/fast_how")) + 1) % all.size()])
+		"usual":
+			for one: String in ["with", "button"]:
+				Prefs.write("controls/fast_" + one, Prefs.DEFAULTS["controls/fast_" + one])
+		"buttons":
+			_buttons.learning = true
+			var l := ShortcutLayer.new(_hold_names(), _has_quick_button(), _fast_buttons())
+			l.chose.connect(func(with: String, button: String) -> void:
+				Prefs.write("controls/fast_with", with)
+				Prefs.write("controls/fast_button", button))
+			l.closed.connect(func() -> void: _buttons.learning = false)
+			_open(l)
 
 
 func _icon_rows() -> Array:
@@ -1229,7 +1250,7 @@ func _control_picked(id: String) -> void:
 				_control_picked("fast"))
 		return
 	if id == "fast":
-		_open_menu_of("Fast forward", _fast_rows, _fast_picked, false, func() -> String: return "Hold the first button, then press the second. It changes the next time you start a game. In DS games, %s alone does it." % ButtonIcons.word("rt"))
+		_open_menu_of("Fast forward", _fast_rows, _fast_picked, false, func() -> String: return "Hold the first button and press the second. Changes apply the next time you start a game. In DS games, only %s is needed." % ButtonIcons.word("rt"))
 		return
 	Prefs.flip("controls/" + id)
 	if id != "swap_confirm":

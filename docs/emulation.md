@@ -116,10 +116,9 @@ Saves of one emulator may not work in another.
   - If the game itself has saved since then, it starts as usual, so that nothing newer is lost. The state is still there, in **Load state**.
   - To begin from the start, choose **Restart** in the quick settings.
   - It does not work for Dreamcast, Mega CD and Saturn, where games can share one save.
-- **Fast forward** with two buttons: hold **View** and **RT**. In **Settings > Controls > Fast forward in emulated games** you choose other buttons, or that pressing them turns it on and off.
+- **Fast forward** with two buttons: hold **View** and **RT**, or, where Uchii's quick settings open over games, the button for those and **RT**. In **Settings > Controls > Fast forward in emulated games** you press the buttons you want instead, or choose that pressing them turns it on and off.
   - It works in RetroArch, PCSX2, Dolphin, PPSSPP and melonDS, with Uchii's settings for them.
-  - Where Uchii's quick settings open over games, the right button beside the screen can be the one you hold. A short press still opens the quick settings.
-  - With the Legion buttons swapped with View and Menu, the default is the left Legion button and RT.
+  - A short press of the quick settings button still opens the quick settings. On a Legion Go it is the right Legion button, or Menu when they are swapped.
   - In melonDS it is always RT alone. Game Boy games in Gambatte speed up with RT alone too.
 - **RetroArch's own menu** opens when you press both sticks in.
 - What you change inside an emulator stays. Uchii only sets the folders and the controller again.

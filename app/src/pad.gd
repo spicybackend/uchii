@@ -197,6 +197,11 @@ func _press(action: String) -> void:
 	pressed.emit(action)
 
 
+## What a button of the controller is for, "" for nothing.
+static func action_of(e: InputEventJoypadButton) -> String:
+	return _swapped(BUTTONS.get(e.button_index, ""))
+
+
 static func _swapped(action: String) -> String:
 	if Prefs.read("controls/swap_confirm"):
 		return {"accept": "back", "back": "accept"}.get(action, action)

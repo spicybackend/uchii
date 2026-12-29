@@ -64,7 +64,7 @@ Tick **In colour** there to give them the colours of the real ones. These pages 
 
 ## Fast forward
 
-Two buttons together speed up an emulated game: hold **View** and press **RT**. **Settings > Controls > Fast forward in emulated games** changes them, see [Playing emulated games](/docs/emulated-play/#fast-forward).
+Two buttons together speed up an emulated game: on a Legion Go in Game Mode the **right Legion button** and **RT**, elsewhere **View** and **RT**. In **Settings > Controls > Fast forward in emulated games > Buttons** you press the ones you want instead, see [Playing emulated games](/docs/emulated-play/#fast-forward).
 
 ## The extra buttons on a Legion Go
 
@@ -98,7 +98,7 @@ Each starts on the first choice, except the swap, which starts off.
 | **Left Legion button** | Quick settings | View |
 | **Right Legion button** | Menu | Menu |
 
-Shortcuts move along: to fast forward, hold the **left Legion button** and press **RT**. The hints on screen show the buttons that really do it. Another controller you connect is not swapped, so there it stays **View** and **RT**.
+Shortcuts move along: to fast forward, hold **Menu** and press **RT**. The hints on screen show the buttons that really do it. Another controller you connect is not swapped, so there it is **View** and **RT**.
 
 ## Next
 
