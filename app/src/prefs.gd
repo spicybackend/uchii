@@ -48,6 +48,10 @@ const DEFAULTS := {
 	## What starts one game, by its key, or a whole system, see Emulators.
 	"emulators/for_game": {},
 	"emulators/for_system": {},
+	## The border around a game in RetroArch, by its key or its system, see
+	## Borders.
+	"borders/for_game": {},
+	"borders/for_system": {},
 }
 
 static var _file: ConfigFile

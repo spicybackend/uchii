@@ -21,6 +21,9 @@ var _pid := 0
 var _since := 0
 var _fetch: CoreDownload
 var _stopping := false
+## Counts, so that one that was called off starts nothing.
+var _drawing := 0
+var _border := ""
 var _watch := Timer.new()
 
 
@@ -67,7 +70,7 @@ func start(g: Game) -> void:
 			_fetch.done.connect(_fetched)
 			add_child(_fetch)
 			return
-	_launch()
+	_draw_border()
 
 
 func _process(_delta: float) -> void:
@@ -82,6 +85,27 @@ func _fetched(problem: String) -> void:
 		_fail(problem)
 	else:
 		says.emit("Starting in " + emulator())
+		_draw_border()
+
+
+## The first time a border takes a moment: a big picture has to be made.
+func _draw_border() -> void:
+	_border = ""
+	if not Borders.is_for(_choice) or Borders.chosen(game.system, game.key()) == Borders.NONE:
+		_launch()
+		return
+	_drawing += 1
+	var at := _drawing
+	var dir := ProjectSettings.globalize_path("user://emulators/retroarch")
+	var id := Borders.chosen(game.system, game.key())
+	var system := game.system
+	var size := DisplayServer.screen_get_size(get_window().current_screen)
+	WorkerThreadPool.add_task(func() -> void: _have_border.call_deferred(at, Borders.ready(dir, id, system, size)))
+
+
+func _have_border(at: int, file: String) -> void:
+	if at == _drawing:
+		_border = file
 		_launch()
 
 
@@ -100,6 +124,7 @@ func _launch() -> void:
 	DirAccess.make_dir_recursive_absolute(s.saves)
 	s.known = library.known
 	s.bios = needed_bios(id)
+	s.border = _border
 	if _choice.begins_with("ra:"):
 		s.core = RetroArchSetup.find_core(_choice.trim_prefix("ra:"), library.installed.retroarch.kind == "flatpak")
 	var pads := Input.get_connected_joypads()
@@ -152,6 +177,7 @@ func _look() -> void:
 ## once; `ended` follows when it is gone. Does nothing when nothing runs, and
 ## stops a download for a game that has not started.
 func quit_game() -> void:
+	_drawing += 1
 	if _fetch:
 		_fetch.queue_free()
 		_fetch = null

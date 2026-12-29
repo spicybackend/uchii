@@ -42,6 +42,20 @@ static func _put(lines: Array[String], section: String, key: String, line: Strin
 	lines.insert(end, line)
 
 
+## The values of these keys in the part before any section, without quotes.
+static func values(path: String, keys: Array) -> Dictionary:
+	var out := {}
+	if not FileAccess.file_exists(path):
+		return out
+	for line in FileAccess.get_file_as_string(path).split("\n"):
+		if line.begins_with("["):
+			break
+		var key := line.get_slice("=", 0).strip_edges()
+		if key in keys and line.contains("="):
+			out[key] = line.substr(line.find("=") + 1).strip_edges().trim_prefix("\"").trim_suffix("\"")
+	return out
+
+
 static func write(path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var f := FileAccess.open(path, FileAccess.WRITE)

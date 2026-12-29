@@ -41,6 +41,7 @@ func _init() -> void:
 	load("res://tests/bios_tests.gd").new(self).run()
 	load("res://tests/library_tests.gd").new(self).run()
 	load("res://tests/emulator_tests.gd").new(self).run()
+	load("res://tests/border_tests.gd").new(self).run()
 	load("res://tests/cover_tests.gd").new(self).run()
 	await menus()
 	await load("res://tests/activity_tests.gd").new(self).run()

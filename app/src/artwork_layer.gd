@@ -1,20 +1,27 @@
 class_name ArtworkLayer
 extends Layer
-## Other covers, banners and logos for one game, from SteamGridDB.
+## Other covers, banners and logos for one game, from SteamGridDB, and the
+## border around it while it is played.
 
 ## The game has another picture now.
 signal dressed(game: Game)
+## There is no key for SteamGridDB yet and the player wants to add one.
+signal key_wanted
 
-const TABS: Array[String] = ["square", "hero", "logo"]
+const BORDER := "border"
 ## Logos are often white: they need something darker behind them.
 const BEHIND_LOGO := Color("#6F6470")
 ## Columns and the height of a picture for its width.
-const SHAPE := {"square": [6, 1.0], "hero": [3, 0.323], "logo": [4, 0.5]}
+const SHAPE := {"square": [6, 1.0], "hero": [3, 0.323], "logo": [4, 0.5], BORDER: [4, 0.625]}
 
 var _game: Game
 var _grid: SteamGrid
 var _art: Art
+var _tabs: Array[String] = ["square", "hero", "logo"]
 var _tab := 0
+var _borders: BorderPictures
+## Borders that could not be fetched.
+var _missing := {}
 var _at := 0
 ## By tab: null while asking, false when that failed, or the list.
 var _found := {}
@@ -23,9 +30,11 @@ var _note: Label
 var _cells: Array[PanelContainer] = []
 var _pictures := {}
 var _busy := false
+var _borders_here := {}
 
 
-func _init(g: Game, grid: SteamGrid, art: Art) -> void:
+## `border`: this game or system can have one.
+func _init(g: Game, grid: SteamGrid, art: Art, border := false) -> void:
 	super()
 	covers = true
 	_game = g
@@ -34,21 +43,40 @@ func _init(g: Game, grid: SteamGrid, art: Art) -> void:
 	art.loaded.connect(func(id: String, t: Texture2D) -> void:
 		if t and _pictures.has(id):
 			_pictures[id].texture = t)
+	if border:
+		_tabs.append(BORDER)
+		# Without a key it is the only page with something on it.
+		_tab = 0 if Accounts.has("steamgriddb") else _tabs.size() - 1
 	_ask()
 	refresh()
 
 
 func hints() -> Array:
-	return [["back", "Close"], ["page_left", ""], ["page_right", "Cover, banner, logo"], ["accept", "Use this"]]
+	return [["back", "Close"], ["page_left", ""], ["page_right", "Cover, banner, logo" + (", border" if BORDER in _tabs else "")], ["accept", "Add a key" if _needs_key() else "Use this"]]
 
 
 func _part() -> String:
-	return TABS[_tab]
+	return _tabs[_tab]
+
+
+func _needs_key() -> bool:
+	return _part() != BORDER and not Accounts.has("steamgriddb")
+
+
+func _system() -> String:
+	return _game.id if _game.is_system() else _game.system
+
+
+func _key() -> String:
+	return "" if _game.is_system() else _game.key()
 
 
 func _ask() -> void:
 	var part := _part()
-	if _found.has(part) and not _found[part] is bool:
+	if part == BORDER:
+		_ask_borders()
+		return
+	if _needs_key() or (_found.has(part) and not _found[part] is bool):
 		return
 	_found[part] = null
 	_grid.options(_game, part, func(list: Variant) -> void:
@@ -74,7 +102,7 @@ func press(action: String) -> void:
 	match action:
 		"back", "menu": closed.emit()
 		"page_left", "page_right":
-			_tab = posmod(_tab + (1 if action == "page_right" else -1), TABS.size())
+			_tab = posmod(_tab + (1 if action == "page_right" else -1), _tabs.size())
 			_at = 0
 			_ask()
 			refresh()
@@ -83,7 +111,13 @@ func press(action: String) -> void:
 
 
 func _use() -> void:
+	if _needs_key():
+		key_wanted.emit()
+		return
 	if _busy or _cells.is_empty():
+		return
+	if _part() == BORDER:
+		_use_border()
 		return
 	if _at == 0:
 		SteamGrid.reset(_game, _part())
@@ -101,6 +135,13 @@ func _use() -> void:
 			closed.emit()
 		else:
 			_note.text = "That one could not be fetched")
+
+
+func _empty() -> void:
+	for n in get_children():
+		if n != _borders:
+			remove_child(n)
+			n.queue_free()
 
 
 func refresh() -> void:
@@ -123,9 +164,9 @@ func refresh() -> void:
 	title.clip_text = true
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(title)
-	for i in TABS.size():
+	for i in _tabs.size():
 		var on := i == _tab
-		var tab := Look.pill([Look.label(SteamGrid.PARTS[TABS[i]][2], 18, 900, Look.on_accent if on else Look.c.text)], 46, Look.c.accent if on else Look.c.panel, 22, 22)
+		var tab := Look.pill([Look.label("Border" if _tabs[i] == BORDER else SteamGrid.PARTS[_tabs[i]][2], 18, 900, Look.on_accent if on else Look.c.text)], 46, Look.c.accent if on else Look.c.panel, 22, 22)
 		tab.gui_input.connect(func(e: InputEvent) -> void:
 			if clicked(e) and i != _tab:
 				_tab = i - 1
@@ -133,6 +174,9 @@ func refresh() -> void:
 		head.add_child(tab)
 	_note = Look.label("", 17, 700, Look.c.muted)
 	column.add_child(_note)
+	if _needs_key():
+		_note.text = "Covers, banners and logos come from SteamGridDB, which needs a free key"
+		return
 	var found: Variant = _found.get(_part())
 	if not found is Array:
 		_note.text = "SteamGridDB could not be reached, or did not accept the key" if found is bool else "Asking SteamGridDB"
@@ -151,19 +195,95 @@ func refresh() -> void:
 	_scroll.add_child(grid)
 	var wide := (get_viewport_rect().size.x if is_inside_tree() else 1280.0) - 72 - 10 * (cols - 1)
 	wide = floorf(wide / cols)
-	for i in found.size() + 1:
-		grid.add_child(_cell(i, Vector2(wide, wide * float(SHAPE[_part()][1])), found))
+	for i in found.size() + (2 if _part() == BORDER and _key() != "" else 1):
+		# The picture has 10 around it, and a border shows all of itself.
+		grid.add_child(_cell(i, Vector2(wide, (wide - 20) * _tall() + 20 if _part() == BORDER else wide * _tall()), found))
 	_mark()
 
 
 func _ready() -> void:
+	if BORDER in _tabs:
+		_borders = BorderPictures.new(_system(), _screen())
+		_borders.drawn.connect(_have_border)
+		add_child(_borders)
+		if _part() == BORDER:
+			_ask_borders()
 	refresh()
+
+
+func _screen() -> Vector2i:
+	return DisplayServer.screen_get_size(get_window().current_screen)
+
+
+## The height of a picture for its width: a border has the shape of the screen.
+func _tall() -> float:
+	return float(_screen().y) / maxi(1, _screen().x) if _part() == BORDER and is_inside_tree() else float(SHAPE[_part()][1])
+
+
+# ---- borders
+
+
+func _ask_borders() -> void:
+	if _borders == null:
+		return
+	var is_new := not _found.has(BORDER)
+	_found[BORDER] = Borders.all(_system())
+	for b: Dictionary in _found[BORDER]:
+		if is_new or _missing.has(b.id):
+			_missing.erase(b.id)
+			_borders.want(b.id)
+	_at = _border_now()
+
+
+func _have_border(id: String, picture: Texture2D) -> void:
+	if picture:
+		_borders_here[id] = picture
+	else:
+		_missing[id] = true
+	if _pictures.has("border/" + id):
+		var pic: TextureRect = _pictures["border/" + id]
+		pic.texture = picture
+		if pic.get_child_count() > 0:
+			var l: Label = pic.get_child(0)
+			l.visible = picture == null
+			l.text = _waiting_text(id)
+	if _part() == BORDER and not _cells.is_empty():
+		_mark()
+
+
+## The cell of the border it has. The first is none for a system, and what its
+## system has for a game.
+func _border_now() -> int:
+	var id := Borders.chosen(_system(), _key())
+	if _key() != "" and not Prefs.read("borders/for_game").has(_key()):
+		return 0
+	for i in _found[BORDER].size():
+		if _found[BORDER][i].id == id:
+			return i + 1
+	return _found[BORDER].size() + 1 if _key() != "" else 0
+
+
+func _use_border() -> void:
+	var all: Array = _found[BORDER]
+	if _at > 0 and _at <= all.size() and _missing.has(all[_at - 1].id):
+		_missing.erase(all[_at - 1].id)
+		_borders.want(all[_at - 1].id)
+		refresh()
+		return
+	if _at > 0 and _at <= all.size() and not _borders_here.has(all[_at - 1].id):
+		# Not here yet: chosen now, a game would start without it.
+		_note.text = "One moment, it is still on its way"
+		return
+	Borders.choose(_system(), _key(), "" if _at == 0 else Borders.NONE if _at > all.size() else String(all[_at - 1].id))
+	closed.emit()
 
 
 func _cell(i: int, px: Vector2, found: Array) -> Control:
 	var p := PanelContainer.new()
 	p.custom_minimum_size = px
-	if i == 0:
+	if _part() == BORDER:
+		p.add_child(_border_cell(i, found))
+	elif i == 0:
 		var l := Look.label("Uchii's own" if _part() == "square" or _game.is_system() else "Original", 20, 900)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		p.add_child(l)
@@ -189,6 +309,45 @@ func _cell(i: int, px: Vector2, found: Array) -> Control:
 	return p
 
 
+func _border_cell(i: int, found: Array) -> Control:
+	if i == 0 or i > found.size():
+		var l := Look.label("None" if i > 0 or _key() == "" else "Same as " + RomSystems.name_of(_system()), 20, 900)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		return l
+	var pic := RoundedPicture.new(18)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.mouse_filter = MOUSE_FILTER_IGNORE
+	var id: String = found[i - 1].id
+	_pictures["border/" + id] = pic
+	pic.texture = _borders_here.get(id)
+	if pic.texture == null:
+		var l := Look.label(_waiting_text(id), 17, 700, Look.c.muted)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.set_anchors_preset(PRESET_FULL_RECT)
+		l.mouse_filter = MOUSE_FILTER_IGNORE
+		pic.add_child(l)
+	return pic
+
+
+func _waiting_text(id: String) -> String:
+	return "Not fetched" if _missing.has(id) else "Fetching it"
+
+
+func _border_note() -> String:
+	var all: Array = _found[BORDER]
+	if _at == 0 and _key() != "":
+		return "Whatever is chosen for %s" % RomSystems.name_of(_system())
+	if _at == 0 or _at > all.size():
+		return "Only the game, with black around it"
+	var b: Dictionary = all[_at - 1]
+	if _missing.has(b.id):
+		return "This one could not be fetched. Is there an internet connection? Choose it to try again"
+	return "%s, by %s" % [b.name, b.by] if b.by != "" else "%s, drawn by Uchii for your screen" % b.name
+
+
 func _mark() -> void:
 	for i in _cells.size():
 		var back: Color = BEHIND_LOGO if _part() == "logo" and i > 0 else Look.c.panel
@@ -199,7 +358,9 @@ func _mark() -> void:
 			b.set_border_width_all(6)
 		_cells[i].add_theme_stylebox_override("panel", b)
 	var found: Array = _found[_part()]
-	if found.is_empty():
+	if _part() == BORDER:
+		_note.text = _border_note()
+	elif found.is_empty():
 		_note.text = "SteamGridDB has none for this %s" % ("system" if _game.is_system() else "game")
 	elif _at == 0:
 		_note.text = "%d to choose from" % found.size()

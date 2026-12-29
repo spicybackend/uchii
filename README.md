@@ -155,7 +155,7 @@ Uchii has no account, no ads and no tracking.
 - It **reads** the files Steam and Heroic keep on your computer: installed games, play time, achievements, artwork and screenshots.
 - It **writes** nothing there except its own cover, banner and logo in Steam.
 - It **fetches** missing art from Steam's and Epic's servers, and trailers only if you turn them on.
-- With ROMs it also **fetches** covers from libretro's picture server, which sees the names of the games in the systems you open. You can turn that off. RetroArch's cores come from libretro and emulators from Flathub, only when you start or install one.
+- With ROMs it also **fetches** covers from libretro's picture server, which sees the names of the games in the systems you open. You can turn that off. RetroArch's cores come from libretro and emulators from Flathub, only when you start or install one. Borders made by the community come from GitHub, only when you open the page to choose one.
 - It only **reads** your ROMs and BIOS files.
 - Your **keys** stay on your computer, readable only by you, and go only to the service they are for.
 - Settings, art and logs are in `~/.local/share/uchii`, or `%APPDATA%\uchii` on Windows.

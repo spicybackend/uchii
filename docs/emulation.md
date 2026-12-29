@@ -117,6 +117,15 @@ Saves from another setup, such as EmuDeck, are not brought over. To keep using t
 - **How far it is** shows at the top right. Open **Activity** in the quick settings to stop it or try again.
 - **Any game or system** can have another cover, banner or logo from [SteamGridDB](https://www.steamgriddb.com): choose **More** on its tile, then **Change artwork**. It needs a [free key](../README.md#accounts).
 
+## Borders
+
+Older games do not fill a wide screen. By default the rest is black. To put a border there instead, choose **More** on the tile of a system or a game, then **Change artwork > Border**. A game follows its system until you choose for it.
+
+- **Drawn by Uchii**: handhelds, televisions and dots, made for the size of your screen.
+- **By NyNy77 and Nosh01**, from [libretro's collection](https://github.com/libretro/overlay-borders). Uchii fetches them from GitHub when you open the page.
+
+There are borders for the systems up to the Dreamcast that show one picture of a known shape, so not for the DS, 3DS and arcade games. They need RetroArch with **Uchii's** settings.
+
 ## When something goes wrong
 
 | What you see | What to try |

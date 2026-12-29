@@ -24,6 +24,8 @@ class Start:
 	var pad_guid := ""
 	var known: Array[Bios.Entry] = []
 	var bios := {}
+	## The settings file of a border around the game, see Borders, or "".
+	var border := ""
 
 
 const SYSTEMS := {"ppsspp": ["psp"], "pcsx2": ["ps2"], "dolphin": ["gc", "wii"], "azahar": ["n3ds"], "cemu": ["wiiu"], "melonds": ["nds"]}

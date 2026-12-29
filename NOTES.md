@@ -80,6 +80,11 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - **Ending** (`emulator_run.gd`): close the window, then TERM, then KILL, six seconds each. Closing comes first because Cemu exits at once on TERM and melonDS and Azahar have no handler for it, so a save could be lost. `x_windows.gd` talks to the X server itself: xprop cannot send the message, and in a Flatpak only the server knows whose a window is.
 - **Installing** (`flatpak_install.gd`): `flatpak install --user -y`, not `--noninteractive`, which prints no progress. Without a terminal it asks nothing either.
 - **Cores** come from libretro's buildbot at the first start of a game. Its CRC32 finds damage, not tampering.
+- **Borders** (`borders.gd`, `border_drawing.gd`): a RetroArch overlay, made as one picture for the exact screen, with the game's place as a custom viewport.
+  - `video_viewport_bias_x/y` have to be 0, or RetroArch 1.22 moves the viewport.
+  - RetroArch writes everything from `--appendconfig` into its own settings when it ends. So the values before the first border are kept in `before_border.cfg` and set again at the first start without one.
+  - The community's pictures come from one commit of libretro/overlay-borders. Its licence is MIT, but the pictures were added by its keeper, not their makers, and show brands. So they are fetched by the player and never shipped, nor shown in our own pictures.
+  - Raise `Borders.VERSION` when a drawing changes: finished ones are kept.
 - **Covers** (`rom_covers.gd`): libretro's list of names for a system is fetched once a month and compared without spelling, so other regions and older names are found.
 - **Art for systems**: SteamGridDB has a page for each machine; `RomSystems.ART` holds their numbers, as a search by name finds games instead.
 - A whole system's covers are fetched when its page opens, three at a time, the ones on screen first. Three failures in a row end it: that is the connection. Nothing is fetched during a game.

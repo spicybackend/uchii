@@ -1040,7 +1040,7 @@ func _open_more() -> void:
 
 ## `at_home`: from its tile on the home screen, not from a system's page.
 func _open_game_menu(g: Game, at_home: bool) -> void:
-	var artwork := ["artwork", "image", "Change artwork", "" if Accounts.has("steamgriddb") else "Needs a key"]
+	var artwork := ["artwork", "image", "Change artwork", "" if Accounts.has("steamgriddb") or _has_borders(g) else "Needs a key"]
 	_open_menu_of(g.plain_title(), func() -> Array:
 		if g.is_system():
 			return [["play", "game-controller", "Open", RomMenus._count(g.count, "game")], ["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("options")], artwork]
@@ -1071,14 +1071,27 @@ func _game_picked(id: String, g: Game) -> void:
 		"pin": _roms.pin(g, not _roms.is_pinned(g))
 		"achievements": _open(AchievementsLayer.new(g, SteamAchievements.of(g.steam_user, g.id), _art))
 		"artwork":
-			if not Accounts.has("steamgriddb"):
+			if not Accounts.has("steamgriddb") and not _has_borders(g):
 				_open_accounts()
 				return
-			var l := ArtworkLayer.new(g, _sgdb, _art)
+			var l := ArtworkLayer.new(g, _sgdb, _art, _has_borders(g))
+			l.key_wanted.connect(func() -> void:
+				_drop(l)
+				_open_accounts())
 			l.dressed.connect(func(changed: Game) -> void:
 				_art.forget(changed)
 				rescan())
 			_open(l)
+
+
+## Whether a border can go around it: it starts in RetroArch.
+func _has_borders(g: Game) -> bool:
+	var one := g
+	if g.is_system():
+		one = Game.new()
+		one.store = "rom"
+		one.system = g.id
+	return one.store == "rom" and Borders.takes(one.system) and Borders.is_for(RomPlayer.choice_for(one, _roms))
 
 
 ## The page with the games of one system. `on`: the game to begin at.

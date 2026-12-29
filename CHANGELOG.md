@@ -5,6 +5,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Added
+
+- Borders around older games, such as a handheld's shell or an old television. Choose one for a system or a single game under **Change artwork > Border**. Uchii draws its own to fit your screen, and shows more made by NyNy77 and Nosh01.
+
 ## 0.2.0 - 2026-12-29
 
 Uchii now plays your ROMs. It finds them, installs the emulator if you have none, and goes straight into the game. That part is for Linux only for now, and [the guide](https://github.com/spicybackend/uchii/blob/main/docs/emulation.md) shows how to set it up. The status bar also tells you what Uchii is working on.
