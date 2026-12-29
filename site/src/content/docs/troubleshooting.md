@@ -1,7 +1,7 @@
 ---
 title: Help and problems
 description: Fixes for the problems people run into, where Uchii keeps its files, and how to report a bug.
-order: 11
+order: 12
 ---
 
 Something not right? Look for it below. If it is not here, [tell us about it](#report-a-problem).

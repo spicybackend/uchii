@@ -1,7 +1,7 @@
 ---
 title: Privacy
 description: What Uchii reads, writes and fetches, and where your keys go.
-order: 12
+order: 13
 ---
 
 Uchii has no account, no ads and no tracking. It sends a report about a problem only if you say so. Here is everything it does with your data.

@@ -1,7 +1,7 @@
 ---
 title: Update or remove
 description: Get the newest Uchii, or take it off your device, with or without your settings.
-order: 10
+order: 11
 ---
 
 Updating keeps your home screen, settings and keys. Removing can keep them too, in case you come back.
