@@ -35,7 +35,7 @@ const systems = ['SNES', 'Game Boy Advance', 'Nintendo DS', 'GameCube', 'PlaySta
       <Pill icon="tag-bold" tint="peach">Version {version}</Pill>
     </header>
 
-    <div class="bento">
+    <div class="bento" data-ring>
       {
         groups.map((g, gi) => (
           <section class="group" aria-labelledby={`group-${gi}`}>
@@ -142,6 +142,10 @@ const systems = ['SNES', 'Game Boy Advance', 'Nintendo DS', 'GameCube', 'PlaySta
   </div>
 </Base>
 
+<script>
+  import '../../scripts/ring';
+</script>
+
 <style>
   .index-head {
     display: flex;
@@ -238,14 +242,12 @@ const systems = ['SNES', 'Game Boy Advance', 'Nintendo DS', 'GameCube', 'PlaySta
     outline-offset: 6px;
   }
 
-  /* Install wears the focus ring until another card is pointed at or focused. */
-  .install {
+  /* One focus ring, as on the app's home screen. Without scripts it stays on
+     Install; with them it follows the card pointed at or focused (src/scripts/ring.ts). */
+  .bento:not(.ringed) .install,
+  a.card.here {
     outline: 4px solid var(--pool);
     outline-offset: 4px;
-  }
-
-  .bento:has(a.card:hover:not(.install), a.card:focus-visible:not(.install)) .install {
-    outline-color: transparent;
   }
 
   .card-text {
