@@ -8,7 +8,6 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 ### Added
 
 - Close game, in the quick settings over a game. It works for any game, asks once more, and lets the game save first if it can.
-
 - Hold the confirm button, or a finger or the mouse, on a game or widget to pick it up and move it. No menu needed.
 - Games can stay sorted by last played, install date, name or play time, in either direction. Your own order is kept for when you go back to it, and moving a game carries on from the order you see.
 
