@@ -33,12 +33,12 @@ func read() -> void:
 			got.muted = out.contains("MUTED")
 		var root := SystemStatus.sys() + "/class/backlight"
 		for d in DirAccess.get_directories_at(root) if DirAccess.dir_exists_absolute(root) else PackedStringArray():
-			var top := FileAccess.get_file_as_string(root + "/" + d + "/max_brightness").strip_edges()
+			var top := brightest(root + "/" + d)
 			var f := FileAccess.open(root + "/" + d + "/brightness", FileAccess.READ_WRITE)
-			if f and int(top) > 0:
+			if f and top > 0:
 				got.light = root + "/" + d + "/brightness"
-				got.max = int(top)
-				got.brightness = to_eye(float(f.get_line()) / int(top))
+				got.max = top
+				got.brightness = to_eye(float(f.get_line()) / top)
 				break
 		for line in _run("steamosctl", ["get-available-performance-profiles"]).split("\n"):
 			var p := line.trim_prefix("- ").strip_edges()
@@ -48,6 +48,12 @@ func read() -> void:
 		if not got.powers.is_empty():
 			got.power = _run("steamosctl", ["get-performance-profile"]).get_slice(":", 1).strip_edges()
 		_got.call_deferred(got))
+
+
+## Only the first line: Linux says such a file is longer than it is, and the
+## rest is whatever was in memory, digits too.
+static func brightest(light: String) -> int:
+	return int(SystemStatus._line(light + "/max_brightness"))
 
 
 ## The eye sees half the light as much more than half as bright.

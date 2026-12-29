@@ -229,6 +229,8 @@ func battery() -> void:
 	put(base + "/BAT0/capacity", "82\n")
 	put(base + "/BAT0/status", "Charging\n")
 	eq(SystemStatus.battery(base), [82, true], "the console's battery")
+	put(base + "/light/max_brightness", "400\n7 left over\n")
+	eq(SystemControl.brightest(base + "/light"), 400, "only the first line counts")
 	_wipe(base)
 
 

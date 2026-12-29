@@ -34,6 +34,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 ### Fixed
 
 - The ring round the chosen tile glows in Lamp amber and Garden lime too.
+- The brightness slider in the quick settings starts at the right place every time.
 - Scrolling by touch or mouse is as smooth as with the controller. It ran at 30 frames a second after a short pause.
 - Turning Sounds on now makes a sound, and turning them off no longer does.
 
