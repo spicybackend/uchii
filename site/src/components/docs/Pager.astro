@@ -1,0 +1,87 @@
+---
+// Previous and next, with the shoulder buttons that turn pages in the app.
+import Glyph from '../Glyph.astro';
+
+type Link = { href: string; title: string };
+
+interface Props {
+  prev: Link;
+  next: Link;
+}
+
+const { prev, next } = Astro.props;
+---
+
+<nav class="pager" aria-label="More docs">
+  <a class="card prev" href={prev.href} rel="prev">
+    <Glyph label="LB" size={34} />
+    <span class="text"><span class="label">Previous</span><span class="title">{prev.title}</span></span>
+  </a>
+  <a class="card next" href={next.href} rel="next">
+    <span class="text"><span class="label">Next</span><span class="title">{next.title}</span></span>
+    <Glyph label="RB" size={34} />
+  </a>
+</nav>
+
+<style>
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 22px;
+    background: var(--panel);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    color: var(--text);
+    transition: translate 0.15s ease;
+  }
+
+  .card:hover {
+    text-decoration: none;
+    translate: 0 -2px;
+  }
+
+  .next {
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .title {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  @media (max-width: 640px) {
+    .pager {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .card {
+      padding: 14px 18px;
+    }
+
+    .title {
+      font-size: 18px;
+    }
+  }
+</style>

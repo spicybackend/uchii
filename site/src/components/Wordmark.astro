@@ -1,0 +1,55 @@
+---
+// "Uchii" with the dots of the two i's in amber and lime, like the app icon's eyes.
+// Text, not an image: dotless i's (ı) carry round dots drawn in CSS.
+interface Props {
+  size?: 'sm' | 'lg';
+  class?: string;
+}
+
+const { size = 'sm', class: className } = Astro.props;
+---
+
+<span class:list={['wordmark', size, className]} aria-label="Uchii" role="img"
+  ><span aria-hidden="true">Uch<span class="i amber">ı</span><span class="i lime">ı</span></span></span
+>
+
+<style>
+  .wordmark {
+    display: inline-block;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    white-space: nowrap;
+    /* The design sizes: 34px in the nav, 120px in the hero. */
+    font-size: 34px;
+  }
+
+  .lg {
+    font-size: clamp(84px, 9vw, 120px);
+  }
+
+  .i {
+    position: relative;
+    display: inline-block;
+  }
+
+  .i::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0.025em;
+    width: 0.21em;
+    height: 0.21em;
+    border-radius: 50%;
+    translate: -50% 0;
+  }
+
+  .amber::before {
+    background: var(--amber);
+  }
+
+  .lime::before {
+    background: var(--lime);
+  }
+</style>

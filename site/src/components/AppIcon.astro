@@ -1,0 +1,23 @@
+---
+// The app's own icon, straight from app/icon.svg, so the site never shows an old one.
+import iconUrl from '../../../app/icon.svg?url';
+
+interface Props {
+  size: number;
+  class?: string;
+  /** Empty when a word beside it already says "Uchii". */
+  alt?: string;
+}
+
+const { size, class: className, alt = '' } = Astro.props;
+---
+
+<img class:list={['app-icon', className]} src={iconUrl} width={size} height={size} alt={alt} />
+
+<style>
+  .app-icon {
+    flex: none;
+    /* The icon's own corner is 72/256 of its size. */
+    border-radius: 28%;
+  }
+</style>

@@ -1,0 +1,56 @@
+---
+// A white pill with a tinted round badge, as in the design's "Free" and "Version" pills.
+import Icon from './Icon.astro';
+
+type Tint = 'peach' | 'butter' | 'mint' | 'sky';
+
+interface Props {
+  icon: string;
+  tint?: Tint;
+  /** Eyebrows over section titles are a little smaller. */
+  small?: boolean;
+  class?: string;
+}
+
+const { icon, tint = 'sky', small = false, class: className } = Astro.props;
+---
+
+<span class:list={['pill', { small }, className]} style={`--tint:var(--${tint})`}>
+  <span class="badge"><Icon name={icon} size={small ? 15 : 17} /></span>
+  <span class="label"><slot /></span>
+</span>
+
+<style>
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 18px 6px 6px;
+    background: var(--panel);
+    border-radius: 999px;
+    box-shadow: 0 4px 12px var(--shadow-colour);
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--tint);
+  }
+
+  .small {
+    font-size: 14px;
+  }
+
+  .small .badge {
+    width: 28px;
+    height: 28px;
+  }
+</style>

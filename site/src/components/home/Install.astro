@@ -1,0 +1,567 @@
+---
+import { rain } from '../../lib/rain';
+import { steamPage } from '../../lib/shots';
+import { downloads, files, installCommand, version } from '../../lib/site';
+import Glyph from '../Glyph.astro';
+import Icon from '../Icon.astro';
+import SectionHead from '../SectionHead.astro';
+import Shot from '../Shot.astro';
+
+const streaks = rain({ width: 300, height: 150, count: 6, seed: 3, thick: 10 });
+const devices = [
+  { icon: 'check-bold', tint: 'mint', name: 'Legion Go with Bazzite', status: 'Used and tested here.' },
+  {
+    icon: 'question-bold',
+    tint: 'butter',
+    name: 'Steam Deck, ROG Ally, Legion Go S and others with SteamOS or Bazzite',
+    status: 'Should work, not officially tested.',
+  },
+  {
+    icon: 'desktop-bold',
+    tint: 'sky',
+    name: 'A Linux computer',
+    status: 'Starts on Ubuntu 22.04, Debian 12, Fedora 41 and Arch.',
+  },
+  { icon: 'flask-bold', tint: 'peach', name: 'Windows', status: 'Early, only tried under Proton.' },
+];
+---
+
+<section id="install" class="install page" aria-labelledby="install-title">
+  <SectionHead
+    id="install-title"
+    eyebrow="Install"
+    icon="download-simple-bold"
+    tint="mint"
+    title="Get Uchii on your handheld"
+    lead={`Free, under the GPL-3.0 licence. Version ${version}.`}
+  />
+
+  <div class="stack">
+    <div class="downloads">
+      <a class="download linux" href={downloads.linux}>
+        <Fragment set:html={streaks} />
+        <span class="dl-badge"><Icon name="linux-logo-bold" size={32} /></span>
+        <span class="dl-text">
+          <span class="dl-title">Download for Linux</span>
+          <span class="dl-file">{files.linux}</span>
+          <span class="dl-note">Linux handhelds and computers</span>
+        </span>
+        <Glyph label="A" size={52} class="dl-glyph" />
+      </a>
+      <a class="download windows" href={downloads.windows}>
+        <span class="dl-badge"><Icon name="windows-logo-bold" size={32} /></span>
+        <span class="dl-text">
+          <span class="dl-title">Download for Windows</span>
+          <span class="dl-file">{files.windows}</span>
+          <span class="dl-note">Early: only tried under Proton</span>
+        </span>
+        <span class="dl-arrow"><Icon name="download-simple-bold" size={24} /></span>
+      </a>
+    </div>
+
+    <div class="steps">
+      <h3>On a Linux handheld</h3>
+      <ol>
+        <li>
+          <span class="step-no">1</span>
+          <div class="step-body">
+            <p>In Desktop Mode, open a terminal and paste this:</p>
+            <div class="code" data-code>
+              <pre><code id="install-command">{installCommand}</code></pre>
+              <button class="copy" type="button" data-copy="install-command" aria-label="Copy the command" hidden>
+                <Icon name="copy-bold" size={18} />
+              </button>
+            </div>
+          </div>
+        </li>
+        <li>
+          <span class="step-no">2</span>
+          <div class="step-body">
+            <p>Go back to Game Mode. Uchii is in your library under Non-Steam.</p>
+          </div>
+        </li>
+      </ol>
+      <div class="steps-foot">
+        <p class="safe">
+          <Icon name="shield-check-bold" size={20} />
+          It needs no password and touches only your own folders.
+        </p>
+        <a class="guide" href="/docs/install/">Full install guide <Icon name="arrow-right-bold" size={18} /></a>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="devices">
+        <h3>Will it run on mine?</h3>
+        <ul>
+          {
+            devices.map((d) => (
+              <li>
+                <span class="device-badge" style={`background:var(--${d.tint})`}>
+                  <Icon name={d.icon} size={22} />
+                </span>
+                <span class="device-text">
+                  <strong>{d.name}</strong>
+                  <span>{d.status}</span>
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="steam">
+        <Shot
+          light={steamPage}
+          alt="Uchii's page in the Steam library, with its own banner, logo and a Play button."
+          widths={[400, 600, 900, 1200]}
+          sizes="(min-width: 1100px) 600px, calc(100vw - 64px)"
+          class="steam-shot"
+        />
+        <div class="steam-text">
+          <span class="device-badge" style="background:var(--sky)"><Icon name="books-bold" size={22} /></span>
+          <h3>Add it to Steam</h3>
+          <p>
+            On SteamOS and Bazzite the installer does it for you. Uchii gives its own Steam library page a cover, banner and
+            logo.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .install {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    margin-top: var(--section-gap);
+    scroll-margin-top: 24px;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .downloads,
+  .row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  .download {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 28px;
+    border-radius: 32px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    color: var(--text);
+    transition: translate 0.15s ease;
+  }
+
+  .download:hover {
+    text-decoration: none;
+    translate: 0 -2px;
+  }
+
+  .linux {
+    background: var(--pool);
+    color: var(--ink);
+  }
+
+  .linux :global(.rain) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 300px;
+    height: 150px;
+    color: rgb(255 255 255 / 0.2);
+  }
+
+  .windows {
+    background: var(--panel);
+    box-shadow:
+      var(--shadow),
+      inset 0 0 0 2px var(--well);
+  }
+
+  .dl-badge {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--text);
+  }
+
+  .windows .dl-badge {
+    background: var(--sky);
+  }
+
+  .dl-text {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .dl-title {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .dl-file {
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .dl-note {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .download :global(.dl-glyph) {
+    position: relative;
+    background: var(--ink);
+    color: #f6efe9;
+  }
+
+  .dl-arrow {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--well);
+  }
+
+  /* The dark card with the command. */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 36px;
+    background: var(--code);
+    color: var(--code-text);
+    border-radius: 32px;
+    box-shadow: var(--shadow);
+  }
+
+  .steps h3 {
+    font-size: 24px;
+  }
+
+  .steps ol {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    list-style: none;
+  }
+
+  .steps li {
+    display: flex;
+    gap: 14px;
+  }
+
+  .step-no {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #f7efea;
+    color: #3b2f33;
+    font-size: 14px;
+    font-weight: 900;
+  }
+
+  .step-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-top: 3px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+
+  .code {
+    /* Out under the step number too, as wide as the card. */
+    margin-left: -44px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px 24px;
+    background: rgb(255 255 255 / 0.09);
+    border-radius: 20px;
+  }
+
+  .code pre {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .copy {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.2);
+    color: #f7efea;
+    cursor: pointer;
+  }
+
+  .copy[hidden] {
+    display: none;
+  }
+
+  .copy:hover,
+  .copy[data-state='done'] {
+    background: rgb(255 255 255 / 0.32);
+  }
+
+  .steps-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 24px;
+    padding-top: 6px;
+  }
+
+  .safe {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 15px;
+    color: #b7a9b0;
+  }
+
+  .safe :global(.icon) {
+    color: #b9e457;
+  }
+
+  .guide {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #4ccbf5;
+    font-size: 16px;
+  }
+
+  .devices {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 32px;
+    background: var(--panel);
+    border-radius: 32px;
+    box-shadow: var(--shadow);
+  }
+
+  .devices h3,
+  .steam h3 {
+    font-size: 24px;
+  }
+
+  .devices h3 {
+    margin-bottom: 12px;
+  }
+
+  .devices ul {
+    list-style: none;
+  }
+
+  .devices li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+  }
+
+  .devices li + li {
+    border-top: 2px solid var(--well);
+  }
+
+  .device-badge {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+
+  .device-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .device-text strong {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+
+  .device-text span {
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .steam {
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    background: var(--panel);
+    border-radius: 36px;
+    box-shadow: var(--shadow);
+  }
+
+  /* Whole, never cropped: the logo sits at the very left of Steam's page. */
+  .steam :global(.steam-shot img) {
+    width: 100%;
+    border-radius: 24px;
+  }
+
+  .steam-text {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px 20px 16px;
+  }
+
+  .steam-text p {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  @media (max-width: 1100px) {
+    .downloads,
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .install {
+      gap: 18px;
+    }
+
+    .stack {
+      gap: 24px;
+    }
+
+    .downloads {
+      gap: 16px;
+    }
+
+    .download {
+      gap: 14px;
+      padding: 20px;
+      border-radius: 28px;
+    }
+
+    .dl-badge {
+      width: 48px;
+      height: 48px;
+    }
+
+    .dl-badge :global(.icon) {
+      width: 24px;
+      height: 24px;
+    }
+
+    .dl-title {
+      font-size: 18px;
+    }
+
+    .dl-file,
+    .dl-note {
+      font-size: 13px;
+    }
+
+    .download :global(.dl-glyph),
+    .dl-arrow {
+      display: none;
+    }
+
+    .steps {
+      gap: 16px;
+      padding: 24px;
+      border-radius: 28px;
+    }
+
+    .steps h3 {
+      font-size: 21px;
+    }
+
+    .code {
+      padding: 16px;
+      flex-direction: column-reverse;
+      align-items: flex-end;
+    }
+
+    .code pre {
+      align-self: stretch;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .copy {
+      margin-bottom: -4px;
+    }
+
+    .devices {
+      padding: 24px;
+      border-radius: 28px;
+    }
+
+    .devices h3,
+    .steam h3 {
+      font-size: 21px;
+    }
+
+    .steam {
+      padding: 12px;
+      border-radius: 28px;
+    }
+
+    .steam :global(.steam-shot img) {
+      border-radius: 18px;
+    }
+
+    .steam-text {
+      padding: 20px 12px 12px;
+    }
+  }
+</style>

@@ -1,0 +1,169 @@
+---
+import { accent, accentDark, quick, quickDark, search, searchDark, widgets, widgetsDark } from '../../lib/shots';
+import SectionHead from '../SectionHead.astro';
+import Shot from '../Shot.astro';
+
+const shots = [
+  {
+    src: accent,
+    dark: accentDark,
+    title: 'Pick an accent colour',
+    text: 'Seven colours, or your own.',
+    alt: 'The accent colour menu open over the home screen, with a row of colour dots.',
+  },
+  {
+    src: quick,
+    dark: quickDark,
+    title: 'Quick settings',
+    text: 'Volume, power and sleep, beside home.',
+    alt: 'The quick settings panel at the side of the home screen, with volume, power and sleep.',
+  },
+  {
+    src: search,
+    dark: searchDark,
+    title: 'Search by typing',
+    text: 'Press Y, or just start typing.',
+    alt: 'Search, with on-screen letters and the matching games beside them.',
+  },
+  {
+    src: widgets,
+    dark: widgetsDark,
+    title: 'Add a widget',
+    text: 'Continue playing, most played, a clock and more.',
+    alt: 'The Add a widget menu, listing Continue playing, Most played, Play time, Clock and more.',
+  },
+];
+---
+
+<section class="gallery-section page" aria-labelledby="gallery-title">
+  <SectionHead
+    id="gallery-title"
+    eyebrow="Screenshots"
+    icon="camera-bold"
+    tint="peach"
+    title="Have a look around"
+    lead="Real screens from Uchii. The games in these pictures are made up."
+  />
+  <ul class="gallery">
+    {
+      shots.map((s) => (
+        <li class="shot">
+          <Shot
+            light={s.src}
+            dark={s.dark}
+            alt={s.alt}
+            widths={[400, 624, 900, 1200]}
+            sizes="(min-width: 1100px) 624px, (min-width: 641px) 50vw, 270px"
+            class="shot-image"
+          />
+          <p class="caption">
+            <strong>{s.title}</strong> <span>{s.text}</span>
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .gallery-section {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    margin-top: var(--section-gap);
+  }
+
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+    list-style: none;
+  }
+
+  .shot {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 12px;
+    background: var(--panel);
+    border-radius: 32px;
+    box-shadow: var(--shadow);
+  }
+
+  .shot :global(.shot-image img) {
+    width: 100%;
+    height: 375px;
+    object-fit: cover;
+    border-radius: 22px;
+  }
+
+  .caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding: 2px 14px 10px;
+  }
+
+  strong {
+    font-size: 19px;
+    font-weight: 800;
+  }
+
+  .caption span {
+    font-size: 16px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 1100px) {
+    .shot :global(.shot-image img) {
+      height: auto;
+      aspect-ratio: 8 / 5;
+    }
+  }
+
+  /* On a phone the pictures sit in a row you swipe through. */
+  @media (max-width: 640px) {
+    .gallery-section {
+      gap: 18px;
+    }
+
+    .gallery {
+      display: flex;
+      gap: 16px;
+      margin-inline: calc(-1 * var(--gutter));
+      padding: 4px var(--gutter) 20px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+
+    .shot {
+      flex: none;
+      width: 290px;
+      padding: 10px;
+      border-radius: 28px;
+      scroll-snap-align: start;
+    }
+
+    .shot :global(.shot-image img) {
+      height: 168px;
+      aspect-ratio: auto;
+      border-radius: 18px;
+    }
+
+    .caption {
+      flex-direction: column;
+      padding: 0 10px 8px;
+    }
+
+    strong {
+      font-size: 18px;
+    }
+
+    .caption span {
+      font-size: 15px;
+    }
+  }
+</style>

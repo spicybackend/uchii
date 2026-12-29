@@ -1,0 +1,102 @@
+---
+// "On this page": the headings of the article, with the one you are reading lit up.
+import type { Heading } from '../../lib/docs';
+import Glyph from '../Glyph.astro';
+
+interface Props {
+  headings: Heading[];
+}
+
+const { headings } = Astro.props;
+---
+
+<nav class="rail" aria-label="On this page">
+  <p class="title">On this page</p>
+  <ul>
+    {
+      headings.map((h) => (
+        <li class:list={{ sub: h.depth === 3 }}>
+          <a href={`#${h.id}`} data-rail={h.id}>
+            {h.text}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <a class="top" href="#top"><Glyph label="B" size={28} /> Back to top</a>
+</nav>
+
+<script>
+  // Light up the heading whose part is on screen. Without scripts the rail is a plain list.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-rail]')];
+  const targets = links.map((a) => document.getElementById(a.dataset.rail ?? '')).filter((el): el is HTMLElement => !!el);
+  if (targets.length) {
+    const update = () => {
+      const passed = targets.filter((t) => t.getBoundingClientRect().top < 140);
+      const id = (passed.at(-1) ?? targets[0]).id;
+      links.forEach((a) => (a.dataset.rail === id ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+    };
+    update();
+    addEventListener('scroll', update, { passive: true });
+  }
+</script>
+
+<style>
+  .rail {
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 10px;
+  }
+
+  .title {
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  ul {
+    list-style: none;
+    display: grid;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--well);
+  }
+
+  .sub {
+    padding-left: 14px;
+  }
+
+  ul a {
+    display: block;
+    padding-left: 15px;
+    border-left: 3px solid var(--well);
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+    border-radius: 0 6px 6px 0;
+  }
+
+  ul a:hover {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  ul a[aria-current] {
+    border-left-color: var(--pool);
+    color: var(--text);
+    font-weight: 800;
+  }
+
+  .top {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+</style>

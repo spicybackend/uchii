@@ -1,0 +1,81 @@
+---
+// One tile of the features bento: round icon badge, title, a line of text, and
+// a small picture of the feature pinned to the bottom.
+import Icon from '../Icon.astro';
+
+interface Props {
+  icon: string;
+  title: string;
+  /** Only the small badge is tinted; tiles themselves stay plain. */
+  tint: 'peach' | 'butter' | 'mint' | 'sky';
+  class?: string;
+}
+
+const { icon, title, tint, class: className } = Astro.props;
+---
+
+<article class:list={['tile', className]}>
+  <div class="head">
+    <span class="badge" style={`background:var(--${tint})`}><Icon name={icon} size={22} /></span>
+    <h3>{title}</h3>
+    <p><slot name="body" /></p>
+  </div>
+  <div class="art">
+    <slot />
+  </div>
+</article>
+
+<style>
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 28px;
+    background: var(--panel);
+    border-radius: 32px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+
+  h3 {
+    font-size: 23px;
+    line-height: 1.2;
+  }
+
+  p {
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .art {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  @media (max-width: 640px) {
+    .tile {
+      padding: 24px;
+    }
+
+    h3 {
+      font-size: 21px;
+    }
+  }
+</style>

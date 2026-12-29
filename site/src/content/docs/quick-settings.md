@@ -1,0 +1,56 @@
+---
+title: Quick settings
+description: Change volume, brightness and power from a panel at the side, on the home screen or over a game.
+order: 6
+---
+
+Quick settings is a panel at the side of the screen for the things you change most. Open it with **View**, the right Legion button or **F1**, or choose **Quick settings** in the menu.
+
+## What it holds
+
+On a device with a battery, its level sits at the top. Below it:
+
+| Row | What it does |
+|---|---|
+| **Volume** | Left and right change it. You can drag the bar too |
+| **Brightness** | The same, for the screen |
+| **Power** | **Quiet**, **Balanced** or **Performance**. Left and right, or **A**, change it |
+| **Uchii settings** | Opens Uchii's settings |
+| **Sleep** | Puts the device to sleep |
+| **Steam menu** | Opens Steam's own menu |
+| **Steam quick access** | Opens Steam's own quick access menu |
+
+A row only shows when your device offers it. The two Steam rows need a handheld whose extra buttons Uchii found, such as the Legion Go. From the next version, they sit at the bottom, apart from the rest.
+
+On Windows, volume, brightness, power and sleep do not work yet.
+
+### Power mode is missing
+
+When Steam started Uchii, as it does in Game Mode, the **Power** row does not show. SteamOS Manager, which changes the power mode, refuses requests from programs that Steam started.
+
+## Over a game
+
+On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber), such as one with Bazzite or SteamOS, quick settings can open over a game too. This needs:
+
+- Steam's **Game Mode**
+- a game you started from Uchii
+- **Quick settings button in games** set to **Uchii**, in **Settings > Controls** (it is at first)
+
+Press the right Legion button, or the matching button on other handhelds, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
+
+Over a game it holds **Volume**, **Brightness**, **Sleep** and Steam's two menus. While it is open, use the D-pad or left stick to move, **A** to choose and **B** to close. The game gets none of those presses.
+
+### Close game (coming in the next version)
+
+The panel over a game gets a **Close game** row. It works for any game, from Steam, Heroic or elsewhere.
+
+1. Choose **Close game**.
+2. The row asks **Sure? Unsaved progress is lost**. Choose it again to go on, or move away to keep playing.
+3. Uchii asks the game to close, as if you had closed its window, so it can save first if it can.
+4. If the game is still there after six seconds, Uchii ends it.
+
+Steam and Heroic themselves stay open, as they may still have saves to sync.
+
+## Steam's menus
+
+Uchii's quick settings do not replace Steam's. Choose **Steam menu** or **Steam quick access** to open them, whatever the buttons are set to. To give the buttons back to Steam altogether, see [Controls](/docs/controls/#their-settings).

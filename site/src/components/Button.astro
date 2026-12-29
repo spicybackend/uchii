@@ -1,0 +1,96 @@
+---
+// The two pill buttons: Pool blue with an A glyph (the main action, as A plays in
+// the app), and a white one with an icon badge.
+import Glyph from './Glyph.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  href: string;
+  kind?: 'primary' | 'secondary';
+  /** Secondary buttons show this icon in their badge. */
+  icon?: string;
+  /** The nav's smaller Download button. */
+  small?: boolean;
+  wide?: boolean;
+  class?: string;
+}
+
+const { href, kind = 'primary', icon = 'github-logo-bold', small = false, wide = false, class: className } = Astro.props;
+---
+
+<a class:list={['button', kind, { small, wide }, className]} href={href}>
+  {
+    kind === 'primary' ? (
+      <Glyph label="A" size={small ? 32 : 36} class="button-glyph" />
+    ) : (
+      <span class="badge">
+        <Icon name={icon} size={20} />
+      </span>
+    )
+  }
+  <span><slot /></span>
+</a>
+
+<style>
+  .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 28px 10px 10px;
+    border-radius: 999px;
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-decoration: none;
+    transition:
+      translate 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .button:hover {
+    text-decoration: none;
+    translate: 0 -2px;
+  }
+
+  .primary {
+    background: var(--pool);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+
+  /* The A disc stays dark on blue in both themes. */
+  .primary :global(.button-glyph) {
+    background: var(--ink);
+    color: #f6efe9;
+  }
+
+  .secondary {
+    gap: 10px;
+    padding: 10px 24px 10px 12px;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: inset 0 0 0 2px var(--edge);
+    font-size: 17px;
+  }
+
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--well);
+  }
+
+  .small {
+    gap: 12px;
+    padding: 7px 22px 7px 7px;
+    font-size: 17px;
+  }
+
+  .wide {
+    justify-content: center;
+    width: 100%;
+  }
+</style>
