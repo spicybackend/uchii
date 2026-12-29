@@ -28,6 +28,8 @@ class Start:
 	var border := ""
 	## The buttons for running fast, see SpeedUp.chosen.
 	var fast := {}
+	## The state to start with, see RomResume, or -1.
+	var slot := -1
 
 
 const SYSTEMS := {"ppsspp": ["psp"], "pcsx2": ["ps2"], "dolphin": ["gc", "wii"], "azahar": ["n3ds"], "cemu": ["wiiu"], "melonds": ["nds"]}

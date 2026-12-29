@@ -190,6 +190,7 @@ func in_game() -> void:
 	t.eq([three.size(), three[0], three[3] > 0], [10, 0, true], "it knows which slots have a state")
 	t.eq(InGame.first_slot("ra:snes9x", g), 3, "a game starts with the slot saved last")
 	saving(g)
+	resuming(g)
 	OS.execute("rm", ["-rf", ProjectSettings.globalize_path("user://saves/snes")])
 	t.eq([InGame.keys("dolphin", "save", 1), InGame.keys("dolphin", "save", 3), InGame.keys("melonds", "load", 8), InGame.keys("pcsx2", "load", 0)], [[50, 67], [50, 69], [74], [69]], "a key for each slot")
 	t.eq(InGame.about("pcsx2", g, false, 0).rows[0], "save", "PCSX2 chooses the slot in its own menu")
@@ -269,6 +270,39 @@ done
 	DirAccess.rename_absolute(first + "5", first + "5" + InGame.ASIDE)
 	InGame.tidy(g)
 	t.eq([read.call(5), FileAccess.file_exists(first + "5" + InGame.ASIDE)], ["precious", false], "and comes back when Uchii ended in between")
+
+
+## Going back to a state must never cost what the game saved after it.
+func resuming(g: Game) -> void:
+	const WITH := "ra:snes9x"
+	var save := "user://saves/snes/saves/Made-up game (World).srm"
+	t.put(save, "level 1")
+	var slot := InGame.first_slot(WITH, g)
+	RomResume.note(WITH, g, slot)
+	t.eq([Prefs.read(RomResume.PREF), RomResume.slot_for(WITH, g)], [false, -1], "not unless the player wants it")
+	Prefs.write(RomResume.PREF, true)
+	t.eq(RomResume.slot_for(WITH, g), slot, "the state saved last")
+	t.put(save, "level 1")
+	t.put("user://saves/snes/saves/Made-up game (World).rtc", "tick")
+	t.put("user://saves/snes/saves/Made-up game (World) 2.srm", "another game")
+	t.eq(RomResume.slot_for(WITH, g), slot, "RetroArch writes the same again when it ends")
+	t.put(save, "level 2")
+	t.eq(RomResume.slot_for(WITH, g), -1, "not when the game has saved since")
+	t.put(save, "level 1")
+	t.eq([RomResume.slot_for("ra:bsnes", g), RomResume.slot_for("dolphin", g)], [-1, -1], "not in another core or emulator")
+	DirAccess.remove_absolute(save)
+	t.eq(RomResume.slot_for(WITH, g), -1, "not when the save is gone")
+	RomResume.note(WITH, g, slot)
+	t.eq(RomResume.slot_for(WITH, g), slot, "a game that never saved")
+	t.put(save, "level 1")
+	t.eq(RomResume.slot_for(WITH, g), -1, "until it does")
+	DirAccess.remove_absolute(save)
+	DirAccess.remove_absolute(InGame.state_file("retroarch", g, slot))
+	t.eq(RomResume.slot_for(WITH, g), -1, "not when the state is gone")
+	t.put(RomResume.NOTES, "[broken")
+	t.eq(RomResume.slot_for(WITH, g), -1, "a broken note does no harm")
+	DirAccess.remove_absolute(RomResume.NOTES)
+	Prefs.write(RomResume.PREF, false)
 
 
 func speed_up() -> void:

@@ -141,11 +141,15 @@ func _launch() -> void:
 	if not pads.is_empty():
 		s.pad_guid = Input.get_joy_guid(pads[0])
 		s.pad = EmulatorSetup.pad_name(Input.get_joy_name(pads[0]), s.pad_guid)
+	InGame.tidy(game)
+	s.slot = RomResume.slot_for(_choice, game)
+	if s.slot >= 0:
+		says.emit("Going back to where you saved")
+		print("starting at slot %d" % s.slot)
 	var c := EmulatorRun.command(_choice, library.installed, s)
 	_fast = false
 	_slot = InGame.first_slot(_choice, game)
-	_ra_slot = 0
-	InGame.tidy(game)
+	_ra_slot = maxi(0, s.slot)
 	_door = InGame.door(s.dir) if id == "retroarch" and Emulators.uses_ours(id) and OS.get_name() == "Linux" else ""
 	c = InGame.through(_door, c)
 	_pid = maxi(0, OS.create_process(c[0], c.slice(1)))
@@ -214,6 +218,7 @@ func do(what: String, slot: int) -> void:
 	var from := _ra_slot
 	var to := _slot
 	var of := game
+	var choice := _choice
 	if id == "retroarch" and what in ["save", "load"]:
 		_ra_slot = to
 	WorkerThreadPool.add_task(func() -> void:
@@ -229,6 +234,7 @@ func do(what: String, slot: int) -> void:
 			if at == -2:
 				print("RetroArch did not save")
 			else:
+				RomResume.note(choice, of, to)
 				set_deferred("_ra_slot", at)
 		elif what == "load":
 			InGame.load_from(door, from, to)

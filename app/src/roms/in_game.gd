@@ -135,6 +135,8 @@ static func save_in(door_: String, game: Game, from: int, to: int) -> int:
 	var others := _states(game).filter(func(f: String) -> bool: return f not in [file, file + ".png"])
 	var was := {file: _stamp(file)}
 	_lock(others, true)
+	# The game's own save first, so that both are from the same moment.
+	tell(door_, "SAVE_FILES")
 	tell(door_, ALL.retroarch.save)
 	var got := _wait(game, was, others)
 	if got == "":

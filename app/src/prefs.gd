@@ -52,6 +52,8 @@ const DEFAULTS := {
 	"roms/answers": {},
 	## Fetch covers for ROM games from libretro.
 	"roms/covers": true,
+	## Start a game at the state saved last, see RomResume.
+	"roms/resume": false,
 	## Keys of ROM games with a tile of their own.
 	"roms/pinned": [],
 	## Emulators the player added, see OwnEmulators.

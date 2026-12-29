@@ -57,11 +57,14 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 		"system_directory": system, "savefile_directory": saves + "/saves", "savestate_directory": saves + "/states", "libretro_directory": s.dir + "/cores",
 		# How our quick settings reach it, see InGame.
 		"stdin_cmd_enable": "true",
+		# It would start with the slot of the game before.
+		"state_slot": str(maxi(0, s.slot)),
 	})
 	if SpeedUp.is_due(s.dir, s.fast):
 		set_now.merge(SpeedUp.retroarch(s.fast))
 	EmulatorFiles.ini(now, {}, {"": _quoted(set_now)})
-	return PackedStringArray(["--config", config, "--appendconfig", now, "--fullscreen", "-L", s.core, s.rom])
+	var at := PackedStringArray(["--entryslot=%d" % s.slot]) if s.slot >= 0 else PackedStringArray()
+	return PackedStringArray(["--config", config, "--appendconfig", now, "--fullscreen"]) + at + PackedStringArray(["-L", s.core, s.rom])
 
 
 static func _quoted(values: Dictionary) -> Dictionary:

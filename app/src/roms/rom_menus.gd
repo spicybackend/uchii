@@ -27,6 +27,7 @@ func main() -> void:
 			["systems", "game-controller", "Systems", _count(_library.systems().size(), "system")],
 			["emulators", "stack", "Emulators", _count(_library.installed.size(), "emulator")],
 			["covers", "image", "Covers from libretro", "On" if Prefs.read("roms/covers") else "Off"],
+			["resume", "play", "Start at your last saved state", "On" if Prefs.read(RomResume.PREF) else "Off"],
 		]
 		if not _library.unclear.is_empty():
 			rows.push_front(["ask", "question", "Which system are these for?", _count(_library.unclear.size(), "folder")])
@@ -41,6 +42,7 @@ func _picked(id: String) -> void:
 		"systems": systems()
 		"emulators": emulators.main()
 		"covers": Prefs.write("roms/covers", not Prefs.read("roms/covers"))
+		"resume": Prefs.flip(RomResume.PREF)
 		"ask": unclear()
 
 
