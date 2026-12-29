@@ -179,7 +179,7 @@ You have ten minutes for this. Uchii never sees your password, and with those tw
 
 | Uchii says | What to do |
 |---|---|
-| **Could not be reached** | Is the server on, and is the handheld in the same network? |
+| **Could not be reached** | Is the server on, and is the handheld on the same network? |
 | **No RomM there** | Check the address, also the number after the colon |
 | **Please update RomM** | Uchii needs RomM 5.0 or newer |
 | **Needs https** | The address is outside your home, see [Away from home](#away-from-home) |

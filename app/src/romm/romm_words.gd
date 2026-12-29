@@ -16,7 +16,7 @@ const LONG := {
 	"ok": "Uchii can see the games on your server. It may only look at them and fetch them, not change them.",
 	"address": "That is not an address Uchii can use. Enter the one you open RomM with in your browser.",
 	"https": "For a server outside your home the address has to start with https. Otherwise others on the way could read along.",
-	"offline": "Your server does not answer. Is it on, and is this device in the same network?",
+	"offline": "Your server does not answer. Is it on, and is this device on the same network?",
 	"unsafe": "This device does not trust the certificate of your server. Add it to the system, or use the address at home.",
 	"moved": "This address leads to another one. Connect again with the one your browser shows in the end.",
 	"gate": "Something in front of your server wants a sign-in of its own. Let Uchii through to /api and /assets, or use the address at home.",

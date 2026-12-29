@@ -118,7 +118,7 @@ func remove(g: Game) -> void:
 		return
 	_turn += 1
 	_found = []
-	_menu.call("Remove the download?", func() -> Array:
+	_menu.call("Remove %s?" % g.plain_title(), func() -> Array:
 		var keep := [["keep", "check-circle", "Keep it", ""]]
 		return keep + [["remove", "trash", "Remove", RommWords.size(_found[1])]] if _found and _found[0] == "ok" else keep
 	, _remove_picked.bind(g, r), false, func() -> String: return remove_note(g, r))
