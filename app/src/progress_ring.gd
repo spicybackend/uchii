@@ -46,16 +46,29 @@ func _draw() -> void:
 		draw_circle(mid + Vector2.from_angle(end) * r, thick / 2, Look.c.accent, true, -1.0, true)
 
 
-## A turning ring on a small plate, for a tile whose picture is on its way. It
-## waits a moment, so that a quick one does not flash.
+## A turning ring on a small plate, in the corner of a tile whose picture is on
+## its way.
 static func on_tile(tall: float) -> Control:
 	var wide := clampf(tall * 0.2, 26.0, 40.0)
+	var plate := _plate(wide)
+	plate.position = Vector2(tall * 0.08, tall * 0.92 - wide)
+	return plate
+
+
+## A bigger one in the middle, for the one picture the player waits for.
+static func in_middle(tall: float) -> Control:
+	var plate := _plate(clampf(tall * 0.4, 48.0, 76.0))
+	plate.set_anchors_and_offsets_preset(PRESET_CENTER, PRESET_MODE_KEEP_SIZE)
+	return plate
+
+
+## It waits a moment, so that a quick one does not flash.
+static func _plate(wide: float) -> Control:
 	var plate := Panel.new()
 	plate.name = "Loader"
 	plate.mouse_filter = MOUSE_FILTER_IGNORE
 	plate.add_theme_stylebox_override("panel", Look.box(Look.c.panel, wide / 2))
 	plate.size = Vector2(wide, wide)
-	plate.position = Vector2(tall * 0.08, tall * 0.92 - wide)
 	var ring := ProgressRing.new(wide * 0.62)
 	ring.position = Vector2.ONE * wide * 0.19
 	plate.add_child(ring)

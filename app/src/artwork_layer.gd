@@ -29,7 +29,8 @@ var _scroll: ScrollContainer
 var _note: Label
 var _cells: Array[PanelContainer] = []
 var _pictures := {}
-var _busy := false
+## `[tab, cell]` of the picture being fetched for the game, or empty.
+var _busy := []
 var _borders_here := {}
 
 
@@ -114,7 +115,7 @@ func _use() -> void:
 	if _needs_key():
 		key_wanted.emit()
 		return
-	if _busy or _cells.is_empty():
+	if not _busy.is_empty() or _cells.is_empty():
 		return
 	if _part() == BORDER:
 		_use_border()
@@ -124,12 +125,16 @@ func _use() -> void:
 		dressed.emit(_game)
 		closed.emit()
 		return
-	_busy = true
-	_note.text = "Fetching it"
+	_busy = [_part(), _at]
+	_load(_at, true)
+	_mark()
 	_grid.choose(_game, _part(), _found[_part()][_at - 1].url, func(ok: bool) -> void:
 		if not is_instance_valid(self):
 			return
-		_busy = false
+		var was := _busy
+		_busy = []
+		if was[0] == _part():
+			_load(was[1], false)
 		if ok:
 			dressed.emit(_game)
 			closed.emit()
@@ -198,6 +203,7 @@ func refresh() -> void:
 	for i in found.size() + (2 if _part() == BORDER and _key() != "" else 1):
 		# The picture has 10 around it, and a border shows all of itself.
 		grid.add_child(_cell(i, Vector2(wide, (wide - 20) * _tall() + 20 if _part() == BORDER else wide * _tall()), found))
+		_load(i, _is_fetching(i))
 	_mark()
 
 
@@ -246,8 +252,9 @@ func _have_border(id: String, picture: Texture2D) -> void:
 		if pic.get_child_count() > 0:
 			var l: Label = pic.get_child(0)
 			l.visible = picture == null
-			l.text = _waiting_text(id)
 	if _part() == BORDER and not _cells.is_empty():
+		for i in _cells.size():
+			_load(i, _is_fetching(i))
 		_mark()
 
 
@@ -309,6 +316,26 @@ func _cell(i: int, px: Vector2, found: Array) -> Control:
 	return p
 
 
+func _is_fetching(i: int) -> bool:
+	if _part() != BORDER:
+		return _busy == [_part(), i]
+	var all: Array = _found[BORDER]
+	return i > 0 and i <= all.size() and not _borders_here.has(all[i - 1].id) and not _missing.has(all[i - 1].id)
+
+
+## A loader on a tile, or none.
+func _load(i: int, on: bool) -> void:
+	if i >= _cells.size():
+		return
+	var pic: Control = _cells[i].get_child(0)
+	var there := pic.get_node_or_null("Loader")
+	if on and there == null:
+		pic.add_child(ProgressRing.in_middle(_cells[i].custom_minimum_size.y - 20))
+	elif there and not on:
+		pic.remove_child(there)
+		there.queue_free()
+
+
 func _border_cell(i: int, found: Array) -> Control:
 	if i == 0 or i > found.size():
 		var l := Look.label("None" if i > 0 or _key() == "" else "Same as " + RomSystems.name_of(_system()), 20, 900)
@@ -323,17 +350,14 @@ func _border_cell(i: int, found: Array) -> Control:
 	_pictures["border/" + id] = pic
 	pic.texture = _borders_here.get(id)
 	if pic.texture == null:
-		var l := Look.label(_waiting_text(id), 17, 700, Look.c.muted)
+		var l := Look.label("Not fetched", 17, 700, Look.c.muted)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.set_anchors_preset(PRESET_FULL_RECT)
 		l.mouse_filter = MOUSE_FILTER_IGNORE
+		l.visible = _missing.has(id)
 		pic.add_child(l)
 	return pic
-
-
-func _waiting_text(id: String) -> String:
-	return "Not fetched" if _missing.has(id) else "Fetching it"
 
 
 func _border_note() -> String:
@@ -345,6 +369,8 @@ func _border_note() -> String:
 	var b: Dictionary = all[_at - 1]
 	if _missing.has(b.id):
 		return "This one could not be fetched. Is there an internet connection? Choose it to try again"
+	if _is_fetching(_at):
+		return "Fetching it"
 	return "%s, by %s" % [b.name, b.by] if b.by != "" else "%s, drawn by Uchii for your screen" % b.name
 
 
@@ -362,6 +388,8 @@ func _mark() -> void:
 		_note.text = _border_note()
 	elif found.is_empty():
 		_note.text = "SteamGridDB has none for this %s" % ("system" if _game.is_system() else "game")
+	elif _is_fetching(_at):
+		_note.text = "Fetching it"
 	elif _at == 0:
 		_note.text = "%d to choose from" % found.size()
 	else:

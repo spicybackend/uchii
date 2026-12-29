@@ -16,6 +16,7 @@ func run() -> void:
 	drawings()
 	fitting()
 	settings()
+	loaders()
 	OS.execute("rm", ["-rf", base])
 
 
@@ -102,3 +103,49 @@ func settings() -> void:
 	EmulatorFiles.ini(config, {}, {"": RetroArchSetup._quoted(off)})
 	t.eq(Borders.change(config, dir, ""), {}, "and then left alone")
 	t.eq([Borders.ready(dir, "nosh01/Nintendo-Game-Boy", "gb", size), Borders.ready(dir, Borders.NONE, "gb", size)], ["", ""], "a missing border does not keep a game from starting")
+
+
+## SteamGridDB that answers when the check says so.
+class Slow extends SteamGrid:
+	var answer: Callable
+
+	func options(_g: Game, _part: String, done: Callable) -> void:
+		done.call([{"url": "a", "thumb": "", "by": ""}, {"url": "b", "thumb": "", "by": ""}])
+
+	func choose(_g: Game, _part: String, _url: String, done: Callable) -> void:
+		answer = done
+
+
+class Deaf extends Web:
+	func fetch(_url: String, _done: Callable) -> void:
+		pass
+
+
+func loaders() -> void:
+	Accounts.write("steamgriddb", {"key": "made-up"})
+	var g := Game.new()
+	g.store = "steam"
+	g.id = "1"
+	g.title = "Made up"
+	var grid := Slow.new()
+	var art := Art.new()
+	art.web = Deaf.new()
+	var l := ArtworkLayer.new(g, grid, art)
+	var on := func() -> Array: return l._cells.map(func(c: Control) -> bool: return c.get_child(0).has_node("Loader"))
+	l.move(Vector2i.RIGHT)
+	t.eq(on.call(), [false, false, false], "no loader before a picture is chosen")
+	l.press("accept")
+	t.eq([on.call(), l._note.text], [[false, true, false], "Fetching it"], "the chosen picture shows a loader")
+	l.move(Vector2i.RIGHT)
+	t.eq([on.call(), l._note.text], [[false, true, false], "2 of 2"], "it stays there when the player looks at another")
+	l.press("page_right")
+	t.eq(on.call(), [false, false, false], "not on the banners")
+	l.press("page_left")
+	t.eq(on.call(), [false, true, false], "and is there again on the covers")
+	grid.answer.call(false)
+	t.eq([on.call(), l._note.text], [[false, false, false], "That one could not be fetched"], "it goes when that fails")
+	l.free()
+	grid.free()
+	art.web.free()
+	art.free()
+	Accounts.forget("steamgriddb")

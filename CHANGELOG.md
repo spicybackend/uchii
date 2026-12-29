@@ -8,6 +8,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 ### Added
 
 - Borders around older games, such as a handheld's shell or an old television. Choose one for a system or a single game under **Change artwork > Border**. Uchii draws its own to fit your screen, and shows more made by NyNy77 and Nosh01.
+- Under **Change artwork**, the picture you choose shows a loader until it is here.
 
 ## 0.2.0 - 2026-12-29
 
