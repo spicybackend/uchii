@@ -108,12 +108,16 @@ static func _dolphin(s: Start) -> PackedStringArray:
 	EmulatorFiles.lead(user + "/GC", s.saves + "/gc/memory-cards")
 	EmulatorFiles.lead(user + "/Wii", s.saves + "/wii/nand")
 	EmulatorFiles.lead(user + "/StateSaves", s.saves + "/gc/states")
-	EmulatorFiles.ini(user + "/Config/Dolphin.ini", {
+	var main := user + "/Config/Dolphin.ini"
+	# It tells Discord what is played unless it is told not to. Also in a file
+	# from before Uchii knew that, but not where the player turned it on.
+	var quiet := {} if FileAccess.file_exists(main) and FileAccess.get_file_as_string(main).contains("UseDiscordPresence") else {"General": {"UseDiscordPresence": "False"}}
+	EmulatorFiles.ini(main, {
 		"Analytics": {"PermissionAsked": "True", "Enabled": "False"},
 		"Interface": {"ConfirmStop": "False", "UsePanicHandlers": "False"},
 		"Display": {"Fullscreen": "True"},
 		"AutoUpdate": {"UpdateTrack": ""},
-	}, {})
+	}, quiet)
 	# It keeps the controller by name, so that has to be the one of now.
 	var device := {"Device": "SDL/0/" + s.pad}
 	var gc := {"Buttons/A": "`Button S`", "Buttons/B": "`Button W`", "Buttons/X": "`Button E`", "Buttons/Y": "`Button N`", "Buttons/Z": "`Shoulder R`", "Buttons/Start": "Start",

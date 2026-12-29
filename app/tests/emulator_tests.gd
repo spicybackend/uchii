@@ -75,6 +75,15 @@ func setups() -> void:
 	t.eq(read.call("pcsx2/data/PCSX2/inis/PCSX2.ini").contains("MemoryCards = %s/saves/ps2/memcards" % base), true, "PS2 memory cards last")
 	t.eq(read.call("melonds/config/melonDS/melonDS.toml").contains("SaveFilePath = \"%s/saves/nds/saves\"" % base), true, "DS saves not beside the ROM")
 	t.eq(read.call("dolphin/user/Config/GCPadNew.ini").contains("Device = SDL/0/Made-up pad"), true, "the controller by its name")
+	var dolphin := base + "/emulators/dolphin/user/Config/Dolphin.ini"
+	var start := func() -> String:
+		EmulatorSetup.arguments("dolphin", start_of("gc", "dolphin"))
+		return FileAccess.get_file_as_string(dolphin)
+	t.eq(start.call().contains("[General]\nUseDiscordPresence = False"), true, "Dolphin keeps to itself what is played")
+	t.put(dolphin, "[General]\nA = 1\n[Display]\nFullscreen = False\n")
+	t.eq(start.call(), "[General]\nA = 1\nUseDiscordPresence = False\n[Display]\nFullscreen = False\n", "also in a file from before, where the rest stays")
+	t.put(dolphin, "[General]\nUseDiscordPresence = True\n")
+	t.eq(start.call(), "[General]\nUseDiscordPresence = True\n", "unless the player turned it on")
 	for link: String in ["dolphin/user/GC", "dolphin/user/Wii", "ppsspp/memstick/PSP/SAVEDATA", "azahar/data/azahar-emu/sdmc"]:
 		var at := base + "/emulators/" + link
 		t.eq(DirAccess.open(base).read_link(at).begins_with(base + "/saves/"), true, link + " leads to the saves")
