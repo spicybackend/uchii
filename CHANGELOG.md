@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-29
+
 The first version of Uchii, a cosy home for your games on handheld PCs.
 
 ### Added
