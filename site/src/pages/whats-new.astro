@@ -4,6 +4,7 @@ import Button from '../components/Button.astro';
 import Icon from '../components/Icon.astro';
 import Base from '../layouts/Base.astro';
 import { longDate, released, unreleased, type ChangeKind, type Release } from '../lib/changelog';
+import { og } from '../lib/og';
 import { downloads, files, releases as allReleases, releaseTag } from '../lib/site';
 
 // Coloured headings for each kind of change, as in the design.
@@ -22,7 +23,13 @@ const hasNews = (r: Release) => r.intro !== '' || r.groups.some((g) => g.items.l
 const cards: Release[] = [...(unreleased && hasNews(unreleased) ? [unreleased] : []), ...released];
 ---
 
-<Base title="What's new: Uchii" description="What changed in Uchii for players, newest first." current="whats-new">
+<Base
+  title="What's new: Uchii"
+  description="What changed in Uchii for players, newest first."
+  current="whats-new"
+  ogImage={og.news.path}
+  ogImageAlt={og.news.alt}
+>
   <div class="page news">
     <header class="news-head">
       <h1>What's new</h1>

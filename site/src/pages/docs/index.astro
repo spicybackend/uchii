@@ -8,7 +8,8 @@ import Icon from '../../components/Icon.astro';
 import Pill from '../../components/Pill.astro';
 import Shot from '../../components/Shot.astro';
 import Base from '../../layouts/Base.astro';
-import { groups, looks } from '../../lib/docs';
+import { docsIntro, groups, looks } from '../../lib/docs';
+import { og } from '../../lib/og';
 import { homeDark, homeLight, quick } from '../../lib/shots';
 import { issues, version } from '../../lib/site';
 
@@ -24,16 +25,12 @@ const swatches = ['pool', 'amber', 'lime', 'orange', 'red', 'pink', 'purple'];
 const systems = ['SNES', 'Game Boy Advance', 'Nintendo DS', 'GameCube', 'PlayStation 2', 'Mega Drive'];
 ---
 
-<Base
-  title="Docs: Uchii"
-  description="Short guides to put Uchii on your device, find your way round and fix what goes wrong."
-  current="docs"
->
+<Base title="Docs: Uchii" description={docsIntro} current="docs" ogImage={og.docs.path} ogImageAlt={og.docs.alt}>
   <div class="page index">
     <header class="index-head">
       <div>
         <h1>Docs</h1>
-        <p>Short guides to put Uchii on your device, find your way round and fix what goes wrong.</p>
+        <p>{docsIntro}</p>
       </div>
       <Pill icon="tag-bold" tint="peach">Version {version}</Pill>
     </header>

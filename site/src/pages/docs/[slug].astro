@@ -7,6 +7,7 @@ import Sidebar from '../../components/docs/Sidebar.astro';
 import Icon from '../../components/Icon.astro';
 import Base from '../../layouts/Base.astro';
 import { groupOf, order, renderDoc } from '../../lib/docs';
+import { og } from '../../lib/og';
 
 export async function getStaticPaths() {
   const docs = await getCollection('docs');
@@ -25,9 +26,17 @@ const link = (slug: string | undefined) => {
 };
 const prev = link(order[at - 1]);
 const next = link(order[at + 1]);
+const share = og.doc(doc.id, doc.data.title, doc.data.description);
 ---
 
-<Base title={`${doc.data.title}: Uchii docs`} description={doc.data.description} current="docs">
+<Base
+  title={`${doc.data.title}: Uchii docs`}
+  description={doc.data.description}
+  current="docs"
+  ogImage={share.path}
+  ogImageAlt={share.alt}
+  ogType="article"
+>
   <div class="docs-body page">
     <aside class="side">
       <Sidebar docs={docs} current={doc.id} />

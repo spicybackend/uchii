@@ -7,12 +7,15 @@ import Hero from '../components/home/Hero.astro';
 import Install from '../components/home/Install.astro';
 import Privacy from '../components/home/Privacy.astro';
 import Base from '../layouts/Base.astro';
+import { og } from '../lib/og';
 ---
 
 <Base
   title="Uchii: a cosy home screen for your games on handheld PCs"
   description="A free, controller-first home screen for the games on your handheld PC. Steam and Epic games together, on Linux and Windows."
   current="features"
+  ogImage={og.home.path}
+  ogImageAlt={og.home.alt}
 >
   <Hero />
   <Features />
