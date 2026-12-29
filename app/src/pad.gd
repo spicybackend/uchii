@@ -10,6 +10,8 @@ signal used
 signal held(action: String)
 ## Letters from a keyboard. "\b" deletes.
 signal wrote(text: String)
+## Another kind of controller is used now, with other names on its buttons.
+signal icons_changed
 
 const FIRST := 0.36
 const AGAIN := 0.085
@@ -23,8 +25,10 @@ const BUTTONS := {
 	JOY_BUTTON_LEFT_SHOULDER: "page_left", JOY_BUTTON_RIGHT_SHOULDER: "page_right",
 	JOY_BUTTON_X: "options", JOY_BUTTON_Y: "search", JOY_BUTTON_BACK: "quick",
 }
-const GLYPHS := {
-	"menu": "\u2261", "page_left": "LB", "page_right": "RB", "bigger": "LT", "smaller": "RT", "options": "X", "search": "Y",
+## The button for each action, as ButtonIcons calls it.
+const PLACES := {
+	"accept": "bottom", "back": "right", "options": "left", "search": "top", "menu": "menu", "quick": "view",
+	"page_left": "lb", "page_right": "rb", "bigger": "lt", "smaller": "rt",
 }
 ## What ButtonMap makes of the two extra buttons.
 const EXTRA := {KEY_F13: "quick", KEY_F14: "menu", KEY_F15: "accept", KEY_F16: "back"}
@@ -56,13 +60,51 @@ var _down_for := 0.0
 var writing := false
 ## Set where ButtonMap turns the whole controller into keys.
 var keys_only := false
+## The controller used last.
+var _device := -1
 
 
-## The letter on the button for `action`.
+## What is on the button for `action`, for Look.glyph.
 static func glyph(action: String) -> String:
-	if action in ["accept", "back"]:
-		return "A" if (action == "accept") != Prefs.read("controls/swap_confirm") else "B"
-	return GLYPHS.get(action, "")
+	return ButtonIcons.mark(PLACES[_swapped(action)])
+
+
+## The same button in words.
+static func word(action: String) -> String:
+	return ButtonIcons.word(PLACES[_swapped(action)])
+
+
+func _ready() -> void:
+	# Over a game the keys come from the handheld's own controls, whatever
+	# else is connected.
+	if keys_only:
+		return
+	Input.joy_connection_changed.connect(_on_connection)
+	_use_first()
+
+
+func _use_first() -> void:
+	var pads := Input.get_connected_joypads()
+	if not pads.is_empty():
+		_use(pads[0])
+
+
+func _on_connection(device: int, on: bool) -> void:
+	if on or device == _device:
+		_device = -1
+	if on:
+		_use(device)
+	elif _device < 0:
+		_use_first()
+
+
+## Looks at the controller only when it is another one than before.
+func _use(device: int) -> void:
+	if device == _device:
+		return
+	_device = device
+	if ButtonIcons.notice(Input.get_joy_name(device), Input.get_joy_info(device)):
+		icons_changed.emit()
 
 
 func _input(e: InputEvent) -> void:
@@ -71,6 +113,9 @@ func _input(e: InputEvent) -> void:
 		return
 	if keys_only and (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
+	# A stick at rest is never quite still, so only a real push counts.
+	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) >= ON):
+		_use(e.device)
 	if e is InputEventJoypadButton:
 		if PAD_WAYS.has(e.button_index):
 			_hold("d%d" % e.button_index, PAD_WAYS[e.button_index] if e.pressed else Vector2i.ZERO)
@@ -142,7 +187,7 @@ func _press(action: String) -> void:
 	pressed.emit(action)
 
 
-func _swapped(action: String) -> String:
+static func _swapped(action: String) -> String:
 	if Prefs.read("controls/swap_confirm"):
 		return {"accept": "back", "back": "accept"}.get(action, action)
 	return action

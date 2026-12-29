@@ -5,11 +5,13 @@ class_name SpeedUp
 ## Uchii's settings for the emulator.
 
 const HOW := {"hold": "While held", "toggle": "On and off", "off": "Off"}
-const BUTTONS := {"rt": "RT", "rb": "RB", "lb": "LB", "x": "X", "y": "Y"}
+## Where each of them is, as ButtonIcons calls it. The names here stay those of
+## an Xbox controller: they are saved, and in the tables below.
+const BUTTONS := {"rt": "rt", "rb": "rb", "lb": "lb", "x": "left", "y": "top"}
 ## The button beside the screen that opens our quick settings in games cannot
 ## be seen by a game. ButtonMap lets it hold down a key that nothing else uses.
 const KEY := "KeyPause"
-const WITH := {"view": "View", "menu": "Menu", "right": "Quick settings button"}
+const WITH := ["view", "menu", "right"]
 
 const RETROARCH := {"view": "6", "menu": "7", "lb": "4", "rb": "5", "x": "2", "y": "3"}
 const PCSX2 := {"view": "SDL-0/Back", "menu": "SDL-0/Start", "right": "Keyboard/Pause", "rt": "SDL-0/+RightTrigger", "rb": "SDL-0/RightShoulder", "lb": "SDL-0/LeftShoulder", "x": "SDL-0/FaceWest", "y": "SDL-0/FaceNorth"}
@@ -53,17 +55,23 @@ static func is_pressed(e: InputEvent, button: String) -> bool:
 ## screen, like "Legion buttons", or "". `swapped`: they trade places with View
 ## and Menu, so the name is that of the button the player has to press.
 static func names(beside: String, swapped: bool) -> Dictionary:
+	var view := ButtonIcons.word("view")
+	var menu := ButtonIcons.word("menu")
 	if beside == "":
-		return WITH
+		return {"view": view, "menu": menu, "right": "Quick settings button"}
 	var one := beside.trim_suffix("s")
 	if swapped:
-		return {"view": "Left " + one, "menu": "Right " + one, "right": "Menu"}
-	return {"view": "View", "menu": "Menu", "right": "Right " + one}
+		return {"view": "Left " + one, "menu": "Right " + one, "right": menu}
+	return {"view": view, "menu": menu, "right": "Right " + one}
+
+
+static func button_name(button: String) -> String:
+	return ButtonIcons.word(BUTTONS[button])
 
 
 ## In words, for the settings. `called`: see `names`.
 static func words(c: Dictionary, called: Dictionary) -> String:
-	return "Off" if c.is_empty() else "%s + %s" % [called[c.with], BUTTONS[c.button]]
+	return "Off" if c.is_empty() else "%s + %s" % [called[c.with], button_name(c.button)]
 
 
 ## Whether to write it. When the player turns it off, once more, to take it

@@ -420,7 +420,7 @@ func _mark() -> void:
 		_note.text = _border_note()
 	elif found.is_empty():
 		var what: String = SteamGrid.PARTS[_part()][2].to_lower() + "s"
-		_note.text = "SteamGridDB has no %s for %s. Press %s to search by another name" % [what, "“%s”" % other if other != "" else "this system" if _game.is_system() else "this game", Pad.glyph("search")]
+		_note.text = "SteamGridDB has no %s for %s. Press %s to search by another name" % [what, "“%s”" % other if other != "" else "this system" if _game.is_system() else "this game", Pad.word("search")]
 	elif _is_fetching(_at):
 		_note.text = "Fetching it"
 	elif _at == 0:

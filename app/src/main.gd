@@ -139,6 +139,7 @@ func _ready() -> void:
 	_pad.wrote.connect(_on_text)
 	_pad.can_hold = _can_hold
 	_pad.held.connect(_on_hold)
+	_pad.icons_changed.connect(_build)
 	for s: String in ["move", "pick", "back"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://sounds/%s.wav" % s)
@@ -893,7 +894,9 @@ func _open(l: Layer) -> void:
 	_layers.append(l)
 	l.closed.connect(func() -> void:
 		_sound("back")
-		_drop(l))
+		_drop(l)
+		# What was changed there may be a value in the menu below.
+		_refresh_menu())
 	l.ticked.connect(func() -> void:
 		if l is RomPage:
 			_choose_pill(false)
@@ -1098,10 +1101,13 @@ func _open_controls() -> void:
 
 
 func _control_rows() -> Array:
-	var rows := [["swap_confirm", "swap", "Confirm with", "B, like Nintendo" if Prefs.read("controls/swap_confirm") else "A, like Xbox"]]
+	var rows := [
+		["icons", "game-controller", "Button icons", ButtonIcons.NAMES[ButtonIcons.chosen()]],
+		["swap_confirm", "swap", "Confirm with", "%s button (%s)" % ["Right" if Prefs.read("controls/swap_confirm") else "Bottom", Pad.word("accept")]],
+	]
 	if _buttons.is_here():
 		rows.append(["own_menus", "squares-four", _buttons.buttons_name() + " in Uchii", "Uchii menus" if Prefs.read("controls/own_menus") else "Steam menus"])
-		rows.append(["swap_legion", "arrows-left-right", "Swap them with View and Menu", _on_off("controls/swap_legion")])
+		rows.append(["swap_legion", "arrows-left-right", "Swap them with %s and %s" % [ButtonIcons.word("view"), ButtonIcons.word("menu")], _on_off("controls/swap_legion")])
 		if ButtonMap.can_cover_games():
 			rows.append(["own_in_games", "sliders-horizontal", "Quick settings button in games", "Uchii" if Prefs.read("controls/own_in_games") else "Steam"])
 	if OS.get_name() == "Linux":
@@ -1118,21 +1124,38 @@ func _fast_rows() -> Array:
 	var rows := [["how", "fast-forward", "Fast forward", SpeedUp.HOW[Prefs.read("controls/fast_how")]]]
 	if not c.is_empty():
 		rows.append(["with", "game-controller", "Hold down", _hold_names()[c.with]])
-		rows.append(["button", "plus", "And press", SpeedUp.BUTTONS[c.button]])
+		rows.append(["button", "plus", "And press", SpeedUp.button_name(c.button)])
 	return rows
 
 
 ## Each row goes on to its next choice.
 func _fast_picked(id: String) -> void:
-	var all: Array = {"how": SpeedUp.HOW, "with": SpeedUp.WITH, "button": SpeedUp.BUTTONS}[id].keys()
+	var all: Array = {"how": SpeedUp.HOW.keys(), "with": SpeedUp.WITH.duplicate(), "button": SpeedUp.BUTTONS.keys()}[id]
 	if id == "with" and not (_buttons.is_here() and ButtonMap.can_cover_games() and Prefs.read("controls/own_in_games")):
 		all.erase("right")
 	Prefs.write("controls/fast_" + id, all[(all.find(Prefs.read("controls/fast_" + id)) + 1) % all.size()])
 
 
+func _icon_rows() -> Array:
+	return ButtonIcons.NAMES.keys().map(func(kind: String) -> Array:
+		var on := kind == ButtonIcons.chosen()
+		var name_: String = ButtonIcons.NAMES[kind]
+		if kind == ButtonIcons.AUTO:
+			return [kind, "check-circle" if on else "circle", name_, "Follows the controller you use"]
+		return [kind, "check-circle" if on else "circle", name_, "", ButtonIcons.sample(kind)])
+
+
+func _icons_picked(kind: String) -> void:
+	Prefs.write("controls/icons", kind)
+	_build()
+
+
 func _control_picked(id: String) -> void:
+	if id == "icons":
+		_open_menu_of("Button icons", _icon_rows, _icons_picked)
+		return
 	if id == "fast":
-		_open_menu_of("Fast forward", _fast_rows, _fast_picked, false, "Hold the first button, then press the second. It changes the next time you start a game. In DS games, RT alone does it.")
+		_open_menu_of("Fast forward", _fast_rows, _fast_picked, false, func() -> String: return "Hold the first button, then press the second. It changes the next time you start a game. In DS games, %s alone does it." % ButtonIcons.word("rt"))
 		return
 	Prefs.flip("controls/" + id)
 	if id == "swap_confirm":
@@ -1209,12 +1232,12 @@ func _open_game_menu(g: Game, at_home: bool) -> void:
 	var artwork := ["artwork", "image", "Change artwork", "" if Accounts.has("steamgriddb") or _has_borders(g) else "Needs a key"]
 	_open_menu_of(g.plain_title(), func() -> Array:
 		if g.is_system():
-			return [["play", "game-controller", "Open", RomMenus._count(g.count, "game")], ["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("options")], artwork]
+			return [["play", "game-controller", "Open", RomMenus._count(g.count, "game")], ["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.word("options")], artwork]
 		var rows := [["play", "game-controller", "Play", ""]]
 		if g.achievements > 0:
 			rows.append(["achievements", "medal", "Achievements", "%d of %d" % [g.unlocked, g.achievements]])
 		if at_home:
-			rows.append(["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("options")])
+			rows.append(["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.word("options")])
 		if g.store == "rom":
 			rows.append(["pin", "push-pin-slash", "Take off the home screen", ""] if _roms.is_pinned(g) else ["pin", "push-pin", "Put on the home screen", ""])
 		if g.store == "rom":
@@ -1450,7 +1473,7 @@ func _open_widget_menu(w: HomeWidget) -> void:
 	_open_menu_of(w.title(), func() -> Array:
 		var rows := [
 			["tint", "palette", "Colour", w.tint.capitalize()],
-			["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("options")],
+			["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.word("options")],
 			["remove", "trash", "Remove", ""],
 		]
 		if w.can_resize():
