@@ -58,6 +58,8 @@ const DEFAULTS := {
 	"roms/resume": false,
 	## Keys of ROM games with a tile of their own.
 	"roms/pinned": [],
+	## Show the games of the RomM server that are not on this device.
+	"romm/show": true,
 	## Emulators the player added, see OwnEmulators.
 	"emulators/own": [],
 	## `{ id: "ours" or "own" }`: with whose settings each one starts.

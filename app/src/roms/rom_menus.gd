@@ -24,11 +24,13 @@ func main() -> void:
 		var rows := [
 			["roms", "folder", "ROM folders", _count(RomPlaces.games().size(), "folder")],
 			["bios", "cpu", "BIOS folders", _count(RomPlaces.bios().size(), "folder")],
-			["systems", "game-controller", "Systems", _count(_library.systems().size(), "system")],
+			["systems", "game-controller", "Systems", _count(_library.systems_shown().size(), "system")],
 			["emulators", "stack", "Emulators", _count(_library.installed.size(), "emulator")],
 			["covers", "image", "Covers from libretro", "On" if Prefs.read("roms/covers") else "Off"],
 			["resume", "play", "Start at your last saved state", "On" if Prefs.read(RomResume.PREF) else "Off"],
 		]
+		if Accounts.has("romm"):
+			rows.append(["server", "cloud", "Games on your RomM server", "On" if Prefs.read(RommLibrary.SHOW) else "Off"])
 		if not _library.unclear.is_empty():
 			rows.push_front(["ask", "question", "Which system are these for?", _count(_library.unclear.size(), "folder")])
 		return rows
@@ -43,6 +45,9 @@ func _picked(id: String) -> void:
 		"emulators": emulators.main()
 		"covers": Prefs.write("roms/covers", not Prefs.read("roms/covers"))
 		"resume": Prefs.flip(RomResume.PREF)
+		"server":
+			Prefs.flip(RommLibrary.SHOW)
+			_library.changed.emit()
 		"ask": unclear()
 
 
@@ -142,9 +147,9 @@ func ask(path: String) -> void:
 func systems() -> void:
 	_menu.call("Systems", func() -> Array:
 		var rows := []
-		for id in _library.systems():
+		for id in _library.systems_shown():
 			var state := _library.state_of(id)
-			rows.append([id, "check-circle" if state[0] in ["ready", "some"] else "warning-circle", RomSystems.name_of(id), state[1] if state[0] != "ready" else _count(_library.of(id).size(), "game")])
+			rows.append([id, "check-circle" if state[0] in ["ready", "some"] else "warning-circle", RomSystems.name_of(id), state[1] if state[0] != "ready" else _library.tile(id).count_text()])
 		return rows if not rows.is_empty() else [["", "folder", "No games found yet", ""]]
 	, func(id: String) -> void:
 		if id != "":
@@ -154,7 +159,7 @@ func systems() -> void:
 
 
 func system(id: String) -> void:
-	var note := func() -> String: return "%s. %s." % [_count(_library.of(id).size(), "game"), _library.state_of(id)[1]]
+	var note := func() -> String: return "%s. %s." % [_library.tile(id).count_text(), _library.state_of(id)[1]]
 	_menu.call(RomSystems.name_of(id), func() -> Array: return system_rows(id), func(pick: String) -> void:
 		match pick:
 			"bios": folders("bios")

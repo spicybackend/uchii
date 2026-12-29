@@ -592,6 +592,7 @@ func _library(address := base) -> RommLibrary:
 func _start_library() -> RommLibrary:
 	var l := RommLibrary.new(LIST)
 	t.root.add_child(l)
+	l.use_local([] as Array[Game])
 	return l
 
 

@@ -190,7 +190,9 @@ func _row(i: int) -> Control:
 	title.clip_text = true
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(title)
-	col.add_child(Look.label("%s, %s" % [g.store_name(), g.playtime_text().to_lower()] if not g.is_system() else RomMenus._count(g.count, "game"), 16, 700, Look.c.muted))
+	col.add_child(Look.label(_about(g), 16, 700, Look.c.muted))
+	if g is RommGame:
+		row.add_child(Look.icon("cloud", 28, Look.c.muted))
 	var p := PanelContainer.new()
 	p.custom_minimum_size.y = 80
 	p.add_child(row)
@@ -198,6 +200,12 @@ func _row(i: int) -> Control:
 		if clicked(e):
 			chosen.emit(g))
 	return p
+
+
+static func _about(g: Game) -> String:
+	if g.is_system():
+		return g.count_text()
+	return "%s, %s" % [g.store_name(), "on your server" if g is RommGame else g.playtime_text().to_lower()]
 
 
 func _mark() -> void:

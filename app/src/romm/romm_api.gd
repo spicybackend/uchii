@@ -100,7 +100,7 @@ func picture(path: String, done: Callable) -> void:
 	if not is_picture(path):
 		done.call("broken", null)
 		return
-	_ask(HTTPClient.METHOD_GET, Accounts.read("romm", "address"), _encoded(path), "", null, Callable(), done)
+	_ask(HTTPClient.METHOD_GET, Accounts.read("romm", "address"), _encoded(path), "", null, Callable(), done, 16 << 20)
 
 
 ## The address of a page of the server, for the player's browser.

@@ -51,7 +51,11 @@ var _started: Game
 var _store_games: Array[Game] = []
 var _roms := RomLibrary.new()
 var _romm := RommLibrary.new()
+var _romm_covers := RommCovers.new(_romm.api)
+var _romm_menus: RommMenus
 var _romm_told := false
+## What is here or on the server changed, and the screen does not show it yet.
+var _is_stale := false
 var _rom_menus: RomMenus
 var _player := RomPlayer.new()
 var _installer := FlatpakInstall.new()
@@ -115,19 +119,21 @@ func _ready() -> void:
 		add_child(service)
 	add_child(_romm)
 	add_child(_roms)
-	_roms.changed.connect(_roms_changed)
+	_roms.romm = _romm
+	# First it has to know which of its games are here, or a new one would show
+	# twice for a moment.
 	_roms.changed.connect(func() -> void: _romm.use_local(_roms.roms))
+	_romm.settled.connect(_games_changed)
+	_romm.changed.connect(_games_changed)
+	_romm_menus = RommMenus.new(_romm, _open_menu_of, func() -> void: _drop(_layers[-1]), _refresh_menu)
 	_rom_menus = RomMenus.new(_roms, _installer, _open_menu_of, _open, func() -> void: _drop(_layers[-1]))
 	add_child(_covers)
+	add_child(_romm_covers)
 	_connect_activity()
+	_romm_covers.is_seen = func(g: Game) -> bool: return _layers.any(func(l: Layer) -> bool: return l is RomPage and l.is_showing(g))
 	_covers.is_seen = func(g: Game) -> bool: return games.any(func(one: Game) -> bool: return one.key() == g.key()) or _layers.any(func(l: Layer) -> bool: return l is RomPage and l.is_showing(g))
-	_covers.got.connect(func(g: Game) -> void:
-		_art.forget(g)
-		if g in games:
-			_grid.refresh(g)
-		for l in _layers:
-			if l is RomPage:
-				l.refresh_game(g))
+	_covers.got.connect(_got_cover)
+	_romm_covers.got.connect(_got_cover)
 	add_child(_installer)
 	_installer.changed.connect(_refresh_menu)
 	_installer.done.connect(_installed)
@@ -345,8 +351,26 @@ func _use_library() -> void:
 	_note_new_games()
 
 
+func _got_cover(g: Game) -> void:
+	_art.forget(g)
+	if g in games:
+		_grid.refresh(g)
+	for l in _layers:
+		if l is RomPage:
+			l.refresh_game(g)
+
+
+## The list of the server and the games here often change together: once is
+## enough.
+func _games_changed() -> void:
+	if not _is_stale:
+		_is_stale = true
+		_roms_changed.call_deferred()
+
+
 ## ROMs are looked for apart from the stores: a slow card holds up nothing.
 func _roms_changed() -> void:
+	_is_stale = false
 	if state == LOADING:
 		return
 	_use_library()
@@ -818,6 +842,11 @@ func _play() -> void:
 
 
 func _start(g: Game) -> void:
+	if g is RommGame:
+		# There is nothing here to start.
+		_sound("pick")
+		_romm_menus.game(g)
+		return
 	_choose_pill(false)
 	_started = g
 	_may_follow = false
@@ -1335,10 +1364,13 @@ func _open_more() -> void:
 
 ## `at_home`: from its tile on the home screen, not from a system's page.
 func _open_game_menu(g: Game, at_home: bool) -> void:
+	if g is RommGame:
+		_romm_menus.game(g)
+		return
 	var artwork := ["artwork", "image", "Change artwork", "" if Accounts.has("steamgriddb") or _has_borders(g) else "Needs a key"]
 	_open_menu_of(g.plain_title(), func() -> Array:
 		if g.is_system():
-			return [["play", "game-controller", "Open", RomMenus._count(g.count, "game")], ["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.word("options")], artwork]
+			return [["play", "game-controller", "Open", g.count_text()], ["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.word("options")], artwork]
 		var rows := [["play", "game-controller", "Play", ""]]
 		if g.achievements > 0:
 			rows.append(["achievements", "medal", "Achievements", "%d of %d" % [g.unlocked, g.achievements]])
@@ -1404,6 +1436,7 @@ func _open_system(id: String, on := "") -> void:
 	p.more.connect(_open_game_menu.bind(false))
 	p.fix.connect(_rom_menus.fix)
 	p.shown.connect(_covers.want)
+	p.shown.connect(_romm_covers.want)
 	_open(p)
 	_covers.want_all(id, _roms.of(id))
 
@@ -1449,7 +1482,7 @@ func _connect_activity() -> void:
 		if state == HOME:
 			_sound("pick")
 			_open_activity())
-	for from: Node in [_covers, _download, _sgdb]:
+	for from: Node in [_covers, _romm_covers, _download, _sgdb]:
 		from.connect("busy", _art.mark)
 	_covers.going.connect(func(system: String, done: int, of: int) -> void:
 		_activity.go("covers/" + system, "Getting covers", RomSystems.name_of(system), "%d of %d" % [done, of], float(done) / of, _covers.stop.bind(system), _covers_again.bind(system)))
@@ -1466,6 +1499,8 @@ func _connect_activity() -> void:
 ## not good any more is worth a word, once.
 func _romm_ended(how: String) -> void:
 	_activity.drop("romm")
+	if how == "ok":
+		_romm_covers.forgive()
 	if how == "refused" and not _romm_told:
 		_activity.end("romm", "bad", "Your RomM server turned Uchii away", "Connect it again in Settings, under Accounts")
 	_romm_told = how == "refused"
@@ -1515,6 +1550,7 @@ func _installed(what: String, problem: String) -> void:
 func _play_quietly(on: bool) -> void:
 	_activity.quiet = on
 	_covers.paused = on
+	_romm_covers.paused = on
 	_romm.paused = on
 
 
@@ -1539,7 +1575,7 @@ func _leave_room() -> void:
 
 
 func _open_search(text := "") -> void:
-	var s := SearchLayer.new(games + _roms.roms.filter(func(g: Game) -> bool: return g not in games), _art, text)
+	var s := SearchLayer.new(games + _roms.roms.filter(func(g: Game) -> bool: return g not in games) + _romm.all(), _art, text)
 	s.chosen.connect(func(g: Game) -> void:
 		_drop(s)
 		if g not in games:

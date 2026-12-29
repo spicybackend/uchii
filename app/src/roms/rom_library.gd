@@ -14,6 +14,9 @@ var bios := {}
 ## The emulators that are here, see Emulators.
 var installed := {}
 var plays := RomPlays.new()
+## The player's RomM server, or null. What is only there is in `shown` and
+## nowhere else: `roms` and `of` are what is on this computer.
+var romm: RommLibrary
 ## False until the first look is done.
 var ready_once := false
 
@@ -83,22 +86,54 @@ func of(system: String) -> Array[Game]:
 	return _by_system.get(system, [] as Array[Game])
 
 
+## Those and the systems that are only on the player's server.
+func systems_shown() -> Array[String]:
+	var out: Array[String] = []
+	var away := romm.systems() if romm else ([] as Array[String])
+	out.assign(RomSystems.ALL.keys().filter(func(id: String) -> bool: return _by_system.has(id) or id in away))
+	return out
+
+
+## The games of a system for its page, here or on the server, by title.
+func shown(system: String) -> Array[Game]:
+	var here := of(system)
+	var away := romm.of(system) if romm else ([] as Array[Game])
+	if away.is_empty():
+		return here
+	var out: Array[Game] = []
+	var i := 0
+	for g in here:
+		while i < away.size() and away[i].title.naturalnocasecmp_to(g.title) < 0:
+			out.append(away[i])
+			i += 1
+		out.append(g)
+	out.append_array(away.slice(i))
+	return out
+
+
+## The tile of a system, with how many games it has.
+func tile(id: String) -> Game:
+	var t := Game.new()
+	t.store = "system"
+	t.id = id
+	t.system = id
+	t.title = RomSystems.name_of(id)
+	for g in of(id):
+		t.count += 1
+		t.minutes += g.minutes
+		t.last_played = maxi(t.last_played, g.last_played)
+	t.away = romm.of(id).size() if romm else 0
+	return t
+
+
 ## A tile for each system, and the games the player pinned.
 func tiles() -> Array[Game]:
 	var out: Array[Game] = []
-	for id in systems():
+	for id in systems_shown():
 		if Emulators.choices(id).is_empty():
 			# Nothing could start its games yet.
 			continue
-		var t := Game.new()
-		t.store = "system"
-		t.id = id
-		t.system = id
-		t.title = RomSystems.name_of(id)
-		for g in of(id):
-			t.count += 1
-			t.minutes += g.minutes
-			t.last_played = maxi(t.last_played, g.last_played)
+		var t := tile(id)
 		SteamGrid.dress(t, false)
 		out.append(t)
 	var pinned: Array = Prefs.read("roms/pinned")

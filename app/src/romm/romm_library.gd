@@ -6,11 +6,14 @@ extends Node
 
 ## Another list, or other games of it are on this device now.
 signal changed
+## The games that `use_local` told of were looked for in the list.
+signal settled
 ## How far a look at everything is.
 signal going(done: int, of: int)
 ## A look is over: "ok", or what went wrong, see RommApi.
 signal ended(how: String)
 
+const SHOW := "romm/show"
 const EVERY := 30 * 60
 const WEEK := 7 * 24 * 3600
 ## More than anybody has. A server that never ends its list ends here.
@@ -35,6 +38,13 @@ var _here := {}
 var _missing := {}
 ## `[system, path, key]` of the ROM games on this device.
 var _local := []
+## False until these were looked for in the list: before that nobody can say
+## what is only on the server.
+var _knows := false
+## `use_local` was called, and nobody was told what came of it.
+var _owes := false
+## Another list than the one `_here` and `_missing` are about.
+var _is_new := false
 var _asked := 0
 var _busy := false
 var _held := false
@@ -67,14 +77,28 @@ func _ready() -> void:
 ## RomSystems.
 func systems() -> Array[String]:
 	var out: Array[String] = []
-	out.assign(RomSystems.ALL.keys().filter(func(id: String) -> bool: return _missing.has(id)))
+	if is_shown():
+		out.assign(RomSystems.ALL.keys().filter(func(id: String) -> bool: return _missing.has(id)))
 	return out
+
+
+## The player can hide them.
+func is_shown() -> bool:
+	return _knows and bool(Prefs.read(SHOW))
 
 
 ## The games of a system that are not on this device, each a RommGame. Do not
 ## change the list: it is made again after every look.
 func of(system: String) -> Array[Game]:
-	return _missing.get(system, [] as Array[Game])
+	return _missing.get(system, [] as Array[Game]) if is_shown() else ([] as Array[Game])
+
+
+## Every game that is only there, for the search.
+func all() -> Array[Game]:
+	var out: Array[Game] = []
+	for system in systems():
+		out.append_array(of(system))
+	return out
 
 
 ## All games Uchii could show, here or not.
@@ -95,8 +119,18 @@ func left_out() -> Dictionary:
 ## The ROM games on this device now.
 func use_local(roms: Array[Game]) -> void:
 	_local = roms.map(func(g: Game) -> Array: return [g.system, g.path, g.key()])
+	_owes = true
 	if count() > 0:
 		WorkerThreadPool.add_task(_compare.bind(get_instance_id(), _turn, _list, _local))
+	else:
+		_settle()
+
+
+func _settle() -> void:
+	if _owes:
+		_knows = true
+		_owes = false
+		settled.emit()
 
 
 ## Another server, or the same with a new key: starts from nothing.
@@ -112,14 +146,17 @@ func forget() -> void:
 	_list = RommList.new()
 	_here = {}
 	_missing = {}
+	_is_new = false
 	_wipe()
 	changed.emit()
+	_settle()
 
 
 func _wipe() -> void:
 	for f: String in [_file, _file + ".new"]:
 		if FileAccess.file_exists(f):
 			DirAccess.remove_absolute(f)
+	RommCovers.tidy([])
 
 
 # ---- looking
@@ -223,6 +260,7 @@ static func _join(id: int, turn: int, was: RommList, systems_: Dictionary, pages
 	# It takes the place of the old one only when it is still wanted then.
 	if not list.save(file + ".new"):
 		DirAccess.remove_absolute(file + ".new")
+	RommCovers.tidy(list.games.values().map(func(r: Dictionary) -> String: return r.cover))
 	var is_here := list.here(local)
 	_hand.call_deferred(id, turn, list, is_here, list.missing(is_here), local, "looked")
 
@@ -236,7 +274,8 @@ static func _hand(id: int, turn: int, list: RommList, is_here: Dictionary, missi
 	var l := instance_from_id(id) as RommLibrary
 	if l == null:
 		return
-	if turn == l._turn:
+	# A comparison is about a list, and `_take` looks whether that is still it.
+	if turn == l._turn or what == "compared":
 		l._take(list, is_here, missing, local, what)
 	elif what == "looked" and not l._busy:
 		DirAccess.remove_absolute(l._file + ".new")
@@ -248,12 +287,15 @@ func _take(list: RommList, is_here: Dictionary, missing: Dictionary, local: Arra
 		return
 	if what == "looked" and FileAccess.file_exists(_file + ".new"):
 		DirAccess.rename_absolute(_file + ".new", _file)
+	_is_new = _is_new or not list.is_same_as(_list)
 	_list = list
+	var news := false
 	if is_same(local, _local):
-		if what == "compared" and is_here == _here:
-			return
-		_here = is_here
-		_missing = missing
+		news = _is_new or is_here != _here
+		if news:
+			_is_new = false
+			_here = is_here
+			_missing = missing
 	else:
 		# The games on this device changed meanwhile.
 		WorkerThreadPool.add_task(_compare.bind(get_instance_id(), _turn, _list, _local))
@@ -262,7 +304,10 @@ func _take(list: RommList, is_here: Dictionary, missing: Dictionary, local: Arra
 	if what == "looked":
 		state = "ok"
 		print("%d games on the RomM server, %d of them here, %d left out" % [count(), is_here.size(), list.left.size()])
-	changed.emit()
+	if news:
+		changed.emit()
+	if is_same(local, _local):
+		_settle()
 	if what == "looked":
 		ended.emit("ok")
 	elif what == "loaded":

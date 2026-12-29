@@ -89,7 +89,10 @@ static func _read_game(r: Dictionary, id: int, system: String) -> Variant:
 	if files.is_empty():
 		return "empty"
 	var title := StoreFiles.text(r, "name").strip_escapes().strip_edges().left(200)
-	var cover := StoreFiles.text(r, "path_cover_small")
+	# The small one is only about 200 pixels wide.
+	var cover := StoreFiles.text(r, "path_cover_large")
+	if cover == "":
+		cover = StoreFiles.text(r, "path_cover_small")
 	return {"id": id, "title": title if title != "" else RomNames.clean(name_.get_basename()), "system": system, "name": name_, "folder": in_folder, "files": files, "cover": cover if RommApi.is_picture(cover) else ""}
 
 
@@ -160,6 +163,10 @@ func with(pages: Array, numbers: Dictionary, whole: bool, now: int) -> RommList:
 	if out.games.size() + out.left.size() < numbers.size():
 		out.whole_at = 0
 	return out
+
+
+func is_same_as(other: RommList) -> bool:
+	return [systems_left, games_left] == [other.systems_left, other.games_left] and left == other.left and games == other.games
 
 
 func names_left() -> int:
@@ -258,13 +265,17 @@ static func _places(r: Dictionary, by_name: Dictionary, by_folder: Dictionary) -
 ## `{ system: [RommGame] }` of those that are not here, by title.
 func missing(is_here: Dictionary) -> Dictionary:
 	var out := {}
+	var covers := RommCovers.all_kept()
 	for id: int in games:
 		if is_here.has(id):
 			continue
 		var g := RommGame.from(games[id])
+		if covers.has(RommCovers.file_of(g.cover_there).get_file()):
+			g.cover = RommCovers.file_of(g.cover_there)
 		if not out.has(g.system):
 			out[g.system] = [] as Array[Game]
 		out[g.system].append(g)
 	for system: String in out:
+		RomNames.tell_apart(out[system])
 		out[system].sort_custom(func(a: Game, b: Game) -> bool: return a.title.naturalnocasecmp_to(b.title) < 0)
 	return out

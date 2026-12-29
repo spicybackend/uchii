@@ -94,11 +94,11 @@ static func tell_apart(games: Array[Game]) -> void:
 			var own: Array = all[i].filter(func(tag: String) -> bool: return not all.all(func(other: Array) -> bool: return tag in other))
 			var title: String = group[i].title + (" (%s)" % ", ".join(own) if not own.is_empty() else "")
 			if used.has(title):
-				title = group[i].path.get_file()
+				title = group[i].file().get_file()
 			used[title] = true
 			group[i].title = title
 
 
 static func _full_name(g: Game) -> String:
-	var stem := g.path.get_file().get_basename()
-	return g.path.get_base_dir().get_file() + " " + stem if says_nothing(clean(stem)) else stem
+	var stem := g.file().get_file().get_basename()
+	return g.file().get_base_dir().get_file() + " " + stem if says_nothing(clean(stem)) else stem

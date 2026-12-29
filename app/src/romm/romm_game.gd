@@ -18,10 +18,26 @@ var size := 0
 var cover_there := ""
 
 
-## Whether Uchii would show it once it is here: another type of file would
-## vanish after the download.
+## Whether Uchii would show it once it is here: another type of file, or one
+## that is only a part of other games, would vanish after the download.
 func fits() -> bool:
-	return files.any(func(f: Array) -> bool: return RomSystems.takes(system, String(f[1]).get_extension().to_lower()) or String(f[1]).begins_with("PS3_GAME/"))
+	return files.any(func(f: Array) -> bool:
+		var ext := String(f[1]).get_extension().to_lower()
+		var stem := String(f[1]).get_file().get_basename()
+		if String(f[1]).begins_with("PS3_GAME/"):
+			return true
+		if not RomSystems.takes(system, ext) or RomNames.is_extra(stem):
+			return false
+		return not RomSystems.is_arcade(system) or ext == "neo" or RomNames.arcade(stem) != "")
+
+
+func file() -> String:
+	return name_there
+
+
+## Whether `g`, a game on this device, is this one after the download.
+func is_same_as(g: Game) -> bool:
+	return g.system == system and (g.path.get_file() == name_there or (in_folder and g.path.contains("/" + name_there + "/")))
 
 
 static func from(r: Dictionary) -> RommGame:

@@ -31,6 +31,8 @@ const LONG := {
 	"left": "Uchii forgot your server, and its key no longer works there.",
 	"left_here": "Uchii forgot your server. To end its key there too, delete \"Uchii\" in RomM under Client API Tokens.",
 }
+const AWAY := "It is on your server, not on this device yet."
+const NOT_FOR_US := "Uchii cannot play this kind of file, so there is no use in fetching it."
 const PLAIN := "Your server uses http, so others on your home network could read along."
 const PRIVATE := "Its address and key stay on this device. The page closes when you leave this screen."
 
@@ -52,6 +54,15 @@ static func found(l: RommLibrary) -> String:
 
 static func _some(n: int, what: String) -> String:
 	return "%d %s%s" % [n, what, "" if n == 1 else "s"]
+
+
+## 0.4 MB is "400 KB", as shops and drives count.
+static func size(bytes: int) -> String:
+	if bytes < 1000000:
+		return "%d KB" % maxi(1, roundi(bytes / 1e3))
+	if bytes < 1000000000:
+		return ("%.1f MB" if bytes < 10000000 else "%.0f MB") % (bytes / 1e6)
+	return "%.1f GB" % (bytes / 1e9)
 
 
 static func short(state: String) -> String:
