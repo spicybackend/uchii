@@ -2,15 +2,12 @@
 import Button from '../components/Button.astro';
 import Glyph from '../components/Glyph.astro';
 import Base from '../layouts/Base.astro';
-import { og } from '../lib/og';
 ---
 
 <Base
   title="Page not found: Uchii"
   description="This page is not here. Head back home, or try the docs."
   noindex
-  ogImage={og.home.path}
-  ogImageAlt={og.home.alt}
 >
   <section class="lost page" aria-labelledby="lost-title">
     <div class="empty" aria-hidden="true">

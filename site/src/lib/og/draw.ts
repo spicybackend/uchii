@@ -103,7 +103,8 @@ export async function shot(
 export async function toPng(tree: El): Promise<Uint8Array<ArrayBuffer>> {
   // Satori's types ask for a React node; a plain { type, props } tree is what it reads.
   const svg = await satori(tree as never, { width: W, height: H, fonts });
-  const raw = new Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng();
+  // Satori turns text into paths, so resvg needs no fonts; skipping the system ones keeps builds the same everywhere.
+  const raw = new Resvg(svg, { fitTo: { mode: 'width', value: W }, font: { loadSystemFonts: false } }).render().asPng();
   const out = await sharp(raw).png({ compressionLevel: 9, effort: 10 }).toBuffer();
   return new Uint8Array(out);
 }
