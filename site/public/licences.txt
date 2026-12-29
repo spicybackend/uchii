@@ -9,7 +9,6 @@ It ships these parts made by others. Their licences follow.
 - Phosphor Icons: MIT
 - Nunito and JetBrains Mono (fonts): SIL Open Font License 1.1
 - Steam and Epic Games logos, from Simple Icons: CC0 1.0
-- Heroic Games Launcher logo: GPL-3.0
 
 
 Phosphor Icons
@@ -48,16 +47,6 @@ From Simple Icons 16.42.0 (https://simpleicons.org), under CC0 1.0 Universal:
 https://creativecommons.org/publicdomain/zero/1.0/
 Only the colour was changed. Steam and Epic Games are trademarks of Valve and
 Epic Games. Uchii is not connected to either.
-
-
-Heroic Games Launcher logo
---------------------------
-
-From the Heroic Games Launcher (src/frontend/assets/brand/heroic-app-icon.svg),
-https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher
-Copyright the Heroic Games Launcher authors, under the GNU General Public
-License 3.0, the same licence as this site:
-https://www.gnu.org/licenses/gpl-3.0.txt
 
 
 Fonts

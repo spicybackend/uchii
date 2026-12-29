@@ -1,7 +1,6 @@
 ---
 import { Image } from 'astro:assets';
 import epicSvg from '../../assets/brands/epic.svg?raw';
-import heroicSvg from '../../assets/brands/heroic.svg?raw';
 import steamSvg from '../../assets/brands/steam.svg?raw';
 import { game } from '../../lib/art';
 import Icon from '../Icon.astro';
@@ -46,7 +45,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
     </div>
 
     <FeatureTile icon="stack-bold" title="Your games together" accent="red" class="games">
-      <Fragment slot="body">Your installed Steam games, and your Epic games from Epic's own launcher or Heroic.</Fragment>
+      <Fragment slot="body">Your installed Steam and Epic games. Epic's own launcher and Heroic both work.</Fragment>
       <div class="launchers">
         <div class="launcher">
           <span class="logo-badge steam" set:html={logo(steamSvg)} />
@@ -54,13 +53,8 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
         </div>
         <Icon name="plus-bold" size={22} class="plus" />
         <div class="launcher">
-          <span class="badges">
-            <span class="logo-badge epic" set:html={logo(epicSvg)} />
-            <span class="logo-badge heroic" set:html={logo(heroicSvg)} />
-          </span>
-          <span class="launcher-name"
-            >Epic Games<span class="visually-hidden">,</span><span class="through"> or Heroic</span></span
-          >
+          <span class="logo-badge epic" set:html={logo(epicSvg)} />
+          <span class="launcher-name">Epic Games</span>
         </div>
       </div>
     </FeatureTile>
@@ -237,11 +231,6 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
     gap: 14px;
   }
 
-  .badges {
-    display: flex;
-    gap: 8px;
-  }
-
   .logo-badge {
     display: grid;
     place-items: center;
@@ -258,21 +247,10 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
     height: 42px;
   }
 
-  .heroic :global(svg) {
-    width: 50px;
-    height: 50px;
-  }
-
   .launcher-name {
     font-size: 21px;
     font-weight: 800;
     line-height: 1.2;
-  }
-
-  .through {
-    display: block;
-    font-size: 16px;
-    font-weight: 600;
   }
 
   .launchers :global(.plus) {
@@ -558,6 +536,11 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
     .logo-badge {
       width: 60px;
       height: 60px;
+    }
+
+    /* Stacked, the plus sits centred under the 60px logos. */
+    .launchers :global(.plus) {
+      margin-inline-start: 19px;
     }
 
     .logo-badge :global(svg) {
