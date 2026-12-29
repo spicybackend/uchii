@@ -29,7 +29,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 - **Your games together.** Installed Steam games, and Epic games installed through [Heroic](https://heroicgameslauncher.com).
 - **A home you arrange.** Tiles stay where you put them. Add widgets: continue playing, most played, a clock, your screenshots and more.
 - **Quick settings.** Volume, brightness and power. On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber) they open over a running game too.
-- **Your colours.** Light, dark or by the time of day, with nine accent colours or your own.
+- **Your colours.** Light, dark or by the time of day, with seven accent colours or your own.
 - **Achievements.** From Steam, and from RetroAchievements with your key.
 - **Better covers.** From SteamGridDB, with your key.
 - **Light on the battery.** About 6% of one processor core at rest on a Legion Go, and trailers stay off until you turn them on.

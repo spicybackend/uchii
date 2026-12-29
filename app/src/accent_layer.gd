@@ -48,7 +48,7 @@ func move(way: Vector2i) -> void:
 			_mark()
 			ticked.emit()
 	elif _row == 0:
-		_choose(clampi(_at + way.x, 0, _names.size() - 1))
+		_choose(posmod(_at + way.x, _names.size()))
 	else:
 		var key: String = BARS.keys()[_row - 1]
 		var to: float = _custom[key] + way.x * STEP[key]

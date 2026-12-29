@@ -147,10 +147,9 @@ func recolour() -> void:
 	var ring := Look.box(Look.c.panel, _radius() + RING)
 	ring.border_color = Look.c.accent
 	ring.set_border_width_all(6)
-	# A pale colour gets a thin deeper edge instead of a glow.
-	var pale: bool = Look.c.line != Look.c.accent
-	ring.shadow_color = Look.c.line if pale else Color(Look.c.accent, 0.35)
-	ring.shadow_size = 3 if pale else 10
+	# The line shade, so that the glow of a pale colour shows too.
+	ring.shadow_color = Color(Look.c.line, 0.35)
+	ring.shadow_size = 10
 	_ring.add_theme_stylebox_override("panel", ring)
 	_plus.modulate = Look.c.line
 	# The bars and clock hands in the widgets.

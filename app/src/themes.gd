@@ -18,12 +18,12 @@ const ACCENTS := {
 	"red": [Color("#DC3F4D"), Color("#FF7580")],
 	"pink": [Color("#E0559A"), Color("#FF8CC3")],
 	"purple": [Color("#8A5CD6"), Color("#B894FF")],
-	"blue": [Color("#3B7DD8"), Color("#7DB4FF")],
-	"green": [Color("#4C9A48"), Color("#8BD182")],
 }
 ## Two of them are too pale for thin lines on a light background. Those lines
 ## are drawn in a deeper shade.
 const LINES := {"lamp amber": Color("#E08E00"), "garden lime": Color("#74AB16")}
+## Accents of 0.1.0 that are gone, and what took their place.
+const REPLACED := {"blue": "pool blue", "green": "garden lime"}
 const CUSTOM := "custom"
 
 ## An accent being tried out, before the player keeps it.
@@ -36,7 +36,8 @@ static func current() -> String:
 
 
 static func read(key: String) -> Variant:
-	return Prefs.read("theme_%s/%s" % [current(), key])
+	var v: Variant = Prefs.read("theme_%s/%s" % [current(), key])
+	return REPLACED.get(v, v) if key == "accent" else v
 
 
 static func write(key: String, value: Variant) -> void:

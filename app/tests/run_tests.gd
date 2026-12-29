@@ -500,6 +500,18 @@ func themes() -> void:
 			Themes.apply(dark)
 			eq(Themes.contrast(Look.c.accent, c.bg) >= 2.2 and Themes.contrast(Look.on_accent, Look.c.accent) >= 3.0, true, "a custom %s can be seen, dark %s" % [odd.to_html(false), dark])
 	eq(Themes.ACCENTS.keys().slice(0, 3), ["pool blue", "lamp amber", "garden lime"], "the colours of Uchii come first")
+	var kept: String = Prefs.read("theme_pocket/accent")
+	for old: String in Themes.REPLACED:
+		Prefs.write("theme_pocket/accent", old)
+		eq([Themes.ACCENTS.has(old), Themes.read("accent")], [false, Themes.REPLACED[old]], old + " became one of ours")
+	Prefs.write("theme_pocket/accent", Themes.ACCENTS.keys()[0])
+	var picker := AccentLayer.new()
+	picker.move(Vector2i.LEFT)
+	eq(picker._names[picker._at], Themes.CUSTOM, "left of the first colour is the last")
+	picker.move(Vector2i.RIGHT)
+	eq(picker._at, 0, "and right of the last is the first")
+	picker.free()
+	Prefs.write("theme_pocket/accent", kept)
 	eq(Look.LIGHT.accent, Themes.ACCENTS[Prefs.DEFAULTS["theme_pocket/accent"]][0], "the theme itself is not changed")
 	Themes.trying = null
 	Themes.apply(false)

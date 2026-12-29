@@ -5,6 +5,15 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Changed
+
+- Choosing an accent colour goes round: left from the first colour is the last, and right from the last is the first.
+- The accent colours Blue and Green are gone, as Pool blue and Garden lime are so close to them. If you used one, you now have the other.
+
+### Fixed
+
+- The ring round the chosen tile glows in Lamp amber and Garden lime too.
+
 ## 0.1.0 - 2026-12-29
 
 The first version of Uchii, a cosy home for your games on handheld PCs.
