@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+Uchii now plays your ROMs. It finds them, installs the emulator if you have none, and goes straight into the game. That part is for Linux only for now, and [the guide](https://github.com/spicybackend/uchii/blob/main/docs/emulation.md) shows how to set it up. The status bar also tells you what Uchii is working on.
+
 ### Added
 
 - Your ROMs: Uchii finds them in the home folder and on cards and drives, tidy or not, and you can add any folder in **Settings > Emulated games**.
