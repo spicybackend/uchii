@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-29
+
 Uchii now plays your ROMs. It finds them, installs the emulator if you have none, and goes straight into the game. That part is for Linux only for now, and [the guide](https://github.com/spicybackend/uchii/blob/main/docs/emulation.md) shows how to set it up. The status bar also tells you what Uchii is working on.
 
 ### Added
