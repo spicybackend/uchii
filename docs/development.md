@@ -39,6 +39,8 @@ HOME=/tmp/demo-home UCHII_STEAM_DIR=/tmp/demo build/linux/uchii
 
 For ROM games, `scripts/demo_roms.py /tmp/roms` makes empty files with invented names; start Uchii with `UCHII_ROM_BASES=/tmp/roms`. `UCHII_COVERS` and `UCHII_CORES` take another address for covers and cores.
 
+`scripts/demo_romm.py` is a stand-in for a [RomM](https://github.com/rommapp/romm) server. Start Uchii with `UCHII_ROMM=http://127.0.0.1:8940` and it talks to that one, whatever address the player enters. It can also misbehave: `scripts/demo_romm.py --help` says how.
+
 The pictures are in `docs/images`, 1600 pixels wide.
 
 ## Logo and art
