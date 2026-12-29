@@ -12,7 +12,8 @@ const FAR := 5000
 ## moment, on a card that is out for example, keep their place too.
 var _levels := {}
 var _last := 0
-## Everything as it was before the first sort since the player moved something.
+## Everything as it was before the empty slots were filled, or before a sorted
+## home screen became the player's own. "cells": the same for the widgets.
 var _before := {}
 
 
@@ -26,7 +27,14 @@ static func read(from: Variant) -> HomePlaces:
 			var b := HomePlaces.new()
 			b._set_all(before)
 			p._before = b._all()
+			if _are_cells(before.get("cells")):
+				p._before.cells = before.cells
 	return p
+
+
+static func _are_cells(from: Variant) -> bool:
+	return from is Array and from.all(func(one: Variant) -> bool:
+		return one is Dictionary and one.keys().all(func(k: Variant) -> bool: return k is int and one[k] is Vector2i))
 
 
 func write() -> Dictionary:
@@ -105,10 +113,11 @@ func add_new(rows: int, now: Dictionary) -> bool:
 	return changed
 
 
-## A sort: the other numbers of rows follow it.
-func start_over(rows: int, now: Dictionary) -> void:
+## A new arrangement of everything: the other numbers of rows follow it.
+func start_over(rows: int, now: Dictionary, cells: Array) -> void:
 	if _before.is_empty():
 		_before = _all()
+		_before.cells = cells
 	_levels = {rows: now}
 	_last = rows
 
@@ -117,6 +126,9 @@ func can_undo() -> bool:
 	return not _before.is_empty()
 
 
-func undo() -> void:
+## Gives the cells the widgets had.
+func undo() -> Array:
+	var cells: Array = _before.get("cells", [])
 	_set_all(_before)
 	_before = {}
+	return cells

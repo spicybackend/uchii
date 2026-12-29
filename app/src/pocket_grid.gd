@@ -5,10 +5,16 @@ extends Control
 
 signal moved
 signal chosen
+## A finger or the mouse was kept on something, and later let it go.
+signal picked_up
+signal put_down
 
 const GAP := 20.0
 const EDGE := 36.0
 const RING := 10.0
+## This close to the side, something dragged there scrolls the grid.
+const SIDE := 90.0
+const SLIDE := 0.16
 
 var art: Art
 var games: Array[Game] = []
@@ -17,10 +23,11 @@ var facts := WidgetFacts.new()
 var now := Time.get_datetime_dict_from_system()
 var rows := 2
 var places := HomePlaces.new()
+## One of GameSort.ALL, or "own" for the places above.
+var sort_by := GameSort.OWN
+var sort_flipped := false
 ## The widget being moved, or the key of the game, if any.
 var held: Variant = null
-## Where a held game is.
-var held_at := Vector2i.ZERO
 var layout := HomeLayout.new()
 
 var _cell := Vector2i.ZERO
@@ -39,6 +46,14 @@ var _hop: Tween
 var _down := false
 var _dragged := false
 var _from := Vector2.ZERO
+## Counts how long a finger stays in one place.
+var _press := Timer.new()
+## Something hangs on the finger: where that is, and where it took hold of it.
+var _hangs := false
+## It was in hand already when the finger came down.
+var _was_held := false
+var _finger := Vector2.ZERO
+var _grip := Vector2.ZERO
 
 
 func _init(loader: Art) -> void:
@@ -50,6 +65,11 @@ func _init(loader: Art) -> void:
 	_plus.z_index = 1
 	_strip.add_child(_plus)
 	art.loaded.connect(_art_came)
+	_press.one_shot = true
+	_press.wait_time = Pad.HOLD
+	_press.timeout.connect(_on_hold)
+	add_child(_press)
+	set_process(false)
 	resized.connect(rebuild)
 
 
@@ -91,8 +111,8 @@ func _keys() -> Array[String]:
 	return out
 
 
-func _arranged(at: Dictionary, flow: Array[int], first: Variant = null) -> HomeLayout:
-	return HomeLayout.arrange(_keys(), widgets, rows, _fit, at, flow, first, held_at)
+func _arranged(at: Dictionary, flow: Array[int]) -> HomeLayout:
+	return HomeLayout.arrange(_keys(), widgets, rows, _fit, at, flow, held if held is HomeWidget else null)
 
 
 ## The cell of every game as it is now.
@@ -122,9 +142,12 @@ func rebuild() -> void:
 	_fit = maxi(1, int((size.x - EDGE * 2 + GAP) / (_tile + GAP)))
 	var own := places.of(rows)
 	var flow: Array[int] = []
-	if own.is_empty():
+	if sort_by != GameSort.OWN:
+		own = {}
+		flow = GameSort.order(games, sort_by, sort_flipped)
+	elif own.is_empty():
 		flow = places.order(_keys())
-	layout = _arranged(own, flow, held)
+	layout = _arranged(own, flow)
 	if held != null:
 		key = held
 	_gap_x = (size.x - EDGE * 2 - _fit * _tile) / maxi(1, _fit - 1) if layout.cols == _fit else GAP
@@ -134,6 +157,7 @@ func rebuild() -> void:
 	_tiles.clear()
 	recolour()
 	_ring.visible = spot() != null
+	_ring.z_index = 1 if held != null else 0
 	if spot():
 		var r := _box(spot()).grow(RING)
 		_ring.position = r.position
@@ -188,29 +212,98 @@ func _is_held(s: HomeLayout.Spot) -> bool:
 	return held is String and s.kind == HomeLayout.GAME and games[s.n].key() == held
 
 
-## Moves what is held one cell; the rest makes way. A game hops over widgets.
+## What is held trades places with what is next to it.
 func shift(way: Vector2i) -> bool:
-	var to := spot().rect.position + way
-	while held is String and layout.at(to) and layout.at(to).kind == HomeLayout.WIDGET:
-		to += way
-	return carry(to)
+	return _apply(layout.step_aside(spot(), way))
 
 
+## What is held trades places with what is at `to`.
 func carry(to: Vector2i) -> bool:
-	var here := spot()
-	var size_ := here.rect.size
-	# One place past the last thing is far enough.
-	to.x = clampi(to.x, 0, maxi(_fit - size_.x, layout.end_without(here)))
-	to.y = clampi(to.y, 0, rows - size_.y)
+	var s := spot()
 	var there := layout.at(to)
-	if to == here.rect.position or (held is String and there and there.kind == HomeLayout.WIDGET):
+	if there and there.rect.size == s.rect.size:
+		to = there.rect.position
+	to.y = clampi(to.y, 0, rows - s.rect.size.y)
+	if _apply(layout.into(s, to)):
+		return true
+	# Something larger is in the way: as far as it goes, step by step.
+	var gone := false
+	while _step_to(to):
+		gone = true
+	return gone
+
+
+## One step closer to `to`, unless that would lead past it.
+func _step_to(to: Vector2i) -> bool:
+	var here := spot().rect.position
+	for way: Vector2i in [Vector2i(signi(to.x - here.x), 0), Vector2i(0, signi(to.y - here.y))]:
+		if way == Vector2i.ZERO:
+			continue
+		var moves := layout.step_aside(spot(), way)
+		var next: Vector2i = moves.get(layout.spots.find(spot()), here)
+		if _away(next, to) < _away(here, to) and _apply(moves):
+			return true
+	return false
+
+
+static func _away(a: Vector2i, b: Vector2i) -> int:
+	return absi(a.x - b.x) + absi(a.y - b.y)
+
+
+## Puts everything in `moves`, as HomeLayout gives it, in its new cell.
+func _apply(moves: Dictionary) -> bool:
+	if moves.is_empty():
 		return false
-	if held is String:
-		held_at = to
-	else:
-		held.cells[rows] = to
-	rebuild()
+	var s := spot()
+	var to: Vector2i = moves[layout.spots.find(s)]
+	# One place past the last thing is far enough.
+	if to.x > maxi(_fit - s.rect.size.x, layout.end_without(s)):
+		return false
+	var now_at := places_now()
+	for i: int in moves:
+		var one := layout.spots[i]
+		if one.kind == HomeLayout.WIDGET:
+			widgets[one.n].cells[rows] = moves[i]
+		elif one.kind == HomeLayout.GAME:
+			now_at[games[one.n].key()] = moves[i]
+	if sort_by == GameSort.OWN:
+		places.keep(rows, now_at)
+	_rebuild_softly()
 	return true
+
+
+## The same as `rebuild`, but what moved slides to its new place.
+func _rebuild_softly() -> void:
+	var was := {}
+	for i: int in _tiles:
+		was[_name_of(i)] = _tiles[i].position
+	var ring := Rect2(_ring.position, _ring.size)
+	var scroll := _scroll
+	rebuild()
+	if _hop:
+		_hop.kill()
+	_hop = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var wanted := _scroll
+	_set_scroll(minf(scroll, _max_scroll()))
+	if not _hangs:
+		_scroll_to(wanted, true)
+	for i: int in _tiles:
+		var from: Variant = was.get(_name_of(i))
+		if from != null and from != _tiles[i].position and not (_hangs and _is_held(layout.spots[i])):
+			_hop.tween_property(_tiles[i], "position", _tiles[i].position, SLIDE).from(from)
+	if _hangs:
+		_follow_finger()
+	else:
+		_hop.tween_property(_ring, "position", _ring.position, SLIDE).from(ring.position)
+		_hop.tween_property(_ring, "size", _ring.size, SLIDE).from(ring.size)
+
+
+func _name_of(i: int) -> Variant:
+	var s := layout.spots[i]
+	match s.kind:
+		HomeLayout.GAME: return games[s.n].key()
+		HomeLayout.WIDGET: return widgets[s.n]
+	return s.rect.position
 
 
 ## Shows the new time.
@@ -290,7 +383,9 @@ func _new_tile(s: HomeLayout.Spot) -> Control:
 		_: t = _slot_tile()
 	t.position = r.position
 	t.size = r.size
-	if held != null and not _is_held(s):
+	if held != null and _is_held(s):
+		t.z_index = 2
+	elif held != null:
 		t.modulate.a = 0.5
 	_strip.add_child(t)
 	return t
@@ -346,33 +441,141 @@ func refresh(g: Game) -> void:
 			_tiles[i].get_node("Picture").texture = art.want("tile", g)
 
 
-## Touch and mouse: drag to scroll, tap to choose, tap again to play.
+## Touch and mouse: drag to scroll, tap to choose, tap again to play. Hold to
+## pick up, then drag; or let go and tap where it belongs.
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
 			_down = true
 			_dragged = false
 			_from = e.position
+			_finger = e.position
+			if held == null:
+				_press.start()
+			elif _is_on_held(e.position):
+				_hang()
 		elif e.button_index == MOUSE_BUTTON_LEFT:
-			if _down and not _dragged:
-				_tap(e.position)
-			_down = false
+			let_go()
 		elif held == null and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			move(Vector2i.LEFT if e.button_index == MOUSE_BUTTON_WHEEL_UP else Vector2i.RIGHT)
 	elif e is InputEventMouseMotion and _down:
-		if _dragged or absf(e.position.x - _from.x) > 14.0:
+		_finger = e.position
+		if not _dragged and _finger.distance_to(_from) <= 14.0:
+			return
+		if _hangs:
 			_dragged = true
+			_drag()
+		elif _dragged or absf(e.position.x - _from.x) > 14.0:
+			_dragged = true
+			_press.stop()
 			if _slide:
 				_slide.kill()
 			_set_scroll(clampf(_scroll - e.relative.x, 0.0, _max_scroll()))
 
 
+## Another window has the finger now and will not say when it lets go.
+func cancel_press() -> void:
+	_press.stop()
+	_down = false
+	if _hangs:
+		_hangs = false
+		set_process(false)
+		put_down.emit()
+
+
+## The finger is gone.
+func let_go() -> void:
+	_press.stop()
+	var tapped := _down and not _dragged
+	var dropped := _hangs and _dragged
+	var was_hanging := _hangs
+	_down = false
+	_hangs = false
+	set_process(false)
+	if dropped:
+		put_down.emit()
+	elif was_hanging and _was_held:
+		# Tapped while in hand: that is where it stays.
+		put_down.emit()
+	elif was_hanging:
+		_rebuild_softly()
+	elif tapped:
+		_tap(_from)
+
+
+func _cell_at(at: Vector2) -> Vector2i:
+	return Vector2i(((at + Vector2(_scroll - EDGE, -RING)) / _pitch()).floor())
+
+
+func _is_on_held(at: Vector2) -> bool:
+	return spot() != null and _is_held(spot()) and _box(spot()).has_point(at + Vector2(_scroll, 0))
+
+
+func _on_hold() -> void:
+	var cell := _cell_at(_from)
+	var s := layout.at(cell)
+	if not _down or _dragged or held != null or s == null or s.kind == HomeLayout.SLOT or not _box(s).has_point(_from + Vector2(_scroll, 0)):
+		return
+	go(cell)
+	picked_up.emit()
+	if held != null:
+		_hang()
+		_was_held = false
+		_follow_finger()
+
+
+## What is held hangs on the finger from now on.
+func _hang() -> void:
+	_was_held = true
+	_hangs = true
+	_grip = _finger + Vector2(_scroll, 0) - _box(spot()).position
+	set_process(true)
+
+
+## Near the sides the grid scrolls along.
+func _process(delta: float) -> void:
+	if not _hangs or not _dragged:
+		return
+	var by := 0.0
+	if _finger.x < SIDE:
+		by = _finger.x - SIDE
+	elif _finger.x > size.x - SIDE:
+		by = _finger.x - size.x + SIDE
+	var to := clampf(_scroll + clampf(by / SIDE, -1.0, 1.0) * 900.0 * delta, 0.0, _max_scroll())
+	if to != _scroll:
+		_set_scroll(to)
+		_drag()
+
+
+func _drag() -> void:
+	if _slide:
+		_slide.kill()
+	var middle := _finger - _grip + (_pitch() - Vector2(_gap_x, GAP)) / 2
+	var to := _cell_at(middle)
+	to = Vector2i(maxi(0, to.x), clampi(to.y, 0, rows - spot().rect.size.y))
+	var changed := false
+	while _step_to(to):
+		changed = true
+	_follow_finger()
+	if changed:
+		moved.emit()
+
+
+func _follow_finger() -> void:
+	var at := _finger - _grip + Vector2(_scroll, 0)
+	for i: int in _tiles:
+		if _is_held(layout.spots[i]):
+			_tiles[i].position = at
+	_ring.position = at - Vector2.ONE * RING
+
+
 func _tap(at: Vector2) -> void:
-	var cell := Vector2i(((at + Vector2(_scroll - EDGE, -RING)) / _pitch()).floor())
+	var cell := _cell_at(at)
 	var s := layout.at(cell)
 	if held != null:
 		if carry(cell):
 			moved.emit()
+			put_down.emit()
 		return
 	if s == null or not _box(s).has_point(at + Vector2(_scroll, 0)):
 		return

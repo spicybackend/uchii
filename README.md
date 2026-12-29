@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.webp">
-  <img src="docs/images/banner-light.webp" alt="Uchii. All your games, at home." width="100%">
-</picture>
+<img src="docs/images/banner.webp" alt="Uchii" width="100%">
 
 A cosy home screen for your games on handheld PCs. Made for the controller, for Linux and Windows.
 
@@ -27,7 +24,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 ## What it does
 
 - **Your games together.** Installed Steam games, and Epic games installed through [Heroic](https://heroicgameslauncher.com).
-- **A home you arrange.** Tiles stay where you put them. Add widgets: continue playing, most played, a clock, your screenshots and more.
+- **A home you arrange.** Hold any tile to pick it up and put it where you like, or keep your games sorted by last played, install date, name or play time. Add widgets: continue playing, most played, a clock, your screenshots and more.
 - **Quick settings.** Volume, brightness and power. On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber) they open over a running game too, and can close it.
 - **Your colours.** Light, dark or by the time of day, with seven accent colours or your own.
 - **Achievements.** From Steam, and from RetroAchievements with your key.
@@ -117,6 +114,7 @@ Save the pictures below, then in Steam on the desktop:
 |---|---|---|
 | D-pad, left stick | Arrows | Move |
 | A | Enter | Play |
+| Hold A | Hold Enter | Pick up a game or widget to move it |
 | B | Escape | Back |
 | X | F2 | More: move, achievements, artwork, or change a widget |
 | Y | F3, or just type | Search |
@@ -125,7 +123,7 @@ Save the pictures below, then in Steam on the desktop:
 | Menu, left Legion button | Tab | Menu and settings |
 | View, right Legion button | F1 | Quick settings |
 
-Touch works too: drag to scroll, tap to choose, tap again to play. If your hands expect A and B the other way round, swap them in **Settings > Controls**.
+Touch works too: drag to scroll, tap to choose, tap again to play, hold to pick something up and drag it. If your hands expect A and B the other way round, swap them in **Settings > Controls**.
 
 <details>
 <summary><b>The two extra buttons on a Legion Go</b></summary>

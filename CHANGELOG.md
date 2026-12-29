@@ -9,8 +9,13 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 - Close game, in the quick settings over a game. It works for any game, asks once more, and lets the game save first if it can.
 
+- Hold the confirm button, or a finger or the mouse, on a game or widget to pick it up and move it. No menu needed.
+- Games can stay sorted by last played, install date, name or play time, in either direction. Your own order is kept for when you go back to it, and moving a game carries on from the order you see.
+
 ### Changed
 
+- Something you move trades places with each thing it passes, widgets too, and slides there instead of jumping.
+- Close the gaps is now Fill the empty spaces, and brings widgets that are far away closer too.
 - In the quick settings, Steam's own menus are at the bottom, apart from the rest.
 - Choosing an accent colour goes round: left from the first colour is the last, and right from the last is the first.
 - The accent colours Blue and Green are gone, as Pool blue and Garden lime are so close to them. If you used one, you now have the other.

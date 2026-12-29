@@ -10,6 +10,10 @@ var title := ""
 var minutes := 0
 ## Unix time, 0 when never played.
 var last_played := 0
+## Unix time, 0 when not known.
+var installed := 0
+## Where it is installed, "" when not known.
+var folder := ""
 var needs_update := false
 ## Local picture files, empty when there is none.
 var hero := ""

@@ -13,6 +13,9 @@ const DEFAULTS := {
 	"home/widgets": null,
 	## See HomePlaces.
 	"home/places": null,
+	## One of GameSort.ALL, or "own" for where the player put each game.
+	"home/sort": "own",
+	"home/sort_flipped": false,
 	## The game started from here last, `{key, at}`: Steam notes it late.
 	"home/last_started": null,
 	## The right face button confirms and the bottom one goes back.

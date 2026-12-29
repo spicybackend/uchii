@@ -47,6 +47,9 @@ var _hints_right: HBoxContainer
 var _places := HomePlaces.new()
 ## Where each widget was before a move or a new size, to put it back.
 var _cells_before: Array = []
+## The same for the games, and the order they were kept in.
+var _places_before := {}
+var _sort_before := GameSort.OWN
 ## The one being moved was only just added.
 var _is_new := false
 var _rows := 2
@@ -87,6 +90,8 @@ func _ready() -> void:
 	_pad.pressed.connect(_on_press)
 	_pad.used.connect(_wake)
 	_pad.wrote.connect(_on_text)
+	_pad.can_hold = _can_pick_up
+	_pad.held.connect(_pick_up)
 	for s: String in ["move", "pick", "back"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://sounds/%s.wav" % s)
@@ -129,6 +134,8 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
 			_pad.release()
+			if _grid:
+				_grid.cancel_press()
 			if _banner:
 				_banner.stop_video()
 			if state == STARTING:
@@ -218,7 +225,7 @@ func _note_last_started(all: Array[Game]) -> Array[Game]:
 
 ## A new game gets the place after the last one and keeps it.
 func _note_new_games() -> void:
-	if games.is_empty() or state == MOVING or not (_places.is_empty() or _places.has(_rows)):
+	if games.is_empty() or state == MOVING or _is_sorted() or not (_places.is_empty() or _places.has(_rows)):
 		return
 	if _places.is_empty():
 		_places.keep(_rows, _grid.places_now())
@@ -276,7 +283,7 @@ func _build() -> void:
 	RenderingServer.set_default_clear_color(Look.c.bg)
 	var on: Variant = _grid.focus_key() if _grid else null
 	var held: Variant = _grid.held if _grid else null
-	var held_at := _grid.held_at if _grid else Vector2i.ZERO
+	var sort := _grid_sort()
 	if _view:
 		_view.queue_free()
 	_view = Control.new()
@@ -294,7 +301,14 @@ func _build() -> void:
 	_grid.rows = _rows
 	_grid.places = _places
 	_grid.held = held
-	_grid.held_at = held_at
+	_grid.sort_by = sort
+	_grid.sort_flipped = Prefs.read("home/sort_flipped")
+	_grid.picked_up.connect(func() -> void:
+		if _can_pick_up():
+			_pick_up())
+	_grid.put_down.connect(func() -> void:
+		if state == MOVING:
+			_end_move(true))
 	_grid.clip_contents = false
 	_grid.moved.connect(_on_grid_moved)
 	_grid.chosen.connect(_accept)
@@ -418,6 +432,7 @@ func _show_focus() -> void:
 	if more != "" and not games.is_empty():
 		hints.insert(1, ["options", more])
 	if state == MOVING:
+		_count.text = "Moving"
 		hints = [["back", "Put back"], ["accept", "Place here"]]
 	elif not _layers.is_empty():
 		hints = _layers[-1].hints()
@@ -833,7 +848,7 @@ func _open_more() -> void:
 			var rows := [["play", "game-controller", "Play", ""]]
 			if g.achievements > 0:
 				rows.append(["achievements", "medal", "Achievements", "%d of %d" % [g.unlocked, g.achievements]])
-			rows.append(["move", "arrows-out-cardinal", "Move", ""])
+			rows.append(["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("accept")])
 			rows.append(["artwork", "image", "Change artwork", "" if Accounts.has("steamgriddb") else "Needs a key"])
 			return rows
 		, _game_picked.bind(g))
@@ -928,7 +943,7 @@ func _open_widget_menu(w: HomeWidget) -> void:
 	_open_menu_of(w.title(), func() -> Array:
 		var rows := [
 			["tint", "palette", "Colour", w.tint.capitalize()],
-			["move", "arrows-out-cardinal", "Move", ""],
+			["move", "arrows-out-cardinal", "Move", "Or hold " + Pad.glyph("accept")],
 			["remove", "trash", "Remove", ""],
 		]
 		if w.can_resize():
@@ -969,7 +984,7 @@ func _widget_picked(id: String, w: HomeWidget) -> void:
 
 ## From here on what is on this number of rows stays put.
 func _own_places() -> void:
-	if not games.is_empty() and not _places.has(_rows):
+	if not games.is_empty() and not _is_sorted() and not _places.has(_rows):
 		_places.keep(_rows, _grid.places_now())
 		_save_places()
 
@@ -979,18 +994,35 @@ func _restore_widgets() -> void:
 		_widgets[n].cells = _cells_before[n].duplicate()
 
 
+func _can_pick_up() -> bool:
+	var s := _grid.spot() if _grid else null
+	return state == HOME and _layers.is_empty() and s != null and s.kind != HomeLayout.SLOT
+
+
+func _pick_up() -> void:
+	_start_move(_grid.focus_key())
+	_sound("pick")
+
+
 ## `what`: a widget or the key of a game.
 func _start_move(what: Variant, is_new := false) -> void:
 	_drop_all()
-	_own_places()
 	_is_new = is_new
 	if not is_new:
 		_cells_before = _widgets.map(func(one: HomeWidget) -> Dictionary: return one.cells.duplicate())
+	_places_before = _places.write()
+	_sort_before = _grid.sort_by
 	state = MOVING
-	if what is String:
-		_grid.held_at = _grid.spot().rect.position
 	_grid.held = what
 	_grid.focus(what)
+	_grid.rebuild()
+	# From here on everything is where it shows. A game that is moved ends the
+	# sorting: the player goes on from the order there was.
+	_grid.settle_widgets()
+	if what is String:
+		_grid.sort_by = GameSort.OWN
+	if _grid.sort_by == GameSort.OWN and not games.is_empty():
+		_places.keep(_rows, _grid.places_now())
 	_grid.rebuild()
 	_follow_focus()
 	_show_focus()
@@ -998,16 +1030,23 @@ func _start_move(what: Variant, is_new := false) -> void:
 
 func _end_move(keep: bool) -> void:
 	var cell := _grid.spot().rect.position
-	if not keep:
+	if keep:
+		_grid.settle_widgets()
+		_save_widgets()
+		if _grid.sort_by != _sort_before:
+			var now := _grid.places_now()
+			_places = HomePlaces.read(_places_before)
+			_places.start_over(_rows, now, _cells_before)
+			Prefs.write("home/sort", GameSort.OWN)
+		if _grid.sort_by == GameSort.OWN and not games.is_empty():
+			_save_places()
+	else:
 		if _is_new:
 			_widgets.erase(_grid.held)
 		_restore_widgets()
-	elif _grid.held is String:
-		_places.keep(_rows, _grid.places_now())
-		_save_places()
-	else:
-		_grid.settle_widgets()
-		_save_widgets()
+		_places = HomePlaces.read(_places_before)
+		_grid.sort_by = _sort_before
+	_grid.places = _places
 	_grid.held = null
 	if not keep and _is_new:
 		_grid.focus(cell)
@@ -1018,45 +1057,70 @@ func _end_move(keep: bool) -> void:
 	_sound("pick" if keep else "back")
 
 
-# ---- sorting: once, when asked
+# ---- sorting
+
+
+func _is_sorted() -> bool:
+	return _grid_sort() != GameSort.OWN
+
+
+func _grid_sort() -> String:
+	# While something is moved the grid may be ahead of what is saved.
+	var by: String = _grid.sort_by if _grid and state == MOVING else Prefs.read("home/sort")
+	return by if GameSort.ALL.has(by) else GameSort.OWN
 
 
 func _sort_rows() -> Array:
-	var rows := [
-		["last", "clock-counter-clockwise", "Last played first", ""],
-		["name", "text-aa", "By name", ""],
-		["most", "trophy", "Most played first", ""],
-		["gaps", "arrows-in", "Close the gaps", ""],
-	]
-	if _places.can_undo():
+	var now := _grid_sort()
+	var rows := [["own", "arrows-out-cardinal", "Your own order", "On" if now == GameSort.OWN else ""]]
+	for by: String in GameSort.ALL:
+		var a: Array = GameSort.ALL[by]
+		rows.append([by, a[1], a[0], (a[3] if Prefs.read("home/sort_flipped") else a[2]) if by == now else ""])
+	rows.append(["fill", "arrows-in", "Fill the empty spaces", ""])
+	if _places.can_undo() and now == GameSort.OWN:
 		rows.append(["undo", "arrow-counter-clockwise", "Put them back as they were", ""])
 	return rows
 
 
-## Games flow round the widgets in the new order; widgets stay.
+## A sort stays on: games find their place again after each one played. Chosen
+## once more it turns round. The player's own order is kept for when it is off.
 func _sort(by: String) -> void:
-	if games.is_empty():
-		return
-	if by == "undo":
-		_places.undo()
-	else:
-		var now := _grid.places_now()
-		var order: Array[int] = []
-		order.assign(range(games.size()))
-		order.sort_custom(func(a: int, b: int) -> bool:
-			var x := games[a]
-			var y := games[b]
-			if by == "gaps":
-				return HomeLayout.before(now[x.key()], now[y.key()])
-			if by == "last" and x.last_played != y.last_played:
-				return x.last_played > y.last_played
-			if by == "most" and x.minutes != y.minutes:
-				return x.minutes > y.minutes
-			return x.title.naturalnocasecmp_to(y.title) < 0)
-		_places.start_over(_rows, _grid.places_for(order))
-	_save_places()
+	match by:
+		"undo":
+			var cells := _places.undo()
+			if cells.size() == _widgets.size():
+				_cells_before = cells
+				_restore_widgets()
+				_save_widgets()
+			_save_places()
+		"fill": _fill()
+		_:
+			Prefs.write("home/sort_flipped", by == _grid_sort() and not Prefs.read("home/sort_flipped"))
+			Prefs.write("home/sort", by)
+	_grid.sort_by = _grid_sort()
+	_grid.sort_flipped = Prefs.read("home/sort_flipped")
 	_grid.rebuild()
 	_note_new_games()
+
+
+## Everything moves up, in the order it is in, until no slot is empty but at
+## the end.
+func _fill() -> void:
+	if games.is_empty():
+		return
+	var now := _grid.places_now()
+	var order: Array[int] = []
+	order.assign(range(games.size()))
+	order.sort_custom(func(a: int, b: int) -> bool: return HomeLayout.before(now[games[a].key()], now[games[b].key()]))
+	var cells := _widgets.map(func(one: HomeWidget) -> Dictionary: return one.cells.duplicate())
+	_grid.settle_widgets()
+	var to := HomeLayout.tightened(_widgets, _rows, games.size())
+	for n in _widgets.size():
+		_widgets[n].cells[_rows] = to[n]
+	_save_widgets()
+	if not _is_sorted():
+		_places.start_over(_rows, _grid.places_for(order), cells)
+		_save_places()
 
 
 # ---- settings

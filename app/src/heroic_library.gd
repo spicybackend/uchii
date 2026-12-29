@@ -60,6 +60,7 @@ static func _epic(root: String) -> Array[Game]:
 		var g := Game.new()
 		g.store = "epic"
 		g.id = id
+		g.folder = _text(i, "install_path")
 		g.title = _pick([_text(own, "title"), _text(about, "title"), _text(i, "title"), id])
 		var times: Dictionary = played[id] if played.get(id) is Dictionary else {}
 		var minutes: Variant = times.get("totalPlayed", 0)

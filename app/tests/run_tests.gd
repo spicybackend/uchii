@@ -30,6 +30,9 @@ func _init() -> void:
 	trailers()
 	places()
 	grid()
+	moving()
+	sorting()
+	holding()
 	themes()
 	steam_shelf()
 	closing()
@@ -578,7 +581,6 @@ func steam_shelf() -> void:
 
 func places() -> void:
 	var none: Array[HomeWidget] = []
-	var no_flow: Array[int] = []
 	var at := {"a": Vector2i(0, 0), "b": Vector2i(3, 1), "c": Vector2i(1, 0)}
 	eq(drawn(HomeLayout.arrange(keys(3), none, 2, 5, at)), "ac.../...b.", "each game where it was put, gaps and all")
 	eq(drawn(HomeLayout.arrange(["c", "b", "a"] as Array[String], none, 2, 5, at)), "ca.../...b.", "whatever order they come in")
@@ -586,8 +588,6 @@ func places() -> void:
 	at.erase("b")
 	eq(drawn(HomeLayout.arrange(["a", "c"] as Array[String], none, 2, 5, at)), "ab.../.....", "one that is gone leaves a gap")
 	at = {"a": Vector2i(0, 0), "b": Vector2i(0, 1), "c": Vector2i(1, 0), "d": Vector2i(1, 1), "e": Vector2i(2, 0)}
-	eq(drawn(HomeLayout.arrange(keys(5), none, 2, 3, at, no_flow, "a", Vector2i(1, 1))), "dce/ba.", "a moved game trades places")
-	eq(drawn(HomeLayout.arrange(keys(5), none, 2, 3, at, no_flow, "a", Vector2i(2, 1))), ".ce/bda", "or takes an empty slot")
 	var w := widget("clock", "M", {2: Vector2i(0, 0)})
 	var one: Array[HomeWidget] = [w]
 	var over := HomeLayout.arrange(keys(5), one, 2, 5, at)
@@ -605,17 +605,17 @@ func places() -> void:
 	eq(p.of(2).d, Vector2i(5, 0), "a game that is away keeps its place")
 	p.keep(3, {"a": Vector2i(2, 2)})
 	var by_hand := p.write()
-	p.start_over(2, {"a": Vector2i(0, 0)})
-	p.start_over(2, {"a": Vector2i(0, 1)})
-	eq([p.has(3), p.can_undo()], [false, true], "a sort goes for every number of rows")
+	p.start_over(2, {"a": Vector2i(0, 0)}, [{2: Vector2i(3, 0)}])
+	p.start_over(2, {"a": Vector2i(0, 1)}, [])
+	eq([p.has(3), p.can_undo()], [false, true], "filling goes for every number of rows")
 	var c := ConfigFile.new()
 	c.set_value("home", "places", p.write())
 	var d := ConfigFile.new()
 	d.parse(c.encode_to_text())
 	p = HomePlaces.read(d.get_value("home", "places"))
 	eq([p.of(2).a, p.can_undo()], [Vector2i(0, 1), true], "it all survives the settings file")
-	p.undo()
-	eq([p.write(), p.can_undo()], [by_hand, false], "two sorts, one step back")
+	eq(p.undo(), [{2: Vector2i(3, 0)}], "and the widgets with it")
+	eq([p.write(), p.can_undo()], [by_hand, false], "twice, one step back")
 	eq(HomePlaces.read({"levels": {2: {"a": Vector2i(0, 7), "b": 3, 4: Vector2i.ZERO}, 9: {}, "x": 1}, "last": "y", "before": 3}).is_empty(), true, "nonsense is left out")
 
 
@@ -636,17 +636,173 @@ func grid() -> void:
 	g.rebuild()
 	eq(g.focus_key(), added, "a new widget is in hand at once")
 	eq([g.shift(Vector2i.LEFT), added.cells[2], g.shift(Vector2i.LEFT)], [true, Vector2i(0, 0), false], "and moves, up to the edge")
-	g.settle_widgets()
 	g.held = null
-	g.rebuild()
-	eq([g.layout.find(HomeLayout.WIDGET, 1).rect.position, g.places.of(2)["steam:3"]], [Vector2i(0, 0), Vector2i(1, 0)], "it stays there and the games keep their places")
-	g.held_at = Vector2i(1, 0)
-	g.held = "steam:3"
-	g.focus("steam:3")
-	g.rebuild()
-	eq([g.shift(Vector2i.LEFT), g.shift(Vector2i.RIGHT), g.held_at], [false, true, Vector2i(2, 0)], "a game does not go under a widget")
-	while g.shift(Vector2i.RIGHT):
-		pass
-	eq(g.held_at, Vector2i(g.layout.cols - 1, 0), "it hops over one, up to the end")
 	g.free()
 	art.free()
+
+
+## A grid like `lines`: letters are games, a digit is a widget, "." is empty.
+func grid_of(lines: String, sizes: Array, held: String) -> PocketGrid:
+	var g := PocketGrid.new(Art.new())
+	g.size = Vector2(1280, 330)
+	var rows := lines.split("/")
+	g.rows = rows.size()
+	var at := {}
+	var cells := {}
+	for y in rows.size():
+		for x in rows[y].length():
+			var c := rows[y][x]
+			if c.is_valid_int() and not cells.has(c):
+				cells[c] = Vector2i(x, y)
+			elif c != "." and not c.is_valid_int():
+				at["steam:" + c] = Vector2i(x, y)
+	var letters := at.keys()
+	letters.sort()
+	for k: String in letters:
+		g.games.append(game("steam", k.right(1)))
+	for n in sizes.size():
+		g.widgets.append(widget("clock", sizes[n], {g.rows: cells[str(n)]}))
+	g.places.keep(g.rows, at)
+	g.held = g.widgets[held.to_int()] if held.is_valid_int() else "steam:" + held
+	g.rebuild()
+	g.focus(g.held)
+	return g
+
+
+## What the grid looks like after what is held moved, as wide as `lines`.
+func moved(lines: String, sizes: Array, held: String, ways: Array) -> String:
+	var g := grid_of(lines, sizes, held)
+	for way: Vector2i in ways:
+		if not g.shift(way):
+			break
+	return shown(g, lines.get_slice("/", 0).length())
+
+
+func shown(g: PocketGrid, wide: int) -> String:
+	var out := "/".join(Array(drawn(g.layout).split("/")).map(func(line: String) -> String: return line.left(wide)))
+	g.art.free()
+	g.free()
+	return out
+
+
+func moving() -> void:
+	const L := Vector2i.LEFT
+	const D := Vector2i.DOWN
+	const RT := Vector2i.RIGHT
+	eq(moved("abc/def", [], "a", [RT]), "bac/def", "a game trades places with the next one")
+	eq(moved("abc/def", [], "a", [RT, RT]), "bca/def", "and with each one it passes")
+	eq(moved("abc/def", [], "a", [RT, RT, L, L]), "abc/def", "back the same way, everything is as it was")
+	eq(moved("abc/def", [], "a", [D]), "dbc/aef", "up and down too")
+	eq(moved("ab./cde", [], "b", [RT]), "a.b/cde", "an empty slot is only left behind")
+	eq(moved("a00b/c00d", ["L"], "a", [RT]), "00ab/00cd", "a large widget steps to the other side of it")
+	eq(moved("a00b/c00d", ["L"], "a", [RT, L]), "a00b/c00d", "and back")
+	eq(moved("00ab/00cd", ["L"], "0", [RT]), "a00b/c00d", "a widget trades with what is beside it")
+	eq(moved("00ab/cdef", ["M"], "0", [RT, RT]), "ab00/cdef", "a wide one leaves the other row alone")
+	eq(moved("00a/bcd", ["M"], "0", [D]), "bca/00d", "and goes up and down")
+	eq(moved("0011a/bcdef", ["M", "M"], "0", [RT]), "1100a/bcdef", "two widgets trade places")
+	eq(moved("0011a/bc11d", ["M", "L"], "0", [RT]), "1100a/11bcd", "a wide one passes a large one")
+	eq(moved("1100a/11bcd", ["M", "L"], "0", [L]), "0011a/bc11d", "from the other side")
+	eq(moved("a00/b11", ["M", "M"], "a", [RT]), "00a/b11", "each row by itself")
+	# Whatever is tried, on any number of rows: no game is lost or covered.
+	for one: Array in [["00a11b/00cd2e", ["L", "M", "S"]], ["a0b1cde", ["S", "L"]], ["000ab11/000cd11/efghijk", ["M", "S"]]]:
+		for held: String in ["a", "b", "c", "0", "1"]:
+			var tried := grid_of(one[0], one[1], held)
+			var before := tried.games.size()
+			seed(7)
+			var whole := true
+			for i in 60:
+				tried.shift([L, RT, D, Vector2i.UP][randi() % 4])
+				var cells := {}
+				for spot in tried.layout.spots:
+					if spot.kind == HomeLayout.GAME:
+						cells[spot.rect.position] = true
+						whole = whole and tried.places.of(tried.rows)[tried.games[spot.n].key()] == spot.rect.position
+					elif spot.kind == HomeLayout.WIDGET:
+						whole = whole and tried.widgets[spot.n].cells[tried.rows] == spot.rect.position
+				whole = whole and cells.size() == before
+			eq(whole, true, "60 random steps with %s in %s" % [held, one[0]])
+			shown(tried, 6)
+
+	var g := grid_of("abcd/efgh", [], "a")
+	g.carry(Vector2i(3, 1))
+	eq(shown(g, 4), "hbcd/efga", "a tap trades places with what is there")
+	g = grid_of("a00b/c00d", ["L"], "b")
+	g.carry(Vector2i(0, 0))
+	eq(shown(g, 4), "b00a/c00d", "past a widget too")
+
+	var w: Array[HomeWidget] = [widget("clock", "M", {2: Vector2i(9, 0)}), widget("clock", "S", {2: Vector2i(1, 0)})]
+	eq(HomeLayout.tightened(w, 2, 7), [Vector2i(4, 0), Vector2i(1, 0)] as Array[Vector2i], "a far widget comes to the end of the games")
+	eq(HomeLayout.tightened(w, 2, 99), [Vector2i(9, 0), Vector2i(1, 0)] as Array[Vector2i], "one among the games stays")
+
+
+func sorting() -> void:
+	var all: Array[Game] = []
+	for one: Array in [["Beta", 50, 300, 9], ["alpha", 0, 100, 0], ["Gamma 10", 70, 200, 5], ["Gamma 2", 70, 0, 7]]:
+		var g := game("steam", one[0].validate_node_name())
+		g.title = one[0]
+		g.last_played = one[1]
+		g.installed = one[2]
+		g.minutes = one[3]
+		all.append(g)
+	var by := func(what: String, flipped: bool) -> Array: return Array(GameSort.order(all, what, flipped))
+	eq([by.call("name", false), by.call("name", true)], [[1, 0, 3, 2], [2, 3, 0, 1]], "by name, both ways")
+	eq([by.call("last", false), by.call("last", true)], [[3, 2, 0, 1], [0, 3, 2, 1]], "never played comes last either way")
+	eq([by.call("installed", false), by.call("installed", true)], [[0, 2, 1, 3], [1, 2, 0, 3]], "by when they were installed")
+	eq(by.call("most", false), [0, 3, 2, 1], "by play time")
+
+	var g := grid_of("abc/def", [], "a")
+	g.held = null
+	g.games[4].last_played = 9
+	g.sort_by = "last"
+	g.rebuild()
+	eq(g.layout.find(HomeLayout.GAME, 4).rect.position, Vector2i.ZERO, "a sorted grid follows the last game played")
+	g.sort_by = GameSort.OWN
+	g.rebuild()
+	eq(shown(g, 3), "abc/def", "and the player's own order is still there")
+
+	var root := OS.get_user_data_dir() + "/test_dates"
+	var dated := game("steam", "1")
+	dated.folder = root + "/A $game \"x\""
+	DirAccess.make_dir_recursive_absolute(dated.folder)
+	var lost := game("steam", "2")
+	lost.folder = root + "/nope"
+	GameLibrary.date([dated, lost] as Array[Game])
+	eq([absi(dated.installed - int(Time.get_unix_time_from_system())) < 60, lost.installed], [true, 0], "installed when its folder was made")
+	OS.execute("rm", ["-rf", root])
+
+
+func holding() -> void:
+	var pad := Pad.new()
+	var got := []
+	pad.pressed.connect(func(a: String) -> void: got.append(a))
+	pad.held.connect(func() -> void: got.append("held"))
+	pad.moved.connect(func(_w: Vector2i) -> void: got.append("moved"))
+	var key := func(code: Key, down: bool) -> void:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.pressed = down
+		pad._input(e)
+	key.call(KEY_ENTER, true)
+	key.call(KEY_ENTER, false)
+	eq(got, ["accept"], "at once where nothing can be held")
+	got.clear()
+	pad.can_hold = func() -> bool: return true
+	key.call(KEY_ENTER, true)
+	pad._process(0.2)
+	eq(got, [], "otherwise it waits")
+	key.call(KEY_ENTER, false)
+	eq(got, ["accept"], "a short press")
+	got.clear()
+	key.call(KEY_ENTER, true)
+	pad._process(0.2)
+	pad._process(0.3)
+	key.call(KEY_ENTER, false)
+	eq(got, ["held"], "a long one, and letting go is not a press")
+	got.clear()
+	key.call(KEY_ENTER, true)
+	key.call(KEY_RIGHT, true)
+	key.call(KEY_RIGHT, false)
+	pad._process(0.5)
+	key.call(KEY_ENTER, false)
+	eq(got, ["moved"], "moving on meanwhile starts nothing")
+	pad.free()

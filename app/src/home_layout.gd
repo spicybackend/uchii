@@ -31,20 +31,19 @@ var _cover := {}
 ## `screen` is how many columns fit without scrolling. `places`: the cell of
 ## each game by its key. Games without one follow the last game, in the order
 ## of `flow`; without any places they flow round the widgets from the top down.
-## `first` is what is being moved, a widget or a game's key: it goes where it is
-## told and the others make way. A game goes to `first_at`.
-static func arrange(keys: Array[String], widgets: Array[HomeWidget], in_rows: int, screen: int, places := {}, flow: Array[int] = [], first: Variant = null, first_at := Vector2i.ZERO) -> HomeLayout:
+## The widget `first` goes where it is told and the others make way.
+static func arrange(keys: Array[String], widgets: Array[HomeWidget], in_rows: int, screen: int, places := {}, flow: Array[int] = [], first: HomeWidget = null) -> HomeLayout:
 	var l := HomeLayout.new()
 	l.rows = in_rows
 	var order := range(widgets.size())
-	if first is HomeWidget:
+	if first:
 		order.sort_custom(func(a: int, b: int) -> bool: return widgets[a] == first and widgets[b] != first)
 	for n: int in order:
 		var size: Vector2i = CELLS[in_rows][widgets[n].size]
 		var at := widgets[n].wanted(in_rows)
 		at = Vector2i(maxi(0, at.x), clampi(at.y, 0, in_rows - size.y))
 		l._put(WIDGET, n, Rect2i(l._nearest(at, size, screen), size))
-	l._put_games(keys, places, flow, first if first is String else "", first_at)
+	l._put_games(keys, places, flow)
 	l.cols = maxi(l.cols, screen)
 	for x in l.cols:
 		for y in in_rows:
@@ -53,19 +52,15 @@ static func arrange(keys: Array[String], widgets: Array[HomeWidget], in_rows: in
 	return l
 
 
-func _put_games(keys: Array[String], places: Dictionary, flow: Array[int], first: String, first_at: Vector2i) -> void:
+func _put_games(keys: Array[String], places: Dictionary, flow: Array[int]) -> void:
 	var last := Vector2i(-1, rows - 1)
 	var placed: Array[int] = []
-	placed.assign(range(keys.size()).filter(func(n: int) -> bool: return places.has(keys[n]) and keys[n] != first))
+	placed.assign(range(keys.size()).filter(func(n: int) -> bool: return places.has(keys[n])))
 	# By key when two share a place, so it never depends on who played last.
 	placed.sort_custom(func(a: int, b: int) -> bool:
 		var x: Vector2i = places[keys[a]]
 		var y: Vector2i = places[keys[b]]
 		return before(x, y) if x != y else keys[a] < keys[b])
-	var moved := keys.find(first)
-	if moved >= 0:
-		_put(GAME, moved, Rect2i(first_at, Vector2i.ONE))
-		last = first_at
 	var waiting: Array[int] = []
 	for n in placed:
 		var at: Vector2i = places[keys[n]]
@@ -75,15 +70,12 @@ func _put_games(keys: Array[String], places: Dictionary, flow: Array[int], first
 			_put(GAME, n, Rect2i(at, Vector2i.ONE))
 			last = at if before(last, at) else last
 	for n in waiting:
-		# The moved game and the one in its way trade places.
-		var at: Vector2i = places.get(first, Vector2i.ZERO)
-		if not (moved >= 0 and places[keys[n]] == first_at and places.has(first) and not _cover.has(at)):
-			at = _nearest_slot(places[keys[n]])
+		var at := _nearest_slot(places[keys[n]])
 		_put(GAME, n, Rect2i(at, Vector2i.ONE))
 		last = at if before(last, at) else last
 	var cell := _after(last)
 	for n: int in flow if not flow.is_empty() else range(keys.size()):
-		if places.has(keys[n]) or keys[n] == first:
+		if places.has(keys[n]):
 			continue
 		while _cover.has(cell):
 			cell = _after(cell)
@@ -111,6 +103,119 @@ func first_game() -> Spot:
 	for s in spots:
 		if s.kind == GAME and (out == null or before(s.rect.position, out.rect.position)):
 			out = s
+	return out
+
+
+# ---- moving. Each gives the new cell of everything that moves, by its place
+# in `spots`, or nothing when it can not be done.
+
+
+## `s` trades places with what is next to it. With a widget beside it, the
+## widget goes to one side and all that was along that side to the other.
+func step_aside(s: Spot, way: Vector2i) -> Dictionary:
+	var out := _trade(s, way)
+	if not out.is_empty():
+		return out
+	for cell in _cells(_beside(s.rect, way, 1)):
+		var there := at(cell)
+		if there and there.kind == WIDGET:
+			out = _trade(there, -way)
+			if out.has(spots.find(s)):
+				return out
+	# Nothing fits side by side: over it, to the first place that does.
+	for far in range(2, maxi(cols, rows) + 1):
+		out = into(s, s.rect.position + way * far)
+		if not out.is_empty():
+			return out
+	return {}
+
+
+## `s` goes to `to` and what is there takes its place.
+func into(s: Spot, to: Vector2i) -> Dictionary:
+	var target := Rect2i(to, s.rect.size)
+	if to == s.rect.position or not _is_inside(target):
+		return {}
+	var out := {spots.find(s): to}
+	var left: Array[Vector2i] = _cells(s.rect).filter(func(c: Vector2i) -> bool: return not target.has_point(c))
+	for cell in _cells(target):
+		var there := at(cell)
+		if there == s:
+			continue
+		var free: Vector2i = left.pop_front()
+		if there and there.rect.size == s.rect.size and there.rect.position == to:
+			out[spots.find(there)] = s.rect.position
+		elif there and there.rect.size != Vector2i.ONE:
+			return {}
+		elif there and there.kind != SLOT:
+			out[spots.find(there)] = free
+	return out
+
+
+## `s` and the least that lies along its side change sides, if no widget sticks
+## out of that.
+func _trade(s: Spot, way: Vector2i) -> Dictionary:
+	var deep := absi(s.rect.size.x * way.x + s.rect.size.y * way.y)
+	for k in range(1, 5):
+		var block := _beside(s.rect, way, k)
+		if not _is_inside(block):
+			return {}
+		var out := {spots.find(s): s.rect.position + way * k}
+		var fits := true
+		for cell in _cells(block):
+			var there := at(cell)
+			if there and there.kind != SLOT:
+				fits = fits and block.encloses(there.rect)
+				out[spots.find(there)] = there.rect.position - way * deep
+		if fits:
+			return out
+	return {}
+
+
+static func _beside(r: Rect2i, way: Vector2i, k: int) -> Rect2i:
+	match way:
+		Vector2i.LEFT: return Rect2i(r.position.x - k, r.position.y, k, r.size.y)
+		Vector2i.RIGHT: return Rect2i(r.end.x, r.position.y, k, r.size.y)
+		Vector2i.UP: return Rect2i(r.position.x, r.position.y - k, r.size.x, k)
+	return Rect2i(r.position.x, r.end.y, r.size.x, k)
+
+
+func _is_inside(r: Rect2i) -> bool:
+	return r.position.x >= 0 and r.position.y >= 0 and r.end.y <= rows
+
+
+static func _cells(r: Rect2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for x in range(r.position.x, r.end.x):
+		for y in range(r.position.y, r.end.y):
+			out.append(Vector2i(x, y))
+	return out
+
+
+## Where the widgets go so that `games` games leave no empty slot before one.
+static func tightened(widgets: Array[HomeWidget], in_rows: int, games: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	out.resize(widgets.size())
+	var order := range(widgets.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return before(widgets[a].wanted(in_rows), widgets[b].wanted(in_rows)))
+	var l := HomeLayout.new()
+	l.rows = in_rows
+	for n: int in order:
+		var size: Vector2i = CELLS[in_rows][widgets[n].size]
+		var want := widgets[n].wanted(in_rows)
+		want.y = clampi(want.y, 0, in_rows - size.y)
+		# The first column that the games do not fill up to.
+		var free := 0
+		var x := 0
+		while x < want.x:
+			for y in in_rows:
+				free += 0 if l._cover.has(Vector2i(x, y)) else 1
+			if free > games:
+				break
+			x += 1
+		while not l._is_free(Rect2i(Vector2i(x, want.y), size)):
+			x += 1
+		out[n] = Vector2i(x, want.y)
+		l._put(WIDGET, n, Rect2i(out[n], size))
 	return out
 
 

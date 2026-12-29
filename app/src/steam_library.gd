@@ -126,6 +126,7 @@ static func _installed(library: String) -> Array[Game]:
 			g.art_urls[part[0]] = ART_SERVER + id + "/" + part[1]
 		g.needs_update = state & UPDATE_REQUIRED != 0
 		g.last_played = int(app.get("lastplayed", "0"))
+		g.folder = apps + "/common/" + app.get("installdir", "")
 		out.append(g)
 	return out
 

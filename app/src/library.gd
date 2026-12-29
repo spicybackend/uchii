@@ -18,7 +18,28 @@ static func scan(covers := false) -> Dictionary:
 	games.append_array(heroic.games)
 	for g in games:
 		SteamGrid.dress(g, covers)
+	date(games)
 	return {"stores": stores, "games": sorted(games), "photos": steam.photos}
+
+
+## No store notes when a game was installed, but its folder was made then.
+## Updates change the folder, not when it was made.
+static func date(games: Array[Game]) -> void:
+	var by_folder := {}
+	for g in games:
+		if g.folder != "":
+			g.installed = int(FileAccess.get_modified_time(g.folder))
+			by_folder[g.folder] = g
+	if OS.get_name() != "Linux" or by_folder.is_empty():
+		return
+	var out := []
+	var folders := by_folder.keys().map(func(f: String) -> String: return ButtonMap.for_shell(f))
+	OS.execute("stat", PackedStringArray(["-c", "%W %n", "--"] + folders), out)
+	for line: String in "".join(out).split("\n"):
+		var made := line.get_slice(" ", 0).to_int()
+		var g: Game = by_folder.get(line.substr(line.find(" ") + 1))
+		if g and made > 0:
+			g.installed = made
 
 
 static func sorted(games: Array[Game]) -> Array[Game]:
