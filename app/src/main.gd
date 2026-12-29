@@ -52,7 +52,7 @@ var _store_games: Array[Game] = []
 var _roms := RomLibrary.new()
 var _rom_menus: RomMenus
 var _player := RomPlayer.new()
-var _installer := FlatpakInstall.new()
+var _installer := FlatpakInstall.for_here()
 var _covers := RomCovers.new()
 var _activity := Activity.new()
 var _pill := StatusPill.new()
@@ -1479,11 +1479,11 @@ func _installing() -> void:
 		_activity.drop("install")
 		return
 	var what := _installer.id
-	_activity.go("install", "Installing " + Emulators.of_flatpak(what), "", "%d%%" % int(_installer.progress * 100), _installer.progress, _installer.cancel, _installer.install.bind(what))
+	_activity.go("install", "Installing " + Emulators.of_package(what), "", "%d%%" % int(_installer.progress * 100), _installer.progress, _installer.cancel, _installer.install.bind(what))
 
 
 func _installed(what: String, problem: String) -> void:
-	var name_ := Emulators.of_flatpak(what)
+	var name_ := Emulators.of_package(what)
 	if problem == "":
 		_activity.end("install", "good", name_ + " is ready")
 	else:

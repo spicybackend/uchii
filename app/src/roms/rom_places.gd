@@ -6,15 +6,19 @@ const GAMES: Array[String] = ["emulation/roms", "retrodeck/roms", "roms"]
 const BIOS: Array[String] = ["emulation/bios", "retrodeck/bios"]
 
 
+static func home() -> String:
+	return WindowsEmulators.named("USERPROFILE") if WindowsEmulators.is_here() else OS.get_environment("HOME")
+
+
 ## The home folder and every card and drive.
 static func bases() -> Array[String]:
 	var out: Array[String] = []
 	var custom := OS.get_environment("UCHII_ROM_BASES")
 	if custom != "":
-		out.assign(custom.split(":", false))
+		out.assign(custom.split(";" if WindowsEmulators.is_here() else ":", false))
 		return out
-	if OS.get_name() == "Windows":
-		out.append(OS.get_environment("USERPROFILE").replace("\\", "/"))
+	if WindowsEmulators.is_here():
+		out.append(home())
 		for i in DirAccess.get_drive_count():
 			out.append(DirAccess.get_drive_name(i) + "/")
 		return out
@@ -65,23 +69,29 @@ static func once(paths: Array[String]) -> Array[String]:
 
 ## The path with every link in it followed.
 static func real(path: String) -> String:
-	var d := DirAccess.open("/") if path.begins_with("/") else null
+	var whole_path := path.replace("\\", "/").simplify_path() if WindowsEmulators.is_here() else path.simplify_path()
+	# "" on Linux, the drive on Windows.
+	var top := "" if path.begins_with("/") else whole_path.left(2)
+	var d := DirAccess.open(top + "/") if top == "" or top.ends_with(":") else null
 	if d == null:
-		return path.simplify_path()
-	var done := ""
-	var todo := Array(path.simplify_path().split("/", false))
+		return whole_path
+	var done := top
+	var todo := Array(whole_path.trim_prefix(top).split("/", false))
 	var links := 0
 	while not todo.is_empty():
 		var next: String = done + "/" + todo.pop_front()
 		if links < 40 and d.is_link(next):
 			links += 1
 			var to := d.read_link(next)
-			var whole := (to if to.begins_with("/") else done + "/" + to).simplify_path()
-			todo = Array(whole.split("/", false)) + todo
-			done = ""
+			if WindowsEmulators.is_here():
+				to = to.replace("\\", "/").trim_prefix("//?/")
+			var whole := (to if to.is_absolute_path() else done + "/" + to).simplify_path()
+			top = "" if whole.begins_with("/") else whole.left(2)
+			todo = Array(whole.trim_prefix(top).split("/", false)) + todo
+			done = top
 		else:
 			done = next
-	return done if done != "" else "/"
+	return done if done != top else top + "/"
 
 
 ## The folders to look for games in: found and added, without the ones the
@@ -125,10 +135,10 @@ static func remove(kind: String, path: String) -> void:
 ## A path to show: from the home folder or the card on, not from the root. Of
 ## one longer than `most` the end is kept, which tells folders apart.
 static func short(path: String, most := 60) -> String:
-	var home := OS.get_environment("HOME")
+	var own := home()
 	var parts := Array(path.split("/", false))
-	if path == home or path.begins_with(home + "/"):
-		parts = ["Home"] + Array(path.trim_prefix(home).split("/", false))
+	if path == own or path.begins_with(own + "/"):
+		parts = ["Home"] + Array(path.trim_prefix(own).split("/", false))
 	else:
 		for root: String in ["/run/media/", "/media/", "/mnt/"]:
 			if path.begins_with(root):

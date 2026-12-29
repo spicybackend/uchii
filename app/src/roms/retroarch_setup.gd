@@ -1,7 +1,7 @@
 class_name RetroArchSetup
 ## Uchii's settings for RetroArch, and its cores.
 
-const CORES := "https://buildbot.libretro.com/nightly/linux/x86_64/latest/"
+const CORES := "https://buildbot.libretro.com/nightly/%s/x86_64/latest/"
 ## Where RetroArch or the system keep cores, besides our own folder.
 const CORE_FOLDERS: Array[String] = ["/usr/lib/libretro", "/usr/lib64/libretro", "/usr/lib/x86_64-linux-gnu/libretro"]
 ## In the Flatpak these are part of the app.
@@ -22,7 +22,7 @@ const FIRST := {
 
 
 static func core_file(core: String) -> String:
-	return core + "_libretro.so"
+	return core + ("_libretro.dll" if WindowsEmulators.is_here() else "_libretro.so")
 
 
 ## The core if it is on this computer, or "". `box`: RetroArch is a Flatpak,
@@ -30,7 +30,10 @@ static func core_file(core: String) -> String:
 static func find_core(core: String, box: bool) -> String:
 	var folders: Array[String] = [ProjectSettings.globalize_path("user://emulators/retroarch/cores")]
 	# One the player fetched in RetroArch itself is as good.
-	folders.append(Emulators.own_folder("retroarch", "config") + "/retroarch/cores")
+	if WindowsEmulators.is_here():
+		folders.append(WindowsEmulators.find("retroarch").get_base_dir() + "/cores")
+	else:
+		folders.append(Emulators.own_folder("retroarch", "config") + "/retroarch/cores")
 	if not box:
 		folders.append_array(CORE_FOLDERS)
 	for dir in folders:
@@ -56,7 +59,7 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 	set_now.merge({
 		"system_directory": system, "savefile_directory": saves + "/saves", "savestate_directory": saves + "/states", "libretro_directory": s.dir + "/cores",
 		# How our quick settings reach it, see InGame.
-		"stdin_cmd_enable": "true",
+		"stdin_cmd_enable": "false" if WindowsEmulators.is_here() else "true",
 		# It would start with the slot of the game before.
 		"state_slot": str(maxi(0, s.slot)),
 	})

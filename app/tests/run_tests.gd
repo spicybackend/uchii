@@ -109,6 +109,21 @@ func texts() -> void:
 	eq(g.last_played_text(now, 0), "Played 2 March 2025", "long ago")
 
 
+func wipe(dir: String) -> void:
+	if WindowsEmulators.is_here():
+		OS.execute("cmd", ["/c", "rmdir", "/s", "/q", dir.replace("/", "\\")])
+	else:
+		OS.execute("rm", ["-rf", dir])
+
+
+## A link to a folder.
+func link(at: String, to: String) -> void:
+	if WindowsEmulators.is_here():
+		WindowsEmulators.lead(at, to)
+	else:
+		DirAccess.open(at.get_base_dir()).create_link(to, at)
+
+
 func put(path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -235,7 +250,8 @@ func battery() -> void:
 	put(base + "/BAT0/type", "Battery\n")
 	put(base + "/BAT0/capacity", "82\n")
 	put(base + "/BAT0/status", "Charging\n")
-	eq(SystemStatus.battery(base), [82, true], "the console's battery")
+	if not WindowsEmulators.is_here():
+		eq(SystemStatus.battery(base), [82, true], "the console's battery")
 	put(base + "/light/max_brightness", "400\n7 left over\n")
 	eq(SystemControl.brightest(base + "/light"), 400, "only the first line counts")
 	_wipe(base)
@@ -613,7 +629,7 @@ func steam_shelf() -> void:
 		SteamShelf.shortcuts(data.slice(0, cut), "/home/me/uchii")
 	eq(SteamShelf.shortcuts(PackedByteArray(), "/x"), [] as Array[String], "no file")
 	var root := OS.get_user_data_dir() + "/test_shelf"
-	OS.execute("rm", ["-rf", root])
+	wipe(root)
 	var config := root + "/userdata/1/config"
 	DirAccess.make_dir_recursive_absolute(config + "/grid")
 	var put := func(path: String, d: PackedByteArray) -> void:
@@ -631,8 +647,9 @@ func steam_shelf() -> void:
 	DirAccess.remove_absolute(config + "/grid/4137619301_logo.png")
 	put.call(config + "/grid/4137619301p.png", "mine".to_utf8_buffer())
 	eq(dress.call(), 0, "what the player removed or replaced stays so")
-	eq(OS.execute("sh", ["-c", "sha256sum -c %s/notes.txt 2>/dev/null | grep -c OK" % root]), 0, "notes that sha256sum reads")
-	OS.execute("rm", ["-rf", root])
+	if not WindowsEmulators.is_here():
+		eq(OS.execute("sh", ["-c", "sha256sum -c %s/notes.txt 2>/dev/null | grep -c OK" % root]), 0, "notes that sha256sum reads")
+	wipe(root)
 
 
 func places() -> void:
@@ -823,8 +840,9 @@ func sorting() -> void:
 	var lost := game("steam", "2")
 	lost.folder = root + "/nope"
 	GameLibrary.date([dated, lost] as Array[Game])
-	eq([absi(dated.installed - int(Time.get_unix_time_from_system())) < 60, lost.installed], [true, 0], "installed when its folder was made")
-	OS.execute("rm", ["-rf", root])
+	if not WindowsEmulators.is_here():
+		eq([absi(dated.installed - int(Time.get_unix_time_from_system())) < 60, lost.installed], [true, 0], "installed when its folder was made")
+	wipe(root)
 
 
 func holding() -> void:

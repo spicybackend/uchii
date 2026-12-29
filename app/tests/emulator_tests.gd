@@ -11,7 +11,7 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	files()
 	folders()
 	setups()
@@ -20,9 +20,10 @@ func run() -> void:
 	installing()
 	own_programs()
 	ending()
+	windows()
 	in_game()
 	speed_up()
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func files() -> void:
@@ -89,7 +90,19 @@ func setups() -> void:
 		t.eq(DirAccess.open(base).read_link(at).begins_with(base + "/saves/"), true, link + " leads to the saves")
 
 
+func windows_commands() -> void:
+	Prefs.write("emulators/settings", {"retroarch": "own", "ppsspp": "ours", "cemu": "ours"})
+	var here := {"retroarch": {"kind": "program", "at": "C:/Retro Arch/retroarch.exe"}, "ppsspp": {"kind": "program", "at": "C:/p/PPSSPPWindows64.exe"}, "cemu": {"kind": "program", "at": "C:/c/Cemu.exe"}}
+	t.eq(Array(EmulatorRun.command("ra:snes9x", here, start_of("snes", "retroarch"))), ["C:\\Retro Arch\\retroarch.exe", "--fullscreen", "-L", "/cores/x_libretro.so", "\\roms\\snes\\My game (World).x"], "the program and the game, with Windows' own paths")
+	t.eq("--memstick=" + base + "/emulators/ppsspp/memstick" in EmulatorRun.command("ppsspp", here, start_of("psp", "ppsspp")), true, "Uchii's settings on Windows")
+	t.eq(Array(EmulatorRun.command("cemu", here, start_of("wiiu", "cemu"))), ["C:\\c\\Cemu.exe", "-f", "-g", "\\roms\\wiiu\\My game (World).x"], "one that cannot be told where its settings are keeps its own")
+	Prefs.write("emulators/settings", {})
+
+
 func commands() -> void:
+	if WindowsEmulators.is_here():
+		windows_commands()
+		return
 	var box := {"ppsspp": {"kind": "flatpak", "at": "org.ppsspp.PPSSPP"}, "retroarch": {"kind": "program", "at": "/usr/bin/retroarch"}}
 	Prefs.write("emulators/settings", {"ppsspp": "ours", "retroarch": "own"})
 	var s := start_of("psp", "ppsspp")
@@ -115,23 +128,54 @@ func commands() -> void:
 
 
 func cores() -> void:
-	const LIST := "2026-12-01 0a1b2c3d snes9x_libretro.so.zip\n.zip\n2026-12-01 FFFFFFFF mgba_libretro.so.zip\n"
-	t.eq([CoreDownload.crc_of(LIST, "mgba"), CoreDownload.crc_of(LIST, "nope")], ["ffffffff", ""], "the checksum from the list")
+	var list := "2026-12-01 0a1b2c3d %s.zip\n.zip\n2026-12-01 FFFFFFFF %s.zip\n" % [RetroArchSetup.core_file("snes9x"), RetroArchSetup.core_file("mgba")]
+	t.eq([CoreDownload.crc_of(list, "mgba"), CoreDownload.crc_of(list, "nope")], ["ffffffff", ""], "the checksum from the list")
 	t.eq("%08x" % CoreDownload.crc32("123456789".to_ascii_buffer()), "cbf43926", "the known CRC32 of 123456789")
 	var z := ZIPPacker.new()
 	DirAccess.make_dir_recursive_absolute(base)
 	z.open(base + "/c.zip")
-	z.start_file("x_libretro.so")
+	z.start_file(RetroArchSetup.core_file("x"))
 	z.write_file("123456789".to_ascii_buffer())
 	z.close_file()
 	z.close()
 	var zip := FileAccess.get_file_as_bytes(base + "/c.zip")
 	t.eq(CoreDownload.unpack(zip, "00000000", "x", base + "/cores") != "", true, "a damaged core is refused")
-	t.eq(FileAccess.file_exists(base + "/cores/x_libretro.so"), false, "and not kept")
-	t.eq([CoreDownload.unpack(zip, "cbf43926", "x", base + "/cores"), FileAccess.get_file_as_string(base + "/cores/x_libretro.so")], ["", "123456789"], "a good one is")
+	t.eq(FileAccess.file_exists(base + "/cores/" + RetroArchSetup.core_file("x")), false, "and not kept")
+	t.eq([CoreDownload.unpack(zip, "cbf43926", "x", base + "/cores"), FileAccess.get_file_as_string(base + "/cores/" + RetroArchSetup.core_file("x"))], ["", "123456789"], "a good one is")
+
+
+func windows() -> void:
+	var at := base + "/win"
+	var packages := at + "/Packages"
+	t.put(packages + "/Cemu.Cemu_Source/Cemu_2.6/Cemu.exe", "")
+	t.put(packages + "/melonDS.melonDS_Source/melonDS.exe", "")
+	t.put(packages + "/melonDS.melonDSish_Source/other.exe", "")
+	t.put(at + "/Program Files/PCSX2/pcsx2-qt.exe", "")
+	t.put(at + "/Program Files/Azahar/readme.txt", "")
+	var found := {}
+	for id: String in Emulators.ALL:
+		found[id] = WindowsEmulators.find(id, [at + "/Program Files"] as Array[String], packages).trim_prefix(at)
+	t.eq(found, {"retroarch": "", "ppsspp": "", "pcsx2": "/Program Files/PCSX2/pcsx2-qt.exe", "dolphin": "", "azahar": "",
+		"cemu": "/Packages/Cemu.Cemu_Source/Cemu_2.6/Cemu.exe", "melonds": "/Packages/melonDS.melonDS_Source/melonDS.exe"}, "emulators on Windows, installed or unpacked by winget")
+	t.eq([WingetInstall.downloaded(""), WingetInstall.downloaded("x 512 KB / 1.00 MB\r y 6.0 MB / 24.0 MB")], [0.0, 0.25], "how far winget is")
+	if not WindowsEmulators.is_here():
+		return
+	# A folder with a quote, an ampersand and a percent sign, and what is in it stays.
+	var link := at + "/it's a & b %PATH%/link"
+	var to := at + "/saves & more"
+	t.put(link + "/old.sav", "1")
+	EmulatorFiles.lead(link, to)
+	EmulatorFiles.lead(link, to)
+	t.eq([FileAccess.get_file_as_string(to + "/old.sav"), FileAccess.get_file_as_string(link + "/old.sav"), DirAccess.open(at).is_link(link)], ["1", "1", true], "saves move over and the folder leads to them")
+	EmulatorFiles.lead(link, at + "/elsewhere")
+	t.eq([FileAccess.file_exists(to + "/old.sav"), FileAccess.file_exists(link + "/old.sav")], [true, false], "leading elsewhere loses no save")
+	var pid := OS.create_process("ping", ["-n", "60", "127.0.0.1"])
+	t.eq([EmulatorRun.end(pid, 1.0), OS.is_process_running(pid)], ["stopped", false], "one without a window is ended")
 
 
 func ending() -> void:
+	if WindowsEmulators.is_here():
+		return
 	t.put(base + "/proc/10/stat", "10 (flatpak) S 1 0")
 	t.put(base + "/proc/11/stat", "11 (a) b (c) S 10 0")
 	t.put(base + "/proc/12/stat", "12 (melonDS) S 11 0")
@@ -198,21 +242,18 @@ func in_game() -> void:
 	var three: Array = InGame.about("ra:snes9x", g, false, 0).saved
 	t.eq([three.size(), three[0], three[3] > 0], [10, 0, true], "it knows which slots have a state")
 	t.eq(InGame.first_slot("ra:snes9x", g), 3, "a game starts with the slot saved last")
-	saving(g)
-	resuming(g)
-	OS.execute("rm", ["-rf", ProjectSettings.globalize_path("user://saves/snes")])
+	if not WindowsEmulators.is_here():
+		saving(g)
+		resuming(g)
+	t.wipe(ProjectSettings.globalize_path("user://saves/snes"))
 	t.eq([InGame.keys("dolphin", "save", 1), InGame.keys("dolphin", "save", 3), InGame.keys("melonds", "load", 8), InGame.keys("pcsx2", "load", 0)], [[50, 67], [50, 69], [74], [69]], "a key for each slot")
 	t.eq(InGame.about("pcsx2", g, false, 0).rows[0], "save", "PCSX2 chooses the slot in its own menu")
 	t.eq([InGame.about("dolphin", g, false, 1).rows, InGame.about("cemu", g, false, 0).rows, InGame.about("ppsspp", g, false, 0).rows], [["slot", "save", "load"], [], []], "others can do less, and nothing with the player's own settings")
 	Prefs.write("emulators/settings", {})
 	t.eq([InGame.ago(100, 130), InGame.ago(0, 5 * 60), InGame.ago(0, 7300), InGame.ago(0, 90000), InGame.ago(0, 400000)], ["Just now", "5 min ago", "2 h ago", "Yesterday", "4 days ago"], "how long ago")
 
-	# The way in: a stand-in reads what we say, without a name being a command.
-	var door := InGame.door(base)
-	var c := InGame.through(door, ["head", "-n", "1", "-", "$(touch %s/oops)" % base])
-	t.eq([c[0], c[-1]], ["sh", "$(touch %s/oops)" % base], "the command itself is not changed")
-	var io := OS.execute_with_pipe(c[0], InGame.through(door, ["head", "-n", "1"]).slice(1))
-	t.eq([InGame.tell(door, "SAVE_STATE"), io.stdio.get_line()], [true, "SAVE_STATE"], "it hears us")
+	if not WindowsEmulators.is_here():
+		hearing()
 	var e := XWindows.key_event(2, 67)
 	t.eq([e.size(), e[0], e[1]], [32, 2, 67], "a pressed key for the X server")
 
@@ -345,3 +386,12 @@ func speed_up() -> void:
 	t.eq([SpeedUp.is_pressed(press, "rt"), SpeedUp.is_pressed(press, "x")], [true, false], "only the button that was chosen")
 	for id: String in ["with", "how", "button"]:
 		Prefs.write("controls/fast_" + id, Prefs.DEFAULTS["controls/fast_" + id])
+
+
+func hearing() -> void:
+	# The way in: a stand-in reads what we say, without a name being a command.
+	var door := InGame.door(base)
+	var c := InGame.through(door, ["head", "-n", "1", "-", "$(touch %s/oops)" % base])
+	t.eq([c[0], c[-1]], ["sh", "$(touch %s/oops)" % base], "the command itself is not changed")
+	var io := OS.execute_with_pipe(c[0], InGame.through(door, ["head", "-n", "1"]).slice(1))
+	t.eq([InGame.tell(door, "SAVE_STATE"), io.stdio.get_line()], [true, "SAVE_STATE"], "it hears us")

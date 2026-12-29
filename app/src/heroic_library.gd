@@ -79,7 +79,10 @@ static func _epic(root: String) -> Array[Game]:
 static func _art(g: Game, part: String, from: String, size: String) -> void:
 	if from.begins_with("file://"):
 		from = from.trim_prefix("file://").uri_decode()
-	if not from.begins_with("/"):
+		if from.substr(2, 1) == ":":
+			# file:///C:/pictures/x.png
+			from = from.trim_prefix("/")
+	if not from.begins_with("/") and from.substr(1, 1) != ":":
 		StoreFiles.art_url(g, part, from, size)
 	elif FileAccess.file_exists(from):
 		g.set(part, from)

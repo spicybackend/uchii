@@ -50,7 +50,7 @@ static func scan(folders: Array[String], answers := {}, seen_file := SEEN) -> Ro
 ## A folder the player picked may be inside one named after the system.
 static func _named_above(folder: String) -> String:
 	var above := folder.get_base_dir()
-	return RomSystems.by_folder(above.get_file()) if above != OS.get_environment("HOME") else ""
+	return RomSystems.by_folder(above.get_file()) if above != RomPlaces.home() else ""
 
 
 func _folder(path: String, system: String, depth: int) -> void:

@@ -15,8 +15,10 @@ func run() -> void:
 
 
 func service() -> void:
+	if WindowsEmulators.is_here():
+		return
 	var at := OS.get_user_data_dir() + "/test_units"
-	OS.execute("rm", ["-rf", at])
+	t.wipe(at)
 	t.eq(GameModeStart.is_on(at), false, "off at first")
 	GameModeStart.set_on(true, at, "/home/me/a \"b\" 100% $x/uchii")
 	t.eq(GameModeStart.is_on(at), true, "on")
@@ -27,7 +29,7 @@ func service() -> void:
 	t.put(at + "/other.service", "x")
 	GameModeStart.set_on(false, at)
 	t.eq([GameModeStart.is_on(at), Array(DirAccess.get_files_at(at)), DirAccess.get_files_at(at + "/graphical-session.target.wants").size()], [false, ["other.service"], 0], "off leaves nothing of ours, and the rest alone")
-	OS.execute("rm", ["-rf", at])
+	t.wipe(at)
 
 
 func running() -> void:

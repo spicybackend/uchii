@@ -146,7 +146,13 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 - Rolling on after a flick (`glide.gd`) goes by dragging, not by the kind of device: in Game Mode Steam hands a finger on as a mouse (`STEAM_TOUCH_CLICK_MODE` is 1).
 - A whole system's covers are fetched when its page opens, three at a time, the ones on screen first. Three failures in a row end it: that is the connection. Nothing is fetched during a game.
 - No Switch emulator is named, linked or looked for. The player can add one they installed.
-- Linux only: `Emulators.find`, `EmulatorRun`, `XWindows` and `FlatpakInstall` need a Windows side.
+- **On Windows** (`windows_emulators.gd`, `winget_install.gd`), looked up on Windows 11 25H2:
+  - winget unpacks PPSSPP, Cemu and melonDS in `%LOCALAPPDATA%\Microsoft\WinGet\Packages\<id>_...`, needs no rights for that, and puts RetroArch in `C:\RetroArch-Win64`, PCSX2 and Azahar in `Program Files`. Its Dolphin is 5.0 and its download answers 403, so the player gets Dolphin from its own page.
+  - RetroArch, PPSSPP, PCSX2 and Dolphin can be told to use our folder. Azahar, Cemu and melonDS look only beside the program or in the player's app data, so they start with the player's own settings.
+  - Links to folders are junctions: real links need a right that players do not have.
+  - Ending is `taskkill` without `/F`, which closes the window, and with `/F` after six seconds.
+  - Tried in a virtual machine without a graphics card, started and quit from Uchii: RetroArch (GBA, the save landed in our folder), PPSSPP and melonDS. Only found, not started: PCSX2, Azahar, Cemu. Not tried: Dolphin, a controller, real hardware.
+  - Linux only: quick settings over a game, saving and fast forward from there (`InGame`, `XWindows`), volume, brightness, power, battery and the date a game was installed.
 - If Uchii is closed while a game runs, it no longer knows that game after a restart and cannot quit it.
 
 ### Tried with the Flatpaks, on Jordane's PC (29 December 2026)

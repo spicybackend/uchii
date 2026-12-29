@@ -10,7 +10,7 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	t.eq([Bios.list().size() > 100, Bios.list().all(func(e: Bios.Entry) -> bool: return e.md5.length() == 32 and e.size > 0 and RomSystems.ALL.has(e.system))], [true, true], "the list that ships")
 	t.eq(Bios.NEEDS.keys().all(func(s: String) -> bool: return Bios.list().any(func(e: Bios.Entry) -> bool: return e.system == s)), true, "every need is in the list")
 	for s: String in Bios.NEEDS:
@@ -36,7 +36,7 @@ func run() -> void:
 	t.put(mine + "/jp.bin", "made up Japan")
 	t.put(mine + "/deep/DREAM", "dream")
 	t.put(mine + "/big.iso", "x".repeat(5000))
-	DirAccess.open(base).create_link(mine, mine + "/round")
+	t.link(mine + "/round", mine)
 	var look := func() -> Dictionary: return Bios.find([mine] as Array[String], known, base + "/seen.json")
 	var found: Dictionary = look.call()
 	t.eq(found.size(), 3, "by checksum, not by name")
@@ -56,4 +56,4 @@ func run() -> void:
 	t.eq(Bios.link(["dreamcast"], known, {}, to), 0, "gone when the file is gone")
 	t.eq([DirAccess.open(to).is_link(to + "/dc/boot.bin"), FileAccess.file_exists(to + "/dc/nvmem.bin"), FileAccess.file_exists(mine + "/deep/DREAM")], [false, true, true], "nothing else is touched")
 	t.eq(Bios.find([base + "/none"] as Array[String], known, base + "/seen2.json"), {}, "no folder")
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
