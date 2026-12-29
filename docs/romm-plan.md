@@ -1,0 +1,57 @@
+# Plan: games from your own RomM server
+
+Not built yet. It comes after 0.3.0. Written 30 December 2026 from RomM 5.5.2's source, documents and bug reports; nothing was tried on a running server.
+
+[RomM](https://github.com/rommapp/romm) is a server people run at home to keep their ROMs in order. With this, Uchii shows those games beside the ones on the device and fetches one when you want to play it. **Saves are not part of it.** They come later, because a mistake there costs somebody their progress.
+
+## What the player gets
+
+- **Settings > Accounts** has a row "RomM". Scan the code, enter the server's address on the phone, approve there. No password is typed or kept.
+- Games on the server are in the system pages, with a small cloud on the cover. A system that is only on the server gets a tile too.
+- Choosing one shows its size and **Download**. The status bar counts along. After that it is a game like any other.
+- **Remove download** in its menu frees the space. The save stays.
+- Without the server everything works, with the list from last time.
+
+## To decide before building
+
+| Question | Suggestion |
+|---|---|
+| May Uchii add and delete game files? The README says it only reads them | Yes, but it deletes only what it downloaded itself, and only if the file has not changed since |
+| Where do downloads go? | The first ROM folder found, else `~/ROMs`, and the player can change it |
+| Oldest RomM version | 5.0, the first with pairing by code. Older ones get "Please update RomM" |
+| Plain HTTP | Only for addresses at home, with one sentence about it. Anything else needs HTTPS, and there is no "skip the check" |
+
+## Rules that must hold
+
+1. Ask only for `platforms.read` and `roms.read`.
+2. Never follow a redirect with the token: Godot sends it along to the other host. Never log an address.
+3. File names from the server are not trusted: no `/`, no `..`, no hidden names.
+4. Download into a hidden folder beside the target, check the size, then rename. Half a game never shows.
+5. Match a server's game to a local file by system, exact name and size. A match never changes the local file.
+6. Files are fetched one by one, not as RomM's zip: resuming is simple, and Godot would unpack a zip in memory.
+7. Downloads wait while a game runs.
+8. Unknown fields and platforms are passed over. RomM changes its answers in minor versions too.
+
+## The pieces, in order
+
+Each can be reviewed and tested by itself. New files are in `app/src/romm/`.
+
+| # | Piece | Done when |
+|---|---|---|
+| 1 | `scripts/demo_romm.py`, a stand-in server with invented games. It can also cut a download, ignore `Range`, answer slowly, redirect, and send bad names | The tests can start it, and `UCHII_ROMM` points Uchii to it |
+| 2 | `romm_api.gd`: every call, the version, the rules above | A redirect, a refusal, an old version and no answer each end in a clear state |
+| 3 | `romm_pair.gd`, with the row in Accounts and the phone page | Pairing works, runs out after ten minutes, and "Remove" signs out |
+| 4 | `romm_systems.gd` and `romm_library.gd`: names of systems, the list, what is here already | A large library loads 250 at a time without a stutter, and shows without the server |
+| 5 | Cloud mark and the game's page, tiles for systems only on the server | Light and dark, 16:10 and 16:9 |
+| 6 | `romm_download.gd`: one queue, resume, free space, stop | A download that is cut goes on where it was, and a full card is said before it starts |
+| 7 | Remove download | Files from elsewhere, or changed ones, cannot be removed |
+| 8 | README (privacy, "only reads"), the guide, changelog | |
+| 9 | Once against a real RomM 5.0 and a current one, then on a handheld | |
+
+Of Uchii's 26 systems 25 are found by RomM's names already. `sega32` needs an entry, and `sfam` and `new-nintendo-3ds` should lead to `snes` and `n3ds`.
+
+## Later
+
+1. **Earlier saves** on the device, useful without RomM too. Then keeping simple RetroArch saves on RomM, off at first. It needs RomM 5.5, which keeps both versions when two devices disagree. Uchii never decides by time alone, copies before it replaces, and asks when both changed.
+2. Collections, descriptions, play time, and BIOS files from the player's own server that match our list.
+3. Saves in folders, memory cards shared by all games, and save states.
