@@ -75,6 +75,18 @@ static func box(color: Color, radius: float, shadow := 0) -> StyleBoxFlat:
 	return b
 
 
+## The ring round the tile or cover the player is on.
+static func ring(radius: float, hollow := false) -> StyleBoxFlat:
+	var b := box(c.panel, radius)
+	b.draw_center = not hollow
+	b.border_color = c.accent
+	b.set_border_width_all(6)
+	# The line shade, so that the glow of a pale colour shows too.
+	b.shadow_color = Color(c.line, 0.35)
+	b.shadow_size = 10
+	return b
+
+
 ## The back of a row in a list, with the ring when the player is on it.
 static func row_box(on: bool) -> StyleBoxFlat:
 	var b := box(c.well if on else Color(c.well, 0.0), 22)

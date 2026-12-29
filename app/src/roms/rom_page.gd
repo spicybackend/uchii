@@ -13,8 +13,10 @@ signal shown(game: Game)
 const EDGE := 36.0
 const GAP := 18.0
 const TOP := 112.0
-const NAME_TALL := 30.0
-const RING := 7.0
+const NAME_TALL := 36.0
+const RING := PocketGrid.RING
+## Above the first row, for the ring and its glow.
+const ROOM := RING + 10.0
 
 var system := ""
 
@@ -207,8 +209,8 @@ func refresh() -> void:
 		head.add_child(b)
 	head.add_child(Look.label("1 game" if _games.size() == 1 else "%d games" % _games.size(), 20, 700, Look.c.muted))
 	_view.clip_contents = true
-	_view.position = Vector2(0, TOP - RING)
-	_view.size = Vector2(size.x, size.y - TOP - 78)
+	_view.position = Vector2(0, TOP - ROOM)
+	_view.size = Vector2(size.x, size.y - TOP - 85 + ROOM)
 	_view.gui_input.connect(_touch)
 	add_child(_view)
 	_strip.mouse_filter = MOUSE_FILTER_IGNORE
@@ -223,10 +225,7 @@ func refresh() -> void:
 	_tile.x = floorf((size.x - EDGE * 2 - GAP * (_cols - 1)) / _cols)
 	_tile.y = floorf(_tile.x / _shape)
 	_ring.mouse_filter = MOUSE_FILTER_IGNORE
-	var ring := Look.box(Look.c.accent, _radius() + RING)
-	ring.border_color = Look.c.line
-	ring.set_border_width_all(1)
-	_ring.add_theme_stylebox_override("panel", ring)
+	_ring.add_theme_stylebox_override("panel", Look.ring(_radius() + RING, true))
 	_fit_ring()
 	_ring.visible = not _games.is_empty() and not resting
 	_strip.add_child(_ring)
@@ -249,7 +248,7 @@ func _pitch() -> Vector2:
 
 func _box(i: int) -> Rect2:
 	@warning_ignore("integer_division")
-	return Rect2(Vector2(EDGE, RING) + Vector2(i % _cols, i / _cols) * _pitch(), _tile)
+	return Rect2(Vector2(EDGE, ROOM) + Vector2(i % _cols, i / _cols) * _pitch(), _tile)
 
 
 ## Where the picture itself is. A box of another shape stands in the middle of
@@ -282,14 +281,14 @@ func _fit_picture(i: int) -> void:
 
 
 func _max_scroll() -> float:
-	return maxf(0.0, ceilf(_games.size() / float(_cols)) * _pitch().y + RING - _view.size.y)
+	return maxf(0.0, ceilf(_games.size() / float(_cols)) * _pitch().y + ROOM - _view.size.y)
 
 
 ## The least movement that keeps the chosen row, and a bit of the next, in view.
 func _wanted() -> float:
 	var b := _box(_at)
 	var peek := _pitch().y * 0.3
-	return clampf(clampf(_scroll, b.end.y + NAME_TALL + peek - _view.size.y, b.position.y - RING - peek), 0.0, _max_scroll())
+	return clampf(clampf(_scroll, b.end.y + NAME_TALL + peek - _view.size.y, b.position.y - ROOM - peek), 0.0, _max_scroll())
 
 
 func _scroll_to(y: float, smooth: bool) -> void:
@@ -306,7 +305,7 @@ func _scroll_to(y: float, smooth: bool) -> void:
 func _set_scroll(y: float) -> void:
 	_scroll = y
 	_strip.position.y = -y
-	var from := maxi(0, int((y - RING) / _pitch().y)) * _cols
+	var from := maxi(0, int((y - ROOM) / _pitch().y)) * _cols
 	var to := mini(_games.size(), (int((y + _view.size.y) / _pitch().y) + 1) * _cols)
 	for i: int in _cells.keys():
 		if i < from or i >= to:
@@ -345,8 +344,8 @@ func _cell(i: int) -> void:
 	# Before the size: until then a label is never narrower than its text.
 	name_.clip_text = true
 	name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_.position = Vector2(2, _tile.y + 5)
-	name_.size = Vector2(_tile.x - 4, NAME_TALL - 4)
+	name_.position = Vector2(2, _tile.y + RING)
+	name_.size = Vector2(_tile.x - 4, NAME_TALL - RING)
 	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# A made-up cover says it already.
 	name_.visible = not back.visible

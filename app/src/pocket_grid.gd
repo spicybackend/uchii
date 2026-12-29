@@ -174,13 +174,7 @@ func rebuild() -> void:
 
 ## Draws the ring in the accent colour of now.
 func recolour() -> void:
-	var ring := Look.box(Look.c.panel, _radius() + RING)
-	ring.border_color = Look.c.accent
-	ring.set_border_width_all(6)
-	# The line shade, so that the glow of a pale colour shows too.
-	ring.shadow_color = Color(Look.c.line, 0.35)
-	ring.shadow_size = 10
-	_ring.add_theme_stylebox_override("panel", ring)
+	_ring.add_theme_stylebox_override("panel", Look.ring(_radius() + RING))
 	_plus.modulate = Look.c.line
 	# The bars and clock hands in the widgets.
 	propagate_call("queue_redraw")
