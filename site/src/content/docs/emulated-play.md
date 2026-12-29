@@ -45,7 +45,7 @@ Hold **View** and press **RT** to speed a game up. Let go, and it runs as usual 
 | **Hold down** | **View**, **Menu**, **Right Legion button** | The first button. The last choice shows only where Uchii's quick settings open over games, and a short press still opens those |
 | **And press** | **RT**, **RB**, **LB**, **X**, **Y** | The second button |
 
-A change counts from the next time you start a game. If you swapped the Legion buttons with View and Menu, the settings show the names of the buttons you really press.
+A change counts from the next time you start a game. If you [swapped the Legion buttons](/docs/controls/#with-the-swap-on) with View and Menu, hold the **left Legion button** instead of View. The settings, and the quick settings over a game, name the buttons you really press.
 
 It works in RetroArch, PCSX2, Dolphin, PPSSPP and melonDS. In DS games it is always RT alone, and many Game Boy games speed up with RT alone too.
 

@@ -198,6 +198,16 @@ func is_ours() -> bool:
 	return is_running() and Emulators.uses_ours(Emulators.program_of(_choice))
 
 
+## Whether the emulator knows the buttons of SpeedUp.
+func can_fast_forward() -> bool:
+	return is_ours() and Emulators.program_of(_choice) in SpeedUp.KNOWN_BY
+
+
+## In this one RT does it without the other button.
+func fast_alone() -> bool:
+	return Emulators.program_of(_choice) == "melonds"
+
+
 ## What the quick settings can do to the game now, see InGame.about.
 func about() -> Dictionary:
 	return InGame.about(_choice, game, _fast, _slot) if is_running() else {"rows": []}

@@ -12,6 +12,7 @@ const BUTTONS := {"rt": "rt", "rb": "rb", "lb": "lb", "x": "left", "y": "top"}
 ## be seen by a game. ButtonMap lets it hold down a key that nothing else uses.
 const KEY := "KeyPause"
 const WITH := ["view", "menu", "right"]
+const KNOWN_BY := ["retroarch", "pcsx2", "dolphin", "ppsspp", "melonds"]
 
 const RETROARCH := {"view": "6", "menu": "7", "lb": "4", "rb": "5", "x": "2", "y": "3"}
 const PCSX2 := {"view": "SDL-0/Back", "menu": "SDL-0/Start", "right": "Keyboard/Pause", "rt": "SDL-0/+RightTrigger", "rb": "SDL-0/RightShoulder", "lb": "SDL-0/LeftShoulder", "x": "SDL-0/FaceWest", "y": "SDL-0/FaceNorth"}
@@ -72,6 +73,14 @@ static func button_name(button: String) -> String:
 ## In words, for the settings. `called`: see `names`.
 static func words(c: Dictionary, called: Dictionary) -> String:
 	return "Off" if c.is_empty() else "%s + %s" % [called[c.with], button_name(c.button)]
+
+
+## A sentence for the quick settings over a game. `alone`: RT does it by itself.
+static func reminder(c: Dictionary, called: Dictionary, alone: bool) -> String:
+	var both := "Hold %s and press %s" % [called[c.with], button_name(c.button)]
+	if alone:
+		both = ("Hold " if c.how == "hold" else "Press ") + ButtonIcons.word("rt")
+	return both + (" to fast forward" if c.how == "hold" else " to fast forward, and again to stop")
 
 
 ## Whether to write it. When the player turns it off, once more, to take it

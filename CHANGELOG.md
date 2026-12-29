@@ -5,6 +5,20 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Added
+
+- A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. It hides when you go on with the controller, a finger or the keyboard.
+- **Settings > Controls > What the buttons do** lists what View, Menu and the two Legion or system buttons open, in Uchii and in games, and how to fast forward.
+- Over an emulated game, the quick settings say which buttons fast forward it.
+
+### Changed
+
+- When the Legion buttons are swapped with View and Menu, the **Controls** page says so, and names the buttons that open Uchii's menu and quick settings.
+
+### Fixed
+
+- With the Legion buttons swapped, the hint for Uchii's menu shows the button that really opens it. With another controller connected, which the swap does not change, the names are those of that controller.
+
 ## 0.3.0 - 2026-12-30
 
 Uchii brings in games from Epic's own launcher, keeps your place in emulated games, and shows their covers in the shape of the real boxes. [The guides](https://uchii.spicybackend.dev/docs/) cover all of it.

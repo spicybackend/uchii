@@ -13,7 +13,7 @@ const WORDS := {
 }
 ## Buttons with a sign on them instead of letters. The font has only some of
 ## these signs, so all are icons.
-const SIGNS := {"Cross": "x", "Circle": "circle", "Square": "square", "Triangle": "triangle", "Minus": "minus", "Plus": "plus", "Menu": "list", "Options": "list"}
+const SIGNS := {"Cross": "x", "Circle": "circle", "Square": "square", "Triangle": "triangle", "Minus": "minus", "Plus": "plus", "View": "copy", "Menu": "list", "Options": "list"}
 ## The colours of the face buttons, when the player wants them. A Switch has
 ## none, so Nintendo's are those of the Super Famicom, and a Steam Deck has
 ## those of the first Steam Controller. A little lighter than the real ones, to
@@ -40,6 +40,8 @@ const DECKS := ["Jupiter", "Galileo"]
 
 ## The kind of the controller used last, or "" when there was none yet.
 static var _seen := ""
+## Who made that one: "playstation", "nintendo", "xbox", or "" for others.
+static var _maker := ""
 static var _model: Variant = null
 
 
@@ -59,16 +61,21 @@ static func chosen() -> String:
 
 ## Another controller is used. True when the buttons look different now.
 static func notice(name: String, info: Dictionary) -> bool:
-	var was := now()
+	var was := [now(), ExtraButtons.is_swapped()]
 	_seen = kind_of(name, info, model())
-	return now() != was
+	_maker = maker_of(name, info)
+	return [now(), ExtraButtons.is_swapped()] != was
 
 
-## Steam Input puts a controller of its own in between, but SDL passes on who
-## made the real one, if Steam says so. A Steam Deck's own controls, and those
-## Steam says nothing about, are Valve's. Other handhelds can look like that
-## too, and have the letters of an Xbox controller, so `model` has to be a Deck.
-static func kind_of(name: String, info: Dictionary, model: String) -> String:
+## The controls of the handheld itself are used, or nothing yet. InputPlumber
+## makes them look like a controller of some maker, so another one is known by
+## not looking like that. An own controller of the same kind cannot be told
+## apart.
+static func is_own() -> bool:
+	return _maker == "" or ExtraButtons.looks_like in [ExtraButtons.UNKNOWN, _maker]
+
+
+static func maker_of(name: String, info: Dictionary) -> String:
 	var maker := int(info.get("vendor_id", 0))
 	if MAKERS.has(maker):
 		return MAKERS[maker]
@@ -76,9 +83,20 @@ static func kind_of(name: String, info: Dictionary, model: String) -> String:
 	for kind: String in HINTS:
 		if HINTS[kind].any(func(hint: String) -> bool: return lower.contains(hint)):
 			return kind
+	return ""
+
+
+## Steam Input puts a controller of its own in between, but SDL passes on who
+## made the real one, if Steam says so. A Steam Deck's own controls, and those
+## Steam says nothing about, are Valve's. Other handhelds can look like that
+## too, and have the letters of an Xbox controller, so `model` has to be a Deck.
+static func kind_of(name: String, info: Dictionary, model: String) -> String:
+	var maker := maker_of(name, info)
+	if maker != "":
+		return maker
 	# Steam leaves some names untranslated, like "#SettingsController_...".
 	var unnamed := name == "" or name.begins_with("#")
-	return "deck" if model in DECKS and (maker == VALVE or unnamed) else "xbox"
+	return "deck" if model in DECKS and (int(info.get("vendor_id", 0)) == VALVE or unnamed) else "xbox"
 
 
 ## The model of this computer, on Linux.

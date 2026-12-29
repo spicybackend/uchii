@@ -46,6 +46,7 @@ func _init() -> void:
 	load("res://tests/epic_tests.gd").new(self).run()
 	load("res://tests/report_tests.gd").new(self).run()
 	load("res://tests/button_tests.gd").new(self).run()
+	load("res://tests/pointer_tests.gd").new(self).run()
 	await menus()
 	await load("res://tests/activity_tests.gd").new(self).run()
 	print("%d checks, %d failed" % [checks, failed])

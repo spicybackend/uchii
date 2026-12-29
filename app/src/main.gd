@@ -28,6 +28,7 @@ var _count: Label
 ## What is open over the home screen; the last one has the controller.
 var _layers: Array[Layer] = []
 var _buttons := ButtonMap.new()
+var _pointer := Pointer.new()
 ## The task that is closing a game.
 var _closer := -1
 var _system := SystemControl.new()
@@ -93,9 +94,15 @@ func _ready() -> void:
 	add_child(_download)
 	add_child(_pad)
 	add_child(_buttons)
+	add_child(_pointer)
 	_buttons.close_wanted.connect(_close_game)
 	_buttons.game_wanted.connect(_player.do)
 	_buttons.game = _game_under_panel
+	_buttons.found.connect(func() -> void:
+		ExtraButtons.here = _buttons.buttons_name()
+		ExtraButtons.looks_like = _buttons.looks_like
+		if ExtraButtons.is_swapped():
+			_build())
 	_player.fast_buttons = _fast_buttons
 	add_child(_system)
 	add_child(_web)
@@ -196,11 +203,23 @@ func _is_combo() -> bool:
 	return _started != null and _started.store == "rom" and _player.is_ours() and _fast_buttons().get("with") == "right"
 
 
+## How to fast forward the game that runs, said in the quick settings over it.
+func _fast_reminder() -> String:
+	var c := _fast_buttons()
+	if c.is_empty() or not _player.can_fast_forward():
+		return ""
+	return SpeedUp.reminder(c, _hold_names(), _player.fast_alone())
+
+
 ## Steam's menus only have something to say about games of its own. In others
 ## its button still opens them.
 func _game_under_panel() -> Dictionary:
 	var store := _started.store if _started else ""
-	return {"steam": store == "steam", "about": _player.about() if store == "rom" else {"rows": []}}
+	var about := {"rows": []}
+	if store == "rom":
+		about = _player.about()
+		about.hint = _fast_reminder()
+	return {"steam": store == "steam", "about": about}
 
 
 func _notification(what: int) -> void:
@@ -392,6 +411,7 @@ func _facts_changed() -> void:
 
 func _build() -> void:
 	Themes.apply(_dark)
+	_pointer.draw()
 	RenderingServer.set_default_clear_color(Look.c.bg)
 	var on: Variant = _grid.focus_key() if _grid else null
 	var held: Variant = _grid.held if _grid else null
@@ -1125,6 +1145,7 @@ func _theme_picked(id: String) -> void:
 			var a := AccentLayer.new()
 			a.tried.connect(func() -> void:
 				Themes.apply(_dark)
+				_pointer.draw()
 				_grid.recolour()
 				_banner.recolour()
 				_pill.recolour())
@@ -1133,7 +1154,7 @@ func _theme_picked(id: String) -> void:
 
 
 func _open_controls() -> void:
-	_open_menu_of("Controls", _control_rows, _control_picked)
+	_open_menu_of("Controls", _control_rows, _control_picked, false, func() -> String: return ExtraButtons.note(SpeedUp.words(_fast_buttons(), _hold_names())))
 
 
 func _control_rows() -> Array:
@@ -1144,6 +1165,7 @@ func _control_rows() -> Array:
 	if _buttons.is_here():
 		rows.append(["own_menus", "squares-four", _buttons.buttons_name() + " in Uchii", "Uchii menus" if Prefs.read("controls/own_menus") else "Steam menus"])
 		rows.append(["swap_legion", "arrows-left-right", "Swap them with %s and %s" % [ButtonIcons.word("view"), ButtonIcons.word("menu")], _on_off("controls/swap_legion")])
+		rows.append(["what", "question", "What the buttons do", ""])
 		if ButtonMap.can_cover_games():
 			rows.append(["own_in_games", "sliders-horizontal", "Quick settings button in games", "Uchii" if Prefs.read("controls/own_in_games") else "Steam"])
 	if OS.get_name() == "Linux":
@@ -1152,7 +1174,14 @@ func _control_rows() -> Array:
 
 
 func _hold_names() -> Dictionary:
-	return SpeedUp.names(_buttons.buttons_name(), Prefs.read("controls/swap_legion"))
+	return SpeedUp.names(_buttons.buttons_name() if ButtonIcons.is_own() else "", ExtraButtons.is_swapped())
+
+
+func _what_rows() -> Array:
+	var rows := ExtraButtons.rows(ButtonMap.can_cover_games() and Prefs.read("controls/own_in_games"))
+	if not _fast_buttons().is_empty():
+		rows.append(["fast", "fast-forward", SpeedUp.words(_fast_buttons(), _hold_names()), "Fast forward in emulated games"])
+	return rows
 
 
 func _fast_rows() -> Array:
@@ -1194,14 +1223,20 @@ func _control_picked(id: String) -> void:
 	if id == "icons":
 		_open_menu_of("Button icons", _icon_rows, _icons_picked)
 		return
+	if id == "what":
+		_open_menu_of("What the buttons do", _what_rows, func(pick: String) -> void:
+			if pick == "fast":
+				_control_picked("fast"))
+		return
 	if id == "fast":
 		_open_menu_of("Fast forward", _fast_rows, _fast_picked, false, func() -> String: return "Hold the first button, then press the second. It changes the next time you start a game. In DS games, %s alone does it." % ButtonIcons.word("rt"))
 		return
 	Prefs.flip("controls/" + id)
-	if id == "swap_confirm":
-		_build()
-	else:
+	if id != "swap_confirm":
 		_buttons.check()
+	# The hints name other buttons now.
+	if id in ["swap_confirm", "swap_legion", "own_menus"]:
+		_build()
 
 
 func _artwork_rows() -> Array:

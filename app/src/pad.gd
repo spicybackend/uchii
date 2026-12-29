@@ -69,12 +69,12 @@ var _device := -1
 
 ## What is on the button for `action`, for Look.glyph.
 static func glyph(action: String) -> String:
-	return ButtonIcons.mark(PLACES[_swapped(action)])
+	return ExtraButtons.mark(action) if action in ["menu", "quick"] else ButtonIcons.mark(PLACES[_swapped(action)])
 
 
 ## The same button in words.
 static func word(action: String) -> String:
-	return ButtonIcons.word(PLACES[_swapped(action)])
+	return ExtraButtons.word(action) if action in ["menu", "quick"] else ButtonIcons.word(PLACES[_swapped(action)])
 
 
 func _ready() -> void:
