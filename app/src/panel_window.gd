@@ -32,6 +32,7 @@ func _ready() -> void:
 	_pad.keys_only = true
 	add_child(_pad)
 	add_child(_system)
+	add_child(Pointer.new())
 	var under := ButtonMap.read_game()
 	_panel = QuickPanel.new(_system, SystemStatus.battery(), under.steam, true, null, under.about)
 	add_child(_panel)

@@ -1,0 +1,226 @@
+---
+title: Your own RomM server
+description: Set up RomM on a computer at home, put your ROMs on it and connect Uchii.
+order: 10
+---
+
+[RomM](https://romm.app) is a free server that keeps your ROMs in one place at home. Uchii shows the games on it beside those on your device, and fetches one when you want to play it.
+
+<p class="callout note">RomM is made by other people and has its own <a href="https://docs.romm.app/latest/">documentation</a>. This page is the shortest way to a server that works with Uchii. It brings no games: use copies of what you own.</p>
+
+## What you need
+
+- A computer that stays on, such as a home server or a NAS, with [Docker](https://docs.docker.com/engine/install/) and Docker Compose. `docker compose version` should print a version.
+- RomM **5.0 or newer**. The steps below install 5.5.
+- Your ROMs on that computer, or room for them.
+
+On **Unraid, Synology or TrueNAS**, follow [RomM's own steps](https://docs.romm.app/latest/install/) for it instead, then go on at [Put your games in](#put-your-games-in).
+
+## Set up the server
+
+These steps are for a server with Linux. Do them on the server itself, in a terminal or over SSH.
+
+### 1. Make a folder and the passwords
+
+```sh
+mkdir -p ~/romm/library/roms ~/romm/assets ~/romm/config
+cd ~/romm
+[ -e .env ] || (umask 077; cat > .env <<EOF
+LIBRARY=./library
+DB_PASSWORD=$(openssl rand -hex 24)
+DB_ROOT_PASSWORD=$(openssl rand -hex 24)
+AUTH_KEY=$(openssl rand -hex 32)
+EOF
+)
+```
+
+This makes up three long passwords and keeps them in a file called `.env` that only you can read. You never have to type them. Keep that file: without it, RomM cannot open its database.
+
+**Your ROMs are somewhere else?** Open `.env` and change `LIBRARY` to the folder that has `roms` in it. For `/mnt/games/roms`, that is `LIBRARY=/mnt/games`.
+
+### 2. Say what to run
+
+Open a new file with `nano docker-compose.yml`, paste this in, then save with **Ctrl+O**, **Enter** and leave with **Ctrl+X**. You only change something if another program already uses port 8080, see below.
+
+```yaml
+services:
+  romm:
+    image: rommapp/romm:5.5
+    container_name: romm
+    restart: unless-stopped
+    environment:
+      DB_HOST: romm-db
+      DB_NAME: romm
+      DB_USER: romm-user
+      DB_PASSWD: ${DB_PASSWORD}
+      ROMM_AUTH_SECRET_KEY: ${AUTH_KEY}
+      HASHEOUS_API_ENABLED: "true"
+      ENABLE_RESCAN_ON_FILESYSTEM_CHANGE: "true"
+    volumes:
+      - ${LIBRARY}:/romm/library
+      - ./assets:/romm/assets
+      - ./config:/romm/config
+      - resources:/romm/resources
+      - redis:/redis-data
+    ports:
+      - "8080:8080"
+    depends_on:
+      romm-db:
+        condition: service_healthy
+
+  romm-db:
+    image: mariadb:11
+    container_name: romm-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: romm
+      MARIADB_USER: romm-user
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD
+        - healthcheck.sh
+        - --connect
+        - --innodb_initialized
+      start_period: 60s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  resources:
+  redis:
+  database:
+```
+
+**Port 8080 is taken?** Change the **first** number, for example `"8090:8080"`, and use that one from here on.
+
+### 3. Start it
+
+```sh
+cd ~/romm
+docker compose up -d
+```
+
+The first time takes a few minutes. Then find the server's address:
+
+```sh
+ip route get 1.1.1.1
+```
+
+The number after `src`, such as `192.168.1.50`, is the one. On your phone or another computer, open `http://192.168.1.50:8080` with your own number. If the page does not open yet, give it another minute.
+
+Your router can give the server another number one day. To prevent that, look for **DHCP reservation** or **static address** in the router's settings.
+
+### 4. Make your account
+
+RomM asks three things the first time:
+
+1. **Setup library structure.** Systems it found in your folder are listed already. You can tick more to get empty folders for them, or go on with **Next**.
+2. **Create an admin user.** Choose a user name and a good password. Do this right away, as until then anyone on your network could.
+3. **Check metadata sources.** Go on with **Finish**. One source, Hasheous, is on already and needs no key. It gets a fingerprint of each file, not the file, and sends back names and covers. For more covers, [add other sources](https://docs.romm.app/latest/getting-started/metadata-providers/) later.
+
+Then log in.
+
+## Put your games in
+
+Each system has its own folder inside `roms`:
+
+```text
+roms/
+  snes/
+    Amber Bakery (USA).sfc
+  gba/
+    Copper Safari (Europe).gba
+  psx/
+    Two Moons (Europe)/
+      Two Moons (Europe) (Disc 1).chd
+      Two Moons (Europe) (Disc 2).chd
+```
+
+A game of several files gets a folder of its own. These folder names work for the systems Uchii plays:
+
+| System | Folder |
+|---|---|
+| NES, SNES, Nintendo 64 | `nes`, `snes`, `n64` |
+| Game Boy, Color, Advance | `gb`, `gbc`, `gba` |
+| Nintendo DS, 3DS | `nds`, `n3ds` |
+| GameCube, Wii, Wii U | `gc`, `wii`, `wiiu` |
+| PlayStation 1, 2, Portable | `psx`, `ps2`, `psp` |
+| Master System, Game Gear | `mastersystem`, `gamegear` |
+| Mega Drive, 32X, Mega CD | `megadrive`, `sega32x`, `segacd` |
+| Saturn, Dreamcast | `saturn`, `dreamcast` |
+| Neo Geo, arcade | `neogeo`, `arcade` or `mame` |
+
+These are the names EmuDeck uses, so a collection from there can stay as it is.
+
+Now let RomM look at them: choose **Run scan** on its home page, then **Scan**. Later it notices new files by itself, after about five minutes.
+
+A game that is **Not identified** still works. It only has no cover or description from the internet.
+
+## Connect Uchii
+
+<p class="callout note">This part comes with the next version of Uchii. Until then, you can set up the server and fill it.</p>
+
+Your handheld and your phone have to be on the same network as the server.
+
+1. On Uchii, open **Settings > Accounts** and scan the code with your phone.
+2. Under **RomM**, enter the address you open it with in your browser, such as `192.168.1.50:8080`, and choose **Connect**.
+3. When it says **Found it**, choose **Approve on RomM** and log in there.
+4. RomM shows **Authorize device**, with `platforms.read` and `roms.read`. Leave both on, leave **Token expires in** at **Never**, and choose **Approve**. Uchii says **Connected** a few seconds later, and how many games it found.
+
+You have ten minutes for this. Uchii never sees your password, and with those two rights it can look at your games and fetch them, but change nothing on the server. To cut it off, choose **Remove** on the Accounts screen, or delete Uchii in RomM under **Client API Tokens**.
+
+| Uchii says | What to do |
+|---|---|
+| **Could not be reached** | Is the server on, and is the handheld in the same network? |
+| **No RomM there** | Check the address, also the number after the colon |
+| **Please update RomM** | Uchii needs RomM 5.0 or newer |
+| **Needs https** | The address is outside your home, see [Away from home](#away-from-home) |
+| **Connect it again** | The key was deleted on the server. Do the four steps once more |
+
+## Away from home
+
+At home, `http` and the server's number are fine. Uchii does not use plain `http` over the internet, because others could read along. Do not open port 8080 in your router either. Two safe ways:
+
+- **[Tailscale](https://tailscale.com)** on the server and the handheld is the easiest. Use the server's Tailscale number, which starts with `100.`, as the address.
+- **A web address of your own with `https`**, through a [reverse proxy](https://docs.romm.app/latest/install/reverse-proxy/). One that shows a login page of its own first will keep Uchii out.
+
+## Update and back up
+
+To update:
+
+```sh
+cd ~/romm
+docker compose pull
+docker compose up -d
+```
+
+This stays within RomM 5.5. For a newer one, first read what [its release](https://github.com/rommapp/romm/releases) says, then change the number in `docker-compose.yml`.
+
+What matters most is your `roms` folder: keep a copy of it on another drive. To keep RomM's accounts and lists too, save its database, and the `.env` file with it:
+
+```sh
+docker exec romm-db sh -c \
+  'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" romm' \
+  > romm-backup.sql
+```
+
+## When something is wrong
+
+| What you see | What to do |
+|---|---|
+| The page does not open | Run `docker compose ps`. Both should be **Up**. If not, `docker compose logs romm` says why |
+| It opens on the server, but not on your phone | Is the phone on the same Wi-Fi, and not on a guest network? A firewall on the server has to let port 8080 through |
+| **port is already allocated** | Another program uses 8080. Change the first number, as in [step 2](#2-say-what-to-run) |
+| RomM says no games were found | The folder in `LIBRARY` must have `roms` in it, not the games themselves. After a change, start it again as in [step 3](#3-start-it) |
+| **Access denied** for `romm-user` in the log | The passwords in `.env` changed after the first start. Put the old file back |
+| **Permission denied** on Fedora and similar | Add `:z` after `/romm/library`, `/romm/assets` and `/romm/config` in `docker-compose.yml` |
+
+## Next
+
+- [Emulated games](/docs/emulated/): emulators, BIOS files and saves.
+- [Playing emulated games](/docs/emulated-play/): states, fast forward, covers and borders.

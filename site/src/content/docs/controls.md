@@ -26,6 +26,10 @@ Press up from the top row to reach the status bar, and **A** there to open [Acti
 
 <kbd>Space</kbd> also works as <kbd>Enter</kbd>, and <kbd>Backspace</kbd> as <kbd>Escape</kbd>.
 
+## Mouse and trackpad
+
+Move the mouse or trackpad, and a gloved hand appears in your accent colour. It hides again when you use the controller, the keyboard or a finger.
+
 ## Touch
 
 - Drag to scroll. Flick, and it rolls on for a moment; touch it to stop it.
@@ -60,7 +64,7 @@ Tick **In colour** there to give them the colours of the real ones. These pages 
 
 ## Fast forward
 
-Two buttons together speed up an emulated game: hold **View** and press **RT**. **Settings > Controls > Fast forward in emulated games** changes them, see [Playing emulated games](/docs/emulated-play/#fast-forward).
+Two buttons together speed up an emulated game: on a Legion Go in Game Mode the **right Legion button** and **RT**, elsewhere **View** and **RT**. In **Settings > Controls > Fast forward in emulated games > Buttons** you press the ones you want instead, see [Playing emulated games](/docs/emulated-play/#fast-forward).
 
 ## The extra buttons on a Legion Go
 
@@ -81,7 +85,20 @@ These show in **Settings > Controls** only when Uchii finds the buttons. On hand
 | **Swap them with View and Menu** | **On**, **Off** | The two buttons trade places with View and Menu, in games too |
 | **Quick settings button in games** | **Uchii**, **Steam** | What the right button opens in a game. Shows only in Game Mode |
 
+| **What the buttons do** | | Lists what each of the four opens, in Uchii and in games, and how to fast forward |
+
 Each starts on the first choice, except the swap, which starts off.
+
+### With the swap on
+
+| Button | In Uchii | In a game started from Uchii |
+|---|---|---|
+| **View** | Menu | Steam menu |
+| **Menu** | Quick settings | Quick settings |
+| **Left Legion button** | Quick settings | View |
+| **Right Legion button** | Menu | Menu |
+
+Shortcuts move along: to fast forward, hold **Menu** and press **RT**. The hints on screen show the buttons that really do it. Another controller you connect is not swapped, so there it is **View** and **RT**.
 
 ## Next
 

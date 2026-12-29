@@ -306,8 +306,9 @@ func resuming(g: Game) -> void:
 
 
 func speed_up() -> void:
-	var view := SpeedUp.chosen(true)
-	t.eq([view, SpeedUp.words(view, SpeedUp.names("", false))], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first")
+	t.eq([SpeedUp.chosen(true).with, SpeedUp.words(SpeedUp.chosen(true), SpeedUp.names("Legion buttons", true)), SpeedUp.words(SpeedUp.chosen(true), SpeedUp.names("Legion buttons", false))], ["right", "Menu + RT", "Right Legion button + RT"], "at first with the button for our quick settings")
+	var view := SpeedUp.chosen(false)
+	t.eq([view, SpeedUp.words(view, SpeedUp.names("", false))], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first, where there is none")
 	Prefs.write("controls/fast_with", "right")
 	Prefs.write("controls/fast_how", "toggle")
 	Prefs.write("controls/fast_button", "x")

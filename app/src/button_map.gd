@@ -14,6 +14,8 @@ signal close_wanted
 ## Something for the emulator under our panel, see InGame.
 ## `slot`: where to save or load, -1 for none.
 signal game_wanted(what: String, slot: int)
+## A controller with these buttons is known now.
+signal found
 
 const BUS := "org.shadowblip.InputPlumber"
 const DEVICE := "/org/shadowblip/InputPlumber/CompositeDevice"
@@ -58,6 +60,8 @@ var _listener: Thread
 var _listener_id := 0
 ## The second Uchii that shows the panel over a game.
 var _panel_open := false
+## See ExtraButtons.looks_like.
+var looks_like := ExtraButtons.UNKNOWN
 ## When the right button went down, and when the one that goes with it did.
 var _down_at := -SHORT
 var _other_at := -SHORT
@@ -65,6 +69,13 @@ var _other_at := -SHORT
 ## so its menus have something to say about it.
 var game := func() -> Dictionary: return {"steam": true, "about": {"rows": []}}
 var _again := Timer.new()
+## ShortcutLayer is open: it needs the buttons also where they are Steam's.
+var learning := false:
+	set(on):
+		learning = on
+		check()
+## The button that goes together with the right one, see SpeedUp.
+var goes_with := "rt"
 
 
 func _ready() -> void:
@@ -82,6 +93,14 @@ static func can_cover_games() -> bool:
 ## True once a controller with these buttons is known.
 func is_here() -> bool:
 	return not _devices.is_empty()
+
+
+## Which maker's controller InputPlumber turns the handheld's into, by its name
+## for it ("xbox-elite", "ds5", "deck-uhid"). "" is one of none in ButtonIcons.
+static func pretends(type: String) -> String:
+	if type == "":
+		return ExtraButtons.UNKNOWN
+	return "xbox" if type.begins_with("xb") else "playstation" if type.begins_with("ds") else ""
 
 
 ## What to call the two buttons in the settings, on the device called `model`.
@@ -144,6 +163,7 @@ func _worked(mode: String) -> void:
 	_busy = false
 	_have = mode
 	if is_here() and _listener == null:
+		found.emit()
 		_listener = Thread.new()
 		_listener.start(_listen)
 	_go()
@@ -174,7 +194,7 @@ func _work(mode: String) -> void:
 		var next := original
 		if mode != "off":
 			var ours := mode
-			if (mode == "front" and not Prefs.read("controls/own_menus")) or (mode in IN_GAME and not (Prefs.read("controls/own_in_games") and can_cover_games())):
+			if (mode == "front" and not Prefs.read("controls/own_menus") and not learning) or (mode in IN_GAME and not (Prefs.read("controls/own_in_games") and can_cover_games())):
 				ours = "away"
 			next = remapped(original, ours, Prefs.read("controls/swap_legion"))
 		if name_of(next) != name_of(now):
@@ -193,9 +213,28 @@ func _find() -> void:
 				j = JSON.parse_string(model[0])
 			_names[path] = str(j.get("data", "")) if j is Dictionary else ""
 			_devices.append(path)
-			print("button map: %s" % _names[path])
+			looks_like = pretends(_target(path))
+			print("button map: %s, as %s" % [_names[path], looks_like])
 	if not _devices.is_empty():
 		_guard()
+
+
+## The kind of controller games see. Older versions do not say it.
+func _target(device: String) -> String:
+	var all: Variant = _property(device, FACE, "TargetDevices")
+	for path: Variant in all if all is Array else []:
+		if str(path).get_file().begins_with("gamepad"):
+			var type: Variant = _property(str(path), "org.shadowblip.Input.Target", "DeviceType")
+			return type if type is String else ""
+	return ""
+
+
+func _property(path: String, face: String, what: String) -> Variant:
+	var out := []
+	if OS.execute("busctl", ["--system", "--json=short", "get-property", BUS, path, face, what], out) != 0:
+		return null
+	var j: Variant = JSON.parse_string(out[0])
+	return j.get("data") if j is Dictionary else null
 
 
 ## Puts the player's map back if Uchii dies. It runs outside Uchii's own
@@ -289,7 +328,7 @@ func _open_panel() -> void:
 
 ## In front of a game this is all Uchii does with the controller, see main.gd.
 func _input(e: InputEvent) -> void:
-	if _want == "combo" and SpeedUp.is_pressed(e, Prefs.read("controls/fast_button")):
+	if _want == "combo" and SpeedUp.is_pressed(e, goes_with):
 		_other_at = Time.get_ticks_msec()
 
 

@@ -34,7 +34,7 @@ const DEFAULTS := {
 	"controls/swap_legion": false,
 	## The buttons that make an emulated game run fast, see SpeedUp.
 	"controls/fast_how": "hold",
-	"controls/fast_with": "view",
+	"controls/fast_with": "right",
 	"controls/fast_button": "rt",
 	## Square covers from SteamGridDB, once there is a key for it.
 	"art/covers": true,
