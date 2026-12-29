@@ -13,6 +13,7 @@ func run() -> void:
 	OS.execute("rm", ["-rf", base])
 	library()
 	page()
+	long_names()
 	own()
 	finding()
 	choosing()
@@ -70,6 +71,25 @@ func library() -> void:
 		g.title = RomSystems.name_of(name)
 		tiles.append(g)
 	t.eq(GameSearch.find(tiles, "snes").map(func(g: Game) -> String: return g.id), ["snes"], "a system is found by its short name")
+
+
+func long_names() -> void:
+	var games := []
+	for part in ["Mask of the Longest Night", "Song of the Longest Day"]:
+		games.append(rom("n64", "The Legend of Somebody Very Far Away - " + part))
+	var l := filled(games)
+	var art := Art.new()
+	var p := RomPage.new("n64", l, art)
+	t.root.add_child(p)
+	p.size = Vector2(1280, 800)
+	p.refresh()
+	for i: int in p._cells:
+		var name_: Label = p._cells[i].get_node("Name")
+		t.eq([name_.size.x <= p._tile, name_.get_minimum_size().x <= p._tile], [true, true], "a long name stays under its own cover")
+		var made_up: Label = p._cells[i].get_node("Back").get_children().filter(func(n: Node) -> bool: return n is Label)[0]
+		t.eq(Rect2(Vector2.ZERO, Vector2.ONE * p._tile).encloses(made_up.get_rect()), true, "and on a made-up one")
+	p.free()
+	art.free()
 
 
 func page() -> void:

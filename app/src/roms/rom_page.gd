@@ -287,10 +287,11 @@ func _cell(i: int) -> Control:
 	c.add_child(pic)
 	var name_ := Look.label(g.title, 16, 800, Look.c.text if i == _at else Look.c.muted)
 	name_.name = "Name"
-	name_.position = Vector2(2, _tile + 5)
-	name_.size = Vector2(_tile - 4, NAME_TALL - 4)
+	# Before the size: until then a label is never narrower than its text.
 	name_.clip_text = true
 	name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_.position = Vector2(2, _tile + 5)
+	name_.size = Vector2(_tile - 4, NAME_TALL - 4)
 	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# A made-up cover says it already.
 	name_.visible = not back.visible
@@ -431,10 +432,11 @@ class MadeUpCover:
 		shape.modulate.a = 0.35
 		add_child(shape)
 		var title := Look.label(g.title, 18, 900)
-		title.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 14)
 		title.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title.clip_text = true
 		title.max_lines_visible = 4
 		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		# Last, as with the names under covers.
+		title.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 14)
 		add_child(title)
