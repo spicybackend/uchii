@@ -30,6 +30,9 @@ const PANEL_KEYS := {
 const PANEL_REST: Array[String] = ["North", "West", "Guide", "Select", "Start", "LeftBumper", "RightBumper", "LeftStick", "RightStick", "LeftPaddle1", "LeftPaddle2", "RightPaddle1", "RightPaddle2", "RightPaddle3"]
 const NOBODY := "KeyF24"
 const UNIT := "uchii-panel"
+const IN_GAME: Array[String] = ["game", "combo"]
+## Longer than this is no short press, in milliseconds.
+const SHORT := 400
 ## Tells the panel, which is a program of its own, what game it is over.
 const GAME := "user://panel.json"
 ## Ends with Uchii, even when that is killed: Steam would wait for it and not
@@ -55,7 +58,10 @@ var _listener: Thread
 var _listener_id := 0
 ## The second Uchii that shows the panel over a game.
 var _panel_open := false
-## Asked when the panel opens: `{ steam, about }`. `steam`: a game of Steam's,
+## When the right button went down, and when the one that goes with it did.
+var _down_at := -SHORT
+var _other_at := -SHORT
+## Asked when the panel opens, by a worker: `{ steam, about }`. `steam`: a game of Steam's,
 ## so its menus have something to say about it.
 var game := func() -> Dictionary: return {"steam": true, "about": {"rows": []}}
 var _again := Timer.new()
@@ -88,9 +94,13 @@ func buttons_name() -> String:
 
 
 ## "front" while Uchii shows, "game" in a game it started, "away" elsewhere.
+## "combo" is a game in which the right button also goes together with others,
+## see SpeedUp: then a short press opens our quick settings.
 func want(mode: String) -> void:
 	_want = mode
-	if mode != "game" and _panel_open:
+	# Otherwise Uchii does not see the controller while a game is in front.
+	Input.ignore_joypad_on_unfocused_application = mode != "combo"
+	if mode not in IN_GAME and _panel_open:
 		_end_panel()
 	_go()
 
@@ -141,7 +151,7 @@ func _worked(mode: String) -> void:
 
 func _work(mode: String) -> void:
 	_lock.lock()
-	if mode == "game" and _panel_open:
+	if mode in IN_GAME and _panel_open:
 		mode = "panel"
 	if not _looked and mode != "off":
 		_looked = true
@@ -164,7 +174,7 @@ func _work(mode: String) -> void:
 		var next := original
 		if mode != "off":
 			var ours := mode
-			if (mode == "front" and not Prefs.read("controls/own_menus")) or (mode == "game" and not (Prefs.read("controls/own_in_games") and can_cover_games())):
+			if (mode == "front" and not Prefs.read("controls/own_menus")) or (mode in IN_GAME and not (Prefs.read("controls/own_in_games") and can_cover_games())):
 				ours = "away"
 			next = remapped(original, ours, Prefs.read("controls/swap_legion"))
 		if name_of(next) != name_of(now):
@@ -253,13 +263,39 @@ func _listen() -> void:
 			break
 		match meaning(line):
 			"panel":
-				if _want == "game" and not _panel_open:
-					_panel_open = true
-					_tell_panel.call_deferred()
+				_down_at = Time.get_ticks_msec()
+				if _want == "game":
+					_open_panel()
+			"let go":
+				# The main thread knows of the other button, but it wakes up
+				# only now and then during a game: the time is taken here.
+				if _want == "combo" and Time.get_ticks_msec() - _down_at < SHORT:
+					_let_go.call_deferred(_down_at)
 			"map": _again.start.call_deferred()
 
 
+func _let_go(down_at: int) -> void:
+	# What the controller did until now arrives with the next frame.
+	await get_tree().process_frame
+	if _want == "combo" and _other_at < down_at:
+		_open_panel()
+
+
+func _open_panel() -> void:
+	if not _panel_open:
+		_panel_open = true
+		WorkerThreadPool.add_task(_show_panel)
+
+
+## In front of a game this is all Uchii does with the controller, see main.gd.
+func _input(e: InputEvent) -> void:
+	if _want == "combo" and SpeedUp.is_pressed(e, Prefs.read("controls/fast_button")):
+		_other_at = Time.get_ticks_msec()
+
+
 static func meaning(line: String) -> String:
+	if line.contains("InputEvent ('%s', 0.0)" % SIGNAL):
+		return "let go"
 	if line.contains("InputEvent ('%s', 1.0)" % SIGNAL):
 		return "panel"
 	if line.contains("'ProfileName': <'") and not line.contains("'ProfileName': <'" + MARK):
@@ -267,12 +303,11 @@ static func meaning(line: String) -> String:
 	return ""
 
 
+## For the panel, just before it opens.
 func _tell_panel() -> void:
 	var f := FileAccess.open(GAME, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(game.call()))
-		f.close()
-	WorkerThreadPool.add_task(_show_panel)
 
 
 ## What `_tell_panel` wrote. Steam's menus are offered when that is unclear.
@@ -288,6 +323,7 @@ static func read_game() -> Dictionary:
 ## Runs until the panel closes. It starts outside Steam's process tree, or
 ## gamescope takes its window for one of the game's and shows that instead.
 func _show_panel() -> void:
+	_tell_panel()
 	_work("game")
 	var c := PackedStringArray(["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "systemd-run", "--user", "--quiet", "--collect", "--pipe", "--wait", "--unit=" + UNIT, "--property=TimeoutStopSec=3", "--setenv=DISPLAY=:0"])
 	for name_: String in ["HOME", "PATH", "XDG_DATA_HOME", "UCHII_SYS_DIR"]:
@@ -341,7 +377,7 @@ static func remapped(original: String, mode: String, swap: bool) -> String:
 		var left := "Select" if swap else "Guide"
 		var right := "Start" if swap else "QuickAccess"
 		ours[left] = "keyboard: KeyF14" if mode == "front" else _button("Guide")
-		ours[right] = {"front": "keyboard: KeyF13", "game": "dbus: " + SIGNAL}.get(mode, _button("QuickAccess"))
+		ours[right] = {"front": "keyboard: KeyF13", "game": "dbus: " + SIGNAL, "combo": "dbus: %s\n  - keyboard: %s" % [SIGNAL, SpeedUp.KEY]}.get(mode, _button("QuickAccess"))
 		if swap:
 			ours["Guide"] = _button("Select")
 			ours["QuickAccess"] = _button("Start")

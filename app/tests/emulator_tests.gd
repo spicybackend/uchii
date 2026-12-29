@@ -21,6 +21,7 @@ func run() -> void:
 	own_programs()
 	ending()
 	in_game()
+	speed_up()
 	OS.execute("rm", ["-rf", base])
 
 
@@ -268,3 +269,33 @@ done
 	DirAccess.rename_absolute(first + "5", first + "5" + InGame.ASIDE)
 	InGame.tidy(g)
 	t.eq([read.call(5), FileAccess.file_exists(first + "5" + InGame.ASIDE)], ["precious", false], "and comes back when Uchii ended in between")
+
+
+func speed_up() -> void:
+	var view := SpeedUp.chosen(true)
+	t.eq([view, SpeedUp.words(view, "")], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first")
+	Prefs.write("controls/fast_with", "right")
+	Prefs.write("controls/fast_how", "toggle")
+	Prefs.write("controls/fast_button", "x")
+	var right := SpeedUp.chosen(true)
+	t.eq([right.with, SpeedUp.chosen(false).with, SpeedUp.words(right, "Right Legion button")], ["right", "view", "Right Legion button + X"], "without that button it is View")
+	var ra := SpeedUp.retroarch(view)
+	t.eq([ra.input_enable_hotkey_btn, ra.input_hold_fast_forward_axis, ra.input_toggle_fast_forward_axis], ["6", "+5", "nul"], "RetroArch")
+	ra = SpeedUp.retroarch(right)
+	t.eq([ra.input_enable_hotkey, ra.input_enable_hotkey_btn, ra.input_toggle_fast_forward_btn, ra.input_hotkey_device_merge], ["pause", "nul", "2", "true"], "and with a key")
+	t.eq([SpeedUp.pcsx2(view).HoldTurbo, SpeedUp.pcsx2(right).ToggleTurbo, SpeedUp.pcsx2({}).HoldTurbo], ["SDL-0/Back & SDL-0/+RightTrigger", "Keyboard/Pause & SDL-0/FaceWest", "Keyboard/Period"], "PCSX2")
+	t.eq([SpeedUp.PCSX2_FIRST.SaveStateToSlot, SpeedUp.PCSX2_FIRST.LoadStateFromSlot, SpeedUp.PCSX2_FIRST.OpenPauseMenu], ["Keyboard/F1", "Keyboard/F3", "Keyboard/Escape"], "the keys the quick settings press are there")
+	t.eq([SpeedUp.ppsspp(view)["Fast-forward"], SpeedUp.ppsspp(right).SpeedToggle], ["1-61,10-196:10-4036", "1-68,1-121:10-191"], "PPSSPP")
+	t.eq(SpeedUp.dolphin(right, "Pad").values()[0], "Tab | toggle(Pause & `SDL/0/Pad:Button W`)", "Dolphin")
+	t.eq(SpeedUp.dolphin(view, "").values()[0], "Tab", "without a controller only the keyboard")
+	var dir := base + "/fast"
+	t.eq([SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, view), SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, {})], [false, true, true, false], "off is written once, and only after it was on")
+	t.put(base + "/bom.ini", "\uFEFF[A]\nx = 1\n")
+	EmulatorFiles.ini(base + "/bom.ini", {}, {"A": {"x": 2}})
+	t.eq(FileAccess.get_file_as_string(base + "/bom.ini"), "[A]\nx = 2\n", "a mark before the first section")
+	var press := InputEventJoypadMotion.new()
+	press.axis = JOY_AXIS_TRIGGER_RIGHT
+	press.axis_value = 1.0
+	t.eq([SpeedUp.is_pressed(press, "rt"), SpeedUp.is_pressed(press, "x")], [true, false], "only the button that was chosen")
+	for id: String in ["with", "how", "button"]:
+		Prefs.write("controls/fast_" + id, Prefs.DEFAULTS["controls/fast_" + id])

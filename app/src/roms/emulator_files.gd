@@ -11,7 +11,8 @@ static func ini(path: String, first: Dictionary, always: Dictionary, between := 
 	var lines: Array[String] = []
 	var is_new := not FileAccess.file_exists(path)
 	if not is_new:
-		lines.assign(FileAccess.get_file_as_string(path).split("\n"))
+		# PPSSPP starts its files with a mark that is no text.
+		lines.assign(FileAccess.get_file_as_string(path).trim_prefix("\uFEFF").split("\n"))
 		while not lines.is_empty() and lines[-1] == "":
 			lines.pop_back()
 	var before := lines.duplicate()

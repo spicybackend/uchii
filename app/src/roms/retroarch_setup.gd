@@ -58,6 +58,8 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 		# How our quick settings reach it, see InGame.
 		"stdin_cmd_enable": "true",
 	})
+	if SpeedUp.is_due(s.dir, s.fast):
+		set_now.merge(SpeedUp.retroarch(s.fast))
 	EmulatorFiles.ini(now, {}, {"": _quoted(set_now)})
 	return PackedStringArray(["--config", config, "--appendconfig", now, "--fullscreen", "-L", s.core, s.rom])
 

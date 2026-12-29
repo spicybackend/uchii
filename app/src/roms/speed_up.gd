@@ -1,0 +1,121 @@
+class_name SpeedUp
+## Two buttons that make an emulated game run fast. The emulators watch for them
+## themselves, so nothing is in between. Each has its own words for buttons,
+## those of an Xbox 360 controller, which Steam Input looks like. Only with
+## Uchii's settings for the emulator.
+
+const HOW := {"hold": "While held", "toggle": "On and off", "off": "Off"}
+const BUTTONS := {"rt": "RT", "rb": "RB", "lb": "LB", "x": "X", "y": "Y"}
+## The button beside the screen that opens our quick settings in games cannot
+## be seen by a game. ButtonMap lets it hold down a key that nothing else uses.
+const KEY := "KeyPause"
+const WITH := {"view": "View", "menu": "Menu", "right": "Quick settings button"}
+
+const RETROARCH := {"view": "6", "menu": "7", "lb": "4", "rb": "5", "x": "2", "y": "3"}
+const PCSX2 := {"view": "SDL-0/Back", "menu": "SDL-0/Start", "right": "Keyboard/Pause", "rt": "SDL-0/+RightTrigger", "rb": "SDL-0/RightShoulder", "lb": "SDL-0/LeftShoulder", "x": "SDL-0/FaceWest", "y": "SDL-0/FaceNorth"}
+const PPSSPP := {"view": "10-196", "menu": "10-197", "right": "1-121", "rt": "10-4036", "rb": "10-195", "lb": "10-194", "x": "10-191", "y": "10-188"}
+const DOLPHIN := {"view": "Back", "menu": "Start", "rt": "Trigger R", "rb": "Shoulder R", "lb": "Shoulder L", "x": "Button W", "y": "Button N"}
+## What these have when nobody chose anything. They only write that themselves
+## when the whole file is missing.
+const PPSSPP_FIRST := {
+	"Up": "1-19,10-19", "Down": "1-20,10-20", "Left": "1-21,10-21", "Right": "1-22,10-22", "Circle": "1-52,10-190", "Cross": "1-54,10-189", "Square": "1-29,10-191", "Triangle": "1-47,10-188",
+	"Start": "1-62,10-197", "Select": "1-66,10-196", "L": "1-45,10-194", "R": "1-51,10-195", "An.Up": "1-37,10-4003", "An.Down": "1-39,10-4002", "An.Left": "1-38,10-4001", "An.Right": "1-40,10-4000",
+	"Analog limiter": "1-60", "RapidFire": "1-59", "Pause": "1-111,10-109,10-104,10-4034", "Pause (no menu)": "1-138", "Analog speed": "10-4036", "Rewind": "1-67", "Toggle Debugger": "1-142",
+	"RightAn.Up": "10-4029", "RightAn.Down": "10-4028", "RightAn.Left": "10-4023", "RightAn.Right": "10-4022",
+}
+
+const PCSX2_FIRST := {
+	"ToggleFullscreen": "Keyboard/Alt & Keyboard/Return", "CycleAspectRatio": "Keyboard/F6", "CycleInterlaceMode": "Keyboard/F5", "ToggleMipmapMode": "Keyboard/Insert",
+	"GSDumpMultiFrame": "Keyboard/Control & Keyboard/Shift & Keyboard/F8", "Screenshot": "Keyboard/F8", "GSDumpSingleFrame": "Keyboard/Shift & Keyboard/F8", "ToggleSoftwareRendering": "Keyboard/F9",
+	"ZoomIn": "Keyboard/Control & Keyboard/Plus", "ZoomOut": "Keyboard/Control & Keyboard/Minus", "InputRecToggleMode": "Keyboard/Shift & Keyboard/R", "LoadStateFromSlot": "Keyboard/F3",
+	"SaveStateToSlot": "Keyboard/F1", "NextSaveStateSlot": "Keyboard/F2", "PreviousSaveStateSlot": "Keyboard/Shift & Keyboard/F2", "OpenPauseMenu": "Keyboard/Escape",
+	"ToggleFrameLimit": "Keyboard/F4", "TogglePause": "Keyboard/Space", "ToggleSlowMotion": "Keyboard/Shift & Keyboard/Backtab",
+}
+
+
+## `{ how, with, button }`, or empty when it is off. `right`: the button beside
+## the screen can be used now; without it that choice means View.
+static func chosen(right: bool) -> Dictionary:
+	var how: String = Prefs.read("controls/fast_how")
+	if how == "off":
+		return {}
+	var with: String = Prefs.read("controls/fast_with")
+	return {"how": how, "with": "view" if with == "right" and not right else with, "button": Prefs.read("controls/fast_button")}
+
+
+static func is_pressed(e: InputEvent, button: String) -> bool:
+	if button == "rt":
+		return e is InputEventJoypadMotion and e.axis == JOY_AXIS_TRIGGER_RIGHT and e.axis_value > 0.3
+	return e is InputEventJoypadButton and e.pressed and e.button_index == {"rb": JOY_BUTTON_RIGHT_SHOULDER, "lb": JOY_BUTTON_LEFT_SHOULDER, "x": JOY_BUTTON_X, "y": JOY_BUTTON_Y}[button]
+
+
+## In words, for the settings. `right_name`: what that button is called here.
+static func words(c: Dictionary, right_name: String) -> String:
+	return "Off" if c.is_empty() else "%s + %s" % [right_name if c.with == "right" else WITH[c.with], BUTTONS[c.button]]
+
+
+## Whether to write it. When the player turns it off, once more, to take it
+## out; after that the emulator's own settings are left alone.
+static func is_due(dir: String, c: Dictionary) -> bool:
+	var mark := dir + "/fast_forward"
+	if not c.is_empty():
+		EmulatorFiles.write(mark, "")
+		return true
+	return FileAccess.file_exists(mark) and DirAccess.remove_absolute(mark) == OK
+
+
+static func retroarch(c: Dictionary) -> Dictionary:
+	var out := {"input_enable_hotkey": "nul", "input_enable_hotkey_btn": "nul", "input_hotkey_device_merge": "false"}
+	for how: String in ["hold", "toggle"]:
+		for kind: String in ["btn", "axis"]:
+			out["input_%s_fast_forward_%s" % [how, kind]] = "nul"
+	if c.is_empty():
+		return out
+	if c.with == "right":
+		out.input_enable_hotkey = "pause"
+		out.input_hotkey_device_merge = "true"
+	else:
+		out.input_enable_hotkey_btn = RETROARCH[c.with]
+	if c.button == "rt":
+		out["input_%s_fast_forward_axis" % c.how] = "+5"
+	else:
+		out["input_%s_fast_forward_btn" % c.how] = RETROARCH[c.button]
+	return out
+
+
+static func pcsx2(c: Dictionary) -> Dictionary:
+	var out := {"HoldTurbo": "Keyboard/Period", "ToggleTurbo": "Keyboard/Tab"}
+	if not c.is_empty():
+		out[{"hold": "HoldTurbo", "toggle": "ToggleTurbo"}[c.how]] = "%s & %s" % [PCSX2[c.with], PCSX2[c.button]]
+	return out
+
+
+static func ppsspp(c: Dictionary) -> Dictionary:
+	var out := {"Fast-forward": "1-61", "SpeedToggle": "1-68"}
+	if not c.is_empty():
+		out[{"hold": "Fast-forward", "toggle": "SpeedToggle"}[c.how]] += ",%s:%s" % [PPSSPP[c.with], PPSSPP[c.button]]
+	return out
+
+
+## `pad`: what Dolphin calls the controller.
+static func dolphin(c: Dictionary, pad: String) -> Dictionary:
+	var keys := "Tab"
+	if not c.is_empty() and pad != "":
+		var on := func(button: String) -> String: return "`SDL/0/%s:%s`" % [pad, DOLPHIN[button]]
+		var both := "(%s & %s)" % ["Pause" if c.with == "right" else on.call(c.with), on.call(c.button)]
+		keys = "Tab | " + (both if c.how == "hold" else "toggle%s" % both)
+	return {"Emulation Speed/Disable Emulation Speed Limit": keys}
+
+
+static func dolphin_first() -> Dictionary:
+	var out := {"Device": "XInput2/0/Virtual core pointer", "General/Toggle Pause": "F10", "General/Stop": "Escape", "General/Toggle Fullscreen": "@(Alt+Return)", "General/Take Screenshot": "F9"}
+	for i in range(1, 9):
+		out["Load State/Load State Slot %d" % i] = "F%d" % i
+		out["Save State/Save State Slot %d" % i] = "@(Shift+F%d)" % i
+	return out
+
+
+## It knows no two buttons together. A DS has no RT, so that one does it alone.
+static func melonds(c: Dictionary) -> Dictionary:
+	var rt := 0xFFFF | 0x10000 | (2 << 20) | (5 << 24)
+	return {"HK_FastForward": rt if c.get("how") == "hold" else -1, "HK_FastForwardToggle": rt if c.get("how") == "toggle" else -1}

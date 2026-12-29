@@ -26,6 +26,8 @@ class Start:
 	var bios := {}
 	## The settings file of a border around the game, see Borders, or "".
 	var border := ""
+	## The buttons for running fast, see SpeedUp.chosen.
+	var fast := {}
 
 
 const SYSTEMS := {"ppsspp": ["psp"], "pcsx2": ["ps2"], "dolphin": ["gc", "wii"], "azahar": ["n3ds"], "cemu": ["wiiu"], "melonds": ["nds"]}
@@ -67,6 +69,8 @@ static func _ppsspp(s: Start) -> PackedStringArray:
 	EmulatorFiles.lead(stick + "/PSP/SAVEDATA", s.saves + "/psp/SAVEDATA")
 	EmulatorFiles.lead(stick + "/PSP/PPSSPP_STATE", s.saves + "/psp/states")
 	EmulatorFiles.ini(stick + "/PSP/SYSTEM/ppsspp.ini", {"General": {"FirstRun": "False", "CheckForNewVersion": "False"}}, {})
+	if SpeedUp.is_due(s.dir, s.fast):
+		EmulatorFiles.ini(stick + "/PSP/SYSTEM/controls.ini", {"ControlMapping": SpeedUp.PPSSPP_FIRST}, {"ControlMapping": SpeedUp.ppsspp(s.fast)})
 	return PackedStringArray(["--fullscreen", "--pause-menu-exit", "--memstick=" + stick, s.rom])
 
 
@@ -85,12 +89,14 @@ static func _pcsx2(s: Start) -> PackedStringArray:
 	var always := {"Folders": {"Bios": bios, "MemoryCards": s.saves + "/ps2/memcards", "Savestates": s.saves + "/ps2/states"}}
 	if file != "":
 		always["Filenames"] = {"BIOS": file}
+	if SpeedUp.is_due(s.dir, s.fast):
+		always["Hotkeys"] = SpeedUp.pcsx2(s.fast)
 	# It makes a folder PCSX2 in the one it is given.
 	EmulatorFiles.ini(s.dir + "/data/PCSX2/inis/PCSX2.ini", {
 		"UI": {"SettingsVersion": 1, "SetupWizardIncomplete": "false", "ConfirmShutdown": "false"},
 		"AutoUpdater": {"CheckAtStartup": "false"},
 		"InputSources": {"SDL": "true", "SDLControllerEnhancedMode": "false"},
-		"Pad1": pad,
+		"Pad1": pad, "Hotkeys": SpeedUp.PCSX2_FIRST,
 	}, always)
 	return PackedStringArray(["-datapath", s.dir + "/data", "-fullscreen", "-batch", "-nogui", "--", s.rom])
 
@@ -121,6 +127,8 @@ static func _dolphin(s: Start) -> PackedStringArray:
 		"Nunchuk/Stick/Up": "`Left Y+`", "Nunchuk/Stick/Down": "`Left Y-`", "Nunchuk/Stick/Left": "`Left X-`", "Nunchuk/Stick/Right": "`Left X+`", "Rumble/Motor": "Motor"}
 	EmulatorFiles.ini(user + "/Config/GCPadNew.ini", {"GCPad1": gc}, {"GCPad1": device} if s.pad != "" else {})
 	EmulatorFiles.ini(user + "/Config/WiimoteNew.ini", {"Wiimote1": wii}, {"Wiimote1": device} if s.pad != "" else {})
+	if SpeedUp.is_due(s.dir, s.fast):
+		EmulatorFiles.ini(user + "/Config/Hotkeys.ini", {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": SpeedUp.dolphin(s.fast, s.pad)})
 	return PackedStringArray(["-u", user, "-b", "-e", s.rom])
 
 
@@ -177,6 +185,8 @@ static func _melonds(s: Start) -> PackedStringArray:
 	for pair: Array in [["Up", 0x1, 1, 1], ["Down", 0x4, 1, 0], ["Left", 0x8, 0, 1], ["Right", 0x2, 0, 0]]:
 		# The left stick does the same as the D-pad.
 		pad[pair[0]] = 0x100 | pair[1] | 0x10000 | (pair[2] << 24) | (pair[3] << 20)
-	EmulatorFiles.ini(s.dir + "/config/melonDS/melonDS.toml", {"Instance0.Joystick": pad, "Instance0": {"JoystickID": 0}},
-		{"Instance0": {"SaveFilePath": "\"%s/nds/saves\"" % s.saves, "SavestatePath": "\"%s/nds/states\"" % s.saves}})
+	var always := {"Instance0": {"SaveFilePath": "\"%s/nds/saves\"" % s.saves, "SavestatePath": "\"%s/nds/states\"" % s.saves}}
+	if SpeedUp.is_due(s.dir, s.fast):
+		always["Instance0.Joystick"] = SpeedUp.melonds(s.fast)
+	EmulatorFiles.ini(s.dir + "/config/melonDS/melonDS.toml", {"Instance0.Joystick": pad, "Instance0": {"JoystickID": 0}}, always)
 	return PackedStringArray(["-f", s.rom])

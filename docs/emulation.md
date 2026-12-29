@@ -112,6 +112,10 @@ Saves of one emulator may not work in another.
   | PPSSPP | In its menu | In its menu | | Yes |
 
   Press left or right on **Save slot** to choose where to save and load. Saving again in a slot replaces what was in it. A game starts with the slot you saved last, except in Dolphin, which starts with slot 1. The game's own saves are apart from all this.
+- **Fast forward** with two buttons: hold **View** and **RT**. In **Settings > Controls > Fast forward in emulated games** you choose other buttons, or that pressing them turns it on and off.
+  - It works in RetroArch, PCSX2, Dolphin, PPSSPP and melonDS, with Uchii's settings for them.
+  - Where Uchii's quick settings open over games, the right button beside the screen can be the one you hold. A short press still opens the quick settings.
+  - In melonDS it is always RT alone. Game Boy games in Gambatte speed up with RT alone too.
 - **RetroArch's own menu** opens when you press both sticks in.
 - What you change inside an emulator stays. Uchii only sets the folders and the controller again.
 

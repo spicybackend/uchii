@@ -26,6 +26,10 @@ const DEFAULTS := {
 	"controls/own_in_games": true,
 	## Those two trade places with View and Menu, in games too.
 	"controls/swap_legion": false,
+	## The buttons that make an emulated game run fast, see SpeedUp.
+	"controls/fast_how": "hold",
+	"controls/fast_with": "view",
+	"controls/fast_button": "rt",
 	## Square covers from SteamGridDB, once there is a key for it.
 	"art/covers": true,
 	## Off: playing one takes about four times the processor of a still home screen.

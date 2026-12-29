@@ -8,6 +8,9 @@ enum { LOADING, HOME, MOVING, STARTING, PLAYING }
 const BUSY := 6900
 const RESTING := 33000
 const AWAY := 250000
+## The same while a game uses the right button together with others, which has
+## to be noticed at once.
+const AWAY_COMBO := 40000
 
 var state := LOADING
 ## What has a tile: games from stores, systems, and pinned ROM games.
@@ -86,6 +89,7 @@ func _ready() -> void:
 	_buttons.close_wanted.connect(_close_game)
 	_buttons.game_wanted.connect(_player.do)
 	_buttons.game = _game_under_panel
+	_player.fast_buttons = _fast_buttons
 	add_child(_system)
 	add_child(_web)
 	_art.web = _web
@@ -171,6 +175,15 @@ func _ready() -> void:
 	_buttons.want("front")
 
 
+func _fast_buttons() -> Dictionary:
+	return SpeedUp.chosen(_buttons.is_here() and ButtonMap.can_cover_games() and Prefs.read("controls/own_in_games"))
+
+
+## The right button works together with others in the game that runs now.
+func _is_combo() -> bool:
+	return _started != null and _started.store == "rom" and _player.is_ours() and _fast_buttons().get("with") == "right"
+
+
 ## Steam's menus only have something to say about games of its own. In others
 ## its button still opens them.
 func _game_under_panel() -> Dictionary:
@@ -191,10 +204,12 @@ func _notification(what: int) -> void:
 				_play_quietly(true)
 				print("handed over to the game")
 				Prefs.write("home/last_started", {"key": _started.key(), "at": int(Time.get_unix_time_from_system())})
-			_buttons.want("game" if state == PLAYING else "away")
-			OS.low_processor_usage_mode_sleep_usec = AWAY
+			_pad.keys_only = state == PLAYING
+			_buttons.want(("combo" if _is_combo() else "game") if state == PLAYING else "away")
+			OS.low_processor_usage_mode_sleep_usec = AWAY_COMBO if state == PLAYING and _is_combo() else AWAY
 		NOTIFICATION_APPLICATION_FOCUS_IN:
 			_wake()
+			_pad.keys_only = false
 			_buttons.want("front")
 			if state == PLAYING and _player.is_running():
 				# Emulators change windows while they start.
@@ -1037,10 +1052,36 @@ func _control_rows() -> Array:
 		rows.append(["swap_legion", "arrows-left-right", "Swap them with View and Menu", _on_off("controls/swap_legion")])
 		if ButtonMap.can_cover_games():
 			rows.append(["own_in_games", "sliders-horizontal", "Quick settings button in games", "Uchii" if Prefs.read("controls/own_in_games") else "Steam"])
+	if OS.get_name() == "Linux":
+		rows.append(["fast", "fast-forward", "Fast forward in emulated games", SpeedUp.words(_fast_buttons(), _right_name())])
 	return rows
 
 
+func _right_name() -> String:
+	return "Right " + _buttons.buttons_name().trim_suffix("s") if _buttons.is_here() else SpeedUp.WITH.right
+
+
+func _fast_rows() -> Array:
+	var c := _fast_buttons()
+	var rows := [["how", "fast-forward", "Fast forward", SpeedUp.HOW[Prefs.read("controls/fast_how")]]]
+	if not c.is_empty():
+		rows.append(["with", "game-controller", "Hold down", _right_name() if c.with == "right" else SpeedUp.WITH[c.with]])
+		rows.append(["button", "plus", "And press", SpeedUp.BUTTONS[c.button]])
+	return rows
+
+
+## Each row goes on to its next choice.
+func _fast_picked(id: String) -> void:
+	var all: Array = {"how": SpeedUp.HOW, "with": SpeedUp.WITH, "button": SpeedUp.BUTTONS}[id].keys()
+	if id == "with" and not (_buttons.is_here() and ButtonMap.can_cover_games() and Prefs.read("controls/own_in_games")):
+		all.erase("right")
+	Prefs.write("controls/fast_" + id, all[(all.find(Prefs.read("controls/fast_" + id)) + 1) % all.size()])
+
+
 func _control_picked(id: String) -> void:
+	if id == "fast":
+		_open_menu_of("Fast forward", _fast_rows, _fast_picked, false, "Hold the first button, then press the second. It changes the next time you start a game. In DS games, RT alone does it.")
+		return
 	Prefs.flip("controls/" + id)
 	if id == "swap_confirm":
 		_build()

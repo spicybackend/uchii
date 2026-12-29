@@ -90,6 +90,11 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
   - RetroArch 1.22 cannot be told in which slot to save, only to go up or down, and its own menu changes the slot too. So `save_in` checks where the state went and moves it. Locking the other states is not enough: RetroArch waits for a locked file and then writes over it. Newer versions have `SAVE_STATE_SLOT`.
   - The others get keys through the X server's XTEST. Shift has to be down well before F1: Dolphin otherwise sees F1 alone, which loads the old state, and then saves that over the new one.
   - Tried on the PC with RetroArch, Dolphin, melonDS and PPSSPP. PCSX2's keys come from its settings file and were not tried, as that needs a BIOS. Not tried in Game Mode yet.
+- **Fast forward by button** (`speed_up.gd`): each emulator watches for the two buttons itself, with Xbox 360 numbers.
+  - InputPlumber maps one button at a time, so the right button beside the screen sends its D-Bus signal and also holds down Pause (map "Uchii combo"). The emulators combine that key with a controller button. Uchii opens its panel only after a short press without the other button.
+  - For that it has to see the controller behind the game, which is off otherwise (`Input.ignore_joypad_on_unfocused_application`). `Pad.keys_only` keeps the menus still meanwhile.
+  - PCSX2, PPSSPP and Dolphin do not add their own shortcuts to a file that has some, so all of them are written for a new one.
+  - Tried on the PC, all but PCSX2. The map with two targets was not tried on a Legion Go yet.
 - **Covers** (`rom_covers.gd`): libretro's list of names for a system is fetched once a month and compared without spelling, so other regions and older names are found.
 - **Art for systems**: SteamGridDB has a page for each machine; `RomSystems.ART` holds their numbers, as a search by name finds games instead.
 - A whole system's covers are fetched when its page opens, three at a time, the ones on screen first. Three failures in a row end it: that is the connection. Nothing is fetched during a game.

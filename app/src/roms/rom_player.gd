@@ -24,6 +24,8 @@ var _stopping := false
 ## Counts, so that one that was called off starts nothing.
 var _drawing := 0
 var _border := ""
+## Asked at each start, see SpeedUp.chosen.
+var fast_buttons := func() -> Dictionary: return SpeedUp.chosen(false)
 ## Where RetroArch hears us, see InGame, or "".
 var _door := ""
 ## The game runs faster than it should.
@@ -132,6 +134,7 @@ func _launch() -> void:
 	s.known = library.known
 	s.bios = needed_bios(id)
 	s.border = _border
+	s.fast = fast_buttons.call()
 	if _choice.begins_with("ra:"):
 		s.core = RetroArchSetup.find_core(_choice.trim_prefix("ra:"), library.installed.retroarch.kind == "flatpak")
 	var pads := Input.get_connected_joypads()
@@ -184,6 +187,11 @@ func _look() -> void:
 		_fail("%s closed again right away. %s" % [emulator(), why])
 	else:
 		ended.emit()
+
+
+## Whether the emulator runs with Uchii's settings.
+func is_ours() -> bool:
+	return is_running() and Emulators.uses_ours(Emulators.program_of(_choice))
 
 
 ## What the quick settings can do to the game now, see InGame.about.
