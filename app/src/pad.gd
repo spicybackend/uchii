@@ -4,6 +4,7 @@ extends Node
 
 signal moved(direction: Vector2i)
 signal pressed(action: String)
+## Anything at all came in, a finger or the mouse too.
 signal used
 ## The confirm button was kept down.
 signal held
@@ -63,6 +64,9 @@ static func glyph(action: String) -> String:
 
 
 func _input(e: InputEvent) -> void:
+	if e is InputEventMouse or e is InputEventScreenTouch or e is InputEventScreenDrag:
+		used.emit()
+		return
 	if keys_only and (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
 	if e is InputEventJoypadButton:

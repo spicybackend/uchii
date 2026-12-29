@@ -837,4 +837,10 @@ func holding() -> void:
 	pad._process(0.5)
 	key.call(KEY_ENTER, false)
 	eq(got, ["moved"], "moving on meanwhile starts nothing")
+	# Anything the player does has to bring back the full frame rate.
+	var awake := [0]
+	pad.used.connect(func() -> void: awake[0] += 1)
+	for e: InputEvent in [InputEventScreenTouch.new(), InputEventScreenDrag.new(), InputEventMouseMotion.new(), InputEventMouseButton.new()]:
+		pad._input(e)
+	eq(awake[0], 4, "a finger and the mouse wake Uchii too")
 	pad.free()
