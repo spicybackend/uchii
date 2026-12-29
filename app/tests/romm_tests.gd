@@ -15,6 +15,10 @@ func _init(runner: SceneTree) -> void:
 func run() -> void:
 	addresses()
 	reports()
+	names_of_systems()
+	reading()
+	joining()
+	matching()
 	if not _start():
 		t.eq(false, true, "python3 starts scripts/demo_romm.py")
 		return
@@ -26,6 +30,8 @@ func run() -> void:
 	await pairing()
 	await phone()
 	await screen()
+	await library()
+	await large()
 	api.queue_free()
 	OS.set_environment("UCHII_ROMM", "")
 	OS.kill(server.pid)
@@ -34,9 +40,9 @@ func run() -> void:
 # ---- the stand-in
 
 
-func _start() -> bool:
+func _start(games := "300") -> bool:
 	var script := ProjectSettings.globalize_path("res://").path_join("../scripts/demo_romm.py").simplify_path()
-	server = OS.execute_with_pipe("python3", [script, "--port", "0", "--games", "300", "--tied"])
+	server = OS.execute_with_pipe("python3", [script, "--port", "0", "--games", games, "--tied"])
 	if server.is_empty():
 		return false
 	base = (server.stdio as FileAccess).get_line().strip_edges()
@@ -135,6 +141,7 @@ func reports() -> void:
 
 func asking() -> void:
 	t.eq(["http://a", "http://a:80/b", "https://[::1]", "https://[::1]:8"].map(RommAddress.has_port), [false, true, false, true], "a port of its own")
+	t.eq(["http://a", "http://a:81/b/c", "https://[fd00::1]", "https://[fd00::1]:8/x"].map(RommAddress.parts), [["a", 80, ""], ["a", 81, "/b/c"], ["fd00::1", 443, ""], ["fd00::1", 8, "/x"]], "the parts of an address")
 	t.eq([RommApi.is_old("4.8.1"), RommApi.is_old("5.0.0"), RommApi.is_old("5.6.0-alpha.1"), RommApi.is_old("12.0"), RommApi.is_old("development")], [true, false, false, false, false], "which versions are too old")
 	t.eq(await _wait(api.hello.bind(base)), ["ok", "5.5.2"], "it says its version")
 	await _demo("version=4.9.0")
@@ -166,7 +173,7 @@ func asking() -> void:
 	t.eq(page, ["ok", [250.0, 250.0, true, 251.0]], "the second page, by number")
 	t.eq((await _wait(api.games.bind(0, "2099-01-01T00:00:00+00:00", func(json: Variant) -> Variant: return json.total)))[1], 0.0, "only what changed since then")
 	await _demo("forget=1")
-	var path := "/assets/romm/resources/roms/1/2/cover/small.png?ts=2026-12-01 00:00:02+00:00"
+	var path := "/assets/romm/resources/roms/1/2/cover/small.png?ts=2026-12-01 00:00:02"
 	var got: Array = await _wait(api.picture.bind(path))
 	var image := Image.new()
 	t.eq([got[0], image.load_png_from_buffer(got[1])], ["ok", OK], "a cover")
@@ -228,19 +235,28 @@ func misbehaving() -> void:
 	t.eq((await _wait(api.pair.bind(base, "a-device")))[0], "busy", "asked too often")
 	await _demo("busy=0&silent=1")
 	api.patience = 0.6
-	api.patience_long = 0.6
 	slowest = 0
 	t.eq([(await _wait(api.hello.bind(base)))[0], (await _wait(api.platforms.bind(any)))[0]], ["offline", "offline"], "no answer")
 	t.eq(slowest < 300, true, "and the picture does not stop meanwhile")
 	await _demo("silent=0&slow=1")
 	api.patience = 5.0
-	api.patience_long = 5.0
 	t.eq((await _wait(api.hello.bind(base)))[0], "ok", "a slow one is given time")
 	await _demo("slow=0")
 	t.eq((await _wait(api.hello.bind("http://127.0.0.1:1")))[0], "offline", "nobody there")
-	t.eq((await _wait(api.hello.bind(base.replace("http:", "https:"))))[0] in ["unsafe", "offline"], true, "no HTTPS there")
+	t.eq((await _wait(api.hello.bind(base.replace("http:", "https:"))))[0] == "unsafe", true, "no HTTPS there")
+	slowest = 0
+	var gone := RommApi.new()
+	t.root.add_child(gone)
+	await _demo("silent=1")
+	var heard := []
+	gone.hello(base, func(how: String, _v: Variant) -> void: heard.append(how))
+	await t.create_timer(0.2).timeout
+	var from := Time.get_ticks_msec()
+	gone.free()
+	t.eq([Time.get_ticks_msec() - from < 200, heard], [true, []], "closing Uchii does not wait for a silent server")
+	await _demo("silent=0")
 	t.eq((await _wait(api.hello.bind(base + "/nothing")))[0], "other", "something else there")
-	t.eq([RommApi.outcome(0, 401, false), RommApi.outcome(0, 401, true), RommApi.outcome(0, 403, true), RommApi.outcome(0, 502, true), RommApi.outcome(HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR, 0, true)], ["gate", "refused", "refused", "offline", "unsafe"], "what the numbers mean")
+	t.eq([RommApi.outcome(401, false), RommApi.outcome(401, true), RommApi.outcome(403, true), RommApi.outcome(502, true), RommApi.outcome(308, true), RommApi.outcome(422, true)], ["gate", "refused", "refused", "offline", "moved", "other"], "what the numbers mean")
 	for json: Variant in [null, [], {}, {"device_code": "0".repeat(64), "user_code": "ABCD2345", "verification_path_complete": "//example.org/?user_code=ABCD2345"}, {"device_code": "0".repeat(64), "user_code": "<b>", "verification_path_complete": "/pair/device?user_code=ABCD2345"}]:
 		t.eq(RommApi._pairing(json), null, "no such pairing")
 	for json: Variant in [null, {}, {"access_token": 5}, {"access_token": "rmm_1234567890\r\nX: y"}]:
@@ -304,7 +320,7 @@ func pairing() -> void:
 	await _until(func() -> bool: return p.state == "waiting", "again")
 	await _demo("approve=last")
 	await _until(func() -> bool: return p.state == "ok", "and again")
-	await _until(func() -> bool: return api.get_child_count() == 0, "the old key is told")
+	await _until(func() -> bool: return api.is_idle(), "the old key is told")
 	t.eq((await _demo()).tokens - before, 1.0, "one key is left on the server")
 	p.forget()
 	t.eq([p.state, Accounts.has("romm"), Accounts.read("romm", "address"), Accounts.read("romm", "token_id")], ["left_here", false, "", ""], "nothing is left here at once")
@@ -317,7 +333,7 @@ func pairing() -> void:
 	await _demo("approve=last")
 	await _until(func() -> bool: return p.state == "ok", "and approves")
 	p.forget()
-	await _until(func() -> bool: return api.get_child_count() == 0, "it answers")
+	await _until(func() -> bool: return api.is_idle(), "it answers")
 	t.eq([p.state, RommWords.long(p.state).contains("Client API Tokens")], ["left_here", true], "the player is told where to end it")
 	await _demo("version=5.5.2")
 	await _not_pairing(p, typed)
@@ -326,7 +342,7 @@ func pairing() -> void:
 	p = _pair()
 	p.start(typed)
 	p.free()
-	await _until(func() -> bool: return api.get_child_count() == 0, "the answer comes to nobody")
+	await _until(func() -> bool: return api.is_idle(), "the answer comes to nobody")
 	t.eq(Accounts.has("romm"), false, "and nothing was kept")
 
 
@@ -345,7 +361,7 @@ func _not_pairing(p: RommPair, typed: String) -> void:
 	await _demo("approve=last")
 	await _until(func() -> bool: return p.state != "waiting", "it is answered")
 	t.eq([p.state, Accounts.has("romm")], ["rights", false], "half of the rights are not enough")
-	await _until(func() -> bool: return api.get_child_count() == 0, "it answers")
+	await _until(func() -> bool: return api.is_idle(), "it answers")
 	t.eq((await _demo()).tokens - before, 1.0, "and that key is ended")
 	await _demo("fewer=0")
 	p.start(typed)
@@ -408,7 +424,11 @@ func phone() -> void:
 ## The row in Settings > Accounts.
 func screen() -> void:
 	await _demo("forget=1")
-	var l := AccountsLayer.new({"steamgriddb": func(done: Callable) -> void: done.call("ok"), "retro": func(done: Callable) -> void: done.call("ok"), "romm": api.check}, api)
+	var romm := RommLibrary.new(LIST)
+	romm.api.free()
+	romm.api = api
+	t.root.add_child(romm)
+	var l := AccountsLayer.new({"steamgriddb": func(done: Callable) -> void: done.call("ok"), "retro": func(done: Callable) -> void: done.call("ok"), "romm": api.check}, romm)
 	var changes := []
 	l.account_changed.connect(func(service: String) -> void: changes.append(service))
 	t.root.add_child(l)
@@ -434,8 +454,9 @@ func screen() -> void:
 	t.eq(l.hints()[1], ["options", "Remove key"], "the others work as before")
 	l.press("options")
 	t.eq([Accounts.has("retro"), changes[-1]], [false, "retro"], "and are removed as before")
-	await _until(func() -> bool: return api.get_child_count() == 0, "it answers")
+	await _until(func() -> bool: return api.is_idle(), "it answers")
 	l.free()
+	romm.free()
 
 
 func _texts(from: Node) -> Array:
@@ -443,3 +464,260 @@ func _texts(from: Node) -> Array:
 	for n in from.find_children("*", "Label", true, false):
 		out.append(n.text)
 	return out
+
+
+# ---- the list
+
+
+const LIST := "user://test-romm/games.json"
+
+
+func names_of_systems() -> void:
+	for one: Array in [["3ds", "", "n3ds"], ["ngc", "", "gc"], ["sms", "", "mastersystem"], ["genesis", "", "megadrive"], ["dc", "", "dreamcast"], ["neogeoaes", "", "neogeo"], ["neogeomvs", "", "neogeo"], ["sega32", "", "sega32x"],
+		["sfam", "", "snes"], ["new-nintendo-3ds", "", "n3ds"], ["famicom", "", "nes"], ["nintendo-dsi", "", "nds"], ["fbneo", "", "arcade"], ["mame", "", "mame"], ["psx", "", "psx"], ["segacd", "", "segacd"],
+		["something-odd", "snes", "snes"], ["something-odd", "Game Boy", "gb"], ["psvita", "psvita", ""], ["switch", "switch", ""], ["switch", "snes", ""], ["odd", "nsw", ""], ["switch-2", "switch-2", ""], ["neo-geo-cd", "neo-geo-cd", ""], ["", "", ""]]:
+		t.eq(RommSystems.of(one[0], one[1]), one[2], "RomM's name: %s in %s" % [one[0], one[1]])
+	# Every system but the hidden one has a name there.
+	var there := ["3ds", "arcade", "dc", "famicom", "gamegear", "gb", "gba", "gbc", "genesis", "mame", "n64", "nds", "neogeoaes", "ngc", "ps2", "ps3", "psp", "psx", "saturn", "sega32", "segacd", "sms", "snes", "wii", "wiiu"]
+	t.eq(RomSystems.ALL.keys().filter(func(id: String) -> bool: return not there.any(func(s: String) -> bool: return RommSystems.of(s, "") == id)), ["switch"], "all other systems are found")
+	t.eq(RommSystems.read([{"id": 1.0, "slug": "snes", "fs_slug": "x", "rom_count": 5.0}, {"id": 2.0, "slug": "switch", "rom_count": 3.0}, {"id": 3.0, "slug": "psvita", "rom_count": 4.0}, {"id": 4.0, "slug": "xbox", "rom_count": 0.0}, "odd", {"id": "7"}]),
+		{"of": {1: "snes", 2: "", 3: "", 4: ""}, "systems": 2, "games": 7}, "what is left out is counted, unless it is empty")
+	t.eq([RommSystems.read({}), RommSystems.read(null)], [null, null], "no list of systems")
+
+
+## A game as the server tells it.
+func _there(id: int, name_: String, files: Array, more := {}) -> Dictionary:
+	var whole := "roms/snes/" + name_
+	var out := {"id": float(id), "platform_id": 1.0, "name": "Game %d" % id, "fs_name": name_, "full_path": whole, "updated_at": "2026-12-01T00:00:%02d+00:00" % id, "missing_from_fs": false, "path_cover_small": "", "files": []}
+	for f: Array in files:
+		var path: String = "roms/snes" if f[0] == "" else (whole + "/" + f[0]).get_base_dir()
+		out.files.append({"id": f[1], "file_name": name_ if f[0] == "" else String(f[0]).get_file(), "file_path": path, "file_size_bytes": f[2], "category": f[3] if f.size() > 3 else "game", "md5_hash": "m"})
+	out.merge(more, true)
+	return out
+
+
+func _page(items: Array) -> Dictionary:
+	return RommList.read_page({"items": items, "total": float(items.size())}, {1: "snes", 2: ""})
+
+
+func reading() -> void:
+	var p := _page([_there(1, "A (World).sfc", [["", 11.0, 5.0]]), _there(2, "B", [["B.cue", 12.0, 5.0], ["sub/B.bin", 13.0, 7.0], ["manual/B.pdf", 14.0, 9.0, "manual"], ["C.bin", 15.0, 1.0, null]], {"path_cover_small": "/assets/romm/resources/x.png?ts=1"})])
+	t.eq(p.games[1], {"id": 1, "title": "Game 1", "system": "snes", "name": "A (World).sfc", "folder": false, "files": [[11, "A (World).sfc", 5, "m"]], "cover": ""}, "a game of one file")
+	t.eq([p.games[2].files.map(func(f: Array) -> String: return f[1]), p.games[2].folder, p.games[2].cover], [["B.cue", "sub/B.bin", "C.bin"], true, "/assets/romm/resources/x.png?ts=1"], "one in a folder, without its manual")
+	t.eq([p.count, p.total, p.newest], [2, 2, "2026-12-01T00:00:02+00:00"], "how many, and the last change")
+	var g := RommGame.from(p.games[2])
+	t.eq([g.key(), g.size, g.store_name(), g.fits(), g.in_folder], ["romm:2", 13, "Super Nintendo", true, true], "as Uchii has games")
+	t.eq(RommGame.from(_page([_there(3, "A.rar", [["", 1.0, 5.0]])]).games[3]).fits(), false, "Uchii would not show this file")
+	for bad: String in ["../A.sfc", "..", ".hidden.sfc", "a/b.sfc", "a\\b.sfc", "a\nb.sfc", "a\u007f.sfc", "", " ", "x".repeat(252) + ".sfc"]:
+		t.eq([RommList.is_safe(bad), _page([_there(1, bad, [["", 1.0, 5.0]])]).left], [false, {1: "name"}], "no file name: " + bad.left(20).c_escape())
+	for good: String in ["Émile's Garden (France).sfc", "Wait... What (World).sfc", "ゲーム.sfc", "A & B; $(x) [!].sfc", "x".repeat(250) + ".sfc"]:
+		t.eq(RommList.is_safe(good), true, "a file name: " + good.left(20))
+	for inside: String in ["../../Out.chd", "../Out.chd", "sub/../../Out.chd", "sub/.hidden/Out.chd", ".Out.chd"]:
+		t.eq(_page([_there(1, "Folder", [["Fine.chd", 1.0, 5.0], [inside, 2.0, 5.0]])]).left, {1: "name"}, "one bad name in it: " + inside)
+	t.eq(_page([_there(1, "A.sfc", [["", 1.0, 5.0]], {"missing_from_fs": true}), _there(2, "B.sfc", []), _there(3, "C.sfc", [["", 1.0, 5.0]], {"platform_id": 2.0}), _there(4, "D.sfc", [["", 1.0, 5.0]], {"platform_id": 99.0}), _there(5, "E.sfc", [["", 1.0, 5.0]], {"full_path": "/etc/passwd"}), "odd", {}]).left,
+		{1: "gone", 2: "empty", 3: "system", 4: "system", 5: "name"}, "why a game is left out")
+	t.eq(_page([_there(1, "A.sfc", [["", 1.0, -5.0]], {"name": "Two\nlines", "path_cover_small": "https://example.org/x.png"})]).games[1].values().slice(1, 2) + [_page([_there(1, "A.sfc", [["", 1.0, -5.0]], {"path_cover_small": "https://example.org/x.png"})]).games[1].cover], ["Twolines", ""], "a title is one line, and a cover comes from the server only")
+	t.eq(_page([_there(1, "A Game (World).sfc", [["", 1.0, 5.0]], {"name": null, "updated_at": 5})]).games[1].title, "A Game", "without a title the file has one")
+	for json: Variant in [null, [], {}, {"items": {}}]:
+		t.eq(RommList.read_page(json, {}), null, "no page of games")
+
+
+func joining() -> void:
+	var five := range(1, 6).map(func(i: int) -> Dictionary: return _there(i, "G%d.sfc" % i, [["", float(i), 5.0]]))
+	var all := {1: true, 2: true, 3: true, 4: true, 5: true}
+	var l := RommList.new().with([_page(five.slice(0, 3)), _page(five.slice(3))], all, true, 1000)
+	t.eq([l.games.size(), l.newest, l.whole_at, l.since()], [5, "2026-12-01T00:00:05+00:00", 1000, "2026-12-01T00:00:00+00:00"], "from two pages")
+	var next := l.with([_page([_there(2, "G2.sfc", [["", 2.0, 5.0]], {"name": "New name"}), _there(3, "G3.sfc", [["", 3.0, 5.0]], {"missing_from_fs": true}), _there(6, "G6.sfc", [["", 6.0, 5.0]])])], {1: true, 2: true, 3: true, 5: true, 6: true}, false, 2000)
+	t.eq([next.games.keys(), next.games[2].title, next.left, next.whole_at, next.newest], [[1, 2, 5, 6], "New name", {3: "gone"}, 1000, "2026-12-01T00:00:06+00:00"], "changed, lost, removed and new")
+	t.eq(l.games.size(), 5, "the list before is not touched")
+	t.eq(next.with([_page([_there(3, "G3.sfc", [["", 3.0, 5.0]])])], {1: true, 2: true, 3: true, 5: true, 6: true}, false, 3000).left, {}, "a lost file came back")
+	t.eq(next.with([], {1: true, 2: true, 3: true, 5: true, 6: true, 7: true}, false, 3000).whole_at, 0, "one we never heard of: ask for everything next time")
+	t.eq(next.with([_page(five.slice(0, 1))], {1: true}, true, 3000).games.keys(), [1], "a whole look starts from nothing")
+	next.systems_left = 3
+	next.games_left = 9
+	DirAccess.make_dir_recursive_absolute(LIST.get_base_dir())
+	t.eq(next.save(LIST), true, "it is written")
+	var back := RommList.read(LIST)
+	t.eq([back.games, back.left, back.newest, back.whole_at, back.systems_left, back.games_left], [next.games, next.left, next.newest, 1000, 3, 9], "and read again as it was")
+	var text := FileAccess.get_file_as_string(LIST)
+	t.put(LIST, text.replace(RommList.version(), "1 0.0.1"))
+	t.eq([RommList.read(LIST).games.size(), RommList.read(LIST).whole_at], [4, 0], "another Uchii wrote it: shown, but asked for again")
+	for bad: String in ["", "{", "[]", text.left(200), text.replace("G6.sfc", "../G6.sfc"), text.replace("\"snes\"", "\"none\""), text.replace("\"version\":\"1", "\"version\":\"9")]:
+		t.put(LIST, bad)
+		t.eq(RommList.read(LIST).games.size(), 0, "a broken list counts for nothing")
+	DirAccess.remove_absolute(LIST)
+	t.eq(RommList.read(LIST).games.size(), 0, "and so does none")
+
+
+func matching() -> void:
+	var base_ := OS.get_user_data_dir() + "/test-romm/roms"
+	for f: String in ["snes/A.sfc", "snes/B.sfc", "gb/C.sfc", "snes/Disc game/D1.chd", "snes/Disc game/D2.chd", "snes/Disc game/Disc game.m3u", "snes/Half/H1.chd", "snes/loose/L1.chd", "snes/loose/L2.chd", "snes/Deep/code/x.rpx", "snes/Deep/meta/y.xml", "ps3/Whole/PS3_GAME/z.bin"]:
+		t.put(base_ + "/" + f, "12345")
+	var l := RommList.new().with([_page([
+		_there(1, "A.sfc", [["", 1.0, 5.0]]), _there(2, "B.sfc", [["", 2.0, 6.0]]), _there(3, "C.sfc", [["", 3.0, 5.0]]), _there(4, "a.sfc", [["", 4.0, 5.0]]),
+		_there(5, "Disc game", [["D1.chd", 5.0, 5.0], ["D2.chd", 6.0, 5.0]]), _there(6, "Half", [["H1.chd", 7.0, 5.0], ["H2.chd", 8.0, 5.0]]),
+		_there(7, "Other name", [["L1.chd", 9.0, 5.0], ["L2.chd", 10.0, 5.0]]), _there(8, "Deep", [["code/x.rpx", 11.0, 5.0], ["meta/y.xml", 12.0, 5.0]]),
+	])], {}, true, 1)
+	t.eq(l.games.size(), 0, "nothing is left without numbers")
+	var numbers := {}
+	for i in range(1, 9):
+		numbers[i] = true
+	l = RommList.new().with([_page([
+		_there(1, "A.sfc", [["", 1.0, 5.0]]), _there(2, "B.sfc", [["", 2.0, 6.0]]), _there(3, "C.sfc", [["", 3.0, 5.0]]), _there(4, "a.sfc", [["", 4.0, 5.0]]),
+		_there(5, "Disc game", [["D1.chd", 5.0, 5.0], ["D2.chd", 6.0, 5.0]]), _there(6, "Half", [["H1.chd", 7.0, 5.0], ["H2.chd", 8.0, 5.0]]),
+		_there(7, "Other name", [["L1.chd", 9.0, 5.0], ["L2.chd", 10.0, 5.0]]), _there(8, "Deep", [["code/x.rpx", 11.0, 5.0], ["meta/y.xml", 12.0, 5.0]]),
+	])], numbers, true, 1)
+	var local := []
+	for one: Array in [["snes", "snes/A.sfc"], ["snes", "snes/B.sfc"], ["gb", "gb/C.sfc"], ["snes", "snes/Disc game/Disc game.m3u"], ["snes", "snes/Half/H1.chd"], ["snes", "snes/loose/L1.chd"], ["snes", "snes/Deep/code/x.rpx"], ["ps3", "ps3/Whole"]]:
+		local.append([one[0], base_ + "/" + one[1], "rom:" + one[1]])
+	t.eq(l.here(local), {1: "rom:snes/A.sfc", 5: "rom:snes/Disc game/Disc game.m3u", 7: "rom:snes/loose/L1.chd", 8: "rom:snes/Deep/code/x.rpx"}, "the same system, names and sizes, and all of its files")
+	t.eq(l.missing(l.here(local)).snes.map(func(g: Game) -> String: return g.id), ["2", "3", "4", "6"], "the rest is only on the server")
+	l.games = {9: {"id": 9, "title": "W", "system": "ps3", "name": "Whole", "folder": true, "files": [[1, "PS3_GAME/z.bin", 5, ""]], "cover": ""}}
+	t.eq([l.here(local), RommGame.from(l.games[9]).fits()], [{9: "rom:ps3/Whole"}, true], "a game that is a folder")
+	OS.execute("rm", ["-rf", base_])
+
+
+## As after connecting: a key, and the library in the tree.
+func _library(address := base) -> RommLibrary:
+	var k := await _key()
+	Accounts.write("romm", {"address": address, "token": k.token, "token_id": k.id})
+	return _start_library()
+
+
+func _start_library() -> RommLibrary:
+	var l := RommLibrary.new(LIST)
+	t.root.add_child(l)
+	return l
+
+
+func _over(l: RommLibrary) -> String:
+	var how := [""]
+	l.ended.connect(func(h: String) -> void: how[0] = h, CONNECT_ONE_SHOT)
+	await _until(func() -> bool: return how[0] != "", "a look ends")
+	return how[0]
+
+
+func _asked_games() -> Array:
+	return (await _demo()).asked.map(func(a: Dictionary) -> String: return a.path).filter(func(p: String) -> bool: return p.begins_with("/api/roms?"))
+
+
+func library() -> void:
+	DirAccess.remove_absolute(LIST)
+	await _demo("version=5.5.2&forget=1")
+	var l := await _library()
+	var far := []
+	l.going.connect(func(done: int, of: int) -> void: far.append([done, of]))
+	t.eq(await _over(l), "ok", "the first look")
+	t.eq([l.count(), l.count_here(), l.left_out(), far], [288, 0, {"systems": 2, "games": 12, "names": 0}, [[250, 300]]], "all games but those of two systems")
+	t.eq(l.systems(), ["snes", "n64", "gba", "gc", "psx", "megadrive", "sega32x"], "the systems, in our order")
+	t.eq([l.of("snes").size(), l.of("snes")[0] is RommGame, l.of("switch"), l.of("nes")], [105, true, [], []], "two of theirs can be one of ours")
+	t.eq((await _asked_games()).size(), 2, "250 at a time")
+	t.eq(RommWords.found(l), "Uchii found 288 games on your server. 2 systems there are not in Uchii yet.", "what the player reads")
+	# Only what changed.
+	await _demo("forget=1&add=Brand%20New&gone=1&delete=2")
+	l.look()
+	t.eq(await _over(l), "ok", "the second look")
+	var asked := await _asked_games()
+	t.eq([asked.size(), asked[0].contains("updated_after=2026-12-01T00:0"), l.count(), far.size()], [1, true, 287, 1], "one question for what changed, and the removed ones are gone")
+	t.eq([l.of("snes").any(func(g: Game) -> bool: return g.title == "Brand New"), l.of("snes").any(func(g: Game) -> bool: return g.id in ["1", "2"])], [true, false], "new, lost and removed")
+	await _bad_names(l)
+	await _with_local(l)
+	await _without_server(l)
+	l.forget()
+	t.eq([l.count(), l.systems(), FileAccess.file_exists(LIST)], [0, [], false], "forgotten")
+	# Removed while a look is on its way: it must not come back.
+	l.look()
+	await _until(func() -> bool: return l._pages.size() > 0, "it has a page")
+	l.forget()
+	await _until(func() -> bool: return l.api.is_idle(), "the last answer")
+	for i in 20:
+		await t.process_frame
+	t.eq([l.count(), FileAccess.file_exists(LIST), FileAccess.file_exists(LIST + ".new")], [0, false, false], "and stays so")
+	l._join(l.get_instance_id(), l._turn - 1, RommList.new(), {"systems": 0, "games": 0}, [], {}, true, LIST, [])
+	await t.process_frame
+	await t.process_frame
+	t.eq([FileAccess.file_exists(LIST), FileAccess.file_exists(LIST + ".new")], [false, false], "also when it was just being written")
+	l.free()
+	Accounts.forget("romm")
+
+
+func _bad_names(l: RommLibrary) -> void:
+	await _demo("bad=1")
+	l.look()
+	await _over(l)
+	t.eq([l.count(), l.left_out().names], [287, 8], "games with bad names are left out, and counted")
+	t.eq(RommWords.found(l).ends_with("8 more games have a name it cannot use."), true, "and told")
+
+
+func _with_local(l: RommLibrary) -> void:
+	var one := l.of("gba")[0] as RommGame
+	var path := OS.get_user_data_dir() + "/test-romm/roms/gba/" + one.name_there
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var bytes := PackedByteArray()
+	bytes.resize(one.size)
+	FileAccess.open(path, FileAccess.WRITE).store_buffer(bytes)
+	var g := Game.new()
+	g.store = "rom"
+	g.id = "gba-x"
+	g.system = "gba"
+	g.path = path
+	var count := l.of("gba").size()
+	l.use_local([g] as Array[Game])
+	await _until(func() -> bool: return l.count_here() == 1, "it is found here")
+	t.eq([l.of("gba").size(), l.of("gba").any(func(o: Game) -> bool: return o.id == one.id), l.count()], [count - 1, false, 287], "a game that is here is not offered twice")
+	t.eq(FileAccess.get_file_as_bytes(path) == bytes, true, "and not touched")
+	l.look()
+	await _over(l)
+	t.eq(l.count_here(), 1, "also after another look")
+	l.use_local([] as Array[Game])
+	await _until(func() -> bool: return l.count_here() == 0, "it was deleted here")
+	t.eq(l.of("gba").size(), count, "and is offered again")
+	OS.execute("rm", ["-rf", OS.get_user_data_dir() + "/test-romm/roms"])
+
+
+func _without_server(l: RommLibrary) -> void:
+	l.paused = true
+	await _demo("forget=1")
+	l.look()
+	await t.create_timer(0.3).timeout
+	t.eq(await _asked_games(), [], "during a game the list waits")
+	l.paused = false
+	t.eq(await _over(l), "ok", "and goes on afterwards")
+	for one: Array in [["dead=1", "refused", "dead=0"], ["html=1", "broken", "html=0"], ["redirect=http://127.0.0.1:1", "moved", "redirect="]]:
+		await _demo(one[0])
+		l.look()
+		t.eq([await _over(l), l.state, l.count(), l._busy], [one[1], one[1], 287, false], "the list stays when the server is: " + one[1])
+		await _demo(one[2])
+	# Uchii starts again, and there is no server.
+	OS.set_environment("UCHII_ROMM", "http://127.0.0.1:1")
+	var again := _start_library()
+	t.eq(await _over(again), "offline", "nobody there")
+	t.eq([again.count(), again.of("snes").size(), again.of("snes")[0].title == l.of("snes")[0].title], [287, l.of("snes").size(), true], "the list from last time is")
+	again.free()
+	OS.set_environment("UCHII_ROMM", "")
+	await _demo("forget=1")
+	again = _start_library()
+	await _over(again)
+	t.eq((await _asked_games()).size(), 1, "with the server it asks only for changes")
+	again._list.whole_at -= RommLibrary.WEEK + 10
+	again.look()
+	await _over(again)
+	t.eq((await _asked_games()).size(), 3, "and once a week for everything")
+	again.free()
+
+
+## Many games must not stop the picture.
+func large() -> void:
+	OS.kill(server.pid)
+	if not _start("6000"):
+		t.eq(false, true, "a large one starts")
+		return
+	var l := await _library()
+	slowest = 0
+	t.eq(await _over(l), "ok", "a large library")
+	t.eq(l.count(), 5760, "all of it")
+	t.eq(slowest < 150, true, "no frame takes long, the longest %d ms" % slowest)
+	print("a list of 6000 games: the longest frame took %d ms" % slowest)
+	l.forget()
+	l.free()
+	Accounts.forget("romm")

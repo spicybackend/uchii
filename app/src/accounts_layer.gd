@@ -12,6 +12,7 @@ const SAYS := {
 
 var _link := PhoneLink.new()
 var _pair: RommPair
+var _romm: RommLibrary
 var _check: Dictionary
 var _state := {}
 var _at := 0
@@ -21,10 +22,11 @@ var _notes: Array[Label] = []
 
 
 ## `check`: for each service, a function that calls back with how it went.
-func _init(check: Dictionary, romm: RommApi) -> void:
+func _init(check: Dictionary, romm: RommLibrary) -> void:
 	super()
 	_check = check
-	_pair = RommPair.new(romm)
+	_romm = romm
+	_pair = RommPair.new(romm.api)
 	for id: String in Accounts.SERVICES:
 		_state[id] = ""
 	_link.pages["romm"] = func() -> Array: return RommPhone.page(_pair, _link.form_of("romm", {"address": _pair.typed}))
@@ -40,6 +42,7 @@ func _init(check: Dictionary, romm: RommApi) -> void:
 		refresh()
 		# The player looks at the phone, and the footer has other buttons now.
 		ticked.emit())
+	_romm.changed.connect(_mark)
 	_pair.paired.connect(func() -> void: account_changed.emit("romm"))
 	add_child(_link)
 	add_child(_pair)
@@ -182,8 +185,9 @@ func _about() -> Array[String]:
 			"Keys stay on this device and are only sent to their own service. The page closes when you leave this screen."]
 	if _state.romm in ["left", "left_here"]:
 		return [RommWords.long(_state.romm), ""]
+	var says: String = RommWords.found(_romm) if _state.romm in ["ok", "checking"] else RommWords.long(_state.romm)
 	var address := _pair.link if _pair.link != "" else Accounts.read("romm", "address")
-	return [RommWords.long(_state.romm if _state.romm != "checking" else "ok"), RommWords.PLAIN if RommAddress.is_plain(address) else RommWords.PRIVATE]
+	return [says, RommWords.PLAIN if RommAddress.is_plain(address) else RommWords.PRIVATE]
 
 
 func _words(text: String, points: int) -> Label:

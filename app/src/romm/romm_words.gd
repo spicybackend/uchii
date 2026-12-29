@@ -35,6 +35,25 @@ const PLAIN := "Your server uses http, so others on your home network could read
 const PRIVATE := "Its address and key stay on this device. The page closes when you leave this screen."
 
 
+## What came of it: the games on the server, and what is left out.
+static func found(l: RommLibrary) -> String:
+	var no: Dictionary = l.left_out()
+	if l.count() + no.games + no.names == 0:
+		return LONG.ok
+	var out := "Uchii found %s on your server." % _some(l.count(), "game")
+	if l.count_here() > 0:
+		out += " %d of them %s on this device too." % [l.count_here(), "is" if l.count_here() == 1 else "are"]
+	if no.systems > 0:
+		out += " %s there %s not in Uchii yet." % [_some(no.systems, "system"), "is" if no.systems == 1 else "are"]
+	if no.names > 0:
+		out += " %s a name it cannot use." % ("1 more game has" if no.names == 1 else "%d more games have" % no.names)
+	return out
+
+
+static func _some(n: int, what: String) -> String:
+	return "%d %s%s" % [n, what, "" if n == 1 else "s"]
+
+
 static func short(state: String) -> String:
 	return SHORT.get(state, SHORT.broken)
 

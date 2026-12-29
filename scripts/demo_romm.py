@@ -125,7 +125,7 @@ def show_rom(rom, with_files):
     title = stem.split(" (")[0]
     tops = 1 if not rom["folder"] else sum("/" not in f["path"] for f in rom["files"])
     # RomM puts a time with a space in it behind the picture's address.
-    cover = f"/assets/romm/resources/roms/{rom['platform'] + 1}/{rom['id']}/cover/%s.png?ts={rom['at'].replace('T', ' ')}" if rom["id"] % 4 else ""
+    cover = f"/assets/romm/resources/roms/{rom['platform'] + 1}/{rom['id']}/cover/%s.png?ts={rom['at'][:19].replace('T', ' ')}" if rom["id"] % 4 else ""
     out = dict.fromkeys(NOTHING) | {s + "_metadata": {} for s in SOURCES} | {
         "id": rom["id"], "platform_id": rom["platform"] + 1, "platform_slug": slug, "platform_fs_slug": folder, "platform_custom_name": "", "platform_display_name": name,
         "fs_name": rom["name"], "fs_name_no_tags": title, "fs_name_no_ext": stem, "fs_extension": "" if rom["folder"] else rom["name"].rpartition(".")[2], "fs_path": f"roms/{folder}",
@@ -345,6 +345,7 @@ def main(args):
         change(name, value)
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.daemon_threads = True
+    server.handle_error = lambda *_: None  # Uchii may hang up half way
     print(f"http://127.0.0.1:{server.server_port}", flush=True)
     try:
         server.serve_forever()

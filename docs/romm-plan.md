@@ -24,8 +24,8 @@ Being built, for the version after 0.3.0. Written 30 December 2026 from RomM 5.5
 ## Rules that must hold
 
 1. Ask only for `platforms.read` and `roms.read`.
-2. Never follow a redirect with the token: Godot sends it along to the other host. Never log an address. Never use `HTTPRequest.use_threads`: when a server falls silent, ending such a request stops the whole picture until it speaks again.
-3. File names from the server are not trusted: no `/`, no `..`, no hidden names.
+2. Never follow a redirect with the token: Godot sends it along to the other host. Never log an address. Ask with `RommRequest`, not with Godot's `HTTPRequest`: on a thread that one cannot be ended while a server is silent, which stops the whole picture, and without a thread it takes a small piece per frame, so 700 games took more than ten seconds.
+3. File names from the server are not trusted: no `/`, nothing called `..`, no hidden names. A game with such a name is left out, and counted.
 4. Download into a hidden folder beside the target, check the size, then rename. Half a game never shows.
 5. Match a server's game to a local file by system, exact name and size. A match never changes the local file.
 6. Files are fetched one by one, not as RomM's zip: resuming is simple, and Godot would unpack a zip in memory.
@@ -43,11 +43,15 @@ Tried with 714 invented games on 5.0.0 and 5.5.2. The same on both, unless it sa
 - **Signing out:** with 5.5 a key can end itself, `DELETE /api/client-tokens/{id}`, without any further right. With 5.0 that is refused (403), so Uchii says where to delete it: in RomM under "Client API Tokens".
 - A page of 250 games with their files is 650 to 780 KB. 5.5 refuses more than 1000 with 422.
 - Files come one by one with their size, category and MD5, and `Range` gives 206 with the right part.
+- **What changed:** `updated_after` leaves out the time itself, and times are whole seconds, so Uchii asks from a little before. A game whose file is lost comes with `missing_from_fs`, so that is told. **A game deleted in RomM is not told in any way**, but `GET /api/roms/identifiers` gives the numbers of all games (3 KB for 714) with the same right, so no whole look is needed for it. After a scan 5.0 calls every game changed, 5.5 only those that did.
+- Without an order the list is sorted by name, so a new game moves the pages. `order_by=id` works on both.
+- A game in a folder lists hidden files too, as category `game`. Files in `update` or `manual` have that category; those in other folders inside count as `game`.
+- Covers come without the key. Their address has a time with a space in it, `?ts=2026-12-29 21:46:36`.
 - `platforms` has `slug`, `fs_slug` and `rom_count`. With these folder names slug and folder were equal; GameCube is `ngc`, Mega Drive `genesis`, 32X `sega32`.
 
 ## The pieces, in order
 
-Each can be reviewed and tested by itself. New files are in `app/src/romm/`.
+Each can be reviewed and tested by itself. New files are in `app/src/romm/`. **1 to 4 are built;** [NOTES.md](../NOTES.md) says how to use them for the rest.
 
 | # | Piece | Done when |
 |---|---|---|
@@ -61,7 +65,7 @@ Each can be reviewed and tested by itself. New files are in `app/src/romm/`.
 | 8 | README (privacy, "only reads"), the guide, changelog | |
 | 9 | Once against a real RomM 5.0 and a current one, then on a handheld | |
 
-Of Uchii's 26 systems 25 are found by RomM's names already. `sega32` needs an entry, and `sfam` and `new-nintendo-3ds` should lead to `snes` and `n3ds`.
+Of Uchii's 26 systems 25 are found by RomM's names already. `sega32`, `sfam` and `new-nintendo-3ds` have entries of their own (`RommSystems.MORE`). Switch games are left out and counted, as Uchii has nothing to start them with.
 
 ## Later
 

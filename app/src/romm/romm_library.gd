@@ -1,0 +1,269 @@
+class_name RommLibrary
+extends Node
+## The games on the player's RomM server. The list is kept, so it is there
+## without the server too. Uchii asks at the start and now and then, first for
+## what changed, and once a week for everything.
+
+## Another list, or other games of it are on this device now.
+signal changed
+## How far a look at everything is.
+signal going(done: int, of: int)
+## A look is over: "ok", or what went wrong, see RommApi.
+signal ended(how: String)
+
+const EVERY := 30 * 60
+const WEEK := 7 * 24 * 3600
+## More than anybody has. A server that never ends its list ends here.
+const MOST_PAGES := 2000
+
+var api := RommApi.new()
+## How the last look or check went, "" before the first.
+var state := ""
+## Set while a game is played: the next page waits until it is over.
+var paused := false:
+	set(on):
+		paused = on
+		if not on and _held:
+			_held = false
+			_ask_page()
+
+var _file: String
+var _list := RommList.new()
+## `{ number: key of the same game on this device }`
+var _here := {}
+## `{ system: games that are only on the server }`
+var _missing := {}
+## `[system, path, key]` of the ROM games on this device.
+var _local := []
+var _asked := 0
+var _busy := false
+var _held := false
+var _whole := false
+var _systems := {}
+var _pages := []
+var _offset := 0
+## Goes up when the server is forgotten or a look is stopped: what is still on
+## its way then is not used.
+var _turn := 0
+
+
+func _init(file := RommList.FILE) -> void:
+	_file = file
+	add_child(api)
+
+
+func _ready() -> void:
+	if not Accounts.has("romm"):
+		_wipe()
+		return
+	_busy = true
+	WorkerThreadPool.add_task(_load.bind(get_instance_id(), _turn, _file, _local))
+
+
+# ---- what the rest of Uchii asks
+
+
+## The systems with games that are only on the server, in the order of
+## RomSystems.
+func systems() -> Array[String]:
+	var out: Array[String] = []
+	out.assign(RomSystems.ALL.keys().filter(func(id: String) -> bool: return _missing.has(id)))
+	return out
+
+
+## The games of a system that are not on this device, each a RommGame. Do not
+## change the list: it is made again after every look.
+func of(system: String) -> Array[Game]:
+	return _missing.get(system, [] as Array[Game])
+
+
+## All games Uchii could show, here or not.
+func count() -> int:
+	return _list.games.size()
+
+
+func count_here() -> int:
+	return _here.size()
+
+
+## `{ systems, games, names }`: how many systems are not in Uchii, how many
+## games those have, and how many more have names that must not become files.
+func left_out() -> Dictionary:
+	return {"systems": _list.systems_left, "games": _list.games_left, "names": _list.names_left()}
+
+
+## The ROM games on this device now.
+func use_local(roms: Array[Game]) -> void:
+	_local = roms.map(func(g: Game) -> Array: return [g.system, g.path, g.key()])
+	if count() > 0:
+		WorkerThreadPool.add_task(_compare.bind(get_instance_id(), _turn, _list, _local))
+
+
+## Another server, or the same with a new key: starts from nothing.
+func start_over() -> void:
+	forget()
+	look()
+
+
+func forget() -> void:
+	stop()
+	state = ""
+	_asked = 0
+	_list = RommList.new()
+	_here = {}
+	_missing = {}
+	_wipe()
+	changed.emit()
+
+
+func _wipe() -> void:
+	for f: String in [_file, _file + ".new"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+
+
+# ---- looking
+
+
+## Looks again when the last time is a while ago.
+func refresh() -> void:
+	if Time.get_unix_time_from_system() - _asked > EVERY:
+		look()
+
+
+## `done` gets how the server took the key. The games follow.
+func check(done: Callable) -> void:
+	var turn := _turn
+	api.check(func(how: String) -> void:
+		if turn == _turn:
+			state = how
+			if how == "ok":
+				look()
+		if done.is_valid():
+			done.call(how))
+
+
+func look() -> void:
+	if _busy or not Accounts.has("romm"):
+		return
+	_busy = true
+	_asked = int(Time.get_unix_time_from_system())
+	_whole = _list.newest == "" or _asked - _list.whole_at > WEEK
+	_pages = []
+	_offset = 0
+	api.platforms(RommSystems.read, _got_systems.bind(_turn))
+
+
+func stop() -> void:
+	_turn += 1
+	_busy = false
+	_held = false
+
+
+func _got_systems(how: String, systems_: Variant, turn: int) -> void:
+	if turn != _turn or not _is_good(how):
+		return
+	_systems = systems_
+	_ask_page()
+
+
+func _ask_page() -> void:
+	if paused:
+		_held = true
+		return
+	api.games(_offset, "" if _whole else _list.since(), RommList.read_page.bind(_systems.of), _got_page.bind(_turn))
+
+
+func _got_page(how: String, page: Variant, turn: int) -> void:
+	if turn != _turn or not _is_good(how):
+		return
+	_pages.append(page)
+	_offset += page.count
+	if page.count > 0 and (_offset < page.total or (page.total == 0 and page.count == RommApi.PAGE)) and _pages.size() < MOST_PAGES:
+		if _whole:
+			going.emit(_offset, page.total)
+		_ask_page()
+	else:
+		api.numbers(RommList.read_numbers, _got_numbers.bind(_turn))
+
+
+func _got_numbers(how: String, numbers: Variant, turn: int) -> void:
+	if turn == _turn and _is_good(how):
+		WorkerThreadPool.add_task(_join.bind(get_instance_id(), _turn, _list, _systems, _pages, numbers, _whole, _file, _local))
+		_pages = []
+
+
+## False when it did not work: the list stays as it is.
+func _is_good(how: String) -> bool:
+	if how == "ok":
+		return true
+	_busy = false
+	_pages = []
+	state = how
+	if how == "offline":
+		# It may be back sooner than the next look is due.
+		_asked = 0
+	ended.emit(how)
+	return false
+
+
+# ---- on a worker. All static: Uchii may close before they are done.
+
+
+static func _load(id: int, turn: int, file: String, local: Array) -> void:
+	var list := RommList.read(file)
+	var is_here := list.here(local)
+	_hand.call_deferred(id, turn, list, is_here, list.missing(is_here), local, "loaded")
+
+
+static func _join(id: int, turn: int, was: RommList, systems_: Dictionary, pages: Array, numbers: Dictionary, whole: bool, file: String, local: Array) -> void:
+	var list := was.with(pages, numbers, whole, int(Time.get_unix_time_from_system()))
+	list.systems_left = systems_.systems
+	list.games_left = systems_.games
+	# It takes the place of the old one only when it is still wanted then.
+	if not list.save(file + ".new"):
+		DirAccess.remove_absolute(file + ".new")
+	var is_here := list.here(local)
+	_hand.call_deferred(id, turn, list, is_here, list.missing(is_here), local, "looked")
+
+
+static func _compare(id: int, turn: int, list: RommList, local: Array) -> void:
+	var is_here := list.here(local)
+	_hand.call_deferred(id, turn, list, is_here, list.missing(is_here), local, "compared")
+
+
+static func _hand(id: int, turn: int, list: RommList, is_here: Dictionary, missing: Dictionary, local: Array, what: String) -> void:
+	var l := instance_from_id(id) as RommLibrary
+	if l == null:
+		return
+	if turn == l._turn:
+		l._take(list, is_here, missing, local, what)
+	elif what == "looked" and not l._busy:
+		DirAccess.remove_absolute(l._file + ".new")
+
+
+func _take(list: RommList, is_here: Dictionary, missing: Dictionary, local: Array, what: String) -> void:
+	if what == "compared" and list != _list:
+		# A newer list came meanwhile, and was compared too.
+		return
+	if what == "looked" and FileAccess.file_exists(_file + ".new"):
+		DirAccess.rename_absolute(_file + ".new", _file)
+	_list = list
+	if is_same(local, _local):
+		if what == "compared" and is_here == _here:
+			return
+		_here = is_here
+		_missing = missing
+	else:
+		# The games on this device changed meanwhile.
+		WorkerThreadPool.add_task(_compare.bind(get_instance_id(), _turn, _list, _local))
+	if what != "compared":
+		_busy = false
+	if what == "looked":
+		state = "ok"
+		print("%d games on the RomM server, %d of them here, %d left out" % [count(), is_here.size(), list.left.size()])
+	changed.emit()
+	if what == "looked":
+		ended.emit("ok")
+	elif what == "loaded":
+		refresh()

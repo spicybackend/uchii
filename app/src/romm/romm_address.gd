@@ -47,6 +47,16 @@ static func host(address: String) -> String:
 	return address.get_slice("://", 1).get_slice("/", 0)
 
 
+## `[host, port, path]`, as Godot wants them.
+static func parts(address: String) -> Array:
+	var name_ := host(address)
+	var port := 80 if is_plain(address) else 443
+	if has_port(address):
+		port = int(name_.get_slice(":", name_.get_slice_count(":") - 1))
+		name_ = name_.left(name_.rfind(":"))
+	return [name_.trim_prefix("[").trim_suffix("]"), port, address.substr(address.find("://") + 3 + host(address).length())]
+
+
 static func has_port(address: String) -> bool:
 	return RegEx.create_from_string(":[0-9]+\\z").search(host(address)) != null
 

@@ -27,9 +27,10 @@ const LARGE := 64 << 20
 ## Pictures are only ever here.
 const PICTURES := "/assets/romm/resources/"
 
-## Seconds until we stop waiting: for a few words, and for a whole page.
+## Seconds without a sign of life until we stop waiting.
 var patience := 12.0
-var patience_long := 90.0
+
+var _open: Array[RommRequest] = []
 
 
 # ---- before there is a key
@@ -77,7 +78,7 @@ func check(done: Callable) -> void:
 			done.call(how))
 
 
-## `read` works on a worker, here and below: it gets the parsed answer and
+## `read` works on a thread, here and below: it gets the parsed answer and
 ## returns what `done` needs, or null when that makes no sense.
 func platforms(read: Callable, done: Callable) -> void:
 	_mine("/api/platforms", read, done)
@@ -142,39 +143,46 @@ func _ask(method: int, address: String, path: String, token: String, body: Varia
 	if address == "":
 		done.call("offline", null)
 		return
-	var h := HTTPRequest.new()
-	# Not on a thread of its own: Godot waits there for the next byte, and we
-	# would wait for that thread, so a server that falls silent would stop the
-	# picture. This way it takes one piece in each frame.
-	h.use_threads = false
-	h.download_chunk_size = 1 << 20
-	h.timeout = patience if most == SMALL else patience_long
-	h.body_size_limit = most
-	h.max_redirects = 0
-	add_child(h)
-	h.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, bytes: PackedByteArray) -> void:
-		h.queue_free()
-		var how := outcome(result, code, token != "")
-		if how not in ["ok", "no"] or not read.is_valid():
-			_hand(done, how if how != "no" else "other", bytes)
-		else:
-			WorkerThreadPool.add_task(_read.bind(bytes, how, read, done)))
-	var head := headers(token)
+	var r := RommRequest.new()
+	r.method = method
+	r.address = _real(address)
+	r.path = path
+	r.headers = headers(token)
+	r.with_key = token != ""
 	if body != null:
-		head.append("Content-Type: application/json")
-	if h.request(_real(address) + path, head, method, JSON.stringify(body) if body != null else "") != OK:
-		h.queue_free()
-		_hand(done, "offline", null)
+		r.headers.append("Content-Type: application/json")
+		r.body = JSON.stringify(body)
+	r.patience = patience
+	r.most = most
+	r.read = read
+	r.done = done
+	_open.append(r)
+	r.start(RommApi._finished.bind(get_instance_id()))
+
+
+## Nothing is on its way.
+func is_idle() -> bool:
+	return _open.is_empty()
+
+
+## Static, as the node may be gone: then it has ended them all itself.
+static func _finished(r: RommRequest, id: int) -> void:
+	var api := instance_from_id(id) as RommApi
+	if api and r in api._open:
+		api._open.erase(r)
+		r.finish()
+		_hand(r.done, r.how, r.what)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for r in _open:
+			r.finish(true)
+		_open.clear()
 
 
 ## "ok", or "no" when the answer says why not.
-static func outcome(result: int, code: int, with_key: bool) -> String:
-	match result:
-		HTTPRequest.RESULT_SUCCESS: pass
-		HTTPRequest.RESULT_REDIRECT_LIMIT_REACHED: return "moved"
-		HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR: return "unsafe"
-		HTTPRequest.RESULT_BODY_SIZE_LIMIT_EXCEEDED, HTTPRequest.RESULT_BODY_DECOMPRESS_FAILED, HTTPRequest.RESULT_CHUNKED_BODY_SIZE_MISMATCH: return "broken"
-		_: return "offline"
+static func outcome(code: int, with_key: bool) -> String:
 	if code in [200, 201]:
 		return "ok"
 	if code >= 300 and code < 400:
@@ -186,17 +194,6 @@ static func outcome(result: int, code: int, with_key: bool) -> String:
 	if code == 429:
 		return "busy"
 	return "offline" if code >= 500 else "no" if code == 400 else "other"
-
-
-## On a worker. Static, as the node may be gone before this is done.
-static func _read(bytes: PackedByteArray, how: String, read: Callable, done: Callable) -> void:
-	var j := JSON.new()
-	var json: Variant = j.data if j.parse(bytes.get_string_from_utf8()) == OK else null
-	if how == "no":
-		_hand.call_deferred(done, WAITING.get(json.get("detail") if json is Dictionary else null, "other"), null)
-		return
-	var out: Variant = read.call(json)
-	_hand.call_deferred(done, "broken" if out == null else "ok", out)
 
 
 static func _hand(done: Callable, how: String, what: Variant) -> void:

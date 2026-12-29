@@ -175,6 +175,32 @@ Installed from Flathub, with free programs and button presses sent through Input
 - PCSX2 gets one BIOS: that of the game's region, else the newest (`Bios.for_ps2`).
 - An emulator outlives Uchii when only Uchii is ended. Steam then says "Game already running" until the emulator is closed too.
 
+## Games from a RomM server (`app/src/romm`)
+
+The plan, its rules and what real servers do: [docs/romm-plan.md](docs/romm-plan.md). Connecting and the list are built (30 December 2026). **The games do not show anywhere yet, so the changelog says nothing about it.** Whoever adds them to the system pages writes that line.
+
+- **Connecting** (`romm_pair.gd`): the player enters the address on the phone page, and approves Uchii on their own server. `romm_address.gd` decides which addresses may use http. `romm_words.gd` has every sentence about it, `romm_phone.gd` the phone's side.
+- The name Uchii gives itself there is made up once (`Accounts.device()`) and outlives "Remove", so that a server knows it again.
+- If the server runs on the same device and the player enters `localhost`, the button on the phone leads to the phone itself. The device's own address works.
+- **The list** (`romm_list.gd`) is `user://romm/games.json`. `romm_library.gd` asks for what changed at the start and after a game, at most every half hour, and on "Check again", and for everything once a week or after an update of Uchii.
+- What is left out is counted (`left_out()`): systems not in Uchii, and names that must not become files. One bad name in a folder leaves out the whole game.
+- Tried with the stand-in, 6000 games in it, and with real servers, 5.0.0 and 5.5.2 with 714. HTTPS was tried with public pages only: bad certificates are refused. Not tried: RomM behind HTTPS or a proxy, a phone, a handheld.
+
+For the next pieces, `_romm` in `main.gd` is the `RommLibrary`:
+
+| To | Use |
+|---|---|
+| Show what is only on the server | `systems()` and `of(system)`, with the signal `changed`. Each is a `RommGame`: `title`, `system`, `size` in bytes, `files`, `cover_there` |
+| Know whether Uchii would show it after a download | `RommGame.fits()`, else the file's type is unknown here |
+| Place the files | `<ROM folder>/<system>/`, then `name_there` if `in_folder`, then the path of each file. Names are checked already |
+| Fetch a cover | `api.picture(cover_there, done)`: bytes, asked for without the key |
+| Fetch a file | `RommApi.file_url(number, name)`, the name without its folders, with `RommApi.headers(key)`. `RommRequest` keeps answers in memory, so it needs a way to write to a file and to send `Range` |
+| Let it know that a game is here now | Nothing: after `RomLibrary.look()` it compares again |
+
+- **Why a store of its own, "romm":** everything that starts, pins, covers or counts ROMs asks for `store == "rom"`, so a game that is not here cannot get in there by accident. After the download the game is found like any other and is a "rom".
+- A list of discs (`.m3u`) that Uchii writes beside the discs does not disturb the comparison: the folder's name counts too.
+- The number of a game changes when it is deleted and added again in RomM. Remember downloads by system and file name.
+
 ## Releases (29 December 2026)
 - Licence: GPL-3.0. Repository: github.com/spicybackend/uchii. Its history starts at 0.1.0.
 - A hand-written `CHANGELOG.md`, `scripts/release.sh` and a workflow that publishes a pushed `v*` tag. How: AGENTS.md. Changesets needs a `package.json`; release-please and git-cliff write notes from commit messages in a fixed form. For one app this is less to keep up.

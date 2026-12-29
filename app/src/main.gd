@@ -49,7 +49,8 @@ var _game: Game
 var _started: Game
 var _store_games: Array[Game] = []
 var _roms := RomLibrary.new()
-var _romm := RommApi.new()
+var _romm := RommLibrary.new()
+var _romm_told := false
 var _rom_menus: RomMenus
 var _player := RomPlayer.new()
 var _installer := FlatpakInstall.new()
@@ -108,6 +109,7 @@ func _ready() -> void:
 	add_child(_romm)
 	add_child(_roms)
 	_roms.changed.connect(_roms_changed)
+	_roms.changed.connect(func() -> void: _romm.use_local(_roms.roms))
 	_rom_menus = RomMenus.new(_roms, _installer, _open_menu_of, _open, func() -> void: _drop(_layers[-1]))
 	add_child(_covers)
 	_connect_activity()
@@ -252,6 +254,7 @@ func _wake() -> void:
 ## Reads the library again on a worker, so the picture never stops.
 func rescan() -> void:
 	_roms.look()
+	_romm.refresh()
 	if _scanning:
 		_scan_again = true
 		return
@@ -1234,7 +1237,12 @@ func _open_accounts() -> void:
 			for g in games:
 				_art.forget(g)
 			rescan()
-		elif service == "retro" and not Accounts.has("retro"):
+		elif service == "romm":
+			if Accounts.has("romm"):
+				_romm.start_over()
+			else:
+				_romm.forget()
+		elif not Accounts.has("retro"):
 			_retro.forget())
 	_open(a)
 
@@ -1393,6 +1401,18 @@ func _connect_activity() -> void:
 	_download.going.connect(_store_art_going.bind("Getting artwork", _download.stop, func() -> void: _download.fill(_store_games)))
 	_sgdb.going.connect(_store_art_going.bind("Getting covers", _sgdb.stop_covers, _cover_store_games))
 	_installer.changed.connect(_installing)
+	_romm.going.connect(func(done: int, of: int) -> void:
+		_activity.go("romm", "Reading your RomM games", "", "%d of %d" % [done, of], float(done) / maxi(1, of), _romm.stop, _romm.look))
+	_romm.ended.connect(_romm_ended)
+
+
+## Without the server the list from last time is there, so only a key that is
+## not good any more is worth a word, once.
+func _romm_ended(how: String) -> void:
+	_activity.drop("romm")
+	if how == "refused" and not _romm_told:
+		_activity.end("romm", "bad", "Your RomM server turned Uchii away", "Connect it again in Settings, under Accounts")
+	_romm_told = how == "refused"
 
 
 func _store_art_going(done: int, of: int, title: String, stop: Callable, again: Callable) -> void:
@@ -1439,6 +1459,7 @@ func _installed(what: String, problem: String) -> void:
 func _play_quietly(on: bool) -> void:
 	_activity.quiet = on
 	_covers.paused = on
+	_romm.paused = on
 
 
 ## On the banner at home, and in the corner of a system's page.

@@ -54,7 +54,7 @@ func plain_title() -> String:
 
 
 func store_name() -> String:
-	if store in ["rom", "system"]:
+	if store in ["rom", "romm", "system"]:
 		return RomSystems.name_of(system)
 	return {"steam": "Steam", "epic": "Epic"}.get(store, store)
 
