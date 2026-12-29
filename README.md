@@ -172,4 +172,4 @@ Uchii is free software under the [GNU General Public License v3.0](LICENSE). Use
 
 Uchii is made with [Godot](https://godotengine.org), [Nunito](https://github.com/googlefonts/nunito), [Phosphor Icons](https://phosphoricons.com) and [EIRTeam.FFmpeg](https://github.com/EIRTeam/EIRTeam.FFmpeg). Systems and arcade names follow [ES-DE](https://es-de.org), and BIOS checksums come from [libretro-database](https://github.com/libretro/libretro-database). Their licences come with every download. The look owes a lot to [Cocoon](https://cocoon-shell.com) and [iiSU](https://iisu.network) on Android.
 
-Uchii is not connected to Valve, Epic Games, Lenovo or Nintendo.
+Uchii is not connected to Valve, Epic Games, Lenovo, ASUS, Microsoft, Nintendo, Sony, Sega or SNK. Steam, Legion Go, ROG Ally, Xbox, PlayStation, Switch and the other names here are trademarks of their owners, used only to say what Uchii works with.
