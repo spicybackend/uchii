@@ -1,0 +1,156 @@
+class_name Pad
+extends Node
+## Turns the controller, and the keyboard, into a few plain signals.
+
+signal moved(direction: Vector2i)
+signal pressed(action: String)
+signal used
+## Letters from a keyboard. "\b" deletes.
+signal wrote(text: String)
+
+const FIRST := 0.36
+const AGAIN := 0.085
+const ON := 0.55
+const OFF := 0.35
+
+const BUTTONS := {
+	JOY_BUTTON_A: "accept", JOY_BUTTON_B: "back", JOY_BUTTON_START: "menu",
+	JOY_BUTTON_LEFT_SHOULDER: "page_left", JOY_BUTTON_RIGHT_SHOULDER: "page_right",
+	JOY_BUTTON_X: "options", JOY_BUTTON_Y: "search", JOY_BUTTON_BACK: "quick",
+}
+const GLYPHS := {
+	"menu": "\u2261", "page_left": "LB", "page_right": "RB", "bigger": "LT", "smaller": "RT", "options": "X", "search": "Y",
+}
+## What ButtonMap makes of the two extra buttons.
+const EXTRA := {KEY_F13: "quick", KEY_F14: "menu", KEY_F15: "accept", KEY_F16: "back"}
+const KEYS := {
+	KEY_ENTER: "accept", KEY_SPACE: "accept", KEY_ESCAPE: "back", KEY_BACKSPACE: "back", KEY_TAB: "menu",
+	KEY_PAGEUP: "page_left", KEY_PAGEDOWN: "page_right", KEY_EQUAL: "bigger", KEY_MINUS: "smaller",
+	KEY_F1: "quick", KEY_F2: "options", KEY_F3: "search",
+}
+const KEY_WAYS := {KEY_LEFT: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_UP: Vector2i.UP, KEY_DOWN: Vector2i.DOWN}
+const PAD_WAYS := {
+	JOY_BUTTON_DPAD_LEFT: Vector2i.LEFT, JOY_BUTTON_DPAD_RIGHT: Vector2i.RIGHT,
+	JOY_BUTTON_DPAD_UP: Vector2i.UP, JOY_BUTTON_DPAD_DOWN: Vector2i.DOWN,
+}
+
+## Directions held now, by where they come from; the last one wins.
+var _held := {}
+var _stick := Vector2.ZERO
+var _triggers := {}
+var _wait := 0.0
+## Set while there is a text to type into: letters win over shortcuts.
+var writing := false
+## Set where ButtonMap turns the whole controller into keys.
+var keys_only := false
+
+
+## The letter on the button for `action`.
+static func glyph(action: String) -> String:
+	if action in ["accept", "back"]:
+		return "A" if (action == "accept") != Prefs.read("controls/swap_confirm") else "B"
+	return GLYPHS.get(action, "")
+
+
+func _input(e: InputEvent) -> void:
+	if keys_only and (e is InputEventJoypadButton or e is InputEventJoypadMotion):
+		return
+	if e is InputEventJoypadButton:
+		if PAD_WAYS.has(e.button_index):
+			_hold("d%d" % e.button_index, PAD_WAYS[e.button_index] if e.pressed else Vector2i.ZERO)
+		elif e.pressed and BUTTONS.has(e.button_index):
+			_press(_swapped(BUTTONS[e.button_index]))
+	elif e is InputEventKey and EXTRA.has(e.physical_keycode):
+		if e.pressed and not e.echo:
+			_press(_swapped(EXTRA[e.physical_keycode]))
+	elif e is InputEventKey and e.pressed and _write(e):
+		used.emit()
+	elif e is InputEventKey and not e.echo:
+		if KEY_WAYS.has(e.keycode):
+			_hold("k%d" % e.keycode, KEY_WAYS[e.keycode] if e.pressed else Vector2i.ZERO)
+		elif e.pressed and KEYS.has(e.keycode):
+			_press(KEYS[e.keycode])
+	elif e is InputEventJoypadMotion:
+		match e.axis:
+			JOY_AXIS_LEFT_X:
+				_stick.x = e.axis_value
+				_read_stick()
+			JOY_AXIS_LEFT_Y:
+				_stick.y = e.axis_value
+				_read_stick()
+			JOY_AXIS_TRIGGER_LEFT: _trigger(e.axis, e.axis_value, "bigger")
+			JOY_AXIS_TRIGGER_RIGHT: _trigger(e.axis, e.axis_value, "smaller")
+
+
+func _process(delta: float) -> void:
+	if _held.is_empty():
+		return
+	_wait -= delta
+	if _wait <= 0.0:
+		_wait = AGAIN
+		moved.emit(_held.values()[-1])
+		used.emit()
+
+
+## Forgets what is held. A button let go while another window has the focus
+## is never reported, and would repeat for ever.
+func release() -> void:
+	_held.clear()
+	_triggers.clear()
+	_stick = Vector2.ZERO
+
+
+func _press(action: String) -> void:
+	used.emit()
+	pressed.emit(action)
+
+
+func _swapped(action: String) -> String:
+	if Prefs.read("controls/swap_confirm"):
+		return {"accept": "back", "back": "accept"}.get(action, action)
+	return action
+
+
+## A key as text. On the home screen only letters count, to start a search.
+func _write(e: InputEventKey) -> bool:
+	if e.ctrl_pressed or e.alt_pressed or e.meta_pressed:
+		return false
+	var text := String.chr(e.unicode) if e.unicode >= 32 and e.unicode != 127 else ""
+	if writing and e.keycode == KEY_BACKSPACE:
+		text = "\b"
+	elif writing and e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		text = "\n"
+	if text == "" or (not writing and (e.echo or e.unicode < 65 or KEYS.has(e.keycode))):
+		return false
+	wrote.emit(text)
+	return true
+
+
+func _hold(from: String, way: Vector2i) -> void:
+	if way == Vector2i.ZERO:
+		_held.erase(from)
+		return
+	if _held.get(from) == way:
+		return
+	_held.erase(from)
+	_held[from] = way
+	_wait = FIRST
+	used.emit()
+	moved.emit(way)
+
+
+func _read_stick() -> void:
+	var was: Vector2i = _held.get("stick", Vector2i.ZERO)
+	var strong := maxf(absf(_stick.x), absf(_stick.y))
+	if strong < (OFF if was != Vector2i.ZERO else ON):
+		_hold("stick", Vector2i.ZERO)
+	elif strong >= ON:
+		_hold("stick", Vector2i(int(signf(_stick.x)), 0) if absf(_stick.x) >= absf(_stick.y) else Vector2i(0, int(signf(_stick.y))))
+
+
+func _trigger(axis: int, value: float, action: String) -> void:
+	if value >= ON and not _triggers.get(axis, false):
+		_triggers[axis] = true
+		_press(action)
+	elif value < OFF:
+		_triggers[axis] = false

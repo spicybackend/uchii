@@ -1,0 +1,162 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.webp">
+  <img src="docs/images/banner-light.webp" alt="Uchii. All your games, at home." width="100%">
+</picture>
+
+A cosy home screen for your games on handheld PCs. Made for the controller, for Linux and Windows.
+
+[![Latest release](https://img.shields.io/github/v/release/spicybackend/uchii?color=0AA5DE&label=download)](https://github.com/spicybackend/uchii/releases/latest)
+[![CI](https://github.com/spicybackend/uchii/actions/workflows/ci.yml/badge.svg)](https://github.com/spicybackend/uchii/actions/workflows/ci.yml)
+
+**[Install](#install)** · **[Add it to Steam](#add-it-to-steam)** · **[Controls](#controls)** · **[What's new](CHANGELOG.md)**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.webp">
+  <img src="docs/images/home-light.webp" alt="The home screen: a large banner for the chosen game, with games and widgets in a grid below it" width="100%">
+</picture>
+
+<sub>The games in these pictures are made up.</sub>
+
+</div>
+
+*Uchi* is Japanese for home. Uchii puts the games you have installed on one calm screen, keeps every tile where you left it, and gets out of the way when you play.
+
+## What it does
+
+- **Your games together.** Installed Steam games, and Epic games installed through [Heroic](https://heroicgameslauncher.com).
+- **A home you arrange.** Tiles stay where you put them. Add widgets: continue playing, most played, a clock, your screenshots and more.
+- **Quick settings.** Volume, brightness and power. On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber) they open over a running game too.
+- **Your colours.** Light, dark or by the time of day, with nine accent colours or your own.
+- **Achievements.** From Steam, and from RetroAchievements with your key.
+- **Better covers.** From SteamGridDB, with your key.
+- **Light on the battery.** About 6% of one processor core at rest on a Legion Go, and trailers stay off until you turn them on.
+
+| Accent colours | Quick settings |
+|---|---|
+| ![Choosing an accent colour, with the home screen changing behind it](docs/images/accent.webp) | ![Quick settings beside the home screen](docs/images/quick.webp) |
+| **Search** | **Widgets** |
+| ![Searching with the on-screen keyboard](docs/images/search.webp) | ![The list of widgets to add](docs/images/widgets.webp) |
+
+## Install
+
+| Your device | How | State |
+|---|---|---|
+| Legion Go with Bazzite | [Linux handhelds](#linux-handhelds) | Used and tested here |
+| Steam Deck, ROG Ally, Legion Go S and others with SteamOS or Bazzite | [Linux handhelds](#linux-handhelds) | Should work, not tried yet |
+| A Linux computer | [Linux computers](#linux-computers) | Checked that it starts on Ubuntu 22.04, Debian 12, Fedora 41 and Arch |
+| A handheld or computer with Windows | [Windows](#windows) | Early: only tried under Proton, not on Windows itself |
+
+Tried it on something else? Please [say how it went](https://github.com/spicybackend/uchii/issues).
+
+### Linux handhelds
+
+1. Hold the power button and choose **Switch to Desktop**. Open Steam there once.
+2. Open a terminal (Konsole or Ptyxis) and paste this:
+
+   ```sh
+   mkdir -p ~/Downloads/uchii
+   curl -L https://github.com/spicybackend/uchii/releases/latest/download/uchii-linux-x86_64.tar.gz \
+     | tar xz -C ~/Downloads/uchii --strip-components=1
+   ~/Downloads/uchii/install.sh
+   ```
+
+   It needs no password and touches only your own folders.
+3. Go back to **Game Mode**. Uchii is in your library under **Non-Steam**. Restart Steam once if its cover is missing.
+
+### Linux computers
+
+Paste the lines from step 2 above. Uchii appears in your applications menu. It needs a 64-bit system with glibc 2.34 or newer, and Steam or Heroic for the games.
+
+### Windows
+
+1. Download [uchii-windows-x86_64.zip](https://github.com/spicybackend/uchii/releases/latest/download/uchii-windows-x86_64.zip) and unpack it to a folder that can stay, such as `C:\Games\Uchii`.
+2. Start `uchii.exe`. It is not signed, so Windows may warn you: choose **More info**, then **Run anyway**.
+
+Volume, brightness, sleep and quick settings over a game are Linux only for now.
+
+### Update or remove
+
+Run the same lines again to update, or replace the folder on Windows. Your settings stay.
+
+To remove it on Linux, run `~/.local/lib/uchii/uninstall.sh`. Add `--all` to remove your settings too.
+
+## Add it to Steam
+
+From Steam, Uchii runs in Game Mode and your controller works in it. **On SteamOS and Bazzite the installer does this for you.** Everywhere else:
+
+1. In Steam on the desktop, choose **Games > Add a Non-Steam Game to My Library**.
+2. Tick **Uchii** and choose **Add Selected Programs**. On Windows, choose **Browse** and pick `uchii.exe`.
+3. Start Uchii from Steam once, close it, and restart Steam.
+
+Uchii gives its own library page a cover, banner and logo. Steam only shows them after a restart. It never replaces art you chose yourself.
+
+<img src="docs/images/steam-page.webp" alt="Uchii's page in the Steam library, with its own banner and logo" width="100%">
+
+<details>
+<summary><b>The art did not appear, or you want to set it by hand</b></summary>
+<br>
+
+Save the pictures below, then in Steam on the desktop:
+
+| | Picture | Where to set it |
+|---|---|---|
+| Cover | [cover.png](app/steam/cover.png) (600 x 900) | In the library, right-click Uchii > Manage > Set custom artwork |
+| Wide cover | [wide.png](app/steam/wide.png) (920 x 430) | The same, while Uchii is first under Recent Games |
+| Banner | [hero.png](app/steam/hero.png) (1920 x 620) | On Uchii's page, right-click the banner > Set Custom Background |
+| Logo | [logo.png](app/steam/logo.png) (640 x 380) | On Uchii's page, right-click the banner > Set Custom Logo |
+| Icon | [icon.png](packaging/icon.png) (256 x 256) | Right-click Uchii > Properties > Shortcut, then click the icon |
+
+</details>
+
+## Controls
+
+| Controller | Keyboard | |
+|---|---|---|
+| D-pad, left stick | Arrows | Move |
+| A | Enter | Play |
+| B | Escape | Back |
+| X | F2 | More: move, achievements, artwork, or change a widget |
+| Y | F3, or just type | Search |
+| LT, RT | +, - | Bigger, smaller |
+| LB, RB | Page Up, Page Down | Skip a screenful |
+| Menu, left Legion button | Tab | Menu and settings |
+| View, right Legion button | F1 | Quick settings |
+
+Touch works too: drag to scroll, tap to choose, tap again to play. If your hands expect A and B the other way round, swap them in **Settings > Controls**.
+
+<details>
+<summary><b>The two extra buttons on a Legion Go</b></summary>
+<br>
+
+While Uchii shows, they open its menu and quick settings. In a game started from Uchii the left one opens Steam's menu, and the right one opens Uchii's quick settings over the game. **Settings > Controls** can give both back to Steam, or swap them with View and Menu. Your own button map returns when Uchii closes.
+
+</details>
+
+## Accounts
+
+You need none. To add one, open **Settings > Accounts** and scan the code with a phone on the same Wi-Fi, then paste your key there.
+
+- **SteamGridDB** for more covers: [get a key](https://www.steamgriddb.com/profile/preferences/api)
+- **RetroAchievements** for your points and progress: [get a key](https://retroachievements.org/settings)
+
+## Privacy
+
+Uchii has no account, no ads and no tracking.
+
+- It **reads** the files Steam and Heroic keep on your computer: installed games, play time, achievements, artwork and screenshots.
+- It **writes** nothing there except its own cover, banner and logo in Steam.
+- It **fetches** missing art from Steam's and Epic's servers, and trailers only if you turn them on.
+- Your **keys** stay on your computer, readable only by you, and go only to the service they are for.
+- Settings, art and logs are in `~/.local/share/uchii`, or `%APPDATA%\uchii` on Windows.
+
+## Help build it
+
+[docs/development.md](docs/development.md) shows how to build Uchii and run it on a handheld over the network. [AGENTS.md](AGENTS.md) has the rules for changes and releases.
+
+## Thanks
+
+Uchii is made with [Godot](https://godotengine.org), [Nunito](https://github.com/googlefonts/nunito), [Phosphor Icons](https://phosphoricons.com) and [EIRTeam.FFmpeg](https://github.com/EIRTeam/EIRTeam.FFmpeg). Their licences come with every download. The look owes a lot to [Cocoon](https://cocoon-shell.com) and [iiSU](https://iisu.network) on Android.
+
+Uchii is not connected to Valve, Epic Games, Lenovo or Nintendo.

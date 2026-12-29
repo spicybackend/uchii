@@ -1,0 +1,80 @@
+# Uchii (name may change)
+
+## Brief (Jordane)
+- Cosy, console-style game launcher for x86 handhelds. Windows and Linux (SteamOS, Bazzite).
+- Look and features start from Cocoon and iiSU on Android; feel of the Wii and 3DS.
+- Lists installed games from Steam, Epic and other stores found on the PC, plus emulated games from a ROMs folder.
+- Scrapes artwork. Dark mode, and room for other themes.
+- Target devices: ROG Ally X and Legion Go class. Jordane owns an **original Legion Go** (test device).
+- **Single screen only.** No dual-screen support for now (maybe later).
+
+## Design canvas
+- Legion Go: 8.8", 2560x1600, 16:10 -> design at 1280x800, 2x.
+- ROG Ally X: 7", 1920x1080, 16:9 -> 1280x720, 1.5x.
+- Controller first; touch must also work.
+
+## Done
+- Research and rivals: docs/research.md
+- Three directions in design/concepts.pen: A Channels, B Pocket, C Room (recommended). PNGs in design/exports (not committed: they contain game art).
+
+## Decided (Jordane, 29 December 2026)
+- Name: Uchii for now.
+- Main look: B Pocket. A Channels as another theme. C Room maybe later.
+- So a theme must be able to change the whole layout, not only colours.
+
+- Build our own app, not a Heronite theme or fork.
+- First: controller support and Steam games, on his Legion Go (Bazzite).
+
+- Empty space: empty slots, 3DS style. Widgets sit in the same slots, in several sizes.
+
+## Widgets
+- Built: Most played (wide, large), Play time and Clock (small, wide, large). Five colours. A on an empty slot adds one; A on a widget changes, moves or removes it.
+- Three layers, so a theme can redraw everything: `home_widget.gd` is what the player chose, `widget_facts.gd` is what it says, `pocket_widget.gd` is how Pocket draws it. A theme brings its own drawing class and its own shade for each colour name.
+- `play_log.gd` notes minutes per day and game from now on: Steam and Heroic keep totals only.
+- Ideas and the look in all three themes: design/concepts.pen, "Widgets / ...".
+
+## Stack: Godot 4.8 (chosen 29 December 2026)
+Same small home screen in each, measured on Jordane's PC at 2560x1600:
+
+| | Idle CPU | Moving CPU | Memory |
+|---|---|---|---|
+| Godot 4.8 | 2.7% | 3.9% | 139 to 174 MB |
+| Qt Quick 6.12 | 0% | 4.1% | 156 to 189 MB |
+| Electron 45 | 0.1% | 8.4% | 394 to 414 MB |
+
+- Why Godot: Linux and Windows builds from one machine, no container; SDL3 controllers that follow Steam Input; shaders and real 3D for the Room theme; MIT.
+- Cost: a Godot thread wakes 1000 times a second (about 1% of one core), even behind a game. Qt Quick is the fallback if battery use is bad.
+- Tauri was not measured: it uses WebKitGTK on Linux, which others report as slow.
+- X11 on purpose: Steam tracks focus, and so the controller layout, for X11 windows only.
+- Steam is read by our own code. Heronite's crates (GPL-3.0) are not used, so the licence is still open.
+
+## How the newer parts work
+- Legion buttons: `button_map.gd` loads a changed copy of InputPlumber's current profile over D-Bus (no admin rights). They send F14 and F13 while Uchii shows. A small watcher outside Uchii's process tree puts the original back if Uchii dies.
+- Quick settings over a game (Game Mode only): the button sends the D-Bus signal `ui_r3`, which the game never sees. `button_map.gd` hears it and starts a second Uchii (`panel_window.gd`) on display :0, through systemd-run so gamescope does not count it as a game window. While it is open the controller sends keys, so the game gets nothing. It opens in about 0.6 s and costs nothing while closed.
+- Of two overlay windows gamescope shows the more opaque one. Steam's becomes one while it shows its volume popup, so it is made a shade less opaque while our panel is open.
+- Bazzite's OpenGamepadUI loads its own button map when a Steam button is pressed. Uchii hears that and puts its map back within half a second.
+- Themes: `themes.gd` lists each theme, whether it has light, dark or both, and whether its accent can change. Each keeps its own settings (`theme_pocket/...`); the old `look/mode` moves over by itself. A custom accent is made darker or lighter if it would not stand out from the background. The first three presets are the brand colours of `design/brand.pen`; amber and lime are pale on the light background, so rings and other thin lines use a deeper shade there (`Themes.LINES`, `Look.c.line`).
+- Logo (Jordane, 29 December 2026): the smiling house. The dots of the two i's are its eyes, the U its smile. Name A, the white grid cover. `app/icon.svg` is written by hand from the same shapes as `design/brand/*.js`.
+- Art in Steam: drawn in `design/brand.pen`, page "Final art", and exported at 1x into `app/steam`; `packaging/icon.png` is `app/icon.svg` at 256 pixels. `steam_shelf.gd` puts it in place at every start. Steam shows it after a restart. A shortcut added by hand gets it too.
+- Linux needs glibc 2.34 or newer (Ubuntu 22.04, Debian 12, Fedora 41 and Arch were run in containers; Ubuntu 20.04 fails).
+- Home screen order: every tile stays where the player put it. `home_places.gd` keeps the cell of each game, per number of rows; a number of rows nobody arranged takes its order from the last one that was. The first start lays games out with the last played first and freezes that. A new game goes after the last one, a removed one leaves a gap, a game under a widget waits in the nearest empty slot and returns when the widget leaves. Sorting is a one-time action with one step back.
+- Continue playing (`resume`): Uchii notes itself what it started (`home/last_started`), because Steam writes that down late.
+- Keys: `phone_link.gd` is a tiny web page, `accounts.gd` the file. RetroAchievements wants its key in the address, so `web.gd` never logs addresses.
+- Achievements: Steam's local cache holds the totals and only about a dozen unlocked and locked ones per game. The full list would need a Steam Web API key.
+- Trailers: Steam's HLS pieces joined into an mp4 (854x480, silent, 36 s), played by EIRTeam.FFmpeg. LGPL libraries as separate files. Godot 4.8 crashes on the first import after the add-on arrives; build.sh tries twice.
+- Power mode is missing from quick settings when Steam started Uchii: SteamOS Manager refuses those programs.
+
+## Releases (29 December 2026)
+- A hand-written `CHANGELOG.md`, `scripts/release.sh` and a workflow that publishes a pushed `v*` tag. How: AGENTS.md. Changesets needs a `package.json`; release-please and git-cliff write notes from commit messages in a fixed form. For one app this is less to keep up.
+- Screenshots use invented games (`scripts/demo_library.py`, art in `design/demo`, made with pen.dev's image generator).
+
+## State: prototype 0.1.0
+- 237 checks. Accounts, covers and RetroAchievements were tested against stand-in servers; the real ones only with a made-up key, which both refuse as expected.
+- On the Legion Go (29 December 2026): own menus on the Legion buttons (sent through InputPlumber, not pressed by hand), Steam's map back after a crash, trailers, the phone page through its firewall. 6% of one core at rest, 22% with a trailer, about 245 MB.
+- Epic games through Heroic: tested with a made-up Heroic folder and a stand-in `heroic`, not a real one.
+- Quick settings over a game were tested on the Legion Go with a stand-in game and button presses sent by software: no press reached the game, Steam's menu opens from it, and buttons are restored when the game or Uchii ends or is killed.
+- Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel, the Windows build on Windows.
+- Not built: music, ROMs and emulators, ScreenScraper (needs a developer id for the app).
+
+## Waiting on Jordane
+- Licence, before anything is published.

@@ -1,0 +1,178 @@
+class_name QuickPanel
+extends Layer
+## Our own quick settings, at the side of the screen. The same handling as a
+## menu; left and right change a value.
+
+signal picked(id: String)
+
+const WIDE := 480.0
+
+var _system: SystemControl
+var _battery: Array
+var _with_steam: bool
+var _over_game: bool
+var _at := 0
+## Until the player moves, the panel starts at the top.
+var _used := false
+var _ids: Array[String] = []
+var _rows: Array[PanelContainer] = []
+
+
+## `battery` as SystemStatus gives it. `with_steam`: offer Steam's own menus.
+func _init(system: SystemControl, battery: Array, with_steam: bool, over_game := false) -> void:
+	super()
+	_system = system
+	_battery = battery
+	_with_steam = with_steam
+	_over_game = over_game
+	system.changed.connect(refresh)
+	refresh()
+	system.read()
+
+
+func hints() -> Array:
+	return [["back", "Close"], ["accept", "Choose"]]
+
+
+func press(action: String) -> void:
+	match action:
+		"back", "quick": closed.emit()
+		"accept": _pick()
+
+
+func move(way: Vector2i) -> void:
+	_used = true
+	if way.y != 0:
+		var to := clampi(_at + way.y, 0, _ids.size() - 1)
+		if to != _at:
+			_at = to
+			_mark()
+			ticked.emit()
+	else:
+		_change(way.x)
+
+
+func _change(by: int) -> void:
+	match _ids[_at]:
+		"volume": _system.set_volume(snappedf(_system.volume, 0.05) + by * 0.05)
+		"brightness": _system.set_brightness(snappedf(_system.brightness, 0.05) + by * 0.05)
+		"power":
+			var to := clampi(_system.powers.find(_system.power) + by, 0, _system.powers.size() - 1)
+			if _system.powers[to] != _system.power:
+				_system.set_power(_system.powers[to])
+				ticked.emit()
+
+
+func _pick() -> void:
+	match _ids[_at]:
+		"volume", "brightness": pass
+		"power":
+			var all := _system.powers
+			_system.set_power(all[(all.find(_system.power) + 1) % all.size()])
+			ticked.emit()
+		_: picked.emit(_ids[_at])
+
+
+func refresh() -> void:
+	_empty()
+	_rows.clear()
+	_dim(0.45)
+	var card := PanelContainer.new()
+	var b := Look.box(Look.c.panel, 40, 24)
+	b.set_content_margin_all(26)
+	card.add_theme_stylebox_override("panel", b)
+	card.set_anchors_preset(PRESET_RIGHT_WIDE)
+	card.offset_left = -WIDE - 24
+	card.offset_right = -24
+	card.offset_top = 24
+	card.offset_bottom = -84
+	add_child(card)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	card.add_child(list)
+	var head := HBoxContainer.new()
+	head.custom_minimum_size.y = 48
+	head.add_child(Look.label("Quick settings", 28, 900))
+	head.get_child(0).size_flags_horizontal = SIZE_EXPAND_FILL
+	if _battery[0] >= 0:
+		head.add_child(Look.label("%d%%" % _battery[0], 20, 800, Look.c.muted))
+	list.add_child(head)
+	var items := []
+	if _system.volume >= 0.0:
+		items.append(["volume", "speaker-slash" if _system.muted else "speaker-high", "Volume", _system.volume])
+	if _system.brightness >= 0.0:
+		items.append(["brightness", "sun-dim", "Brightness", _system.brightness])
+	if not _system.powers.is_empty() and not _over_game:
+		items.append(["power", "lightning", "Power", SystemControl.POWER.get(_system.power, "Custom")])
+	if not _over_game:
+		items.append(["settings", "gear-six", "Uchii settings", ""])
+	if _with_steam:
+		items.append(["steam", "steam-logo", "Steam menu", ""])
+		items.append(["steam_quick", "sliders-horizontal", "Steam quick access", ""])
+	items.append(["sleep", "moon-stars", "Sleep", ""])
+	# Values arrive a moment after the panel opens: stay on the same row.
+	var was := _ids[_at] if _at < _ids.size() else ""
+	_ids.clear()
+	for i in items.size():
+		_ids.append(items[i][0])
+		list.add_child(_row(i, items[i]))
+	_at = maxi(0, _ids.find(was)) if _used else 0
+	_mark()
+
+
+func _row(i: int, item: Array) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(Look.icon(item[1], 28))
+	var text := Look.label(item[2], 20)
+	text.size_flags_horizontal = SIZE_EXPAND_FILL
+	row.add_child(text)
+	if item[3] is float:
+		var bar := SliderBar.new(item[3])
+		row.add_child(bar)
+		bar.dragged.connect(func(to: float) -> void:
+			_at = i
+			if item[0] == "volume":
+				_system.set_volume(to)
+			else:
+				_system.set_brightness(to))
+	elif item[3] != "":
+		row.add_child(Look.label(item[3], 19, 700, Look.c.muted))
+	var p := PanelContainer.new()
+	p.custom_minimum_size.y = 62
+	p.add_child(row)
+	p.gui_input.connect(func(e: InputEvent) -> void:
+		if clicked(e):
+			_at = i
+			_mark()
+			_pick())
+	_rows.append(p)
+	return p
+
+
+func _mark() -> void:
+	for i in _rows.size():
+		_rows[i].add_theme_stylebox_override("panel", Look.row_box(i == _at))
+
+
+class SliderBar:
+	extends Control
+	signal dragged(to: float)
+	var _value: float
+
+	func _init(value: float) -> void:
+		_value = value
+		custom_minimum_size = Vector2(190, 34)
+		size_flags_vertical = SIZE_SHRINK_CENTER
+
+	func _gui_input(e: InputEvent) -> void:
+		if (e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT) or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
+			dragged.emit(clampf(e.position.x / size.x, 0.0, 1.0))
+			accept_event()
+
+	func _draw() -> void:
+		var tall := 14.0
+		var y := (size.y - tall) / 2
+		draw_style_box(Look.box(Color(Look.c.text, 0.14), tall / 2), Rect2(0, y, size.x, tall))
+		draw_style_box(Look.box(Look.c.accent, tall / 2), Rect2(0, y, maxf(tall, size.x * _value), tall))

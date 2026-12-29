@@ -1,0 +1,10 @@
+# Third-party game art and reference screenshots stay local
+design/assets/art/
+design/references/
+design/exports/
+app/.godot/
+build/
+dist/
+.device
+from-device/
+app/addons/

@@ -1,0 +1,12 @@
+Uchii plays trailers with FFmpeg (https://ffmpeg.org), used through
+EIRTeam.FFmpeg (https://github.com/EIRTeam/EIRTeam.FFmpeg).
+
+FFmpeg is free software under the GNU Lesser General Public License,
+version 3 or later: https://www.gnu.org/licenses/lgpl-3.0.html
+Its libraries (avcodec, avfilter, avformat, avutil, swresample, swscale) are
+separate files beside Uchii, so you can replace them with your own build.
+They are unchanged from EIRTeam.FFmpeg's release autobuild-2026-10-07-13-22,
+FFmpeg version N-111611-g5b11ee9429-20230724. Its source:
+https://github.com/FFmpeg/FFmpeg/tree/5b11ee9429
+
+EIRTeam.FFmpeg is under the MIT License. Its text is in EIRTeam-MIT.txt.

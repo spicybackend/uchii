@@ -1,0 +1,3833 @@
+{
+  "version": "2.28",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Brand board",
+      "children": [
+        {
+          "type": "frame",
+          "id": "VdXDa",
+          "x": 0,
+          "y": 0,
+          "name": "Uchii brand board",
+          "width": 2400,
+          "fill": "#ECE3DB",
+          "layout": "vertical",
+          "gap": 32,
+          "padding": 64,
+          "children": [
+            {
+              "type": "frame",
+              "id": "JLWt9",
+              "name": "Identity",
+              "width": "fill_container",
+              "height": 620,
+              "gap": 32,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Q3jSPr",
+                  "name": "Hero",
+                  "width": 1400,
+                  "height": "fill_container",
+                  "fill": "#F6EFE9",
+                  "cornerRadius": 44,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "script",
+                      "id": "CAhJC",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Hero dots",
+                      "width": 1400,
+                      "height": 620,
+                      "scriptUri": "brand/pattern.js",
+                      "inputs": {
+                        "kind": "dots"
+                      }
+                    },
+                    {
+                      "type": "script",
+                      "id": "VeQLq",
+                      "x": 120,
+                      "y": 130,
+                      "name": "Hero tile",
+                      "width": 340,
+                      "height": 340,
+                      "scriptUri": "brand/tile.js",
+                      "inputs": {
+                        "candy": "cyan",
+                        "house": true,
+                        "ring": "cyan"
+                      }
+                    },
+                    {
+                      "type": "script",
+                      "id": "kKOSa",
+                      "x": 580,
+                      "y": 150,
+                      "name": "Hero wordmark",
+                      "width": 680,
+                      "height": 235,
+                      "scriptUri": "brand/word.js"
+                    },
+                    {
+                      "type": "text",
+                      "id": "XtKAM",
+                      "x": 584,
+                      "y": 424,
+                      "name": "Tagline",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 46,
+                      "fontWeight": "700",
+                      "content": "All your games, at home."
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "TUuBe",
+                  "name": "Idea",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 20,
+                  "padding": 40,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "hQE7b",
+                      "name": "Idea title",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 40,
+                      "fontWeight": "800",
+                      "content": "The idea"
+                    },
+                    {
+                      "type": "text",
+                      "id": "InUr2",
+                      "name": "Idea text",
+                      "width": "fill_container",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 28,
+                      "fontWeight": "600",
+                      "lineHeight": 1.4,
+                      "content": "Uchi is Japanese for home, so the logo is a house. The dots of the two i's are its eyes and the U is its smile. The same two dots are in the name.",
+                      "textGrowth": "fixed-width"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "dGjSS",
+                      "name": "Mark steps",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "OJWYr",
+                          "name": "Mark on white",
+                          "width": 200,
+                          "height": 196,
+                          "scriptUri": "brand/mark.js",
+                          "inputs": {
+                            "body": "#0AA5DE",
+                            "bar": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "KYliv",
+                          "name": "Mark amber",
+                          "width": 200,
+                          "height": 196,
+                          "scriptUri": "brand/mark.js",
+                          "inputs": {
+                            "body": "#FFB21A",
+                            "bar": "#FFFFFF",
+                            "dot1": "#FFFFFF",
+                            "dot2": "#FFFFFF"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "MUqo8",
+                          "name": "Mark lime",
+                          "width": 200,
+                          "height": 196,
+                          "scriptUri": "brand/mark.js",
+                          "inputs": {
+                            "body": "#A3D62F",
+                            "bar": "#FFFFFF",
+                            "dot1": "#FFFFFF",
+                            "dot2": "#FFFFFF"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "K5pA5p",
+              "name": "Colour",
+              "width": "fill_container",
+              "height": 400,
+              "gap": 32,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "R7ZQp",
+                  "name": "Pool blue swatch",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "stroke": "#FFFFFF",
+                  "strokeWidth": 10,
+                  "strokeAlignment": "inner",
+                  "fill": {
+                    "type": "gradient",
+                    "gradientType": "linear",
+                    "enabled": true,
+                    "rotation": 0,
+                    "size": {
+                      "height": 1
+                    },
+                    "colors": [
+                      {
+                        "color": "#0AA5DE",
+                        "position": 0
+                      },
+                      {
+                        "color": "#4CCBF5",
+                        "position": 1
+                      }
+                    ]
+                  },
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 4,
+                  "padding": 40,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "lhhIH",
+                      "name": "Pool blue name",
+                      "fill": "#2B1710",
+                      "fontFamily": "Nunito",
+                      "fontSize": 36,
+                      "fontWeight": "800",
+                      "content": "Pool blue"
+                    },
+                    {
+                      "type": "text",
+                      "id": "SiSKL",
+                      "name": "Pool blue use",
+                      "fill": "#2B1710",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "content": "The main colour"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "MGhAJ",
+                      "name": "Pool blue space",
+                      "width": 10,
+                      "height": "fill_container"
+                    },
+                    {
+                      "type": "text",
+                      "id": "Jwe6X",
+                      "name": "Pool blue hex",
+                      "fill": "#2B1710",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "lineHeight": 1.35,
+                      "content": "#0AA5DE  light mode\n#4CCBF5  dark mode"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "sGA50",
+                  "name": "Lamp amber swatch",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "stroke": "#FFFFFF",
+                  "strokeWidth": 10,
+                  "strokeAlignment": "inner",
+                  "fill": {
+                    "type": "gradient",
+                    "gradientType": "linear",
+                    "enabled": true,
+                    "rotation": 0,
+                    "size": {
+                      "height": 1
+                    },
+                    "colors": [
+                      {
+                        "color": "#FFB21A",
+                        "position": 0
+                      },
+                      {
+                        "color": "#FFD166",
+                        "position": 1
+                      }
+                    ]
+                  },
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 4,
+                  "padding": 40,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "cXL9g",
+                      "name": "Lamp amber name",
+                      "fill": "#2B1710",
+                      "fontFamily": "Nunito",
+                      "fontSize": 36,
+                      "fontWeight": "800",
+                      "content": "Lamp amber"
+                    },
+                    {
+                      "type": "text",
+                      "id": "cr3Jq",
+                      "name": "Lamp amber use",
+                      "fill": "#2B1710",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "content": "First window"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Pwn7I",
+                      "name": "Lamp amber space",
+                      "width": 10,
+                      "height": "fill_container"
+                    },
+                    {
+                      "type": "text",
+                      "id": "NNxiF",
+                      "name": "Lamp amber hex",
+                      "fill": "#2B1710",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "lineHeight": 1.35,
+                      "content": "#FFB21A  light mode\n#FFC44D  dark mode"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ouea9",
+                  "name": "Garden lime swatch",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "stroke": "#FFFFFF",
+                  "strokeWidth": 10,
+                  "strokeAlignment": "inner",
+                  "fill": {
+                    "type": "gradient",
+                    "gradientType": "linear",
+                    "enabled": true,
+                    "rotation": 0,
+                    "size": {
+                      "height": 1
+                    },
+                    "colors": [
+                      {
+                        "color": "#A3D62F",
+                        "position": 0
+                      },
+                      {
+                        "color": "#C6EB6B",
+                        "position": 1
+                      }
+                    ]
+                  },
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 4,
+                  "padding": 40,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ztR5Z",
+                      "name": "Garden lime name",
+                      "fill": "#2B1710",
+                      "fontFamily": "Nunito",
+                      "fontSize": 36,
+                      "fontWeight": "800",
+                      "content": "Garden lime"
+                    },
+                    {
+                      "type": "text",
+                      "id": "JQ3DJ",
+                      "name": "Garden lime use",
+                      "fill": "#2B1710",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "content": "Second window"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "dESDv",
+                      "name": "Garden lime space",
+                      "width": 10,
+                      "height": "fill_container"
+                    },
+                    {
+                      "type": "text",
+                      "id": "Z3Ar6",
+                      "name": "Garden lime hex",
+                      "fill": "#2B1710",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "lineHeight": 1.35,
+                      "content": "#A3D62F  light mode\n#B9E457  dark mode"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "AtrJe",
+                  "name": "Paper swatch",
+                  "width": 240,
+                  "height": "fill_container",
+                  "fill": "#F6EFE9",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 4,
+                  "padding": [
+                    40,
+                    32
+                  ],
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "j4y9F",
+                      "name": "Paper name",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 32,
+                      "fontWeight": "800",
+                      "content": "Paper"
+                    },
+                    {
+                      "type": "text",
+                      "id": "W5Ipg",
+                      "name": "Paper use",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "content": "Light ground"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "WQQ9y",
+                      "name": "Paper space",
+                      "width": 10,
+                      "height": "fill_container"
+                    },
+                    {
+                      "type": "text",
+                      "id": "fCSqb",
+                      "name": "Paper hex",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "content": "#F6EFE9"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "TeyYW",
+                  "name": "White swatch",
+                  "width": 240,
+                  "height": "fill_container",
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 4,
+                  "padding": [
+                    40,
+                    32
+                  ],
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "TChrL",
+                      "name": "White name",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 32,
+                      "fontWeight": "800",
+                      "content": "White"
+                    },
+                    {
+                      "type": "text",
+                      "id": "elEX4",
+                      "name": "White use",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "content": "Tiles"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "JLsxx",
+                      "name": "White space",
+                      "width": 10,
+                      "height": "fill_container"
+                    },
+                    {
+                      "type": "text",
+                      "id": "n5RBW",
+                      "name": "White hex",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "content": "#FFFFFF"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "M6wx6z",
+                  "name": "Cocoa swatch",
+                  "width": 240,
+                  "height": "fill_container",
+                  "fill": "#3B2F33",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 4,
+                  "padding": [
+                    40,
+                    32
+                  ],
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Pu5nX",
+                      "name": "Cocoa name",
+                      "fill": "#F7EFEA",
+                      "fontFamily": "Nunito",
+                      "fontSize": 32,
+                      "fontWeight": "800",
+                      "content": "Cocoa"
+                    },
+                    {
+                      "type": "text",
+                      "id": "R3KAvp",
+                      "name": "Cocoa use",
+                      "fill": "#F7EFEA",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "content": "Text"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Uspt7",
+                      "name": "Cocoa space",
+                      "width": 10,
+                      "height": "fill_container"
+                    },
+                    {
+                      "type": "text",
+                      "id": "l1kjq",
+                      "name": "Cocoa hex",
+                      "fill": "#F7EFEA",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "content": "#3B2F33"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "o2Wh8f",
+                  "name": "Night swatch",
+                  "width": 240,
+                  "height": "fill_container",
+                  "fill": "#1D1A20",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 4,
+                  "padding": [
+                    40,
+                    32
+                  ],
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "g89QXy",
+                      "name": "Night name",
+                      "fill": "#F7EFEA",
+                      "fontFamily": "Nunito",
+                      "fontSize": 32,
+                      "fontWeight": "800",
+                      "content": "Night"
+                    },
+                    {
+                      "type": "text",
+                      "id": "VhRw3",
+                      "name": "Night use",
+                      "fill": "#F7EFEA",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "content": "Dark ground"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "WZax2",
+                      "name": "Night space",
+                      "width": 10,
+                      "height": "fill_container"
+                    },
+                    {
+                      "type": "text",
+                      "id": "v8K4U",
+                      "name": "Night hex",
+                      "fill": "#F7EFEA",
+                      "fontFamily": "Nunito",
+                      "fontSize": 24,
+                      "fontWeight": "700",
+                      "content": "#1D1A20"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "B881Nq",
+              "name": "References",
+              "width": "fill_container",
+              "height": 470,
+              "gap": 32,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "fKeRF",
+                  "name": "Cocoon light reference",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "f5Lwq",
+                      "name": "Cocoon light picture",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "references/crop-cocoon-light.png",
+                        "mode": "cover"
+                      },
+                      "cornerRadius": 28
+                    },
+                    {
+                      "type": "text",
+                      "id": "kLiSZ",
+                      "name": "Cocoon light note",
+                      "width": "fill_container",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "lineHeight": 1.35,
+                      "content": "Cocoon: pearl tiles on a dotted ground",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "zHDEI",
+                  "name": "Cocoon dark reference",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "Zmz5U",
+                      "name": "Cocoon dark picture",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "references/crop-cocoon-dark.png",
+                        "mode": "cover"
+                      },
+                      "cornerRadius": 28
+                    },
+                    {
+                      "type": "text",
+                      "id": "vx67I",
+                      "name": "Cocoon dark note",
+                      "width": "fill_container",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "lineHeight": 1.35,
+                      "content": "Cocoon: the same shapes at night",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "i6z8D6",
+                  "name": "iiSU home reference",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "dCUmV",
+                      "name": "iiSU home picture",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "references/crop-iisu-home.png",
+                        "mode": "cover"
+                      },
+                      "cornerRadius": 28
+                    },
+                    {
+                      "type": "text",
+                      "id": "rqcfY",
+                      "name": "iiSU home note",
+                      "width": "fill_container",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "lineHeight": 1.35,
+                      "content": "iiSU: white, bright rings, big round icons",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Z0WaD",
+                  "name": "iiSU platforms reference",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 20,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "RVsgf",
+                      "name": "iiSU platforms picture",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "references/crop-iisu-platforms.png",
+                        "mode": "cover"
+                      },
+                      "cornerRadius": 28
+                    },
+                    {
+                      "type": "text",
+                      "id": "e5WgzR",
+                      "name": "iiSU platforms note",
+                      "width": "fill_container",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "700",
+                      "lineHeight": 1.35,
+                      "content": "iiSU: one candy colour per system",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "w6bhX",
+              "name": "Icons",
+              "width": "fill_container",
+              "height": 430,
+              "gap": 32,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "e8wY3",
+                  "name": "App icons",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "#F6EFE9",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 20,
+                  "padding": 40,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "dRtCC",
+                      "name": "App icons title",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 40,
+                      "fontWeight": "800",
+                      "content": "App icon options"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "E76vp",
+                      "name": "Icon row",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "C7uYg",
+                          "name": "Icon A",
+                          "layout": "vertical",
+                          "gap": 16,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "script",
+                              "id": "i3DYFu",
+                              "name": "Icon A tile",
+                              "width": 210,
+                              "height": 210,
+                              "scriptUri": "brand/tile.js",
+                              "inputs": {
+                                "candy": "cyan",
+                                "house": true
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "GwcFM",
+                              "name": "Icon A label",
+                              "fill": "#75636A",
+                              "fontFamily": "Nunito",
+                              "fontSize": 28,
+                              "fontWeight": "800",
+                              "content": "A"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "jlYDb",
+                          "name": "Icon B",
+                          "layout": "vertical",
+                          "gap": 16,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "script",
+                              "id": "V96wGY",
+                              "name": "Icon B tile",
+                              "width": 210,
+                              "height": 210,
+                              "scriptUri": "brand/tile.js",
+                              "inputs": {
+                                "candy": "none",
+                                "ground": "white",
+                                "house": true
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "f413h0",
+                              "name": "Icon B label",
+                              "fill": "#75636A",
+                              "fontFamily": "Nunito",
+                              "fontSize": 28,
+                              "fontWeight": "800",
+                              "content": "B"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "sHyGO",
+                          "name": "Icon C",
+                          "layout": "vertical",
+                          "gap": 16,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "script",
+                              "id": "vVy8D",
+                              "name": "Icon C tile",
+                              "width": 210,
+                              "height": 210,
+                              "scriptUri": "brand/tile.js",
+                              "inputs": {
+                                "candy": "none",
+                                "ground": "dark",
+                                "house": true
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "X4inQt",
+                              "name": "Icon C label",
+                              "fill": "#75636A",
+                              "fontFamily": "Nunito",
+                              "fontSize": 28,
+                              "fontWeight": "800",
+                              "content": "C"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "M2Aa87",
+                          "name": "Icon D",
+                          "layout": "vertical",
+                          "gap": 16,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "script",
+                              "id": "XW3hK",
+                              "name": "Icon D tile",
+                              "width": 210,
+                              "height": 210,
+                              "scriptUri": "brand/tile.js",
+                              "inputs": {
+                                "candy": "amber",
+                                "house": true
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "R2yfS",
+                              "name": "Icon D label",
+                              "fill": "#75636A",
+                              "fontFamily": "Nunito",
+                              "fontSize": 28,
+                              "fontWeight": "800",
+                              "content": "D"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "I1QuF",
+                          "name": "Icon E",
+                          "layout": "vertical",
+                          "gap": 16,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "script",
+                              "id": "f0awe6",
+                              "name": "Icon E tile",
+                              "width": 210,
+                              "height": 210,
+                              "scriptUri": "brand/tile.js",
+                              "inputs": {
+                                "candy": "lime",
+                                "house": true
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "KwYwO",
+                              "name": "Icon E label",
+                              "fill": "#75636A",
+                              "fontFamily": "Nunito",
+                              "fontSize": 28,
+                              "fontWeight": "800",
+                              "content": "E"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Im169",
+                  "name": "Type",
+                  "width": 760,
+                  "height": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 20,
+                  "padding": 40,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "RwyaY",
+                      "name": "Type title",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 72,
+                      "fontWeight": "900",
+                      "content": "Nunito"
+                    },
+                    {
+                      "type": "text",
+                      "id": "LYPsK",
+                      "name": "Black, for the name",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "900",
+                      "content": "Black, for the name"
+                    },
+                    {
+                      "type": "text",
+                      "id": "Eev9j",
+                      "name": "ExtraBold, for titles",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "ExtraBold, for titles"
+                    },
+                    {
+                      "type": "text",
+                      "id": "vooZ1",
+                      "name": "SemiBold, for everything else",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "600",
+                      "content": "SemiBold, for everything else"
+                    },
+                    {
+                      "type": "text",
+                      "id": "RqLpA",
+                      "name": "Aa Bb Cc 0123456789",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "700",
+                      "content": "Aa Bb Cc 0123456789"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "qyuR6",
+              "name": "Patterns",
+              "width": "fill_container",
+              "height": 400,
+              "gap": 32,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "eA7Uo",
+                  "name": "Dots pattern",
+                  "width": 736,
+                  "height": 400,
+                  "cornerRadius": 44,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "script",
+                      "id": "SYOEo",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Dots drawing",
+                      "width": 736,
+                      "height": 400,
+                      "scriptUri": "brand/pattern.js",
+                      "inputs": {
+                        "kind": "dots",
+                        "ground": "#F6EFE9",
+                        "ink": "#CDBCAE"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "kVDXn",
+                      "x": 28,
+                      "y": 320,
+                      "name": "Dots tag",
+                      "fill": "#FFFDFB",
+                      "cornerRadius": 30,
+                      "padding": [
+                        10,
+                        22
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "rJO5i",
+                          "name": "Dots label",
+                          "fill": "#3B2F33",
+                          "fontFamily": "Nunito",
+                          "fontSize": 25,
+                          "fontWeight": "700",
+                          "content": "Dotted paper, for calm grounds"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "izLdd",
+                  "name": "Rain pattern",
+                  "width": 736,
+                  "height": 400,
+                  "cornerRadius": 44,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "script",
+                      "id": "TC42H",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Rain drawing",
+                      "width": 736,
+                      "height": 400,
+                      "scriptUri": "brand/pattern.js",
+                      "inputs": {
+                        "kind": "stripes",
+                        "ground": "#0AA5DE",
+                        "ink": "#FFFFFF26"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "aEQeX",
+                      "x": 28,
+                      "y": 320,
+                      "name": "Rain tag",
+                      "fill": "#FFFDFB",
+                      "cornerRadius": 30,
+                      "padding": [
+                        10,
+                        22
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "UMGXv",
+                          "name": "Rain label",
+                          "fill": "#3B2F33",
+                          "fontFamily": "Nunito",
+                          "fontSize": 25,
+                          "fontWeight": "700",
+                          "content": "Rain, for loud moments"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "r0Zg5U",
+                  "name": "Windows pattern",
+                  "width": 736,
+                  "height": 400,
+                  "cornerRadius": 44,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "script",
+                      "id": "LOgXt",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Windows drawing",
+                      "width": 736,
+                      "height": 400,
+                      "scriptUri": "brand/pattern.js",
+                      "inputs": {
+                        "kind": "windows",
+                        "ground": "#FFFFFF",
+                        "ink": "#0AA5DE"
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "peYMT",
+                      "x": 28,
+                      "y": 320,
+                      "name": "Windows tag",
+                      "stroke": "#FFFFFF",
+                      "strokeAlignment": "outer",
+                      "fill": "#3B2F33",
+                      "cornerRadius": 30,
+                      "padding": [
+                        10,
+                        22
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "lJubE",
+                          "name": "Windows label",
+                          "fill": "#FFFFFF",
+                          "fontFamily": "Nunito",
+                          "fontSize": 25,
+                          "fontWeight": "700",
+                          "content": "Windows, from the name"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "M0gSC",
+              "name": "In use",
+              "width": "fill_container",
+              "height": 470,
+              "gap": 32,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "EPXM0",
+                  "name": "Light in use",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "#F6EFE9",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 36,
+                  "padding": 40,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "K4nwKS",
+                      "name": "Light title",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 40,
+                      "fontWeight": "800",
+                      "content": "Light, the usual one"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Bi2Mf",
+                      "name": "Light accents",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "padding": [
+                        0,
+                        24
+                      ],
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ffkO3",
+                          "name": "Light cyan",
+                          "layout": "vertical",
+                          "gap": 36,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "script",
+                              "id": "t3l9P",
+                              "name": "Light cyan tile",
+                              "width": 180,
+                              "height": 180,
+                              "scriptUri": "brand/tile.js",
+                              "inputs": {
+                                "candy": "cyan",
+                                "ground": "paper",
+                                "icon": "game-controller",
+                                "ring": "cyan"
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Cqzqs",
+                              "name": "Light cyan button",
+                              "fill": "#0AA5DE",
+                              "cornerRadius": 36,
+                              "padding": [
+                                14,
+                                34
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Wz74F",
+                                  "name": "Light cyan label",
+                                  "fill": "#2B1710",
+                                  "fontFamily": "Nunito",
+                                  "fontSize": 28,
+                                  "fontWeight": "800",
+                                  "content": "Play"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "q4MbS",
+                          "name": "Light amber",
+                          "layout": "vertical",
+                          "gap": 36,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "script",
+                              "id": "kDAhP",
+                              "name": "Light amber tile",
+                              "width": 180,
+                              "height": 180,
+                              "scriptUri": "brand/tile.js",
+                              "inputs": {
+                                "candy": "amber",
+                                "ground": "paper",
+                                "icon": "trophy",
+                                "ring": "amber"
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "KaEsx",
+                              "name": "Light amber button",
+                              "fill": "#FFB21A",
+                              "cornerRadius": 36,
+                              "padding": [
+                                14,
+                                34
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "D1wiP",
+                                  "name": "Light amber label",
+                                  "fill": "#2B1710",
+                                  "fontFamily": "Nunito",
+                                  "fontSize": 28,
+                                  "fontWeight": "800",
+                                  "content": "Trophies"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "QYIUj",
+                          "name": "Light lime",
+                          "layout": "vertical",
+                          "gap": 36,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "script",
+                              "id": "gsHcx",
+                              "name": "Light lime tile",
+                              "width": 180,
+                              "height": 180,
+                              "scriptUri": "brand/tile.js",
+                              "inputs": {
+                                "candy": "lime",
+                                "ground": "paper",
+                                "icon": "heart",
+                                "ring": "lime"
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "sls6i",
+                              "name": "Light lime button",
+                              "fill": "#A3D62F",
+                              "cornerRadius": 36,
+                              "padding": [
+                                14,
+                                34
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "xSbzy",
+                                  "name": "Light lime label",
+                                  "fill": "#2B1710",
+                                  "fontFamily": "Nunito",
+                                  "fontSize": 28,
+                                  "fontWeight": "800",
+                                  "content": "Favourites"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "szLEW",
+                  "name": "Dark in use",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "#1D1A20",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 36,
+                  "padding": 40,
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "UoGrD",
+                      "name": "Dark title",
+                      "fill": "#F7EFEA",
+                      "fontFamily": "Nunito",
+                      "fontSize": 40,
+                      "fontWeight": "800",
+                      "content": "Dark"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "kr6is",
+                      "name": "Dark accents",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "padding": [
+                        0,
+                        24
+                      ],
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "PU7P6",
+                          "name": "Dark cyan",
+                          "layout": "vertical",
+                          "gap": 36,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "script",
+                              "id": "h8Su2g",
+                              "name": "Dark cyan tile",
+                              "width": 180,
+                              "height": 180,
+                              "scriptUri": "brand/tile.js",
+                              "inputs": {
+                                "candy": "cyan",
+                                "ground": "dark",
+                                "icon": "game-controller",
+                                "ring": "cyan"
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "f7Fw5",
+                              "name": "Dark cyan button",
+                              "fill": "#4CCBF5",
+                              "cornerRadius": 36,
+                              "padding": [
+                                14,
+                                34
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "BIVz2",
+                                  "name": "Dark cyan label",
+                                  "fill": "#2B1710",
+                                  "fontFamily": "Nunito",
+                                  "fontSize": 28,
+                                  "fontWeight": "800",
+                                  "content": "Play"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "z7gQp",
+                          "name": "Dark amber",
+                          "layout": "vertical",
+                          "gap": 36,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "script",
+                              "id": "S7jWQw",
+                              "name": "Dark amber tile",
+                              "width": 180,
+                              "height": 180,
+                              "scriptUri": "brand/tile.js",
+                              "inputs": {
+                                "candy": "amber",
+                                "ground": "dark",
+                                "icon": "trophy",
+                                "ring": "amber"
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "USuM8",
+                              "name": "Dark amber button",
+                              "fill": "#FFC44D",
+                              "cornerRadius": 36,
+                              "padding": [
+                                14,
+                                34
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "HrqNU",
+                                  "name": "Dark amber label",
+                                  "fill": "#2B1710",
+                                  "fontFamily": "Nunito",
+                                  "fontSize": 28,
+                                  "fontWeight": "800",
+                                  "content": "Trophies"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "P2TcPf",
+                          "name": "Dark lime",
+                          "layout": "vertical",
+                          "gap": 36,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "script",
+                              "id": "U79kC",
+                              "name": "Dark lime tile",
+                              "width": 180,
+                              "height": 180,
+                              "scriptUri": "brand/tile.js",
+                              "inputs": {
+                                "candy": "lime",
+                                "ground": "dark",
+                                "icon": "heart",
+                                "ring": "lime"
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "W7JgCJ",
+                              "name": "Dark lime button",
+                              "fill": "#B9E457",
+                              "cornerRadius": 36,
+                              "padding": [
+                                14,
+                                34
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ljE7O",
+                                  "name": "Dark lime label",
+                                  "fill": "#2B1710",
+                                  "fontFamily": "Nunito",
+                                  "fontSize": 28,
+                                  "fontWeight": "800",
+                                  "content": "Favourites"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "page",
+      "id": "f3qv6F",
+      "name": "Steam covers",
+      "children": [
+        {
+          "type": "frame",
+          "id": "got1T",
+          "x": 0,
+          "y": 0,
+          "name": "Uchii Steam covers",
+          "width": 2400,
+          "fill": "#171A21",
+          "layout": "vertical",
+          "gap": 48,
+          "padding": 64,
+          "children": [
+            {
+              "type": "frame",
+              "id": "A6twx",
+              "name": "Wide row 1",
+              "width": "fill_container",
+              "gap": 48,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "l5Ka06",
+                  "name": "Wide option 1",
+                  "layout": "vertical",
+                  "gap": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Z6An1",
+                      "name": "Wide title 1",
+                      "fill": "#FFFFFF",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "1  Grid, light"
+                    },
+                    {
+                      "type": "script",
+                      "id": "h1a7I",
+                      "name": "Wide grid-light",
+                      "width": 920,
+                      "height": 430,
+                      "clip": true,
+                      "scriptUri": "brand/cover.js",
+                      "inputs": {
+                        "look": "grid-light"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Z2ETc",
+                  "name": "Wide option 2",
+                  "layout": "vertical",
+                  "gap": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "KTYWW",
+                      "name": "Wide title 2",
+                      "fill": "#FFFFFF",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "2  Grid, white"
+                    },
+                    {
+                      "type": "script",
+                      "id": "equOO",
+                      "name": "Wide grid-white",
+                      "width": 920,
+                      "height": 430,
+                      "clip": true,
+                      "scriptUri": "brand/cover.js",
+                      "inputs": {
+                        "look": "grid-white"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "l0FGr",
+              "name": "Wide row 2",
+              "width": "fill_container",
+              "gap": 48,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "XHvMj",
+                  "name": "Wide option 3",
+                  "layout": "vertical",
+                  "gap": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ut0e5",
+                      "name": "Wide title 3",
+                      "fill": "#FFFFFF",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "3  Grid, dark"
+                    },
+                    {
+                      "type": "script",
+                      "id": "t8tLO",
+                      "name": "Wide grid-dark",
+                      "width": 920,
+                      "height": 430,
+                      "clip": true,
+                      "scriptUri": "brand/cover.js",
+                      "inputs": {
+                        "look": "grid-dark"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "J8Ows",
+                  "name": "Wide option 4",
+                  "layout": "vertical",
+                  "gap": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "W4DhL",
+                      "name": "Wide title 4",
+                      "fill": "#FFFFFF",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "4  Day and night"
+                    },
+                    {
+                      "type": "script",
+                      "id": "pX0XQ",
+                      "name": "Wide day-night",
+                      "width": 920,
+                      "height": 430,
+                      "clip": true,
+                      "scriptUri": "brand/cover.js",
+                      "inputs": {
+                        "look": "day-night"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "NSHx3",
+              "name": "Wide row 3",
+              "width": "fill_container",
+              "gap": 48,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "yV8hj",
+                  "name": "Wide option 5",
+                  "layout": "vertical",
+                  "gap": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "VOGmc",
+                      "name": "Wide title 5",
+                      "fill": "#FFFFFF",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "5  Blue rain"
+                    },
+                    {
+                      "type": "script",
+                      "id": "HtTBK",
+                      "name": "Wide stripes",
+                      "width": 920,
+                      "height": 430,
+                      "clip": true,
+                      "scriptUri": "brand/cover.js",
+                      "inputs": {
+                        "look": "stripes"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "KMhvq",
+                  "name": "Wide option 6",
+                  "layout": "vertical",
+                  "gap": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "dcc8T",
+                      "name": "Wide title 6",
+                      "fill": "#FFFFFF",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "6  Three colours"
+                    },
+                    {
+                      "type": "script",
+                      "id": "b72VWK",
+                      "name": "Wide three-colours",
+                      "width": 920,
+                      "height": 430,
+                      "clip": true,
+                      "scriptUri": "brand/cover.js",
+                      "inputs": {
+                        "look": "three-colours"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "LEEqI",
+              "name": "Wide row 4",
+              "width": "fill_container",
+              "gap": 48,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "J77Cs",
+                  "name": "Wide option 7",
+                  "layout": "vertical",
+                  "gap": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "B5zypE",
+                      "name": "Wide title 7",
+                      "fill": "#FFFFFF",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "7  Pearl button"
+                    },
+                    {
+                      "type": "script",
+                      "id": "ULoiK",
+                      "name": "Wide pearl",
+                      "width": 920,
+                      "height": 430,
+                      "clip": true,
+                      "scriptUri": "brand/cover.js",
+                      "inputs": {
+                        "look": "pearl"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "vhNRq",
+              "name": "Tall rows",
+              "layout": "vertical",
+              "gap": 48,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "A9Vnx",
+                  "name": "Tall row 1",
+                  "gap": 48,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "cMqdQ",
+                      "name": "Tall option 1",
+                      "layout": "vertical",
+                      "gap": 18,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "mebHg",
+                          "name": "Tall title 1",
+                          "fill": "#FFFFFF",
+                          "fontFamily": "Nunito",
+                          "fontSize": 34,
+                          "fontWeight": "800",
+                          "content": "1  Grid, light"
+                        },
+                        {
+                          "type": "script",
+                          "id": "G0hLb7",
+                          "name": "Tall grid-light",
+                          "width": 600,
+                          "height": 900,
+                          "clip": true,
+                          "scriptUri": "brand/cover.js",
+                          "inputs": {
+                            "look": "grid-light"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Q2I5kA",
+                      "name": "Tall option 2",
+                      "layout": "vertical",
+                      "gap": 18,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Q8ZUw",
+                          "name": "Tall title 2",
+                          "fill": "#FFFFFF",
+                          "fontFamily": "Nunito",
+                          "fontSize": 34,
+                          "fontWeight": "800",
+                          "content": "2  Grid, white"
+                        },
+                        {
+                          "type": "script",
+                          "id": "L3tcEV",
+                          "name": "Tall grid-white",
+                          "width": 600,
+                          "height": 900,
+                          "clip": true,
+                          "scriptUri": "brand/cover.js",
+                          "inputs": {
+                            "look": "grid-white"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "yXdGT",
+                      "name": "Tall option 3",
+                      "layout": "vertical",
+                      "gap": 18,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "F4FIC",
+                          "name": "Tall title 3",
+                          "fill": "#FFFFFF",
+                          "fontFamily": "Nunito",
+                          "fontSize": 34,
+                          "fontWeight": "800",
+                          "content": "3  Grid, dark"
+                        },
+                        {
+                          "type": "script",
+                          "id": "AfAqs",
+                          "name": "Tall grid-dark",
+                          "width": 600,
+                          "height": 900,
+                          "clip": true,
+                          "scriptUri": "brand/cover.js",
+                          "inputs": {
+                            "look": "grid-dark"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "O7CZ2x",
+                  "name": "Tall row 2",
+                  "gap": 48,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "lD7FS",
+                      "name": "Tall option 4",
+                      "layout": "vertical",
+                      "gap": 18,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "G9yq7C",
+                          "name": "Tall title 4",
+                          "fill": "#FFFFFF",
+                          "fontFamily": "Nunito",
+                          "fontSize": 34,
+                          "fontWeight": "800",
+                          "content": "4  Day and night"
+                        },
+                        {
+                          "type": "script",
+                          "id": "eWGPt",
+                          "name": "Tall day-night",
+                          "width": 600,
+                          "height": 900,
+                          "clip": true,
+                          "scriptUri": "brand/cover.js",
+                          "inputs": {
+                            "look": "day-night"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "yBoEi",
+                      "name": "Tall option 5",
+                      "layout": "vertical",
+                      "gap": 18,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "y3hNw",
+                          "name": "Tall title 5",
+                          "fill": "#FFFFFF",
+                          "fontFamily": "Nunito",
+                          "fontSize": 34,
+                          "fontWeight": "800",
+                          "content": "5  Blue rain"
+                        },
+                        {
+                          "type": "script",
+                          "id": "n8ODV",
+                          "name": "Tall stripes",
+                          "width": 600,
+                          "height": 900,
+                          "clip": true,
+                          "scriptUri": "brand/cover.js",
+                          "inputs": {
+                            "look": "stripes"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "tMGcG",
+                      "name": "Tall option 6",
+                      "layout": "vertical",
+                      "gap": 18,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "a09i2s",
+                          "name": "Tall title 6",
+                          "fill": "#FFFFFF",
+                          "fontFamily": "Nunito",
+                          "fontSize": 34,
+                          "fontWeight": "800",
+                          "content": "6  Three colours"
+                        },
+                        {
+                          "type": "script",
+                          "id": "FfOjH",
+                          "name": "Tall three-colours",
+                          "width": 600,
+                          "height": 900,
+                          "clip": true,
+                          "scriptUri": "brand/cover.js",
+                          "inputs": {
+                            "look": "three-colours"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "GLEK2",
+                  "name": "Tall row 3",
+                  "gap": 48,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "tcKHo",
+                      "name": "Tall option 7",
+                      "layout": "vertical",
+                      "gap": 18,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Rrjzl",
+                          "name": "Tall title 7",
+                          "fill": "#FFFFFF",
+                          "fontFamily": "Nunito",
+                          "fontSize": 34,
+                          "fontWeight": "800",
+                          "content": "7  Pearl button"
+                        },
+                        {
+                          "type": "script",
+                          "id": "pXJBU",
+                          "name": "Tall pearl",
+                          "width": 600,
+                          "height": 900,
+                          "clip": true,
+                          "scriptUri": "brand/cover.js",
+                          "inputs": {
+                            "look": "pearl"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "page",
+      "id": "YTsYe",
+      "name": "Logo options",
+      "children": [
+        {
+          "type": "frame",
+          "id": "hpHJr",
+          "x": 0,
+          "y": 0,
+          "name": "Uchii logo options",
+          "width": 2400,
+          "fill": "#ECE3DB",
+          "layout": "vertical",
+          "gap": 36,
+          "padding": 64,
+          "children": [
+            {
+              "type": "text",
+              "id": "Jwd9w",
+              "name": "Marks title",
+              "fill": "#3B2F33",
+              "fontFamily": "Nunito",
+              "fontSize": 48,
+              "fontWeight": "800",
+              "content": "Marks"
+            },
+            {
+              "type": "frame",
+              "id": "W3F1Yk",
+              "name": "Marks row 1",
+              "width": "fill_container",
+              "gap": 32,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "jiUBa",
+                  "name": "Mark option 1",
+                  "width": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 26,
+                  "padding": 36,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "q8ITp",
+                      "name": "Mark title 1",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "1  Big and small"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "redry",
+                      "name": "Mark views 1",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "DbE9S",
+                          "name": "Mark big-small",
+                          "width": 220,
+                          "height": 220,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "big-small",
+                            "look": "light"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "Bomol",
+                          "name": "Tile big-small",
+                          "width": 190,
+                          "height": 190,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "big-small",
+                            "ground": "cyan"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "WE4xb",
+                      "name": "Mark sizes 1",
+                      "width": "fill_container",
+                      "gap": 26,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "WY9eO",
+                          "name": "White tile big-small",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "big-small",
+                            "ground": "white"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "j5Xudf",
+                          "name": "Dark tile big-small",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "big-small",
+                            "ground": "dark"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "N1r69n",
+                          "name": "One ink big-small",
+                          "width": 56,
+                          "height": 56,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "big-small",
+                            "look": "ink"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "IzNRh",
+                          "name": "Small big-small",
+                          "width": 32,
+                          "height": 32,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "big-small",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "LtJgo",
+                      "name": "Mark idea 1",
+                      "width": "fill_container",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "600",
+                      "content": "Two i's, two players of any size, at home",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "getpx",
+                  "name": "Mark option 2",
+                  "width": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 26,
+                  "padding": 36,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "cOfkg",
+                      "name": "Mark title 2",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "2  Smiling house"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "k4MxPT",
+                      "name": "Mark views 2",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "A69iH",
+                          "name": "Mark face",
+                          "width": 220,
+                          "height": 220,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "face",
+                            "look": "light"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "xIois",
+                          "name": "Tile face",
+                          "width": 190,
+                          "height": 190,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "face",
+                            "ground": "cyan"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "OgesB",
+                      "name": "Mark sizes 2",
+                      "width": "fill_container",
+                      "gap": 26,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "JlR7v",
+                          "name": "White tile face",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "face",
+                            "ground": "white"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "nIk10",
+                          "name": "Dark tile face",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "face",
+                            "ground": "dark"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "CmWJu",
+                          "name": "One ink face",
+                          "width": 56,
+                          "height": 56,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "face",
+                            "look": "ink"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "HaQKi",
+                          "name": "Small face",
+                          "width": 32,
+                          "height": 32,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "face",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "ygCE8",
+                      "name": "Mark idea 2",
+                      "width": "fill_container",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "600",
+                      "content": "The i dots are eyes, the U is the smile",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "XE7Ns",
+                  "name": "Mark option 3",
+                  "width": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 26,
+                  "padding": 36,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "w2b1ei",
+                      "name": "Mark title 3",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "3  Smiling U"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "BlYcM",
+                      "name": "Mark views 3",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "PaMvm",
+                          "name": "Mark smile",
+                          "width": 220,
+                          "height": 220,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "smile",
+                            "look": "light"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "yHLcv",
+                          "name": "Tile smile",
+                          "width": 190,
+                          "height": 190,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "smile",
+                            "ground": "cyan"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "h17gVY",
+                      "name": "Mark sizes 3",
+                      "width": "fill_container",
+                      "gap": 26,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "qgFct",
+                          "name": "White tile smile",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "smile",
+                            "ground": "white"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "S9HzK5",
+                          "name": "Dark tile smile",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "smile",
+                            "ground": "dark"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "JgD91",
+                          "name": "One ink smile",
+                          "width": 56,
+                          "height": 56,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "smile",
+                            "look": "ink"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "fW6Ja",
+                          "name": "Small smile",
+                          "width": 32,
+                          "height": 32,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "smile",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "r30fW",
+                      "name": "Mark idea 3",
+                      "width": "fill_container",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "600",
+                      "content": "The first letter, with the two i dots",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "hsa8k",
+                  "name": "Mark option 4",
+                  "width": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 26,
+                  "padding": 36,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "CVDor",
+                      "name": "Mark title 4",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "4  Under one roof"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "TXuto",
+                      "name": "Mark views 4",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "nbjEO",
+                          "name": "Mark roof",
+                          "width": 220,
+                          "height": 220,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "roof",
+                            "look": "light"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "D7X4LQ",
+                          "name": "Tile roof",
+                          "width": 190,
+                          "height": 190,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "roof",
+                            "ground": "cyan"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "d3D9hn",
+                      "name": "Mark sizes 4",
+                      "width": "fill_container",
+                      "gap": 26,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "W82Yn",
+                          "name": "White tile roof",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "roof",
+                            "ground": "white"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "sk7P9",
+                          "name": "Dark tile roof",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "roof",
+                            "ground": "dark"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "ltAG7",
+                          "name": "One ink roof",
+                          "width": 56,
+                          "height": 56,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "roof",
+                            "look": "ink"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "fGFYa",
+                          "name": "Small roof",
+                          "width": 32,
+                          "height": 32,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "roof",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "Ecpd5",
+                      "name": "Mark idea 4",
+                      "width": "fill_container",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "600",
+                      "content": "Two players under one roof",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "D2NMWp",
+              "name": "Marks row 2",
+              "width": "fill_container",
+              "gap": 32,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "v4DZ0",
+                  "name": "Mark option 5",
+                  "width": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 26,
+                  "padding": 36,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "qdQz7",
+                      "name": "Mark title 5",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "5  Gamepad house"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "SJBmR",
+                      "name": "Mark views 5",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "ABtmn",
+                          "name": "Mark gamepad",
+                          "width": 220,
+                          "height": 220,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "gamepad",
+                            "look": "light"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "biwKv",
+                          "name": "Tile gamepad",
+                          "width": 190,
+                          "height": 190,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "gamepad",
+                            "ground": "cyan"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "etBiZ",
+                      "name": "Mark sizes 5",
+                      "width": "fill_container",
+                      "gap": 26,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "D5WmN",
+                          "name": "White tile gamepad",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "gamepad",
+                            "ground": "white"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "dT0oS",
+                          "name": "Dark tile gamepad",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "gamepad",
+                            "ground": "dark"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "jusbA",
+                          "name": "One ink gamepad",
+                          "width": 56,
+                          "height": 56,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "gamepad",
+                            "look": "ink"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "uyZ4Q",
+                          "name": "Small gamepad",
+                          "width": 32,
+                          "height": 32,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "gamepad",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "QJ9bT",
+                      "name": "Mark idea 5",
+                      "width": "fill_container",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "600",
+                      "content": "A direction pad and two buttons",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Y4Bv2o",
+                  "name": "Mark option 6",
+                  "width": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 26,
+                  "padding": 36,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "KPyaI",
+                      "name": "Mark title 6",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "6  Rooms"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "B2ATQ",
+                      "name": "Mark views 6",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "KDJwR",
+                          "name": "Mark tiles",
+                          "width": 220,
+                          "height": 220,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "tiles",
+                            "look": "light"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "FBL84",
+                          "name": "Tile tiles",
+                          "width": 190,
+                          "height": 190,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "tiles",
+                            "ground": "cyan"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ifbvn",
+                      "name": "Mark sizes 6",
+                      "width": "fill_container",
+                      "gap": 26,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "mSeez",
+                          "name": "White tile tiles",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "tiles",
+                            "ground": "white"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "IIBOx",
+                          "name": "Dark tile tiles",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "tiles",
+                            "ground": "dark"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "OZkaf",
+                          "name": "One ink tiles",
+                          "width": 56,
+                          "height": 56,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "tiles",
+                            "look": "ink"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "f4hLqu",
+                          "name": "Small tiles",
+                          "width": 32,
+                          "height": 32,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "tiles",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "icP7j",
+                      "name": "Mark idea 6",
+                      "width": "fill_container",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "600",
+                      "content": "A house built from home screen tiles",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "y7XC9",
+                  "name": "Mark option 7",
+                  "width": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 26,
+                  "padding": 36,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "P8Y2Uk",
+                      "name": "Mark title 7",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "7  Inside"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "H3Gzkt",
+                      "name": "Mark views 7",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "L7vMGL",
+                          "name": "Mark inside",
+                          "width": 220,
+                          "height": 220,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "inside",
+                            "look": "light"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "ldxqJ",
+                          "name": "Tile inside",
+                          "width": 190,
+                          "height": 190,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "inside",
+                            "ground": "cyan"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "c1P59",
+                      "name": "Mark sizes 7",
+                      "width": "fill_container",
+                      "gap": 26,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "EjwqJ",
+                          "name": "White tile inside",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "inside",
+                            "ground": "white"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "auLOC",
+                          "name": "Dark tile inside",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "inside",
+                            "ground": "dark"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "jWBVe",
+                          "name": "One ink inside",
+                          "width": 56,
+                          "height": 56,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "inside",
+                            "look": "ink"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "usTzG",
+                          "name": "Small inside",
+                          "width": 32,
+                          "height": 32,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "inside",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "Hflex",
+                      "name": "Mark idea 7",
+                      "width": "fill_container",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "600",
+                      "content": "From the character for uchi, inside",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "JvRmx",
+                  "name": "Mark option 8",
+                  "width": "fill_container",
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 26,
+                  "padding": 36,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "G1p0D",
+                      "name": "Mark title 8",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 34,
+                      "fontWeight": "800",
+                      "content": "8  Kana"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "h13yA",
+                      "name": "Mark views 8",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "q86RyW",
+                          "name": "Mark kana",
+                          "width": 220,
+                          "height": 220,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "kana",
+                            "look": "light"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "GGXUO",
+                          "name": "Tile kana",
+                          "width": 190,
+                          "height": 190,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "kana",
+                            "ground": "cyan"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "e7Qa7",
+                      "name": "Mark sizes 8",
+                      "width": "fill_container",
+                      "gap": 26,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "F5m8l8",
+                          "name": "White tile kana",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "kana",
+                            "ground": "white"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "X7dAG",
+                          "name": "Dark tile kana",
+                          "width": 84,
+                          "height": 84,
+                          "scriptUri": "brand/logotile.js",
+                          "inputs": {
+                            "kind": "kana",
+                            "ground": "dark"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "m4KG6N",
+                          "name": "One ink kana",
+                          "width": 56,
+                          "height": 56,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "kana",
+                            "look": "ink"
+                          }
+                        },
+                        {
+                          "type": "script",
+                          "id": "WXaL2",
+                          "name": "Small kana",
+                          "width": 32,
+                          "height": 32,
+                          "scriptUri": "brand/logo.js",
+                          "inputs": {
+                            "kind": "kana",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "xVuvO",
+                      "name": "Mark idea 8",
+                      "width": "fill_container",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 25,
+                      "fontWeight": "600",
+                      "content": "The Japanese letter u, as in uchi",
+                      "textGrowth": "fixed-width"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "rWmYT",
+              "name": "Words title",
+              "fill": "#3B2F33",
+              "fontFamily": "Nunito",
+              "fontSize": 48,
+              "fontWeight": "800",
+              "content": "Names"
+            },
+            {
+              "type": "frame",
+              "id": "Dc2MZ",
+              "name": "Words row",
+              "width": "fill_container",
+              "gap": 32,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "l37Z5",
+                  "name": "Name option A",
+                  "width": "fill_container",
+                  "height": 300,
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 10,
+                  "padding": 32,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Ar31a",
+                      "name": "Name title A",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 30,
+                      "fontWeight": "800",
+                      "content": "A  Two dots"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Q7tAYW",
+                      "name": "Name stage A",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "rtFd3",
+                          "name": "Name dots",
+                          "width": 360,
+                          "height": 124,
+                          "scriptUri": "brand/wordmark.js",
+                          "inputs": {
+                            "style": "dots",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "E8uRY1",
+                  "name": "Name option B",
+                  "width": "fill_container",
+                  "height": 300,
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 10,
+                  "padding": 32,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "P8gNuZ",
+                      "name": "Name title B",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 30,
+                      "fontWeight": "800",
+                      "content": "B  Big and small"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "NbjXs",
+                      "name": "Name stage B",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "cNU0P",
+                          "name": "Name step",
+                          "width": 360,
+                          "height": 124,
+                          "scriptUri": "brand/wordmark.js",
+                          "inputs": {
+                            "style": "step",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "wOFJl",
+                  "name": "Name option C",
+                  "width": "fill_container",
+                  "height": 300,
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 10,
+                  "padding": 32,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "JuyMl",
+                      "name": "Name title C",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 30,
+                      "fontWeight": "800",
+                      "content": "C  Roof"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "H9Npd3",
+                      "name": "Name stage C",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "XUe3n",
+                          "name": "Name roof",
+                          "width": 360,
+                          "height": 157,
+                          "scriptUri": "brand/wordmark.js",
+                          "inputs": {
+                            "style": "roof",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a6IlU",
+                  "name": "Name option D",
+                  "width": "fill_container",
+                  "height": 300,
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 10,
+                  "padding": 32,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "yWbOn",
+                      "name": "Name title D",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 30,
+                      "fontWeight": "800",
+                      "content": "D  Quiet"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "sz4Tp",
+                      "name": "Name stage D",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "s7KuyP",
+                          "name": "Name quiet",
+                          "width": 360,
+                          "height": 120,
+                          "scriptUri": "brand/wordmark.js",
+                          "inputs": {
+                            "style": "quiet",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "M57R5N",
+                  "name": "Name option E",
+                  "width": "fill_container",
+                  "height": 300,
+                  "fill": "#FFFDFB",
+                  "cornerRadius": 44,
+                  "layout": "vertical",
+                  "gap": 10,
+                  "padding": 32,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "fzQt5",
+                      "name": "Name title E",
+                      "fill": "#3B2F33",
+                      "fontFamily": "Nunito",
+                      "fontSize": 30,
+                      "fontWeight": "800",
+                      "content": "E  Letter tiles"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "P2qiw",
+                      "name": "Name stage E",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "script",
+                          "id": "spUeH",
+                          "name": "Name tiles",
+                          "width": 360,
+                          "height": 112,
+                          "scriptUri": "brand/wordmark.js",
+                          "inputs": {
+                            "style": "tiles",
+                            "look": "light"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "pydcn",
+              "name": "Covers title",
+              "fill": "#3B2F33",
+              "fontFamily": "Nunito",
+              "fontSize": 48,
+              "fontWeight": "800",
+              "content": "On the white grid cover"
+            },
+            {
+              "type": "frame",
+              "id": "rjmHs",
+              "name": "Covers row 1",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "pcWB9",
+                  "name": "Cover with 1",
+                  "layout": "vertical",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "script",
+                      "id": "W35Rq",
+                      "name": "Cover big-small",
+                      "width": 1112,
+                      "height": 430,
+                      "clip": true,
+                      "scriptUri": "brand/cover.js",
+                      "inputs": {
+                        "look": "grid-white",
+                        "logo": "big-small"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "id": "w8Wq2i",
+                      "name": "Cover label 1",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 28,
+                      "fontWeight": "800",
+                      "content": "Mark 1"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "FQkYb",
+                  "name": "Cover with 2",
+                  "layout": "vertical",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "script",
+                      "id": "FWM7Q",
+                      "name": "Cover face",
+                      "width": 1112,
+                      "height": 430,
+                      "clip": true,
+                      "scriptUri": "brand/cover.js",
+                      "inputs": {
+                        "look": "grid-white",
+                        "logo": "face"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "id": "cGwAI",
+                      "name": "Cover label 2",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 28,
+                      "fontWeight": "800",
+                      "content": "Mark 2"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "ISj5D",
+              "name": "Covers row 3",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "oYVwJ",
+                  "name": "Cover with 3",
+                  "layout": "vertical",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "script",
+                      "id": "x4uOf",
+                      "name": "Cover smile",
+                      "width": 1112,
+                      "height": 430,
+                      "clip": true,
+                      "scriptUri": "brand/cover.js",
+                      "inputs": {
+                        "look": "grid-white",
+                        "logo": "smile"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "id": "ChOf8",
+                      "name": "Cover label 3",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 28,
+                      "fontWeight": "800",
+                      "content": "Mark 3"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "o9E6m",
+                  "name": "Cover with 7",
+                  "layout": "vertical",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "script",
+                      "id": "ckpNB",
+                      "name": "Cover inside",
+                      "width": 1112,
+                      "height": 430,
+                      "clip": true,
+                      "scriptUri": "brand/cover.js",
+                      "inputs": {
+                        "look": "grid-white",
+                        "logo": "inside"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "id": "v2I0m",
+                      "name": "Cover label 7",
+                      "fill": "#75636A",
+                      "fontFamily": "Nunito",
+                      "fontSize": 28,
+                      "fontWeight": "800",
+                      "content": "Mark 7"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "page",
+      "id": "dPvTV",
+      "name": "Final art",
+      "children": [
+        {
+          "type": "frame",
+          "id": "pVwxu",
+          "x": 0,
+          "y": 0,
+          "name": "Final Steam art",
+          "width": 2040,
+          "height": 1900,
+          "fill": "#6F7682",
+          "layout": "none",
+          "children": [
+            {
+              "type": "script",
+              "id": "hSYHW",
+              "x": 60,
+              "y": 60,
+              "name": "cover",
+              "width": 600,
+              "height": 900,
+              "clip": true,
+              "scriptUri": "brand/cover.js",
+              "inputs": {
+                "look": "grid-white"
+              }
+            },
+            {
+              "type": "script",
+              "id": "VHjAh",
+              "x": 720,
+              "y": 60,
+              "name": "wide",
+              "width": 920,
+              "height": 430,
+              "clip": true,
+              "scriptUri": "brand/cover.js",
+              "inputs": {
+                "look": "grid-white"
+              }
+            },
+            {
+              "type": "script",
+              "id": "OQ8yK",
+              "x": 60,
+              "y": 1020,
+              "name": "hero",
+              "width": 1920,
+              "height": 620,
+              "clip": true,
+              "scriptUri": "brand/cover.js",
+              "inputs": {
+                "look": "grid-white"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "i0O7v",
+              "x": 720,
+              "y": 560,
+              "name": "logo",
+              "width": 640,
+              "height": 380,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "script",
+                  "id": "XoQpH",
+                  "x": 40,
+                  "y": 40,
+                  "name": "Logo word",
+                  "width": 560,
+                  "height": 194,
+                  "scriptUri": "brand/word.js",
+                  "inputs": {
+                    "halo": true
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "page",
+      "id": "TPmeM",
+      "name": "README",
+      "children": [
+        {
+          "type": "frame",
+          "id": "ouWDh",
+          "x": 0,
+          "y": 0,
+          "name": "Banner light",
+          "width": 1920,
+          "height": 620,
+          "cornerRadius": 56,
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "script",
+              "id": "KbRu0",
+              "x": 0,
+              "y": 0,
+              "name": "Scene light",
+              "width": 1920,
+              "height": 620,
+              "scriptUri": "brand/cover.js",
+              "inputs": {
+                "look": "grid-white"
+              }
+            },
+            {
+              "type": "script",
+              "id": "jPlSN",
+              "x": 150,
+              "y": 150,
+              "name": "Name light",
+              "width": 620,
+              "height": 214,
+              "scriptUri": "brand/word.js",
+              "inputs": {
+                "ink": "#3B2F33"
+              }
+            },
+            {
+              "type": "text",
+              "id": "qT245",
+              "x": 154,
+              "y": 400,
+              "name": "Line light",
+              "fill": "#75636A",
+              "fontFamily": "Nunito",
+              "fontSize": 52,
+              "fontWeight": "700",
+              "content": "All your games, at home."
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "zNnqz",
+          "x": 0,
+          "y": 700,
+          "name": "Banner dark",
+          "width": 1920,
+          "height": 620,
+          "cornerRadius": 56,
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "script",
+              "id": "yUNMA",
+              "x": 0,
+              "y": 0,
+              "name": "Scene dark",
+              "width": 1920,
+              "height": 620,
+              "scriptUri": "brand/cover.js",
+              "inputs": {
+                "look": "grid-dark"
+              }
+            },
+            {
+              "type": "script",
+              "id": "WniZR",
+              "x": 150,
+              "y": 150,
+              "name": "Name dark",
+              "width": 620,
+              "height": 214,
+              "scriptUri": "brand/word.js",
+              "inputs": {
+                "ink": "#F7EFEA"
+              }
+            },
+            {
+              "type": "text",
+              "id": "CMqwz",
+              "x": 154,
+              "y": 400,
+              "name": "Line dark",
+              "fill": "#B7A9B0",
+              "fontFamily": "Nunito",
+              "fontSize": 52,
+              "fontWeight": "700",
+              "content": "All your games, at home."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "fileToken": "0bea79bd-480b-4c77-8b67-518ea11e02f4"
+}

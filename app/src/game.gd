@@ -1,0 +1,71 @@
+class_name Game
+extends RefCounted
+## One installed game, whatever store it came from.
+
+const MONTHS: Array[String] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+var id := ""
+var store := ""
+var title := ""
+var minutes := 0
+## Unix time, 0 when never played.
+var last_played := 0
+var needs_update := false
+## Local picture files, empty when there is none.
+var hero := ""
+var cover := ""
+var logo := ""
+## A square cover, used as it is instead of a tile made from the others.
+var square := ""
+## Achievements in all and unlocked, 0 when the store keeps none here.
+var achievements := 0
+var unlocked := 0
+## The folder of the Steam account these came from.
+var steam_user := ""
+## Where to fetch the pictures that are not here: "hero", "cover", "logo".
+var art_urls := {}
+## How the program that starts it was installed: "native" or "flatpak".
+var via := "native"
+
+
+## Ids become part of links and file names, so nothing else gets through.
+static func safe_id(text: String) -> bool:
+	return RegEx.create_from_string("^[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$").search(text) != null
+
+
+## Without the marks that make a small label harder to read.
+func plain_title() -> String:
+	return title.replace("\u00ae", "").replace("\u2122", "")
+
+
+func store_name() -> String:
+	return {"steam": "Steam", "epic": "Epic"}.get(store, store)
+
+
+func key() -> String:
+	return store + ":" + id
+
+
+func playtime_text() -> String:
+	if minutes <= 0:
+		return "Not played yet"
+	if minutes < 60:
+		return "%d min played" % minutes
+	var hours := minutes / 60.0
+	return ("%.1f h played" % hours if hours < 10.0 else "%d h played" % int(hours)).replace(".0 h", " h")
+
+
+func last_played_text(now: int, utc_offset_minutes: int) -> String:
+	if last_played <= 0:
+		return ""
+	var shift := utc_offset_minutes * 60
+	@warning_ignore("integer_division")
+	var days := (now + shift) / 86400 - (last_played + shift) / 86400
+	if days <= 0:
+		return "Played today"
+	if days == 1:
+		return "Played yesterday"
+	if days < 7:
+		return "Played %d days ago" % days
+	var d := Time.get_datetime_dict_from_unix_time(last_played + shift)
+	return "Played %d %s %d" % [d.day, MONTHS[d.month - 1], d.year]

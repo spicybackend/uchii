@@ -1,0 +1,67 @@
+class_name ArtDownload
+extends HTTPRequest
+## Fetches art that is not on this computer from the store's own image
+## server, once, one file at a time.
+
+signal got(game: Game)
+
+const NAMES := {"hero": "library_hero.jpg", "cover": "library_600x900.jpg", "logo": "logo.png"}
+
+var _queue: Array = []
+var _now: Array = []
+
+
+func _ready() -> void:
+	use_threads = true
+	timeout = 15
+	request_completed.connect(_finished)
+
+
+func fill(games: Array[Game]) -> void:
+	# What waits belongs to the scan before this one.
+	_queue.clear()
+	for g in games:
+		for part: String in NAMES:
+			if g.get(part) != "" or not g.art_urls.has(part) or not Game.safe_id(g.id):
+				continue
+			var file := "user://art/%s/%s/%s" % [g.store, g.id, NAMES[part]]
+			if FileAccess.file_exists(file):
+				g.set(part, file)
+				_tell.call_deferred(g)
+			elif not FileAccess.file_exists(file + ".none"):
+				_queue.append([g, part, file])
+	_next()
+
+
+func _tell(g: Game) -> void:
+	got.emit(g)
+
+
+func _next() -> void:
+	while _now.is_empty() and not _queue.is_empty():
+		_now = _queue.pop_front()
+		if request(_now[0].art_urls[_now[1]]) != OK:
+			_now = []
+
+
+func _finished(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	var g: Game = _now[0]
+	var part: String = _now[1]
+	var file: String = _now[2]
+	_now = []
+	if result != RESULT_SUCCESS:
+		# Offline: leave the rest for next time.
+		_queue.clear()
+		return
+	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
+	if code == 200:
+		var f := FileAccess.open(file, FileAccess.WRITE)
+		if f:
+			f.store_buffer(body)
+			f.close()
+			g.set(part, file)
+			got.emit(g)
+	elif code == 404:
+		# Remember that there is none, so it is not asked for at every start.
+		FileAccess.open(file + ".none", FileAccess.WRITE)
+	_next()

@@ -1,0 +1,49 @@
+class_name WidgetFacts
+extends RefCounted
+## What the widgets say, worked out once per scan. No theme in here.
+
+## The game played last, or null.
+var last: Game
+## Most played first, only games that were played.
+var top: Array[Game] = []
+var total_minutes := 0
+## Minutes on each of the last seven days, today last, and their first letters.
+var week: Array[int] = [0, 0, 0, 0, 0, 0, 0]
+var week_letters: Array[String] = []
+var week_minutes := 0
+## Games with some achievements unlocked but not all, the closest first.
+var near: Array[Game] = []
+## `[percent, charging]` and the minutes left, -1 when not known.
+var battery := [-1, false]
+var minutes_left := -1
+## As Photos and Retro give them.
+var photo := {}
+var retro := {}
+
+
+static func from(games: Array[Game], log: PlayLog, now: int, offset: int) -> WidgetFacts:
+	var f := WidgetFacts.new()
+	for g in games:
+		f.total_minutes += g.minutes
+		if g.last_played > (f.last.last_played if f.last else 0):
+			f.last = g
+		if g.minutes > 0:
+			f.top.append(g)
+		if g.unlocked > 0 and g.unlocked < g.achievements:
+			f.near.append(g)
+	f.near.sort_custom(func(a: Game, b: Game) -> bool: return float(a.unlocked) / a.achievements > float(b.unlocked) / b.achievements)
+	f.top.sort_custom(func(a: Game, b: Game) -> bool: return a.minutes > b.minutes)
+	f.week = log.last_days(7, now, offset)
+	for m in f.week:
+		f.week_minutes += m
+	for back in range(6, -1, -1):
+		f.week_letters.append("SMTWTFS"[Time.get_datetime_dict_from_unix_time(now + offset - back * 86400).weekday])
+	return f
+
+
+static func hours(minutes: int) -> String:
+	if minutes <= 0:
+		return "0 h"
+	if minutes < 60:
+		return "%d min" % minutes
+	return ("%.1f h" % (minutes / 60.0) if minutes < 600 else "%d h" % (minutes / 60.0)).replace(".0 h", " h")
