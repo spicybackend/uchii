@@ -1,0 +1,97 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews pull requests here for free, as Uchii is public.
+# It reads AGENTS.md and NOTES.md for the rules; this file only points it at
+# what matters most and keeps the noise down.
+language: en-GB
+early_access: false
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  # Keep the description the author wrote; the summary goes in the walkthrough.
+  high_level_summary_in_walkthrough: true
+  poem: false
+  in_progress_fortune: false
+  sequence_diagrams: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches: [main]
+
+  # Made by scripts, art, or lock files: nothing for a reviewer to read.
+  path_filters:
+    - "!**/*.uid"
+    - "!**/*.import"
+    - "!**/*.pen"
+    - "!**/*.{png,jpg,jpeg,webp,svg,ogg,wav,ttf,otf,gz}"
+    - "!app/roms/bios.tsv"
+    - "!site/pnpm-lock.yaml"
+
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Uchii is a controller-first game launcher for handheld PCs, under GPL-3.0.
+        Flag any of these as a problem:
+        - Art, names or screenshots of real games, or keys, addresses, user names
+          or home paths from someone's own computer.
+        - A link to ROMs, BIOS files or Switch emulators.
+        - New code, art, fonts or sounds whose licence may not fit GPL-3.0, or
+          that ships without its licence text in packaging/ and scripts/build.sh.
+        - A change a player would notice with no line under "## Unreleased" in
+          CHANGELOG.md. That line is written for a player, not about the code.
+        - A change to the version in app/project.godot outside a release commit.
+    - path: "app/src/**/*.gd"
+      instructions: |
+        Godot 4 GDScript. Check that:
+        - Code is typed (typed vars, parameters and return types) and files stay small.
+        - Colours come from Look.c and Themes (look.gd, themes.gd), never written
+          as Color(...) or hex in a screen.
+        - Everything can be done with a controller alone, and by touch: new
+          buttons and lists must be reachable by focus and by tapping.
+        - Settings saved by older versions still load (renamed or removed keys
+          need a fallback).
+        - Nothing writes to Steam's or Heroic's files, except Uchii's own cover,
+          banner and logo in steam_shelf.gd.
+        - No web address that can hold a key or token is printed or logged.
+        - Comments say why, in plain words.
+        - Words shown on screen are short, friendly, sentence case, no jargon.
+        - A fix or new rule has its own check in app/tests/run_tests.gd.
+    - path: "app/tests/**"
+      instructions: |
+        Tests run with scripts/test.sh. Each check should test one fix or rule
+        and fail for the right reason.
+    - path: "{scripts,packaging}/**/*.sh"
+      instructions: |
+        Shell scripts run on players' handhelds (install.sh, uninstall.sh) or in
+        CI. Look for unquoted variables, a script losing its `set -euo pipefail`
+        (on_device.sh only has `set -u`), running a download before it
+        is checked, and anything that needs root.
+    - path: ".github/workflows/**"
+      instructions: |
+        Actions are pinned to a full commit SHA with the version in a comment,
+        permissions are as small as they can be, and checkout uses
+        persist-credentials: false. Untrusted pull request text must never be
+        put straight into a run: script.
+    - path: "site/**"
+      instructions: |
+        The website (Astro). Words follow the same style as the app: short,
+        friendly, sentence case. No screenshots or art of real games.
+
+  # The repo has its own Godot tests; skip linters that do not fit it.
+  tools:
+    shellcheck:
+      enabled: true
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+
+chat:
+  auto_reply: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "NOTES.md"
