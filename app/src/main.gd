@@ -77,6 +77,12 @@ var _scan_again := false
 ## The program that starts the game, while it runs.
 var _process_id := 0
 var _started_at := 0
+## The game took over then, by the same clock.
+var _played_from := 0
+## Uchii is in front again, but it may have been only the launcher that closed
+## its window, with the game still to come. Until the player does something.
+var _may_follow := false
+var _epic_plays := RomPlays.new("user://epic_plays.json")
 
 
 func _ready() -> void:
@@ -135,7 +141,9 @@ func _ready() -> void:
 		_grid.refresh(g))
 	_pad.moved.connect(_on_move)
 	_pad.pressed.connect(_on_press)
-	_pad.used.connect(_wake)
+	_pad.used.connect(func() -> void:
+		_may_follow = false
+		_wake())
 	_pad.wrote.connect(_on_text)
 	_pad.can_hold = _can_hold
 	_pad.held.connect(_on_hold)
@@ -163,9 +171,10 @@ func _ready() -> void:
 			return
 		# Heroic stays until its game ends. While it is there it is still
 		# working, on an update or the first start, so keep waiting.
-		if (_process_id > 0 and _started.store == "epic" and OS.is_process_running(_process_id)) or _player.is_running():
+		if (_process_id > 0 and _started.by_heroic() and OS.is_process_running(_process_id)) or _player.is_running():
 			_start_limit.start()
 		else:
+			_may_follow = _started.by_epic
 			_go_home())
 	add_child(_start_limit)
 	Input.joy_connection_changed.connect(func(device: int, on: bool) -> void:
@@ -203,8 +212,9 @@ func _notification(what: int) -> void:
 				_grid.cancel_press()
 			if _banner:
 				_banner.stop_video()
-			if state == STARTING:
+			if state == STARTING or _is_late_start():
 				state = PLAYING
+				_played_from = Time.get_ticks_msec()
 				_play_quietly(true)
 				print("handed over to the game")
 				Prefs.write("home/last_started", {"key": _started.key(), "at": int(Time.get_unix_time_from_system())})
@@ -220,6 +230,7 @@ func _notification(what: int) -> void:
 				get_tree().create_timer(1.5).timeout.connect(_back_to_front)
 			elif state == PLAYING:
 				print("back from the game")
+				_note_epic_play()
 				_go_home()
 				rescan()
 			elif _banner and _layers.is_empty():
@@ -255,6 +266,7 @@ func rescan() -> void:
 func _scanned(r: Dictionary) -> void:
 	_scanning = false
 	_store_games = r.games
+	_epic_plays.dress(_store_games.filter(func(g: Game) -> bool: return g.by_epic))
 	stores = r.stores
 	var is_first := state == LOADING
 	if is_first:
@@ -497,9 +509,9 @@ func _hints(list: Array) -> HBoxContainer:
 func _note() -> Control:
 	var lines := ["Looking for your games", ""]
 	if state != LOADING:
-		lines = ["No games installed yet", "Install one in Steam or Heroic, or add a folder with ROMs in Settings."]
+		lines = ["No games installed yet", "Install one in Steam, Epic Games or Heroic, or add a folder with ROMs in Settings."]
 		if stores.is_empty():
-			lines = ["No Steam or Heroic here yet", "Open one of them once and sign in, or add a folder with ROMs in Settings."]
+			lines = ["No Steam, Epic Games or Heroic here yet", "Open one of them once and sign in, or add a folder with ROMs in Settings."]
 	var middle := CenterContainer.new()
 	middle.set_anchors_preset(PRESET_FULL_RECT)
 	middle.mouse_filter = MOUSE_FILTER_IGNORE
@@ -765,6 +777,7 @@ func _play() -> void:
 func _start(g: Game) -> void:
 	_choose_pill(false)
 	_started = g
+	_may_follow = false
 	_sound("pick")
 	if g.store == "rom":
 		_start_rom(g)
@@ -851,9 +864,10 @@ func _rom_failed(text: String) -> void:
 
 ## Heroic ends with its game, so its end means the game is over, even if the
 ## focus never moved. One that ends at once has only passed the request on to
-## a Heroic that was open already, and says nothing.
+## a Heroic that was open already, and says nothing. Steam and Epic's launcher
+## stay open or pass it on, so their end never says anything.
 func _watch_game() -> void:
-	if state not in [STARTING, PLAYING] or _process_id <= 0 or _started.store != "epic":
+	if state not in [STARTING, PLAYING] or _process_id <= 0 or not _started.by_heroic():
 		return
 	if OS.is_process_running(_process_id):
 		return
@@ -862,6 +876,19 @@ func _watch_game() -> void:
 		print("Heroic has ended")
 		_go_home()
 		rescan()
+
+
+## Epic's launcher can show itself first, to sign in or update, and be gone
+## again before the game is there. What comes after that by itself is the game.
+func _is_late_start() -> bool:
+	return state == HOME and _may_follow and Time.get_ticks_msec() - _started_at < 180000
+
+
+func _note_epic_play() -> void:
+	if _started.by_epic:
+		@warning_ignore("integer_division")
+		_epic_plays.add(_started, (Time.get_ticks_msec() - _played_from) / 1000, int(Time.get_unix_time_from_system()))
+	_may_follow = _started.by_epic
 
 
 func _close_game() -> void:

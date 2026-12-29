@@ -30,6 +30,12 @@ var steam_user := ""
 var art_urls := {}
 ## How the program that starts it was installed: "native" or "flatpak".
 var via := "native"
+## Epic's own launcher has it and starts it, not Heroic. The key is the same
+## for both, so a game keeps its place when it moves from one to the other.
+var by_epic := false
+## Only then: what that launcher asks for besides the id, "" when not known.
+var epic_space := ""
+var epic_item := ""
 ## Only for ROMs: the system, see RomSystems, and the file to start.
 var system := ""
 var path := ""
@@ -39,7 +45,7 @@ var count := 0
 
 ## Ids become part of links and file names, so nothing else gets through.
 static func safe_id(text: String) -> bool:
-	return RegEx.create_from_string("^[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$").search(text) != null
+	return RegEx.create_from_string("^[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}\\z").search(text) != null
 
 
 ## Without the marks that make a small label harder to read.
@@ -53,6 +59,15 @@ func store_name() -> String:
 	return {"steam": "Steam", "epic": "Epic"}.get(store, store)
 
 
+## The program that starts it.
+func starts_in() -> String:
+	return "Epic Games" if by_epic else "Heroic" if by_heroic() else "Steam"
+
+
+func by_heroic() -> bool:
+	return store == "epic" and not by_epic
+
+
 ## A system on the home screen, which opens a page with its games.
 func is_system() -> bool:
 	return store == "system"
@@ -64,6 +79,9 @@ func key() -> String:
 
 func playtime_text() -> String:
 	if minutes <= 0:
+		# Epic's launcher does not say how long a game was played, only we do.
+		if by_epic and last_played <= 0:
+			return "Not played here yet"
 		return "Not played yet" if last_played <= 0 else "Under a minute played"
 	if minutes < 60:
 		return "%d min played" % minutes

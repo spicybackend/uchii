@@ -1,6 +1,6 @@
 class_name Starting
 extends Control
-## What shows while Steam starts a game.
+## What shows while Steam, or another program, starts a game.
 
 signal cancelled
 
@@ -47,7 +47,7 @@ func _init(g: Game, art: Art) -> void:
 		var name_label := Look.label(g.title, 48, 900, Color.WHITE)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(name_label)
-	var line := Look.label("Starting in " + ("Heroic" if g.store == "epic" else "Steam"), 24, 800, Color.WHITE)
+	var line := Look.label("Starting in " + g.starts_in(), 24, 800, Color.WHITE)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_line = line
 	column.add_child(line)

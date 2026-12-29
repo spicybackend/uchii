@@ -1,7 +1,7 @@
 class_name PlayLog
 extends RefCounted
-## Minutes played per day. Steam and Heroic only keep a total for each game,
-## so this notes how much each total grew, on the day the game was last played.
+## Minutes played per day. All there is of each game is a total, so this notes
+## how much each total grew, on the day the game was last played.
 
 const KEEP_DAYS := 400
 

@@ -23,7 +23,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 
 ## What it does
 
-- **Your games together.** Installed Steam games, and Epic games installed through [Heroic](https://heroicgameslauncher.com).
+- **Your games together.** Installed Steam games, and Epic games, whether you installed them with the [Epic Games Launcher](https://launcher.epicgames.com) or with [Heroic](https://heroicgameslauncher.com).
 - **Your ROMs too.** Uchii finds them in any folder, tidy or not, gives each system a page with covers, and starts a game straight away in its emulator. It can install the emulator for you, or use one you installed yourself. Linux only for now.
 - **A home you arrange.** Hold X on any tile to move it where you like, or keep your games sorted by last played, install date, name or play time. Add widgets: continue playing, most played, a clock, your screenshots and more.
 - **Quick settings.** Volume, brightness and power. On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber) they open over a running game too, and can close it.
@@ -66,7 +66,7 @@ Tried it on something else? Please [say how it went](https://github.com/spicybac
 
 ### Linux computers
 
-Paste the lines from step 2 above. Uchii appears in your applications menu. It needs a 64-bit system with glibc 2.34 or newer, and Steam or Heroic for the games.
+Paste the lines from step 2 above. Uchii appears in your applications menu. It needs a 64-bit system with glibc 2.34 or newer, and Steam, the Epic Games Launcher or Heroic for the games.
 
 ### Windows
 
@@ -154,7 +154,7 @@ You need none. To add one, open **Settings > Accounts** and scan the code with a
 
 Uchii has no account, no ads and no tracking.
 
-- It **reads** the files Steam and Heroic keep on your computer: installed games, play time, achievements, artwork and screenshots.
+- It **reads** the files Steam, the Epic Games Launcher and Heroic keep on your computer: installed games, play time, achievements, artwork and screenshots. Of the Epic Games Launcher it opens only the list of games and their pictures.
 - It **writes** nothing there except its own cover, banner and logo in Steam.
 - It **fetches** missing art from Steam's and Epic's servers, and trailers only if you turn them on.
 - With ROMs it also **fetches** covers from libretro's picture server, which sees the names of the games in the systems you open. You can turn that off. RetroArch's cores come from libretro and emulators from Flathub, only when you start or install one. Borders made by the community come from GitHub, only when you open the page to choose one.
