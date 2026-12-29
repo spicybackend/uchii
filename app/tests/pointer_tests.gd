@@ -44,7 +44,7 @@ func comes_and_goes() -> void:
 	stick.axis_value = 0.9
 	var key := InputEventKey.new()
 	key.pressed = true
-	for e: InputEvent in [a, stick, key, InputEventScreenTouch.new()]:
+	for e: InputEvent in [a, stick, key, InputEventScreenTouch.new(), InputEventScreenDrag.new()]:
 		p.shown = true
 		p._input(e)
 		t.eq(p.shown, false, "hidden after " + e.get_class())
@@ -59,10 +59,23 @@ func comes_and_goes() -> void:
 		var press := InputEventMouseButton.new()
 		press.pressed = true
 		p._input(press)
+		p._input(motion(Vector2(2, 0), true))
+		t.eq(p.finger.visible, false, "a finger that taps has no hand")
 		for i in 5:
-			p._input(motion(Vector2(20, 0), true))
+			var by := motion(Vector2(20, 0), true)
+			by.position = Vector2(100 + 20 * i, 50)
+			p._input(by)
+		t.eq([p.finger.visible, p.finger.position, p.shown], [true, Vector2(180, 50), false], "one that drags has, where it is")
 		p._input(InputEventMouseButton.new())
-	t.eq(p.shown, false, "a finger does not bring it back")
+		t.eq(p.finger.visible, false, "until it lets go")
+	t.eq(p.shown, false, "a finger does not bring back the hand of the mouse")
+	var drag := InputEventScreenDrag.new()
+	drag.position = Vector2(30, 40)
+	drag.relative = Vector2(0, 30)
+	p._input(drag)
+	t.eq([p.finger.visible, p.finger.position], [true, Vector2(30, 40)], "also on a touchscreen that says so")
+	p._input(a)
+	t.eq(p.finger.visible, false, "and the controller hides it at once")
 	for i in 9:
 		p._input(motion(Vector2(9, 9), false, InputEvent.DEVICE_ID_EMULATION))
 	t.eq(p.shown, false, "nor one that comes as a finger")

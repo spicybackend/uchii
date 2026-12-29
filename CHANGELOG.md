@@ -7,7 +7,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Added
 
-- A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. It hides when you go on with the controller, a finger or the keyboard.
+- A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. Drag with a finger, and the hand comes along until you let go. It hides when you go on with the controller or the keyboard.
+- Go straight to Uchii: turn on **Settings > Open Uchii when Game Mode starts**, and Steam opens it for you each time. It is off at first.
 - **Settings > Controls > What the buttons do** lists what View, Menu and the two Legion or system buttons open, in Uchii and in games, and how to fast forward.
 - Over an emulated game, the quick settings say which buttons fast forward it.
 - Set the buttons to fast forward by pressing them: **Settings > Controls > Fast forward in emulated games > Buttons**. A and B can be the second one now too.

@@ -18,6 +18,17 @@ If Steam was closed at the time, open it and paste the install lines from [Insta
 2. Tick **Uchii** and choose **Add Selected Programs**. On Windows, choose **Browse** and pick `uchii.exe` in the folder you unpacked.
 3. Start Uchii from Steam once, close it, and restart Steam.
 
+## Open Uchii when Game Mode starts
+
+On SteamOS and Bazzite, Uchii can be the first thing you see. In Game Mode, open **Settings** in Uchii and turn on **Open Uchii when Game Mode starts**. It is off at first.
+
+- Steam starts as usual, and then opens Uchii a few seconds later.
+- If you start a game faster than that, Uchii stays out of the way.
+- It does nothing in Desktop Mode.
+- Close Uchii, and you are back in Steam until Game Mode starts again.
+
+The setting only shows once Uchii is in your Steam library. Uchii keeps it as a small file for your own user, `~/.config/systemd/user/uchii-game-mode.service`. Turning it off, or removing Uchii, deletes that file.
+
 ## Library art
 
 Uchii gives its own page in Steam a cover, a wide cover, a banner and a logo. It does this every time it starts, so a shortcut you added by hand gets them too.

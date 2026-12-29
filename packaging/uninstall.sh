@@ -19,6 +19,9 @@ if [[ -r $NOTES ]]; then
   done < "$NOTES"
   rm -f "$NOTES"
 fi
+# What opens Uchii when Game Mode starts, if that was turned on.
+UNITS=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+rm -f "$UNITS/uchii-game-mode.service" "$UNITS/graphical-session.target.wants/uchii-game-mode.service"
 rm -rf "$HOME/.local/lib/uchii" "$HOME/.local/share/applications/uchii.desktop"
 $SAVES && rm -rf "$DATA/saves"
 if $ALL && [[ -d $DATA ]]; then

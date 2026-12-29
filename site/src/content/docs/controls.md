@@ -28,7 +28,7 @@ Press up from the top row to reach the status bar, and **A** there to open [Acti
 
 ## Mouse and trackpad
 
-Move the mouse or trackpad, and a gloved hand appears in your accent colour. It hides again when you use the controller, the keyboard or a finger.
+Move the mouse or trackpad, and a gloved hand appears in your accent colour. It also follows your finger while you drag, and goes when you let go. The controller and the keyboard hide it.
 
 ## Touch
 

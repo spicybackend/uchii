@@ -1061,16 +1061,17 @@ func _menu_picked(id: String) -> void:
 
 
 func _open_settings() -> void:
-	_open_menu_of("Settings", func() -> Array: return [
+	_open_menu_of("Settings", func() -> Array: return ([
 		["theme", "palette", "Theme", Themes.ALL[Themes.current()].name],
 		["sound", "speaker-high" if Prefs.read("sound/on") else "speaker-slash", "Sounds", _on_off("sound/on")],
 		["controls", "game-controller", "Controls", ""],
 		["roms", "disc", "Emulated games", RomMenus._count(_roms.roms.size(), "game") if _roms.unclear.is_empty() else "A question for you"],
 		["artwork", "image", "Artwork", ""],
 		["accounts", "key", "Accounts", ""],
+	] + ([["start", "power", "Open Uchii when Game Mode starts", "On" if GameModeStart.is_on() else "Off"]] if GameModeStart.is_possible() else []) + [
 		["scan", "arrows-clockwise", "Look for games again", ""],
 		["problems", "warning-circle", "Problems and reports", ""],
-	], _setting_picked)
+	]), _setting_picked)
 
 
 func _setting_picked(id: String) -> void:
@@ -1081,6 +1082,7 @@ func _setting_picked(id: String) -> void:
 		"roms": _rom_menus.main()
 		"artwork": _open_menu_of("Artwork", _artwork_rows, _artwork_picked)
 		"accounts": _open_accounts()
+		"start": GameModeStart.set_on(not GameModeStart.is_on())
 		"problems": _open_menu_of("Problems and reports", _problem_rows, _problem_picked, false, "Reports help to fix Uchii. They say what broke and which device you have, without names of games, files or people.")
 		"scan":
 			_drop_all()
