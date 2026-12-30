@@ -262,7 +262,15 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
   - Ending is `taskkill` without `/F`, which closes the window, and with `/F` after six seconds.
   - Tried in a virtual machine without a graphics card, started and quit from Uchii: RetroArch (GBA, the save landed in our folder), PPSSPP, melonDS, PCSX2 (a homebrew disc, with the BIOS for its region), Dolphin, Azahar and Cemu. Azahar did not close when asked and was ended after six seconds. Cemu shows its own first setup once. RetroArch's 3DS core did not start there, for want of real Vulkan. Not tried: a controller, real hardware, real games.
   - RetroArch keeps what it writes beside its program there, so `own_folders` sends all of it to ours.
-  - Linux only: saving and fast forward from the quick settings (`InGame`, `XWindows`), saving when a game closes (`KeptState`), and the date a game was installed.
+  - RetroArch for Windows is built without `stdin_cmd_enable`, and its network commands would be open to the whole Wi-Fi. So `InGame` has `uchii-helper keys` press its keys, only while the game is in front. Game.cfg sets those keys at each start.
+  - A key loads the slot RetroArch is at, and the player can change that in RetroArch. So while it loads, all slots with a state hold the one that is wanted (`InGame._load_in_place`). If it is at an empty slot it loads nothing.
+  - RetroArch's log of play time (`content_runtime_log`) remembers a slot and wins over `--entryslot` and `state_slot`, on Linux too. It is off in our settings.
+  - Players may make no links to files, so the state a game starts at is a copy there, with a note in `closed` that it is ours (`KeptStart`).
+  - Emulators write `\r\n`. `EmulatorFiles` did not know that in 0.4.0 and wrote sections twice; `_join` puts such files right.
+  - Xbox controllers have other names and numbers than through SDL: PPSSPP calls them device 20 (`PPSSPP_XINPUT`), Dolphin `XInput/0/Gamepad`, and RetroArch swaps the numbers of View and Menu.
+  - Dolphin needs `BorderlessFullscreen`, or its picture goes black under our panel and it minimises.
+  - Tried in the virtual machine with a simulated Xbox controller: in RetroArch (GBA) saving, loading, fast forward from the panel and with View + RT, View + X and Y, saving at the end and going back there; in Dolphin saving, loading and moving in a menu; in PPSSPP its pause button. Not tried: fast forward in PPSSPP and Dolphin, the rows for PCSX2, a real controller, a real RomM server.
+  - Linux only: the date a game was installed.
 - If Uchii is closed while a game runs that it cannot save, the game goes on. After a restart Uchii no longer knows it and cannot quit it. One that it can save is closed first (`main._leave`).
 
 ### Tried with the Flatpaks, on Jordane's PC (29 December 2026)
@@ -307,6 +315,7 @@ Installed from Flathub, with free programs and button presses sent through Input
   - Something chosen: Uchii's counts. What the player had is first kept as a profile, `Before Uchii 1` and so on, which Dolphin can load too. The page offers it as **As set in Dolphin**, and games without a choice of their own go on with it.
   - Changed in Dolphin while a choice of Uchii's was in use: kept the same way, but games without a choice do not get it.
   - With the player's own settings for Dolphin nothing is written, and the page says so.
+- **Xbox controllers on Windows** have other names there. The tables and the note have the usual ones, and `_named` puts in those of the controller of now at each start, also in what the player set up in Dolphin. `_common` goes back before anything is compared, so neither a file of 0.4.0 with the wrong names nor one that was put right is taken for the player's.
 - **One controller at a time.** Dolphin starts with a GameCube pad in port 1 and a Remote, and both hear the same buttons. For a kind that was chosen, `-C` takes the other one out for that start only. A game that needs a Remote then says it has none. While nothing is chosen both stay, as before. A real adapter in port 1 is never touched.
 - **Sideways:** Dolphin turns the D-pad itself (`Options/Sideways Wiimote`), so Up on the pad is Right on the Remote. Shaking is on RB, for the finger that has nothing to do while a thumb holds X and A. Tilting is on the triggers, which do it by degrees. RetroBat has 2 and 1 in the same places; Batocera has them on the right and the bottom button. Shaking is not on RT, as RT with the held button fast forwards.
 - **Classic Controller by place, not by letter:** its a is on the right, as on a Switch, in RetroArch here, in Batocera and in RetroBat. EmuDeck does so for a and b only. The hints of a game then point to the right place. **Confirm in Uchii with** is not followed: it says that games stay as they are. Who wants the letters swaps two buttons.

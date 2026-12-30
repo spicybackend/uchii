@@ -48,6 +48,8 @@ func running() -> void:
 
 ## Uchii waits for the thread that hears the buttons before it ends.
 func stops_listening() -> void:
+	if WindowsEmulators.is_here():
+		return
 	var bin := OS.get_user_data_dir() + "/test-listen"
 	t.put(bin + "/gdbus", "#!/bin/sh\necho ready\nexec sleep 30\n")
 	OS.execute("chmod", ["+x", bin + "/gdbus"])
@@ -58,4 +60,4 @@ func stops_listening() -> void:
 	ButtonMap.stop_listening(io.pid)
 	pipe.get_line()
 	t.eq([pipe.get_error() != OK, Time.get_ticks_msec() - start < 5000], [true, true], "and nothing is left that Uchii would wait for")
-	OS.execute("rm", ["-rf", bin])
+	t.wipe(bin)

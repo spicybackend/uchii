@@ -6,6 +6,9 @@ class_name InGame
 ## RetroArch reads commands from what it was started by. Its other way listens
 ## on the network, open to all on the same Wi-Fi, and stays off. The others
 ## have keys for it, which the X server presses.
+##
+## RetroArch for Windows is built without that way in, so there it gets keys
+## too. Our small program presses them, and only while the game is in front.
 
 ## Key numbers of the X server: they are places on a keyboard, not letters.
 const SHIFT := 50
@@ -13,6 +16,11 @@ const F1 := 67
 const F3 := 69
 const F12 := 96
 const ESCAPE := 9
+## The same places are these numbers less 8 on Windows.
+const FROM_X := 8
+## What the words for RetroArch are there. The settings for a start make sure
+## that it has these keys, see RetroArchSetup.
+const RETRO_KEYS := {"SAVE_STATE": 68, "LOAD_STATE_SLOT": 70, "STATE_SLOT_MINUS": 72, "STATE_SLOT_PLUS": 73, "FAST_FORWARD": 65, "RESET": 43, "MENU_TOGGLE": F1}
 
 ## `{ emulator: { what: the command, or the keys } }`. Tried with each, see
 ## NOTES.md. Cemu has nothing of the kind.
@@ -95,7 +103,18 @@ static func ago(then: int, now: int) -> String:
 	return "Yesterday" if days == 1 else "%d days ago" % days
 
 
+## Presses keys for the emulator with this process. For a worker.
+static func press(pid: int, all: Array) -> bool:
+	if WindowsHelper.is_here():
+		return WindowsHelper.run(PackedStringArray(["keys", str(pid)] + all.map(func(k: int) -> String: return str(k - FROM_X)))).begins_with("pressed")
+	return XWindows.press(all)
+
+
 # ---- RetroArch
+
+
+## On Windows: this and the process, instead of a file.
+const BY_KEYS := "keys:"
 
 
 ## Where its commands go in. Made anew, so that nothing old is in it.
@@ -114,6 +133,11 @@ static func through(file: String, command: PackedStringArray) -> PackedStringArr
 
 ## Takes a moment: for a worker.
 static func tell(file: String, word: String) -> bool:
+	if file.begins_with(BY_KEYS):
+		# There is no key for the rest, which is only words on the screen, and
+		# writing the game's save, which it does by itself each second.
+		var key: int = RETRO_KEYS.get(word.get_slice(" ", 0), 0)
+		return key == 0 or press(int(file.trim_prefix(BY_KEYS)), [key])
 	# Godot runs this through a shell itself, which must not fill in ours.
 	return OS.execute("timeout", ["1", "sh", "-c", ButtonMap.for_shell("printf '%s\\n' \"$1\" >\"$0\""), ButtonMap.for_shell(file), word]) == 0
 
@@ -153,6 +177,9 @@ static func save_in(door_: String, game: Game, from: int, to: int) -> int:
 			if FileAccess.file_exists(got + end):
 				DirAccess.rename_absolute(got + end, file + end)
 	_come_back(others)
+	if door_.begins_with(BY_KEYS):
+		# So that the game's own save on the drive is as new as the state.
+		OS.delay_msec(1500)
 	if got != file:
 		tell(door_, "SHOW_MSG " + ("Not saved" if got == "" else "Moved to slot %d" % to))
 	_one_by_one.unlock()
@@ -178,11 +205,14 @@ static func _wait(game: Game, was: Dictionary, known: Array) -> String:
 	return ""
 
 
-## Loading can say which. The steps are for what RetroArch then shows.
-static func load_from(door_: String, from: int, slot: int) -> void:
+## Loading can say which, but not by keys. The steps are for what RetroArch then shows.
+static func load_from(door_: String, game: Game, from: int, slot: int) -> void:
 	_one_by_one.lock()
 	_go(door_, from, slot)
-	tell(door_, "%s %d" % [ALL.retroarch.load, slot])
+	if door_.begins_with(BY_KEYS):
+		_load_in_place(tell.bind(door_, ALL.retroarch.load), game, state_file("retroarch", game, slot), slot)
+	else:
+		tell(door_, "%s %d" % [ALL.retroarch.load, slot])
 	_one_by_one.unlock()
 
 
@@ -194,10 +224,43 @@ static func go_to(door_: String, from: int, to: int) -> void:
 
 
 ## The state from when the game was closed.
-static func load_closed(door_: String, game: Game) -> void:
+static func load_closed(door_: String, game: Game, at: int) -> void:
 	_one_by_one.lock()
-	KeptStart.load_in(door_, game)
+	if door_.begins_with(BY_KEYS):
+		_load_in_place(tell.bind(door_, ALL.retroarch.load), game, KeptState.file(game), at)
+	else:
+		KeptStart.load_in(door_, game)
 	_one_by_one.unlock()
+
+
+## By keys RetroArch only loads the slot it is at, and the player may have
+## changed that, so loading could bring back the wrong state and cost progress.
+## For a moment all slots with a state, and the one where we think it is, hold
+## the one that is wanted. `tidy` brings the others back if we end in between.
+static func _load_in_place(load_it: Callable, game: Game, wanted: String, at: int) -> void:
+	var here := state_file("retroarch", game, at)
+	var all := _states(game).filter(func(f: String) -> bool: return not f.ends_with(".png") and not f.ends_with(ASIDE))
+	if all == [wanted] and wanted == here:
+		load_it.call()
+		return
+	var good := true
+	var moved := []
+	for f: String in all:
+		good = good and not FileAccess.file_exists(f + ASIDE) and DirAccess.rename_absolute(f, f + ASIDE) == OK
+		if good:
+			moved.append(f)
+	var from := wanted + ASIDE if wanted in all else wanted
+	var held: Array = all if here in all else all + [here]
+	for f: String in held:
+		good = good and DirAccess.copy_absolute(from, f) == OK
+	if good:
+		load_it.call()
+		OS.delay_msec(2000)
+	for f: String in held:
+		# Never one that is still the player's own.
+		if f in moved or f not in all:
+			DirAccess.remove_absolute(f)
+	_come_back(moved)
 
 
 static func _go(door_: String, from: int, to: int) -> void:
@@ -219,7 +282,9 @@ static func _stamp(file: String) -> Array:
 
 static func _lock(files: Array, on: bool) -> void:
 	for f: String in files:
-		if FileAccess.file_exists(f):
+		if FileAccess.file_exists(f) and WindowsEmulators.is_here():
+			FileAccess.set_read_only_attribute(f, on)
+		elif FileAccess.file_exists(f):
 			FileAccess.set_unix_permissions(f, FileAccess.UNIX_READ_OWNER if on else FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
 
 

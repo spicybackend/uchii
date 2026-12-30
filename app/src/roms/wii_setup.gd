@@ -10,6 +10,10 @@ class_name WiiSetup
 ##   offers it as "As set in Dolphin". Games without a choice go on with it.
 ## - What they change in Dolphin while a choice of Uchii's is in use is kept the
 ##   same way, but only for who picks it: it was meant for that one game.
+##
+## On Windows an Xbox controller has other names for its buttons than all
+## others, see SpeedUp.dolphin_here. Everything here and in the note has the
+## names of the others, and only the files have those of the controller of now.
 
 ## `{ section: what Uchii wrote last, "own": the profile with the player's own
 ## Remote, "for_all": games without a choice use that, "is_choice": what stands
@@ -139,6 +143,24 @@ static func _is_own(dir: String, what: Array, first: Dictionary) -> bool:
 	return not here.is_empty() and _plain(here) != _plain(_note(dir).get(what[1], first))
 
 
+## Back from the names of an Xbox controller on Windows. No other one has these,
+## so it does no harm elsewhere, and a file of 0.4.0, which had the wrong ones,
+## is known like one that was put right.
+static func _common(value: String) -> String:
+	if value == "`Motor L` | `Motor R`":
+		return "Motor"
+	for pair: Array in [["Button A", "Button S"], ["Button B", "Button E"], ["Button X", "Button W"], ["Button Y", "Button N"]]:
+		value = value.replace("`%s`" % pair[0], "`%s`" % pair[1])
+	return value
+
+
+## With the names for the controller of now. `device`: as in Dolphin's file.
+static func _named(value: String, device: String) -> String:
+	if not WindowsEmulators.is_here():
+		return value
+	return SpeedUp.dolphin_here(_common(value), "XInput Controller" if device.begins_with("XInput/") else "")
+
+
 ## The usual values are left out when Dolphin saves the file itself, and the
 ## name of the controller changes with the controller.
 static func _plain(section: Dictionary) -> Dictionary:
@@ -146,7 +168,7 @@ static func _plain(section: Dictionary) -> Dictionary:
 	for key: String in section:
 		var usual: String = {"Source": "1", "Extension": "None", "Options/Sideways Wiimote": "False"}.get(key, "")
 		if key != "Device" and section[key] != usual:
-			out[key] = section[key]
+			out[key] = _common(section[key])
 	return out
 
 
@@ -213,21 +235,33 @@ static func _text(name: String, values: Dictionary) -> String:
 	return out
 
 
+## The player's own buttons, for the controller of now.
 static func _name_pad(dir: String, what: Array, pad: String) -> void:
-	if pad != "":
-		EmulatorFiles.ini(_file(dir, what), {}, {what[1]: {"Device": "SDL/0/" + pad}})
+	if pad == "":
+		return
+	var device := SpeedUp.dolphin_pad(pad)
+	var here := section_in(_file(dir, what), what[1])
+	for key: String in here:
+		here[key] = _named(here[key], device)
+	here["Device"] = device
+	EmulatorFiles.ini(_file(dir, what), {}, {what[1]: here})
 
 
 ## Puts the whole section there. The others, for more players, stay.
 static func _put(dir: String, what: Array, values: Dictionary, pad: String) -> void:
 	var path := _file(dir, what)
-	var before := FileAccess.get_file_as_string(path).trim_prefix("\uFEFF") if FileAccess.file_exists(path) else ""
+	var before := FileAccess.get_file_as_string(path).trim_prefix("\uFEFF").replace("\r\n", "\n") if FileAccess.file_exists(path) else ""
 	var here := section_in(path, what[1])
-	var next := values.duplicate()
-	next.erase("Device")
-	if pad != "" or here.has("Device"):
-		# Without a controller now, the one of the last time.
-		next["Device"] = "SDL/0/" + pad if pad != "" else here.Device
+	# Without a controller now, the one of the last time.
+	var device: String = SpeedUp.dolphin_pad(pad) if pad != "" else here.get("Device", "")
+	var next := {}
+	var noted := {}
+	for key: String in values:
+		if key != "Device":
+			next[key] = _named(values[key], device)
+			noted[key] = _common(values[key])
+	if device != "":
+		next["Device"] = device
 	var rest := ""
 	var is_ours := false
 	for line in before.split("\n", false):
@@ -238,6 +272,4 @@ static func _put(dir: String, what: Array, values: Dictionary, pad: String) -> v
 	var text := _text(what[1], next) + rest
 	if text != before:
 		EmulatorFiles.write(path, text)
-	var noted := next.duplicate()
-	noted.erase("Device")
 	_add_note(dir, what[1], noted)

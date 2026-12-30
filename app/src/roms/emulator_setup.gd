@@ -85,10 +85,23 @@ static func _ppsspp(s: Start) -> PackedStringArray:
 	EmulatorFiles.ini(stick + "/PSP/SYSTEM/ppsspp.ini", {"General": {"FirstRun": "False", "CheckForNewVersion": "False"}}, {})
 	var controls := stick + "/PSP/SYSTEM/controls.ini"
 	var limited := s.speed != FastSpeed.FASTEST
+	_mend_ppsspp(controls)
 	if SpeedUp.is_due(s.dir, s.fast):
-		EmulatorFiles.ini(controls, {"ControlMapping": SpeedUp.PPSSPP_FIRST}, {"ControlMapping": SpeedUp.ppsspp(s.fast, limited)})
+		EmulatorFiles.ini(controls, {"ControlMapping": SpeedUp.ppsspp_first()}, {"ControlMapping": SpeedUp.ppsspp(s.fast, limited)})
 	FastSpeed.keep(s.dir + FastSpeed.NOTE_BUTTONS, controls, SpeedUp.ppsspp_limited(s.fast) if limited else {})
 	return PackedStringArray(["--fullscreen", "--pause-menu-exit", "--memstick=" + stick, s.rom])
+
+
+## Uchii 0.4.0 wrote Linux's numbers on Windows, and no controller worked.
+static func _mend_ppsspp(controls: String) -> void:
+	if not WindowsEmulators.is_here() or not FileAccess.file_exists(controls):
+		return
+	var good := {}
+	for key: String in SpeedUp.PPSSPP_FIRST:
+		if EmulatorFiles.read(controls, "ControlMapping", key) == SpeedUp.PPSSPP_FIRST[key] and SpeedUp.PPSSPP_FIRST[key] != SpeedUp.ppsspp_here(SpeedUp.PPSSPP_FIRST[key]):
+			good[key] = SpeedUp.ppsspp_here(SpeedUp.PPSSPP_FIRST[key])
+	if not good.is_empty():
+		EmulatorFiles.ini(controls, {}, {"ControlMapping": good})
 
 
 static func _pcsx2(s: Start) -> PackedStringArray:
@@ -133,11 +146,19 @@ static func _dolphin(s: Start) -> PackedStringArray:
 		"Display": {"Fullscreen": "True"},
 		"AutoUpdate": {"UpdateTrack": ""},
 	}, quiet)
+	if WindowsEmulators.is_here():
+		# Otherwise its picture goes black when our panel opens over it.
+		EmulatorFiles.ini(user + "/Config/GFX.ini", {}, {"Settings": {"BorderlessFullscreen": "True"}})
 	var controller := WiiSetup.write(s.dir, s.game.system, s.game.key(), s.pad)
 	var hotkeys := user + "/Config/Hotkeys.ini"
 	if FileAccess.file_exists(hotkeys) and EmulatorFiles.read(hotkeys, "Hotkeys", SpeedUp.DOLPHIN_UNDO) == null:
 		# From before Uchii used it.
 		EmulatorFiles.ini(hotkeys, {}, {"Hotkeys": {SpeedUp.DOLPHIN_UNDO: "F12"}})
+	if WindowsEmulators.is_here() and FileAccess.file_exists(hotkeys) and EmulatorFiles.read(hotkeys, "Hotkeys", "Device") == SpeedUp.DOLPHIN_LINUX:
+		# From Uchii 0.4.0: no key did anything.
+		var all := SpeedUp.dolphin_first()
+		all.merge(SpeedUp.dolphin({}, ""))
+		EmulatorFiles.ini(hotkeys, {}, {"Hotkeys": all})
 	if SpeedUp.is_due(s.dir, s.fast):
 		EmulatorFiles.ini(hotkeys, {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": SpeedUp.dolphin(s.fast, s.pad)})
 	return PackedStringArray(["-u", user, "-b"]) + controller + PackedStringArray(["-e", s.rom])

@@ -10,6 +10,17 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Choose the controller for Wii games in Dolphin: Wii Remote and Nunchuk, Wii Remote sideways, Classic Controller or GameCube controller. **Settings > Controls > Wii controller** is for all of them, and **Wii controller** in a game's menu for that one.
 - If a Wii game shows 1 and 2 on screen, try **Wii Remote sideways**: jump and run are under one thumb, and both the left stick and the D-pad steer.
 - The same page shows what each of your buttons does on the Wii. Choose one and press another button to change it. Changes to the GameCube controller count in GameCube games too.
+- On Windows, the quick settings over an emulated game now save and load states, fast forward and open the emulator's menu, as far as the emulator can.
+- On Windows, Uchii saves where you are when you close a game in RetroArch, and **Start at your last saved state** goes back there.
+- On Windows, holding one button and pressing another saves and loads in emulated games too. Turn it on in **Settings > Controls > Shortcuts in emulated games**.
+
+### Fixed
+
+- On Windows, an Xbox controller now works in GameCube, Wii and PSP games with Uchii's settings. Settings that 0.4.0 wrote wrongly are put right when you start a game.
+- On Windows, Uchii no longer writes the same section twice into the settings of an emulator.
+- On Windows, Dolphin's picture no longer goes black when the quick settings open over it.
+- On Windows, holding **View** for fast forward in RetroArch no longer listens to **Menu** instead.
+- The first save in a RetroArch game no longer goes by the slot RetroArch remembered from last time. For this, RetroArch no longer counts play time itself when it runs with Uchii's settings. Uchii still does.
 
 ## 0.4.0 - 2026-12-30
 

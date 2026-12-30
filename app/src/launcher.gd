@@ -27,6 +27,8 @@ static func link(g: Game) -> String:
 static func launch(g: Game) -> int:
 	if not Game.safe_id(g.id) or (g.store == "xbox" and not Game.safe_id(g.xbox_app)):
 		return 0
+	if OS.get_environment("UCHII_START") == "off":
+		return -1
 	if OS.get_name() == "Windows":
 		return -1 if OS.shell_open(link(g)) == OK else 0
 	var c := command(g, _on_path)

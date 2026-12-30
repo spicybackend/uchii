@@ -27,6 +27,8 @@ func run() -> void:
 	theirs()
 	theirs_for_one_game()
 	their_pad()
+	names_on_windows()
+	another_controller()
 	ports()
 	reset()
 	await page()
@@ -212,6 +214,72 @@ func their_pad() -> void:
 	WiiControls.give("gamecube", "a", "lb")
 	start()
 	t.eq([here(cube, "GCPad1")["Buttons/A"], here(dir + "/user/Config/Profiles/GCPad/Before Uchii 1.ini", "Profile")["Buttons/A"]], ["`Shoulder L`", "`Button N`"], "until it is changed in Uchii, and then it is kept")
+	clear()
+
+
+const XBOX := "XInput Controller"
+
+
+## What Uchii 0.4.0 left behind on Windows, and what the version after it made
+## of that, are both Uchii's own.
+func names_on_windows() -> void:
+	t.eq(["`Button A` | `Pad N`", "`Motor L` | `Motor R`", "`Trigger L`", "`Button S`"].map(WiiSetup._common), ["`Button S` | `Pad N`", "Motor", "`Trigger L`", "`Button S`"], "back to the names the others have")
+	var win := WindowsEmulators.is_here()
+	for kind: String in WiiControls.TABLES:
+		var pad := kind == "gamecube"
+		var file := cube if pad else remote
+		var name := "GCPad1" if pad else "Wiimote1"
+		WiiControls.choose(kind)
+		WiiControls.give(kind, "a", "top")
+		start(GAME, "wii", XBOX)
+		var s := here(file, name)
+		var key: String = WiiControls.entry(kind, "a")[2][0]
+		t.eq([s.Device, s[key], s["Rumble/Motor"]], ["XInput/0/Gamepad", "`Button Y`", "`Motor L` | `Motor R`"] if win else ["SDL/0/" + XBOX, "`Button N`", "Motor"], kind + ": an Xbox controller, with a button that was changed")
+		t.eq([s.values().any(func(v: String) -> bool: return v.contains("Button S") or v.contains("Button W")), WiiSetup.has_own(dir)], [not win, false], kind + ": no name of the other kind is left, and it is nobody's own")
+		start(GAME, "wii", "Made-up pad")
+		s = here(file, name)
+		t.eq([s.Device, s[key], s["Rumble/Motor"]], ["SDL/0/Made-up pad", "`Button N`", "Motor"], kind + ": and then another controller")
+		start(GAME, "wii", XBOX)
+		start(GAME, "wii", "")
+		t.eq(here(file, name)[key], "`Button Y`" if win else "`Button N`", kind + ": without one the names stay those of the last")
+		t.eq([WiiSetup.has_own(dir), WiiSetup.is_pad_own(dir), DirAccess.dir_exists_absolute(dir + "/user/Config/Profiles")], [false, false, false], kind + ": nothing was taken for the player's")
+		clear()
+	var fixed := func(first: Dictionary) -> Dictionary:
+		var out := {}
+		for key: String in first:
+			var v: String = first[key]
+			for one: Array in [["Button S", "Button A"], ["Button E", "Button B"], ["Button W", "Button X"], ["Button N", "Button Y"]]:
+				v = v.replace(one[0], one[1])
+			out[key] = "`Motor L` | `Motor R`" if v == "Motor" else v
+		return out
+	for repaired: bool in [false, true]:
+		var device := {"Device": "XInput/0/Gamepad" if repaired else "SDL/0/" + XBOX}
+		for one: Array in [[remote, "Wiimote1", WiiSetup.FIRST_REMOTE], [cube, "GCPad1", WiiSetup.FIRST_PAD]]:
+			EmulatorFiles.ini(one[0], {one[1]: fixed.call(one[2]) if repaired else one[2]}, {one[1]: device})
+			# Dolphin ends lines as Windows does, and 0.4.0 then wrote a section twice.
+			EmulatorFiles.write(one[0], FileAccess.get_file_as_string(one[0]).replace("\n", "\r\n") + "[%s]\nDevice = %s\n" % [one[1], device.Device])
+		var about := "a file put right by the version after 0.4.0" if repaired else "a file of 0.4.0"
+		t.eq([WiiSetup.now(dir, GAME), WiiSetup.is_pad_own(dir)], ["nunchuk", false], about + " is Uchii's")
+		start(GAME, "wii", XBOX)
+		t.eq([here()["Buttons/A"], here(cube, "GCPad1")["Buttons/B"], here().Device], ["`Button A`", "`Button X`", "XInput/0/Gamepad"] if win else ["`Button S`", "`Button W`", "SDL/0/" + XBOX], about + " is right after a start")
+		t.eq([FileAccess.get_file_as_string(remote).count("[Wiimote1]"), FileAccess.get_file_as_string(cube).count("[GCPad1]")], [1, 1], about + " has its section once")
+		clear()
+
+
+## What the player set up in Dolphin goes along to the controller of now.
+func another_controller() -> void:
+	var win := WindowsEmulators.is_here()
+	EmulatorFiles.ini(remote, {"Wiimote1": WiiSetup.FIRST_REMOTE}, {"Wiimote1": {"Buttons/A": "`Button E`", "Device": "SDL/0/Made-up pad"}})
+	for i in 2:
+		start(GAME, "wii", XBOX)
+		t.eq([here()["Buttons/A"], WiiSetup.now(dir, GAME)], ["`Button B`" if win else "`Button E`", "own"], "theirs, on an Xbox controller")
+		start()
+		t.eq([here()["Buttons/A"], here().Device, WiiSetup.now(dir, GAME)], ["`Button E`", "SDL/0/Made-up pad", "own"], "and on another one")
+	WiiControls.choose("sideways")
+	start(GAME, "wii", XBOX)
+	WiiControls.choose("own")
+	start(GAME, "wii", XBOX)
+	t.eq([here()["Buttons/A"], here().Extension], ["`Button B`" if win else "`Button E`", "Nunchuk"], "also when it comes back")
 	clear()
 
 

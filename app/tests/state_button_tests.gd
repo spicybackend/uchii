@@ -231,7 +231,7 @@ func not_for_romm() -> void:
 	StateBefore.keep(slot)
 	t.put(slot, "two")
 	RomResume.note(WITH, g, 3)
-	OS.execute("touch", ["-d", "+1 hour", StateBefore.file(slot)])
+	t.touch(StateBefore.file(slot), int(Time.get_unix_time_from_system()) + 3600)
 	t.eq([FileAccess.file_exists(StateBefore.file(slot)), SaveState.find(WITH, g)], [true, {"file": slot, "slot": 3}], "the slot goes to RomM, not what it replaced")
 	var unit := SaveUnit.read(g.system, g.path, g.key(), WITH, true)
 	t.eq([unit.state_file, unit.state], [slot, "two".md5_text()], "with what is in it now")
