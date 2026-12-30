@@ -1595,7 +1595,8 @@ func _follow_saves() -> void:
 		_go_home()
 		_saves_menus.ask(g, func(id: String, answer: String) -> void:
 			_saves.answer_with(id, answer)
-			_start_rom(g)))
+			_start_rom(g)
+		, true))
 	_saves.says.connect(func(text: String) -> void:
 		if _starting:
 			_starting.say(text))

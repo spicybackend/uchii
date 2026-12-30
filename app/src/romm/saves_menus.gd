@@ -4,7 +4,7 @@ extends RefCounted
 ## in the menu of a game, and the question when there are two.
 
 const NEEDS := "This needs RomM 5.5 or newer: older ones keep only one save, so another device could take its place. Update your server, then turn this on."
-const ABOUT := "After a game its save goes to your server, and before one a newer save is fetched. For RetroArch games that your server knows too."
+const ABOUT := "Sends the save after you play, and fetches a newer one before you start. For games in RetroArch that are on your server too."
 const STATES := "The game goes on right where it was, on another device too. They only fit the same core, and take a few MB each."
 const NOW := "Do this before you leave home, and the newest saves are here without your server too."
 ## Why the save of a game stays here.
@@ -109,7 +109,7 @@ func needs() -> Array[Activity.Need]:
 		out.append(Needs._need("saves/right", "bad", "Connect your RomM server again", "Its key may not keep saves yet", "Connect", connect_again))
 	for one: Array in _saves.choices():
 		var g: Game = one[1]
-		out.append(Needs._need("saves/" + one[0], "question", "Which save of %s?" % g.plain_title(), "This device and %s both went on" % one[2].get("by", "another device") if one[2].get("by") != "this device" else "The one here and the one on your server are different", "Choose", ask.bind(g, _saves.choose)))
+		out.append(Needs._need("saves/" + one[0], "question", "Which save of %s?" % g.plain_title(), "You played on this device and on %s" % one[2].get("by", "another device") if one[2].get("by") != "this device" else "The one here and the one on your server are different", "Choose", ask.bind(g, _saves.choose)))
 	return out
 
 
@@ -117,19 +117,20 @@ func needs() -> Array[Activity.Need]:
 
 
 ## `then` gets the game's id in SaveNotes and "here", "there" or "later".
-func ask(g: Game, then: Callable) -> void:
+## `starts`: the game starts after that.
+func ask(g: Game, then: Callable, starts := false) -> void:
 	var id := SaveNotes.id_of(g)
 	var about: Dictionary = _saves.notes.of(id).ask
 	if about.is_empty():
 		then.call(id, "later")
 		return
-	_menu.call("Which save of %s?" % g.plain_title(), func() -> Array: return choices(about), func(pick: String) -> void:
+	_menu.call("Which save of %s?" % g.plain_title(), func() -> Array: return choices(about, starts), func(pick: String) -> void:
 		_close.call()
 		then.call(id, pick)
-	, false, "Both went on since they were the same. The one you do not choose is kept too: here under Earlier saves, and on your server.")
+	, false, "You played on both. The save you do not choose is kept too: here under Earlier saves, and on your server.")
 
 
-static func choices(about: Dictionary) -> Array:
+static func choices(about: Dictionary, starts := false) -> Array:
 	var now := int(Time.get_unix_time_from_system())
 	var by: String = about.get("by", "another device")
 	var here := RommApi.whole(about.get("here"))
@@ -137,7 +138,7 @@ static func choices(about: Dictionary) -> Array:
 	return [
 		["here", "game-controller", "This device", InGame.ago(here, now) if here > 0 else ""],
 		["there", "cloud", (by.left(1).to_upper() + by.substr(1) if by != "this device" else "The one") + " on RomM", InGame.ago(0, ago + maxi(0, now - RommApi.whole(about.get("asked")))) if ago >= 0 else ""],
-		["later", "clock", "Decide later", "Goes on here"],
+		["later", "clock", "Decide later", "Play the one here" if starts else ""],
 	]
 
 

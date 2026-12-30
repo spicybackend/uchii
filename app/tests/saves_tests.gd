@@ -659,7 +659,7 @@ func words() -> void:
 	_play("mine")
 	await _begin()
 	var need := m.needs()
-	t.eq([need.size(), need[0].title, need[0].detail, need[0].does], [1, "Which save of Moon?", "This device and Legion Go both went on", "Choose"], "two saves need the player")
+	t.eq([need.size(), need[0].title, need[0].detail, need[0].does], [1, "Which save of Moon?", "You played on this device and on Legion Go", "Choose"], "two saves need the player")
 	need[0].act.call()
 	t.eq([opened[-1][0], opened[-1][1].call().map(func(r: Array) -> String: return r[2])], ["Which save of Moon?", ["This device", "Legion Go on RomM", "Decide later"]], "who gets to choose")
 	opened[-1][2].call("there")
