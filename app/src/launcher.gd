@@ -23,14 +23,15 @@ static func link(g: Game) -> String:
 	return "steam://rungameid/" + g.id
 
 
-## The process started, or 0 when nothing could be.
-static func launch(g: Game) -> int:
+## The process started, -1 when there is none to tell, or 0 when nothing could
+## be. `open`: what opens a link on Windows.
+static func launch(g: Game, open: Callable = OS.shell_open) -> int:
 	if not Game.safe_id(g.id) or (g.store == "xbox" and not Game.safe_id(g.xbox_app)):
 		return 0
 	if OS.get_environment("UCHII_START") == "off":
 		return -1
 	if OS.get_name() == "Windows":
-		return -1 if OS.shell_open(link(g)) == OK else 0
+		return -1 if open.call(link(g)) == OK else 0
 	var c := command(g, _on_path)
 	return maxi(0, OS.create_process(c[0], c.slice(1)))
 
