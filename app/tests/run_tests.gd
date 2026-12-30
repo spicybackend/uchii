@@ -46,6 +46,9 @@ func _init() -> void:
 	load("res://tests/border_tests.gd").new(self).run()
 	load("res://tests/cover_tests.gd").new(self).run()
 	load("res://tests/epic_tests.gd").new(self).run()
+	load("res://tests/xbox_tests.gd").new(self).run()
+	helper()
+	await late_art()
 	load("res://tests/report_tests.gd").new(self).run()
 	load("res://tests/button_tests.gd").new(self).run()
 	await load("res://tests/input_tests.gd").new(self).run()
@@ -125,6 +128,66 @@ func texts() -> void:
 	eq(g.last_played_text(now, 780), "Played 3 days ago", "this week")
 	g.last_played = int(Time.get_unix_time_from_datetime_string("2025-03-02T12:00:00"))
 	eq(g.last_played_text(now, 0), "Played 2 March 2025", "long ago")
+
+
+func wipe(dir: String) -> void:
+	if WindowsEmulators.is_here():
+		OS.execute("cmd", ["/c", "rmdir", "/s", "/q", dir.replace("/", "\\")])
+	else:
+		OS.execute("rm", ["-rf", dir])
+
+
+## A file that becomes known while the tile is being made still shows.
+func late_art() -> void:
+	var file := "user://late_cover.png"
+	Image.create_empty(60, 90, false, Image.FORMAT_RGB8).save_png(file)
+	var a := Art.new()
+	root.add_child(a)
+	var g := Game.new()
+	g.store = "xbox"
+	g.id = "Made.Up_1"
+	var got := []
+	a.loaded.connect(func(_id: String, texture: Texture2D) -> void: got.append(texture != null))
+	a.want("whole", g)
+	g.cover = file
+	a.forget(g)
+	a.want("whole", g)
+	for i in 200:
+		if not got.is_empty():
+			break
+		await create_timer(0.02).timeout
+	eq([got, a.want("whole", g) != null], [[true], true], "a cover that is known a moment later")
+	a.free()
+	DirAccess.remove_absolute(file)
+
+
+## What the program beside Uchii says on Windows.
+func helper() -> void:
+	var all := WindowsHelper.read("battery 82 used 135\r\nvolume 0.55 muted\r\nbrightness 40\r\npower balanced\r\nsleep\r\n")
+	eq([all.volume, all.muted, all.brightness, all.power, all.powers, all.sleeps, all.battery], [0.55, true, 0.4, "balanced", ["low-power", "balanced", "performance"], true, [82, false, 135]], "all Windows tells")
+	eq(WindowsHelper.read("battery 100 plugged -1").battery, [100, true, -1], "plugged in")
+	var none := WindowsHelper.read("")
+	eq([none.volume, none.brightness, none.powers, none.sleeps, none.battery], [-1.0, -1.0, [], false, [-1, false, -1]], "a computer without any of it")
+	eq([WindowsButtons.read("right 65552"), WindowsButtons.read("shortcut ready"), WindowsButtons.read("device 0b05:1abe"), WindowsButtons.read("")], [["right", "65552"], [], [], []], "presses among what the listener says")
+	var does := func(now: String) -> Array: return ["left", "right", "shortcut"].map(func(b: String) -> String: return WindowsButtons.meaning(b, now))
+	eq([does.call("front"), does.call("game"), does.call("combo"), does.call("away")], [["menu", "quick", "quick"], ["", "panel", "panel"], ["", "panel", "panel"], ["", "", ""]], "what they do on Windows")
+	eq(WindowsHelper.read("volume\nbattery x\nodd words here\npower").volume, -1.0, "nonsense")
+
+
+## A link to a folder.
+func link(at: String, to: String) -> void:
+	if WindowsEmulators.is_here():
+		WindowsEmulators.lead(at, to)
+	else:
+		DirAccess.open(at.get_base_dir()).create_link(to, at)
+
+
+## Gives a file a time long ago.
+func age(path: String) -> void:
+	if WindowsEmulators.is_here():
+		OS.execute("powershell", ["-NoProfile", "-Command", "(Get-Item -LiteralPath '%s').LastWriteTime = '2001-01-01'" % path])
+	else:
+		OS.execute("touch", ["-d", "2001-01-01", path])
 
 
 func put(path: String, text: String) -> void:
@@ -253,7 +316,8 @@ func battery() -> void:
 	put(base + "/BAT0/type", "Battery\n")
 	put(base + "/BAT0/capacity", "82\n")
 	put(base + "/BAT0/status", "Charging\n")
-	eq(SystemStatus.battery(base), [82, true], "the console's battery")
+	if not WindowsEmulators.is_here():
+		eq(SystemStatus.battery(base), [82, true], "the console's battery")
 	put(base + "/light/max_brightness", "400\n7 left over\n")
 	eq(SystemControl.brightest(base + "/light"), 400, "only the first line counts")
 	_wipe(base)
@@ -630,7 +694,7 @@ func steam_shelf() -> void:
 		SteamShelf.shortcuts(data.slice(0, cut), "/home/me/uchii")
 	eq(SteamShelf.shortcuts(PackedByteArray(), "/x"), [] as Array[String], "no file")
 	var root := OS.get_user_data_dir() + "/test_shelf"
-	OS.execute("rm", ["-rf", root])
+	wipe(root)
 	var config := root + "/userdata/1/config"
 	DirAccess.make_dir_recursive_absolute(config + "/grid")
 	var put := func(path: String, d: PackedByteArray) -> void:
@@ -648,8 +712,9 @@ func steam_shelf() -> void:
 	DirAccess.remove_absolute(config + "/grid/4137619301_logo.png")
 	put.call(config + "/grid/4137619301p.png", "mine".to_utf8_buffer())
 	eq(dress.call(), 0, "what the player removed or replaced stays so")
-	eq(OS.execute("sh", ["-c", "sha256sum -c %s/notes.txt 2>/dev/null | grep -c OK" % root]), 0, "notes that sha256sum reads")
-	OS.execute("rm", ["-rf", root])
+	if not WindowsEmulators.is_here():
+		eq(OS.execute("sh", ["-c", "sha256sum -c %s/notes.txt 2>/dev/null | grep -c OK" % root]), 0, "notes that sha256sum reads")
+	wipe(root)
 
 
 func places() -> void:
@@ -840,8 +905,9 @@ func sorting() -> void:
 	var lost := game("steam", "2")
 	lost.folder = root + "/nope"
 	GameLibrary.date([dated, lost] as Array[Game])
-	eq([absi(dated.installed - int(Time.get_unix_time_from_system())) < 60, lost.installed], [true, 0], "installed when its folder was made")
-	OS.execute("rm", ["-rf", root])
+	if not WindowsEmulators.is_here():
+		eq([absi(dated.installed - int(Time.get_unix_time_from_system())) < 60, lost.installed], [true, 0], "installed when its folder was made")
+	wipe(root)
 
 
 func holding() -> void:

@@ -86,8 +86,8 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Of two overlay windows gamescope shows the more opaque one. Steam's becomes one while it shows its volume popup, so it is made a shade less opaque while our panel is open.
 - Bazzite's OpenGamepadUI loads its own button map when a Steam button is pressed. Uchii hears that and puts its map back within half a second.
 - Themes: `themes.gd` lists each theme, whether it has light, dark or both, and whether its accent can change. Each keeps its own settings (`theme_pocket/...`); the old `look/mode` moves over by itself. A custom accent is made darker or lighter if it would not stand out from the background. The first three presets are the brand colours of `design/brand.pen`; amber and lime are pale on the light background, so thin lines and the glow of the ring use a deeper shade there (`Themes.LINES`, `Look.c.line`). Blue and Green of 0.1.0 became Pool blue and Garden lime (`Themes.REPLACED`).
-- Logo (Jordane, 29 December 2026): the smiling house. The dots of the two i's are its eyes, the U its smile. Name A, the white grid cover. `app/icon.svg` is written by hand from the same shapes as `design/brand/*.js`.
-- Art in Steam: drawn in `design/brand.pen`, page "Final art", and exported at 1x into `app/steam`; `packaging/icon.png` is `app/icon.svg` at 256 pixels. `steam_shelf.gd` puts it in place at every start. Steam shows it after a restart. A shortcut added by hand gets it too.
+- Logo (Jordane, 29 December 2026): the smiling house. The dots of the two i's are its eyes, the U its smile. Name A, the white grid cover. The icon is B (Jordane, 30 December 2026): a white tile with the blue house, in the blue ring of a chosen tile on the home screen. All of it is flat, without shine or gradients. `app/icon.svg` is written by hand from the same shapes as `design/brand/*.js`, with a larger house so that it reads at 16 pixels.
+- Art in Steam: drawn in `design/brand.pen`, page "Final art", and exported at 1x into `app/steam`; `docs/images/banner.webp` is the wide one at 2x, and in `steam-page.webp`, a real screenshot, the icon was replaced by hand; `packaging/icon.png` is `app/icon.svg` at 256 pixels. `steam_shelf.gd` puts it in place at every start. Steam shows it after a restart. A shortcut added by hand gets it too.
 - Linux needs glibc 2.34 or newer (Ubuntu 22.04, Debian 12, Fedora 41 and Arch were run in containers; Ubuntu 20.04 fails).
 - Home screen order: every tile stays where the player put it, unless a sort is on. `home_places.gd` keeps the cell of each game, per number of rows; a number of rows nobody arranged takes its order from the last one that was. The first start lays games out with the last played first and freezes that. A new game goes after the last one, a removed one leaves a gap, a game under a new or resized widget waits in the nearest empty slot.
 - Moving (`HomeLayout.step_aside`): what is held trades places with what is beside it, and each step is kept, so going back undoes it. If a widget is in the way, the widget goes to one side and everything along that side to the other. Only when nothing fits side by side does it hop over, to the first place that fits.
@@ -155,7 +155,40 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 - After a minute without a window or a sign of the game Uchii shows the home screen again and says so, as with Steam. A long update goes on in the launcher.
 - **Play time** is not in its files. Uchii counts from the moment it loses the focus until it has it back, in `epic_plays.json`. Time in the launcher's own window counts too, and games started elsewhere do not.
 - In Game Mode the launcher has to be a child of Uchii, or gamescope would not show the game. So if the launcher stays open after Uchii is closed, Steam may say that Uchii still runs.
-- Tried with a stand-in for the launcher and made-up files, and the reading with one real installation. Not tried: starting a real game, the Flatpak, Game Mode, Windows.
+- Tried with a stand-in for the launcher and made-up files, and the reading with one real installation. Not tried: the Flatpak, Game Mode.
+- On Windows 11 a real game from Epic was started from both launchers while they were closed, and ended. The two do not run side by side: the older one stops when it finds the new one, and the new one removes the older one and takes over its games. The id stays, so the tile does too.
+
+## Volume, brightness, power, battery and sleep on Windows (`windows_helper.gd`, `helper/windows.c`)
+
+- Godot has no way to ask Windows, so a small program beside `uchii.exe` does. It is started for each thing and ends at once; `scripts/helper.sh` builds it with a pinned Zig.
+- Tried on Windows 11 in a virtual machine: volume and power mode, from the panel and by itself. Not tried, as that machine has none of them: brightness, battery, sleep.
+- The power mode uses two calls of `powrprof.dll` that Microsoft does not document. Without them the row is not there.
+- Handhelds have modern standby, where turning the screen off is what starts sleep.
+
+## The panel and the extra buttons on Windows (`windows_buttons.gd`, `helper/windows.c`)
+
+- `uchii-helper listen` stays while Uchii runs and ends with it. It has our shortcut (`RegisterHotKey`) and hears the handhelds' buttons as raw input, so it takes them from nobody: Armoury Crate or Legion Space may open as well.
+- The panel is a second Uchii, on top of all windows. The helper lets it come to the front, or Windows would refuse. It takes the focus; a game may pause, and one that reads the controller in the background still sees it.
+- Close game asks the window that was in front when the panel opened, and ends its process after six seconds. Stores and Windows itself are only asked.
+- Reports: ASUS 0x5A with 0xA6 left, 0x38 or 0x93 right. Legion Go and Go 2 number 4, byte 18. Legion Go S without a number, first byte. Facts from InputPlumber and Handheld Companion. The latter is not free for commercial use, so none of its code may come in here.
+- Tried in the virtual machine with a simulated ROG Ally and a simulated Xbox controller, over an app from Microsoft's store and a game of Epic's, both in a window. Not tried: exclusive full screen, Steam's games under it, any real handheld, the Legion ones even simulated.
+- The Xbox button opens Windows' Game Bar, so it is not ours to use.
+
+## Handhelds nobody here has
+
+- The Linux code was run against InputPlumber 0.86.1 in a virtual machine that says it is a ROG Ally, Ally X, Xbox Ally, Legion Go S or Steam Deck, with simulated USB devices. On all of them Uchii knew the handheld, its maps were taken, the buttons did the right thing, and the old map came back. On the Xbox Ally only the right button: its Xbox button comes from the controller, which was not simulated.
+- InputPlumber leaves a Steam Deck alone unless something asks it not to (`auto_manage: false`). Then Uchii finds no extra buttons there. What SteamOS does was not looked at.
+- InputPlumber asks polkit before it takes a map. Its own rule lets the groups `wheel` and `inputplumber` do it.
+- This says nothing about Game Mode, or about timing on the real thing.
+
+## The Xbox app (`xbox_library.gd`, `xbox_art.gd`)
+
+- Its games are packages like all apps of Microsoft's store. Gaming Services lists just the games in `HKLM\SOFTWARE\Microsoft\GamingServices\PackageRepository\Package`, which needs no rights to read. The folder of each is in the player's own part of the registry.
+- The name and what to start are in `AppxManifest.xml`, or the name in `MicrosoftGame.config`. A package without a program is an add-on.
+- Starting: `shell:AppsFolder\<family>!<program>`. The family is the name without the version, so it is the id.
+- What is installed has only icons. Microsoft's public store catalogue tells where the poster and the wide picture are, asked for once per game by its family.
+- The play time is ours, in `epic_plays.json` beside Epic's.
+- Tried with Microsoft Solitaire Collection only. Not tried: a game from Game Pass, which comes in another kind of package but should be on the same list.
 - The Flatpak may only write to its own folder. A game in a folder only the sandbox can see would not be found.
 
 ## ROMs and emulators (`app/src/roms`)
@@ -211,7 +244,14 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 - Rolling on after a flick (`glide.gd`) goes by dragging, not by the kind of device: in Game Mode Steam hands a finger on as a mouse (`STEAM_TOUCH_CLICK_MODE` is 1).
 - A whole system's covers are fetched when its page opens, three at a time, the ones on screen first. Three failures in a row end it: that is the connection. Nothing is fetched during a game.
 - No Switch emulator is named, linked or looked for. The player can add one they installed.
-- Linux only: `Emulators.find`, `EmulatorRun`, `XWindows` and `FlatpakInstall` need a Windows side.
+- **On Windows** (`windows_emulators.gd`, `winget_install.gd`), looked up on Windows 11 25H2:
+  - winget unpacks PPSSPP, Cemu and melonDS in `%LOCALAPPDATA%\Microsoft\WinGet\Packages\<id>_...`, needs no rights for that, and puts RetroArch in `C:\RetroArch-Win64`, PCSX2 and Azahar in `Program Files`. Its Dolphin is 5.0 and its download answers 403, so the player gets Dolphin from its own page.
+  - RetroArch, PPSSPP, PCSX2 and Dolphin can be told to use our folder. Azahar, Cemu and melonDS look only beside the program or in the player's app data, so they start with the player's own settings.
+  - Links to folders are junctions: real links need a right that players do not have.
+  - Ending is `taskkill` without `/F`, which closes the window, and with `/F` after six seconds.
+  - Tried in a virtual machine without a graphics card, started and quit from Uchii: RetroArch (GBA, the save landed in our folder), PPSSPP, melonDS, PCSX2 (a homebrew disc, with the BIOS for its region), Dolphin, Azahar and Cemu. Azahar did not close when asked and was ended after six seconds. Cemu shows its own first setup once. RetroArch's 3DS core did not start there, for want of real Vulkan. Not tried: a controller, real hardware, real games.
+  - RetroArch keeps what it writes beside its program there, so `own_folders` sends all of it to ours.
+  - Linux only: saving and fast forward from the quick settings (`InGame`, `XWindows`), saving when a game closes (`KeptState`), and the date a game was installed.
 - If Uchii is closed while a game runs that it cannot save, the game goes on. After a restart Uchii no longer knows it and cannot quit it. One that it can save is closed first (`main._leave`).
 
 ### Tried with the Flatpaks, on Jordane's PC (29 December 2026)
@@ -292,6 +332,6 @@ The table of what happens when, and why: [docs/romm-plan.md](docs/romm-plan.md#s
 - On the Legion Go (29 December 2026): own menus on the Legion buttons (sent through InputPlumber, not pressed by hand), Steam's map back after a crash, trailers, the phone page through its firewall. 6% of one core at rest, 22% with a trailer, about 245 MB.
 - Epic games through Heroic or Epic's launcher: tested with made-up folders and stand-ins for both, not with real ones.
 - Quick settings over a game were tested on the Legion Go with a stand-in game and button presses sent by software: no press reached the game, Steam's menu opens from it, and buttons are restored when the game or Uchii ends or is killed.
-- Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel, the Windows build on Windows.
+- Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel.
 - ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.
 - Not built: music, ScreenScraper (needs a developer id for the app).

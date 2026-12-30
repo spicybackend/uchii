@@ -36,6 +36,8 @@ var by_epic := false
 ## Only then: what that launcher asks for besides the id, "" when not known.
 var epic_space := ""
 var epic_item := ""
+## Only for the Xbox app: which program in its package to start.
+var xbox_app := ""
 ## Only for ROMs: the system, see RomSystems, and the file to start.
 var system := ""
 var path := ""
@@ -58,12 +60,18 @@ func plain_title() -> String:
 func store_name() -> String:
 	if store in ["rom", "romm", "system"]:
 		return RomSystems.name_of(system)
-	return {"steam": "Steam", "epic": "Epic"}.get(store, store)
+	return {"steam": "Steam", "epic": "Epic", "xbox": "Xbox"}.get(store, store)
 
 
 ## The program that starts it.
 func starts_in() -> String:
-	return "Epic Games" if by_epic else "Heroic" if by_heroic() else "Steam"
+	return "Xbox" if store == "xbox" else "Epic Games" if by_epic else "Heroic" if by_heroic() else "Steam"
+
+
+## Its store does not say here how long it was played, so Uchii counts. Such
+## a store can also show itself first, before the game comes.
+func is_counted() -> bool:
+	return by_epic or store == "xbox"
 
 
 func by_heroic() -> bool:
@@ -95,8 +103,7 @@ func key() -> String:
 
 func playtime_text() -> String:
 	if minutes <= 0:
-		# Epic's launcher does not say how long a game was played, only we do.
-		if by_epic and last_played <= 0:
+		if is_counted() and last_played <= 0:
 			return "Not played here yet"
 		return "Not played yet" if last_played <= 0 else "Under a minute played"
 	if minutes < 60:

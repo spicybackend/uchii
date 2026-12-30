@@ -31,6 +31,11 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - The ring now follows the mouse or trackpad everywhere, so one click is enough to play, open or choose. The wheel scrolls the home screen, the page of a system and the settings.
 - The right stick moves too, just like the left one, so one hand is enough to browse and choose.
 - Use a keyboard, and the hints show its keys instead of the controller's buttons: **Enter**, **Esc**, **F2** and so on. The next press on the controller brings the buttons back.
+- On Windows, **Ctrl + Alt + F1** opens Uchii's quick settings over a game you started from Uchii. Change the volume or close the game there, with the controller or the keyboard.
+- On a Windows handheld, its extra buttons open Uchii's menu and quick settings, and the right one opens the quick settings over a game too. This is new and only tried with simulated buttons of a ROG Ally: tell us how it goes on yours.
+- On Windows, the quick settings now change the volume, the brightness of a built-in screen and the power mode, and put the computer to sleep. The battery shows there too.
+- On Windows, games from the Xbox app show up beside your Steam and Epic games, with their covers, and Uchii counts how long you play them.
+- Emulated games now work on Windows too. Uchii finds your ROMs and emulators, installs most emulators for you, and starts and quits the games. Azahar, Cemu and melonDS start with the settings you made in them.
 - Go straight to Uchii: turn on **Settings > Home screen > Open Uchii when Game Mode starts**, and Steam opens it for you each time. It is off at first.
 - **Settings > Controls > Buttons on your Legion Go** shows your own handheld with its special buttons, and what each one opens in Uchii and in games. Press one, and it lights up. Go to **As built** or **Swapped** to see what it would change before you choose it. The Legion Go 2, Legion Go S, ROG Ally and ROG Xbox Ally have their own drawing too, and other handhelds a plain one.
 - **Settings > Controls > Reset controls** puts all controls back to how they were at first, after asking you. **Reset these buttons** does the same for the buttons on your handheld alone.
@@ -49,6 +54,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - **Close Uchii** with a game open in RetroArch now saves and closes that game first. Before, it went on running without Uchii.
 - **Settings** is a page of its own now, with groups on the left and their rows on the right. Values change where they are, with left and right, and a line below says what each row does. LB and RB go to the next group. A number shows where something waits for you, and Uchii remembers where you were.
 - On the page of a system, the Menu button opens Uchii's menu, as everywhere else. What the system still needs is on Y there.
+- Uchii has a new icon: the smiling house in blue on a white tile, with the blue ring of the home screen around it. Its cover and banner in Steam match too: start Uchii once after the update, then restart Steam.
 - **Activity** has three parts: what needs you, what goes on now, and what happened earlier and when. Each row names what you can do there: answer a question, fix a key, stop, try again, or go to the new games.
 - The status bar only uses words for what you started yourself. What Uchii does on its own shows as a small ring, and good news waits until you can see it.
 - Where Uchii's quick settings open over games, you now fast forward with that button and RT: the right Legion button, or Menu when they are swapped. A short press still opens the quick settings. Everywhere else it stays View and RT, and buttons you chose yourself stay as they are.
@@ -67,6 +73,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Turning the wheel while a game starts no longer sends you back to the home screen.
 - Changing to another kind of controller no longer starts the trailer on the home screen again.
 - With a keyboard, **Enter** now chooses the result you are on when you search SteamGridDB, and the **+** key works on every keyboard, beside the numbers too.
+- A game whose cover was fetched before no longer shows only its name after Uchii starts again.
+- On Windows, a picture you chose yourself for a game in Heroic shows in Uchii too.
 - Fetching a RetroArch core for more than a minute no longer sends you back to the home screen, with the game opening by itself later.
 - A full device no longer leaves empty covers and pictures behind. Uchii fetches those from before again.
 - The RetroAchievements widget no longer asks you to add an account you have already added.

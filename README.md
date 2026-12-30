@@ -23,7 +23,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 
 ## What it does
 
-- **Your games together.** Installed Steam games, and Epic games, whether you installed them with the [Epic Games Launcher](https://launcher.epicgames.com) or with [Heroic](https://heroicgameslauncher.com).
+- **Your games together.** Installed Steam games, and Epic games, whether you installed them with the [Epic Games Launcher](https://launcher.epicgames.com) or with [Heroic](https://heroicgameslauncher.com). On Windows, games from the Xbox app too.
 - **Your ROMs too.** Uchii finds them in any folder, tidy or not, gives each system a page with covers, and starts a game straight away in its emulator. It can install the emulator for you, or use one you installed yourself. Linux only for now.
 - **Games from your own server.** Connect [RomM](https://romm.app), and the ROMs you keep at home stand among the others. Download one when you want to play it. Your saves can stay on it too, so you go on with a game on another device. [How to set it up](https://uchii.spicybackend.dev/docs/romm/).
 - **A home you arrange.** Hold X on any tile to move it where you like, or keep your games sorted by last played, install date, name or play time. Add widgets: continue playing, most played, a calendar of the days you played, a clock, your screenshots and more.
@@ -46,7 +46,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 | Legion Go with Bazzite | [Linux handhelds](#linux-handhelds) | Used and tested here |
 | Steam Deck, ROG Ally, Legion Go S and others with SteamOS or Bazzite | [Linux handhelds](#linux-handhelds) | Should work, not officially tested |
 | A Linux computer | [Linux computers](#linux-computers) | Checked that it starts on Ubuntu 22.04, Debian 12, Fedora 41 and Arch |
-| A handheld or computer with Windows | [Windows](#windows) | Early: only tried under Proton, not on Windows itself |
+| A handheld or computer with Windows | [Windows](#windows) | Early: tried on Windows 11 in a virtual machine, not on a handheld |
 
 Tried it on something else? Please [say how it went](https://github.com/spicybackend/uchii/issues).
 
@@ -74,7 +74,7 @@ Paste the lines from step 2 above. Uchii appears in your applications menu. It n
 1. Download [uchii-windows-x86_64.zip](https://github.com/spicybackend/uchii/releases/latest/download/uchii-windows-x86_64.zip) and unpack it to a folder that can stay, such as `C:\Games\Uchii`.
 2. Start `uchii.exe`. It is not signed, so Windows may warn you: choose **More info**, then **Run anyway**.
 
-Volume, brightness, sleep and quick settings over a game are Linux only for now.
+**Ctrl + Alt + F1** opens the quick settings over a game. What does not work on Windows yet is in [the guide](https://uchii.spicybackend.dev/docs/install/#windows).
 
 ### Update or remove
 
@@ -155,7 +155,7 @@ You need none. To add one, open it in **Settings > Games and accounts** and scan
 
 Uchii has no account, no ads and no tracking.
 
-- It **reads** the files Steam, the Epic Games Launcher and Heroic keep on your computer: installed games, play time, achievements, artwork and screenshots. Of the Epic Games Launcher it opens only the list of games and their pictures.
+- It **reads** the files Steam, the Epic Games Launcher, Heroic and, on Windows, the Xbox app keep on your computer: installed games, play time, achievements, artwork and screenshots. Of the Epic Games Launcher it opens only the list of games and their pictures.
 - It **writes** nothing there except its own cover, banner and logo in Steam.
 - It **fetches** missing art from Steam's and Epic's servers, and trailers only if you turn them on.
 - With ROMs it also **fetches** covers from libretro's picture server, which sees the names of the games in the systems you open. You can turn that off. RetroArch's cores come from libretro and emulators from Flathub, only when you start or install one. Borders made by the community come from GitHub, only when you open the page to choose one.

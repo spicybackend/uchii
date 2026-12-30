@@ -25,8 +25,10 @@ static func is_evening() -> bool:
 	return h >= 19 or h < 7
 
 
-## `[percent, charging]`, percent -1 without a battery. Linux only for now.
+## `[percent, charging]`, percent -1 without a battery.
 static func battery(from := sys() + "/class/power_supply") -> Array:
+	if OS.get_name() == "Windows":
+		return WindowsHelper.battery().slice(0, 2)
 	if OS.get_name() != "Linux" or not DirAccess.dir_exists_absolute(from):
 		return [-1, false]
 	for d in DirAccess.get_directories_at(from):
@@ -41,6 +43,8 @@ static func battery(from := sys() + "/class/power_supply") -> Array:
 
 ## Until the battery is empty, -1 while charging or when nobody knows.
 static func minutes_left(from := sys() + "/class/power_supply") -> int:
+	if OS.get_name() == "Windows":
+		return WindowsHelper.battery()[2]
 	if OS.get_name() != "Linux" or not DirAccess.dir_exists_absolute(from):
 		return -1
 	for d in DirAccess.get_directories_at(from):

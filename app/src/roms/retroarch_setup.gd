@@ -1,7 +1,7 @@
 class_name RetroArchSetup
 ## Uchii's settings for RetroArch, and its cores.
 
-const CORES := "https://buildbot.libretro.com/nightly/linux/x86_64/latest/"
+const CORES := "https://buildbot.libretro.com/nightly/%s/x86_64/latest/"
 ## Where RetroArch or the system keep cores, besides our own folder.
 const CORE_FOLDERS: Array[String] = ["/usr/lib/libretro", "/usr/lib64/libretro", "/usr/lib/x86_64-linux-gnu/libretro"]
 ## In the Flatpak these are part of the app.
@@ -22,7 +22,7 @@ const FIRST := {
 
 
 static func core_file(core: String) -> String:
-	return core + "_libretro.so"
+	return core + ("_libretro.dll" if WindowsEmulators.is_here() else "_libretro.so")
 
 
 ## The core if it is on this computer, or "". `box`: RetroArch is a Flatpak,
@@ -30,7 +30,10 @@ static func core_file(core: String) -> String:
 static func find_core(core: String, box: bool) -> String:
 	var folders: Array[String] = [ProjectSettings.globalize_path("user://emulators/retroarch/cores")]
 	# One the player fetched in RetroArch itself is as good.
-	folders.append(Emulators.own_folder("retroarch", "config") + "/retroarch/cores")
+	if WindowsEmulators.is_here():
+		folders.append(WindowsEmulators.find("retroarch").get_base_dir() + "/cores")
+	else:
+		folders.append(Emulators.own_folder("retroarch", "config") + "/retroarch/cores")
 	if not box:
 		folders.append_array(CORE_FOLDERS)
 	for dir in folders:
@@ -48,7 +51,7 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 	EmulatorFiles.lead(system + "/dc", s.saves + "/dreamcast/dc")
 	Bios.link(["psx", "saturn", "segacd", "dreamcast", "nes", "gb", "gbc", "gba", "neogeo"], s.known, s.bios, system)
 	var config := s.dir + "/config/retroarch/retroarch.cfg"
-	EmulatorFiles.ini(config, {"": _quoted(FIRST)}, {"": _quoted(IN_FLATPAK if s.is_flatpak else {})})
+	EmulatorFiles.ini(config, {"": _quoted(FIRST)}, {"": _quoted(IN_FLATPAK if s.is_flatpak else own_folders(s.dir) if WindowsEmulators.is_here() else {})})
 	# What changes with the game goes in a second file, which counts for more.
 	var now := s.dir + "/game.cfg"
 	EmulatorFiles.write(now, "")
@@ -56,7 +59,7 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 	set_now.merge({
 		"system_directory": system, "savefile_directory": saves + "/saves", "savestate_directory": saves + "/states", "libretro_directory": s.dir + "/cores",
 		# How our quick settings reach it, see InGame.
-		"stdin_cmd_enable": "true",
+		"stdin_cmd_enable": "false" if WindowsEmulators.is_here() else "true",
 		# It would start with the slot of the game before.
 		"state_slot": str(maxi(0, s.slot)),
 	})
@@ -66,6 +69,23 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 	EmulatorFiles.ini(now, {}, {"": _quoted(set_now)})
 	var at := PackedStringArray(["--entryslot=%d" % s.slot]) if s.slot >= 0 else PackedStringArray()
 	return PackedStringArray(["--config", config, "--appendconfig", now, "--fullscreen"]) + at + PackedStringArray(["-L", s.core, s.rom])
+
+
+## On Windows it keeps what it writes beside the program, whatever settings it
+## is given, and that would mix ours with the player's.
+static func own_folders(dir: String) -> Dictionary:
+	var at := dir + "/config/retroarch"
+	var out := {
+		"rgui_config_directory": at + "/config", "input_remapping_directory": at + "/config/remaps", "recording_config_directory": at + "/config/record",
+		"playlist_directory": at + "/playlists", "runtime_log_directory": at + "/playlists/logs", "log_dir": at + "/logs",
+		"screenshot_directory": at + "/screenshots", "recording_output_directory": at + "/recordings", "thumbnails_directory": at + "/thumbnails", "core_assets_directory": at + "/downloads",
+		"content_favorites_path": at + "/playlists/builtin/content_favorites.lpl",
+	}
+	for kind: String in ["", "image_", "music_", "video_"]:
+		out["content_%shistory_path" % kind] = at + "/playlists/builtin/content_%shistory.lpl" % kind
+	for key: String in out:
+		DirAccess.make_dir_recursive_absolute(out[key].get_base_dir() if key.ends_with("_path") else out[key])
+	return out
 
 
 static func _quoted(values: Dictionary) -> Dictionary:

@@ -1,21 +1,20 @@
 ---
-// A white pill with a tinted round badge, as in the design's "Free" and "Version" pills.
+// A white pill with a round badge in a soft accent, as in the design's "Free" and "Version" pills.
+import { type Accent, soft } from '../lib/accents';
 import Icon from './Icon.astro';
-
-type Tint = 'peach' | 'butter' | 'mint' | 'sky';
 
 interface Props {
   icon: string;
-  tint?: Tint;
+  tint?: Accent;
   /** Eyebrows over section titles are a little smaller. */
   small?: boolean;
   class?: string;
 }
 
-const { icon, tint = 'sky', small = false, class: className } = Astro.props;
+const { icon, tint = 'pool', small = false, class: className } = Astro.props;
 ---
 
-<span class:list={['pill', { small }, className]} style={`--tint:var(--${tint})`}>
+<span class:list={['pill', { small }, className]} style={`--tint:${soft(tint)}`}>
   <span class="badge"><Icon name={icon} size={small ? 15 : 17} /></span>
   <span class="label"><slot /></span>
 </span>

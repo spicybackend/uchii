@@ -10,7 +10,7 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	library()
 	page()
 	long_names()
@@ -22,7 +22,7 @@ func run() -> void:
 	choosing()
 	paths()
 	plays()
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func rom(system: String, title: String) -> Game:
@@ -285,6 +285,8 @@ func own() -> void:
 
 
 func finding() -> void:
+	if WindowsEmulators.is_here():
+		return
 	var was := {}
 	for k: String in ["HOME", "PATH", "FLATPAK_USER_DIR"]:
 		was[k] = OS.get_environment(k)
@@ -327,12 +329,13 @@ func choosing() -> void:
 
 
 func paths() -> void:
-	t.eq(RomPlaces.short(OS.get_environment("HOME") + "/Emulation/roms"), "Home > Emulation > roms", "from the home folder on")
+	t.eq(RomPlaces.short(RomPlaces.home() + "/Emulation/roms"), "Home > Emulation > roms", "from the home folder on")
 	t.eq(RomPlaces.short("/mnt/games/roms"), "games > roms", "from the drive on")
 	t.eq(RomPlaces.short("/mnt/a very long name of a drive/with folders/roms", 24), "… > with folders > roms", "the end of a long one")
 
 
 func plays() -> void:
+	DirAccess.make_dir_recursive_absolute(base)
 	var p := RomPlays.new(base + "/plays.json")
 	var g := rom("snes", "Sea Tale")
 	p.add(g, 4, 1000)

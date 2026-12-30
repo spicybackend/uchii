@@ -158,17 +158,17 @@ async function home(): Promise<El> {
 }
 
 function doc(slug: string, words: string, description: string): El {
-  const look = looks[slug] ?? { icon: 'file-text-bold', tint: 'sky' };
+  const look = looks[slug] ?? { icon: 'file-text-bold', tint: 'pool' as const };
   // Longer titles step down a size; two lines is the most either way.
   const size = words.length > 22 ? 60 : 72;
   return canvas(
     body(
-      h('div', { alignItems: 'center', gap: 20 }, lockup(52, 44), pill('Docs', 'sky', 'book-open-bold')),
+      h('div', { alignItems: 'center', gap: 20 }, lockup(52, 44), pill('Docs', 'pool-soft', 'book-open-bold')),
       h(
         'div',
         { flexGrow: 1, alignItems: 'center', gap: 56 },
         h('div', { flexGrow: 1, flexShrink: 1, flexBasis: 0, flexDirection: 'column', gap: 18 }, title(words, size), line(description, 32, 3)),
-        badge(look.icon, look.tint, 196),
+        badge(look.icon, `${look.tint}-soft`, 196),
       ),
       address(`/docs/${slug}/`),
     ),
@@ -178,7 +178,7 @@ function doc(slug: string, words: string, description: string): El {
 function docs(): El {
   return canvas(
     body(
-      h('div', { alignItems: 'center', justifyContent: 'space-between' }, lockup(52, 44), pill(`Version ${version}`, 'peach', 'tag-bold')),
+      h('div', { alignItems: 'center', justifyContent: 'space-between' }, lockup(52, 44), pill(`Version ${version}`, 'orange-soft', 'tag-bold')),
       h(
         'div',
         { flexGrow: 1, flexDirection: 'column', justifyContent: 'center', gap: 16 },
@@ -190,8 +190,8 @@ function docs(): El {
         'div',
         { justifyContent: 'space-between' },
         ...order.map((slug) => {
-          const look = looks[slug] ?? { icon: 'file-text-bold', tint: 'sky' };
-          return badge(look.icon, look.tint, 72);
+          const look = looks[slug] ?? { icon: 'file-text-bold', tint: 'pool' as const };
+          return badge(look.icon, `${look.tint}-soft`, 72);
         }),
       ),
     ),
@@ -200,10 +200,10 @@ function docs(): El {
 
 // The same icons and tints as the change headings on the What's new page.
 const kinds = {
-  added: { icon: 'plus-circle-bold', tint: 'mint', line: 'lime-line' },
-  changed: { icon: 'arrows-clockwise-bold', tint: 'sky', line: 'pool' },
-  fixed: { icon: 'wrench-bold', tint: 'butter', line: 'amber-line' },
-  removed: { icon: 'minus-circle-bold', tint: 'peach', line: 'orange' },
+  added: { icon: 'plus-circle-bold', tint: 'lime-soft', line: 'lime-line' },
+  changed: { icon: 'arrows-clockwise-bold', tint: 'pool-soft', line: 'pool' },
+  fixed: { icon: 'wrench-bold', tint: 'amber-soft', line: 'amber-line' },
+  removed: { icon: 'minus-circle-bold', tint: 'orange-soft', line: 'orange' },
 };
 
 function news(): El {
@@ -235,7 +235,7 @@ function news(): El {
               )
             : null,
         ),
-        badge('sparkle-bold', 'sky', 196, colour('pool')),
+        badge('sparkle-bold', 'pool-soft', 196, colour('pool')),
       ),
       address('/whats-new/'),
     ),

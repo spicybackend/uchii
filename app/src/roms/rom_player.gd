@@ -132,6 +132,11 @@ func _fetched(problem: String) -> void:
 func _draw_border() -> void:
 	_drawing += 1
 	var turn := _drawing
+	# First what is still here from the last time, so that it is compared with
+	# what a server has and does not replace it afterwards.
+	var last := KeptState.take_left(_choice, game, KeptState.is_on(_choice))
+	if not last.is_empty():
+		kept.emit(game, last.with, last)
 	var may: bool = await before.call(game, _choice)
 	if turn != _drawing:
 		return

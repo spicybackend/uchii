@@ -25,7 +25,7 @@ func run() -> void:
 
 ## Links that lead nowhere go too.
 func clear() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func bytes(path: String, parts: Dictionary, size: int) -> void:
@@ -208,7 +208,7 @@ func places() -> void:
 	var card := base + "/card"
 	for d: String in [home + "/ROMs", home + "/retrodeck/roms", card + "/Emulation/ROMS", card + "/Emulation/bios", home + "/Pictures"]:
 		DirAccess.make_dir_recursive_absolute(d)
-	DirAccess.open(base).create_link(card, base + "/mmcblk0p1")
+	t.link(base + "/mmcblk0p1", card)
 	var from: Array[String] = [home, card, base + "/mmcblk0p1", base + "/gone"]
 	t.eq(RomPlaces.find(RomPlaces.GAMES, from), [home + "/retrodeck/roms", home + "/ROMs", card + "/Emulation/ROMS"], "found by itself, each once")
 	t.eq(RomPlaces.find(RomPlaces.BIOS, from), [card + "/Emulation/bios"], "and the BIOS folder")

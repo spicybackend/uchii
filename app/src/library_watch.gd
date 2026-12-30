@@ -79,7 +79,7 @@ static func stores_now() -> int:
 	for root in EpicLibrary.roots():
 		files.append(root.data + "/installations.jsonl")
 		files.append_array(_in(root.data, "item"))
-	return hash(files.map(func(f: String) -> Array: return [f, FileAccess.get_modified_time(f), FileAccess.get_size(f)] if FileAccess.file_exists(f) else [f]))
+	return hash([XboxLibrary.mark()] + files.map(func(f: String) -> Array: return [f, FileAccess.get_modified_time(f), FileAccess.get_size(f)] if FileAccess.file_exists(f) else [f]))
 
 
 static func _in(dir: String, type: String) -> Array[String]:

@@ -24,6 +24,7 @@ var stores: Array[String] = []
 
 var _art := Art.new()
 var _download := ArtDownload.new()
+var _xbox_art := XboxArt.new()
 var _pad := Pad.new()
 var _sounds := {}
 var _view: Control
@@ -74,7 +75,7 @@ var _player := RomPlayer.new()
 var _closing_news: ClosingNews
 ## Uchii ends as soon as the game has.
 var _is_leaving := false
-var _installer := FlatpakInstall.new()
+var _installer := FlatpakInstall.for_here()
 var _covers := RomCovers.new()
 var _activity := Activity.new()
 var _feed := ActivityFeed.new(_activity, _roms)
@@ -119,6 +120,7 @@ var _played_from := 0
 ## Uchii is in front again, but it may have been only the launcher that closed
 ## its window, with the game still to come. Until the player does something.
 var _may_follow := false
+## Of the stores that tell nobody, the Xbox app too. It is named after the first.
 var _epic_plays := RomPlays.new("user://epic_plays.json")
 
 
@@ -129,6 +131,8 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	add_child(_art)
 	add_child(_download)
+	add_child(_xbox_art)
+	_xbox_art.known.connect(func(_g: Game) -> void: _download.fill(_shown_games))
 	add_child(_pad)
 	add_child(_buttons)
 	add_child(_pointer)
@@ -137,6 +141,8 @@ func _ready() -> void:
 	_buttons.game = _game_under_panel
 	_buttons.found.connect(_buttons_changed)
 	_buttons.changed.connect(_buttons_changed)
+	if _buttons.windows:
+		_buttons.windows.pressed.connect(func(action: String) -> void: _pad.pressed.emit(action))
 	add_child(_system)
 	add_child(_web)
 	_art.web = _web
@@ -362,7 +368,7 @@ func _scanned(r: Dictionary) -> void:
 func _use_stores(r: Dictionary) -> void:
 	_by_source = r.by_source
 	# Before they are sorted by when they were played.
-	_epic_plays.dress(GameLibrary.games_of(_by_source, "epic"))
+	_epic_plays.dress(GameLibrary.games_of(_by_source, "epic") + GameLibrary.games_of(_by_source, "xbox"))
 	_screenshots = r.photos
 	stores = r.stores
 	var is_first := state == LOADING
@@ -396,6 +402,7 @@ func _hidden_keys() -> Array:
 
 func _fill_store_art() -> void:
 	_download.fill(_shown_games)
+	_xbox_art.fill(_shown_games)
 
 
 func _cover_store_games() -> void:
@@ -653,11 +660,12 @@ func _hints(list: Array) -> HBoxContainer:
 
 func _note() -> Control:
 	var lines := ["Looking for your games", ""]
+	var third := "Xbox" if OS.get_name() == "Windows" else "Heroic"
 	# The stores are read long before a slow card with ROMs is.
 	if state != LOADING and _roms.ready_once:
-		lines = ["No games installed yet", "Install one in Steam, Epic Games or Heroic, or add a folder with ROMs in Settings, under Emulated games."]
+		lines = ["No games installed yet", "Install one in Steam, Epic Games or %s, or add a folder with ROMs in Settings, under Emulated games." % third]
 		if stores.is_empty():
-			lines = ["No Steam, Epic Games or Heroic here yet", "Open one of them once and sign in, or add a folder with ROMs in Settings, under Emulated games."]
+			lines = ["No Steam, Epic Games or %s here yet" % third, "Open one of them once and sign in, or add a folder with ROMs in Settings, under Emulated games."]
 		elif not _store_games.is_empty():
 			lines = ["Your games are hidden", "Show them again in Settings, under Games and accounts."]
 	var middle := CenterContainer.new()
@@ -984,7 +992,7 @@ func _hand_over() -> void:
 ## No game came, see StartCheck. The player is told, and can try again.
 func _did_not_start(g: Game, how: String) -> void:
 	print("no game came: %s" % how)
-	_may_follow = g.by_epic
+	_may_follow = g.is_counted()
 	if state == STARTING:
 		_go_home()
 	var p := StartCheck.words(g, how)
@@ -1104,10 +1112,10 @@ func _is_late_start() -> bool:
 
 
 func _note_epic_play() -> void:
-	if _started.by_epic:
+	if _started.is_counted():
 		@warning_ignore("integer_division")
 		_epic_plays.add(_started, (Time.get_ticks_msec() - _played_from) / 1000, int(Time.get_unix_time_from_system()))
-	_may_follow = _started.by_epic
+	_may_follow = _started.is_counted()
 
 
 func _close_game() -> void:

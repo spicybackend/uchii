@@ -23,7 +23,7 @@ On a device with a battery, its level sits at the top. Below it:
 
 A row only shows when your device offers it. The two Steam rows need a handheld whose extra buttons Uchii found, such as the Legion Go. They sit at the bottom, apart from the rest. Over a game, they show only if it is one from Steam.
 
-On Windows, volume, brightness, power and sleep do not work yet.
+On Windows, these rows are new. Volume and power were tried there, brightness and sleep not yet.
 
 ### Power mode is missing
 
@@ -31,7 +31,7 @@ When Steam started Uchii, as it does in Game Mode, the **Power** row does not sh
 
 ## Over a game
 
-On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber), such as one with Bazzite or SteamOS, quick settings can open over a game too. This needs:
+On a Linux handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber), such as one with Bazzite or SteamOS, quick settings can open over a game too. This needs:
 
 - Steam's **Game Mode**
 - a game you started from Uchii
@@ -40,6 +40,14 @@ On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber), s
 Press the right Legion button, or the matching button on other handhelds, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
 
 Over a game it holds **Volume**, **Brightness**, **Sleep** and **Close game**, and Steam's two menus if the game is from Steam. While it is open, use the D-pad or either stick to move, **A** to choose and **B** to close. The game gets none of those presses.
+
+### On Windows
+
+Press **Ctrl + Alt + F1** in a game you started from Uchii, and again to close the panel. It holds **Volume**, **Brightness**, **Sleep** and **Close game**, as far as your device has them.
+
+On a ROG Ally or Legion Go, the right extra button does the same. The software of its maker may open too, as Windows tells both. This is new, and was only tried with simulated buttons.
+
+The panel shows over games in a window or in borderless full screen. In exclusive full screen the game may minimise.
 
 ### Emulated games
 
