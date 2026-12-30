@@ -779,6 +779,9 @@ func _on_press(action: String) -> void:
 				_open_menu()
 			elif _is_pill_next() and _on_pill_press(action):
 				pass
+			elif action == "menu" and not _layers.is_empty() and _layers[-1] is RomPage:
+				_choose_pill(false)
+				_open_menu()
 			elif not _layers.is_empty():
 				_layers[-1].press(action)
 			else:

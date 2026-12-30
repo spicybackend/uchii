@@ -61,6 +61,7 @@ var _press := Timer.new()
 func _init(id: String, library: RomLibrary, art: Art, on := "") -> void:
 	super()
 	covers = true
+	has_pill = true
 	system = id
 	_library = library
 	_art = art
@@ -114,6 +115,10 @@ func is_at_top() -> bool:
 	return _at < _cols
 
 
+func rest(on: bool) -> void:
+	resting = on
+
+
 func move(way: Vector2i) -> void:
 	var to := _at + way.x + way.y * _cols
 	if way.x != 0 and floori(to / float(_cols)) != floori(_at / float(_cols)):
@@ -132,7 +137,8 @@ func press(action: String) -> void:
 		"options":
 			if current():
 				more.emit(current())
-		"menu":
+		# Menu opens Uchii's menu here too, see main.gd.
+		"search":
 			if _library.state_of(system)[0] != "ready":
 				fix.emit(system)
 		"back": closed.emit()
@@ -214,7 +220,7 @@ func refresh() -> void:
 	head.add_child(title)
 	var state := _library.state_of(system)
 	if state[0] not in ["ready", "some"]:
-		var b := Look.pill([Look.glyph(Pad.glyph("menu"), Look.on_accent, Look.c.accent), Look.label(state[1], 18, 900, Look.on_accent)], 46, Look.c.accent, 14, 22)
+		var b := Look.pill([Look.glyph(Pad.glyph("search"), Look.on_accent, Look.c.accent), Look.label(state[1], 18, 900, Look.on_accent)], 46, Look.c.accent, 14, 22)
 		b.size_flags_vertical = SIZE_SHRINK_CENTER
 		on_tap(b, func() -> void: fix.emit(system))
 		head.add_child(b)
