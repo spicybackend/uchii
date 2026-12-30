@@ -24,7 +24,7 @@ func rows(title: String) -> Array:
 		return []
 	return [
 		[SAVE, "floppy-disk", maybe() if _sure == SAVE else "Save and close", "", {"below": title}],
-		[DROP, "x-circle", lost() if _sure == DROP else "Close without saving", ""],
+		[DROP, "x-circle", lost() if _sure == DROP else "Close without saving", "", {"below": title}],
 	]
 
 

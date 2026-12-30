@@ -386,6 +386,7 @@ func asked_in_menus() -> void:
 	p._stopping = true
 	KeptState.begin(WITH, g, true)
 	t.eq([c.rows("x").map(func(r: Array) -> String: return r[2]), c.pick("save_game"), c.rows("x")[0][2]], [["Save and close", "Close without saving"], false, "Sure? It saves first, if it can"], "never tried, so it asks")
+	t.eq(c.rows("x").map(func(r: Array) -> String: return r[4].below), ["x", "x"], "both say what comes after")
 	t.eq([c.leave(), c.leave(), c.rows("x")[0][2]], [true, false, "Save and close"], "going on takes the question back")
 	t.eq([c.pick("drop_game"), c.rows("x")[1][2], c.pick("settings"), c.pick("drop_game"), c.pick("drop_game")], [false, "Sure? Unsaved progress is lost", false, false, true], "and only twice the same row closes")
 	KeptState.finish(WITH, g, _now(), false, true)
