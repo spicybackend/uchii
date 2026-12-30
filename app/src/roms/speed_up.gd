@@ -83,18 +83,17 @@ static func all_buttons() -> String:
 	return ", ".join(all.slice(0, -1)) + " or " + all[-1]
 
 
-## What to call the buttons to hold. `beside`: the name of the two beside the
-## screen, like "Legion buttons", or "". `swapped`: they trade places with View
+## What to call the buttons to hold. `beside`: the names of the two extra ones,
+## as in ExtraButtons.names, or none. `swapped`: they trade places with View
 ## and Menu, so the name is that of the button the player has to press.
-static func names(beside: String, swapped: bool) -> Dictionary:
+static func names(beside: Array, swapped: bool) -> Dictionary:
 	var view := ButtonIcons.word("view")
 	var menu := ButtonIcons.word("menu")
-	if beside == "":
+	if beside.is_empty():
 		return {"view": view, "menu": menu, "right": "Quick settings button"}
-	var one := beside.trim_suffix("s")
 	if swapped:
-		return {"view": "Left " + one, "menu": "Right " + one, "right": menu}
-	return {"view": view, "menu": menu, "right": "Right " + one}
+		return {"view": beside[0], "menu": beside[1], "right": menu}
+	return {"view": view, "menu": menu, "right": beside[1]}
 
 
 static func button_name(button: String) -> String:

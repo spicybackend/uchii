@@ -105,11 +105,8 @@ func _ready() -> void:
 	_buttons.close_wanted.connect(_close_game)
 	_buttons.game_wanted.connect(_player.do)
 	_buttons.game = _game_under_panel
-	_buttons.found.connect(func() -> void:
-		ExtraButtons.here = _buttons.buttons_name()
-		ExtraButtons.looks_like = _buttons.looks_like
-		if ExtraButtons.is_swapped():
-			_build())
+	_buttons.found.connect(_buttons_changed)
+	_buttons.changed.connect(_buttons_changed)
 	_player.fast_buttons = _fast_buttons
 	add_child(_system)
 	add_child(_web)
@@ -740,7 +737,7 @@ func _on_move(way: Vector2i) -> void:
 
 
 func _on_press(action: String) -> void:
-	if not _layers.is_empty() and _layers[-1] is ShortcutLayer:
+	if _layers.any(func(l: Layer) -> bool: return l.keeps(action)):
 		return
 	match state:
 		HOME:
@@ -1202,34 +1199,66 @@ func _theme_picked(id: String) -> void:
 
 
 func _open_controls() -> void:
-	_open_menu_of("Controls", _control_rows, _control_picked, false, func() -> String: return ExtraButtons.note(SpeedUp.words(_fast_buttons(), _hold_names())))
+	_buttons.look()
+	_open_menu_of("Controls", _control_rows, _control_picked)
 
 
+## The extra buttons were found, or InputPlumber did or did not do what it was
+## asked. The hints name the buttons that really work.
+func _buttons_changed() -> void:
+	var was := ExtraButtons.is_swapped()
+	ExtraButtons.device = _buttons.device()
+	ExtraButtons.looks_like = _buttons.looks_like
+	ExtraButtons.failed = _buttons.how == "failed"
+	ExtraButtons.sits_swapped = _buttons.sits_swapped
+	if ExtraButtons.is_swapped() != was:
+		_build()
+	else:
+		_refresh_menu()
+
+
+## Without the extra buttons there is nothing to choose about them, so a PC
+## has no row for them.
 func _control_rows() -> Array:
-	var rows := [
-		["icons", "game-controller", "Button icons", ButtonIcons.NAMES[ButtonIcons.chosen()]],
-		["swap_confirm", "swap", "Confirm with", "%s button (%s)" % ["Right" if Prefs.read("controls/swap_confirm") else "Bottom", Pad.word("accept")]],
-	]
+	var rows := []
 	if _buttons.is_here():
-		rows.append(["own_menus", "squares-four", _buttons.buttons_name() + " in Uchii", "Uchii menus" if Prefs.read("controls/own_menus") else "Steam menus"])
-		rows.append(["swap_legion", "arrows-left-right", "Swap them with %s and %s" % [ButtonIcons.word("view"), ButtonIcons.word("menu")], _on_off("controls/swap_legion")])
-		rows.append(["what", "question", "What the buttons do", ""])
-		if ButtonMap.can_cover_games():
-			rows.append(["own_in_games", "sliders-horizontal", "Quick settings button in games", "Uchii" if Prefs.read("controls/own_in_games") else "Steam"])
+		rows.append(["own", "game-controller", Handheld.title(_buttons.device()), ButtonsPage.value(_buttons.how), {"opens": true}])
+	rows.append(["swap_confirm", "swap", "Confirm in Uchii with", "%s button (%s)" % ["Right" if Prefs.read("controls/swap_confirm") else "Bottom", Pad.word("accept")]])
+	rows.append(["icons", "circles-four", "Button icons", ButtonIcons.NAMES[ButtonIcons.chosen()], {"opens": true}])
 	if OS.get_name() == "Linux":
-		rows.append(["fast", "fast-forward", "Fast forward in emulated games", SpeedUp.words(_fast_buttons(), _hold_names())])
+		rows.append(["fast", "fast-forward", "Fast forward in emulated games", SpeedUp.words(_fast_buttons(), _hold_names()), {"opens": true}])
+	rows.append(["reset", "arrow-counter-clockwise", "Reset controls", "", {"below": "Everything on this page, and the pages in it", "apart": true}])
 	return rows
 
 
 func _hold_names() -> Dictionary:
-	return SpeedUp.names(_buttons.buttons_name() if ButtonIcons.is_own() else "", ExtraButtons.is_swapped())
+	return SpeedUp.names(ExtraButtons.names() if ButtonIcons.is_own() else [], ExtraButtons.is_swapped())
 
 
-func _what_rows() -> Array:
-	var rows := ExtraButtons.rows(ButtonMap.can_cover_games() and Prefs.read("controls/own_in_games"))
-	if not _fast_buttons().is_empty():
-		rows.append(["fast", "fast-forward", SpeedUp.words(_fast_buttons(), _hold_names()), "Fast forward in emulated games"])
-	return rows
+func _open_own_buttons() -> void:
+	var p := ButtonsPage.new(_buttons)
+	p.chose.connect(func() -> void:
+		_sound("pick")
+		_controls_changed())
+	_open(p)
+
+
+## What the buttons do, and so what the hints say.
+func _controls_changed() -> void:
+	_buttons.apply()
+	_build()
+
+
+func _ask_to_reset_controls() -> void:
+	_open_menu_of("Reset controls?", func() -> Array: return [
+		["keep", "check-circle", "Keep them as they are", ""],
+		["reset", "arrow-counter-clockwise", "Reset controls", ""],
+	], func(id: String) -> void:
+		_drop(_layers[-1])
+		if id == "reset":
+			ControlsReset.run(ControlsReset.ALL)
+			_controls_changed()
+	, false, ControlsReset.words(_buttons.device(), OS.get_name() == "Linux"))
 
 
 func _fast_rows() -> Array:
@@ -1248,16 +1277,14 @@ func _fast_picked(id: String) -> void:
 		"how":
 			var all := SpeedUp.HOW.keys()
 			Prefs.write("controls/fast_how", all[(all.find(Prefs.read("controls/fast_how")) + 1) % all.size()])
-		"usual":
-			for one: String in ["with", "button"]:
-				Prefs.write("controls/fast_" + one, Prefs.DEFAULTS["controls/fast_" + one])
+		"usual": ControlsReset.run(ControlsReset.FAST_BUTTONS)
 		"buttons":
 			_buttons.learning = true
 			var l := ShortcutLayer.new(_hold_names(), _has_quick_button(), _fast_buttons())
 			l.chose.connect(func(with: String, button: String) -> void:
 				Prefs.write("controls/fast_with", with)
 				Prefs.write("controls/fast_button", button))
-			l.closed.connect(func() -> void: _buttons.learning = false)
+			l.tree_exited.connect(func() -> void: _buttons.learning = false)
 			_open(l)
 
 
@@ -1280,23 +1307,14 @@ func _icons_picked(id: String) -> void:
 
 
 func _control_picked(id: String) -> void:
-	if id == "icons":
-		_open_menu_of("Button icons", _icon_rows, _icons_picked)
-		return
-	if id == "what":
-		_open_menu_of("What the buttons do", _what_rows, func(pick: String) -> void:
-			if pick == "fast":
-				_control_picked("fast"))
-		return
-	if id == "fast":
-		_open_menu_of("Fast forward", _fast_rows, _fast_picked, false, func() -> String: return "Hold the first button and press the second. Changes apply the next time you start a game. In DS games, only %s is needed." % ButtonIcons.word("rt"))
-		return
-	Prefs.flip("controls/" + id)
-	if id != "swap_confirm":
-		_buttons.check()
-	# The hints name other buttons now.
-	if id in ["swap_confirm", "swap_legion", "own_menus"]:
-		_build()
+	match id:
+		"own": _open_own_buttons()
+		"swap_confirm":
+			Prefs.flip("controls/swap_confirm")
+			_build()
+		"icons": _open_menu_of("Button icons", _icon_rows, _icons_picked)
+		"reset": _ask_to_reset_controls()
+		"fast": _open_menu_of("Fast forward", _fast_rows, _fast_picked, false, func() -> String: return "Hold the first button and press the second. Changes apply the next time you start a game. In DS games, only %s is needed." % ButtonIcons.word("rt"))
 
 
 func _artwork_rows() -> Array:

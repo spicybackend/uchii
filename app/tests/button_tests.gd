@@ -1,6 +1,8 @@
 extends RefCounted
 ## Checks for the names and signs on the buttons. The controllers are made up.
 
+const LEGION := ["Left Legion button", "Right Legion button"]
+
 var t: SceneTree
 
 
@@ -66,8 +68,8 @@ func words() -> void:
 		use(one[0])
 		var first := {"how": "hold", "with": "view", "button": "rt"}
 		var right := {"how": "hold", "with": "right", "button": "x"}
-		t.eq([Pad.word("accept"), Pad.word("options"), SpeedUp.words(first, SpeedUp.names("", false)), SpeedUp.words(right, SpeedUp.names("Legion buttons", true))], one.slice(1), "in words on " + one[0])
-		t.eq([SpeedUp.words(first, SpeedUp.names("Legion buttons", true)), SpeedUp.names("Legion buttons", false).right], ["Left Legion button + " + ButtonIcons.word("rt"), "Right Legion button"], "the buttons beside the screen keep their names")
+		t.eq([Pad.word("accept"), Pad.word("options"), SpeedUp.words(first, SpeedUp.names([], false)), SpeedUp.words(right, SpeedUp.names(LEGION, true))], one.slice(1), "in words on " + one[0])
+		t.eq([SpeedUp.words(first, SpeedUp.names(LEGION, true)), SpeedUp.names(LEGION, false).right], ["Left Legion button + " + ButtonIcons.word("rt"), "Right Legion button"], "the buttons beside the screen keep their names")
 		t.eq([SpeedUp.retroarch(right).input_hold_fast_forward_btn, SpeedUp.pcsx2(first).HoldTurbo], ["2", "SDL-0/Back & SDL-0/+RightTrigger"], "the emulators keep their numbers")
 	use("nintendo", true)
 	t.eq([Pad.word("accept"), Pad.word("back")], ["A", "B"], "on Nintendo's the right button is A")

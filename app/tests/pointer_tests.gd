@@ -93,52 +93,55 @@ func becomes(profile: String, button: String) -> String:
 	return ""
 
 
+## The word ExtraButtons has for it.
 func does(target: String) -> String:
 	if target.contains(ButtonMap.SIGNAL) or target.contains("KeyF13"):
-		return "Quick settings"
+		return "quick"
 	if target.contains("KeyF14"):
-		return "Menu"
-	return {"button: Select": "view", "button: Start": "menu", "button: Guide": "Steam menu", "button: QuickAccess": "Steam quick access"}.get(target.trim_prefix("gamepad:").strip_edges(), "?" + target)
+		return "menu"
+	return {"button: Select": "view", "button: Start": "start", "button: Guide": "steam", "button: QuickAccess": "steam_quick"}.get(target.trim_prefix("gamepad:").strip_edges(), "?" + target)
 
 
-## The names on screen against the map that InputPlumber really gets.
+## The cards and the hints on screen against the map that InputPlumber really
+## gets, for every choice, in Game Mode and on the desktop.
 func named_as_they_work() -> void:
 	const PLACES := {"view": "Select", "menu": "Start", "left": "Guide", "right": "QuickAccess"}
-	const IN_UCHII := {"view": "Quick settings", "menu": "Menu"}
+	# What Uchii does with View and Menu themselves.
+	const IN_UCHII := {"view": "quick", "start": "menu"}
 	var map := "name: Default\nmapping:\n"
 	for b: String in PLACES.values():
 		map += "- name: %s\n  source_event:\n    gamepad:\n      button: %s\n  target_events:\n  - gamepad:\n      button: %s\n" % [b, b, b]
-	ExtraButtons.here = "Legion buttons"
+	ExtraButtons.device = Handheld.ALL["Lenovo Legion Go"]
 	Prefs.write("controls/icons", "xbox")
 	var called := {"view": "View", "menu": "Menu", "left": "Left Legion button", "right": "Right Legion button"}
-	for swap: bool in [false, true]:
-		for ours: bool in [true, false]:
-			for over: bool in [true, false]:
-				Prefs.write("controls/swap_legion", swap)
-				Prefs.write("controls/own_menus", ours)
-				var front := ButtonMap.remapped(map, "front" if ours else "away", swap)
-				var game := ButtonMap.remapped(map, "game" if over else "away", swap)
-				var about := "swap %s, ours %s, over games %s: " % [swap, ours, over]
-				for row: Array in ExtraButtons.rows(over):
-					var here := does(becomes(front, PLACES[row[0]]))
-					var there := does(becomes(game, PLACES[row[0]]))
-					here = IN_UCHII.get(here, here)
-					there = ButtonIcons.word(there) if there in ["view", "menu"] else there
-					t.eq([row[2], row[3]], [called[row[0]], here if here == there else "%s, in games: %s" % [here, there]], about + called[row[0]])
-				# What the hints name has to do it.
-				for action: String in ["menu", "quick"]:
-					var physical: String = called.find_key(Pad.word(action))
-					t.eq(does(becomes(front, PLACES[physical])) in ([action, "Menu"] if action == "menu" else ["view", "Quick settings"]), true, about + action)
+	for game_mode: bool in [true, false]:
+		for swap: bool in [false, true]:
+			for ours: bool in [true, false]:
+				for wanted: bool in [true, false]:
+					Prefs.write("controls/swap_legion", swap)
+					Prefs.write("controls/own_menus", ours)
+					# As ButtonMap._work and ButtonsPage decide it.
+					var over := wanted and game_mode
+					var front := ButtonMap.remapped(map, "front" if ours else "away", swap)
+					var about := "game mode %s, swap %s, ours %s, over games %s: " % [game_mode, swap, ours, wanted]
+					var said := ExtraButtons.does(ours, over, swap)
+					for mode: String in ["game", "combo"]:
+						var game := ButtonMap.remapped(map, mode if over else "away", swap)
+						for id: String in PLACES:
+							var here := does(becomes(front, PLACES[id]))
+							t.eq(said[id], [IN_UCHII.get(here, here), does(becomes(game, PLACES[id]))], about + mode + " " + called[id])
+					# What the hints name has to do it.
+					for action: String in ["menu", "quick"]:
+						var physical: String = called.find_key(Pad.word(action))
+						t.eq(said[physical][0], action, about + "the hint for " + action)
 	Prefs.write("controls/swap_legion", true)
 	Prefs.write("controls/own_menus", true)
 	t.eq([Pad.glyph("menu"), Pad.glyph("quick")], ["icon:copy", "icon:list"], "the hints change places too")
-	t.eq(ExtraButtons.note("Left Legion button + RT"), "Swapped: View opens Uchii's menu, and Menu its quick settings. To fast forward, hold Left Legion button and press RT.", "said in the settings")
-	t.eq(ExtraButtons.note("Off").contains("fast"), false, "without what is off")
 	Prefs.write("controls/own_menus", false)
 	t.eq([Pad.glyph("menu"), Pad.glyph("quick")], ["Right Legion", "Left Legion"], "short on the hints")
 	Prefs.write("controls/own_menus", true)
 	var hold := {"how": "hold", "with": "view", "button": "rt"}
-	var names := SpeedUp.names("Legion buttons", true)
+	var names := SpeedUp.names(ExtraButtons.names(), true)
 	t.eq([SpeedUp.reminder(hold, names, false), SpeedUp.reminder(hold, names, true)], ["Hold Left Legion button and press RT to fast forward", "Hold RT to fast forward"], "and over a game")
 	hold.how = "toggle"
 	t.eq(SpeedUp.reminder(hold, names, true), "Press RT to fast forward, and again to stop", "on and off")
@@ -149,7 +152,7 @@ func other_controllers() -> void:
 	Prefs.write("controls/icons", "auto")
 	ExtraButtons.looks_like = ""
 	t.eq(ButtonIcons.notice("DualSense Wireless Controller", {"vendor_id": 0x054c}), true, "another controller")
-	t.eq([ExtraButtons.is_swapped(), Pad.word("menu"), ExtraButtons.note("x")], [false, "Options", ""], "keeps its own buttons")
+	t.eq([ExtraButtons.is_swapped(), Pad.word("menu")], [false, "Options"], "keeps its own buttons")
 	t.eq(ButtonIcons.notice("#SettingsController_SteamController", {}), true, "back to the handheld")
 	t.eq([ExtraButtons.is_swapped(), Pad.word("menu")], [true, "View"], "where they are swapped")
 	# InputPlumber can make the handheld's own look like any of these.
@@ -160,7 +163,7 @@ func other_controllers() -> void:
 		ButtonIcons.notice(xbox[0], xbox[1])
 		t.eq(ExtraButtons.is_swapped(), one[1], "an Xbox controller where the handheld is '%s'" % one[0])
 	ExtraButtons.looks_like = ExtraButtons.UNKNOWN
-	ExtraButtons.here = ""
+	ExtraButtons.device = {}
 	t.eq([ExtraButtons.is_swapped(), Pad.word("menu")], [false, "Menu"], "nothing to swap on a computer")
 	for key: String in ["controls/icons", "controls/swap_legion", "controls/own_menus"]:
 		Prefs.write(key, Prefs.DEFAULTS[key])
