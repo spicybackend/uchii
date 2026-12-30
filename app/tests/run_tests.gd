@@ -52,6 +52,7 @@ func _init() -> void:
 	await load("res://tests/controls_tests.gd").new(self).run()
 	await menus()
 	await load("res://tests/activity_tests.gd").new(self).run()
+	await load("res://tests/closing_tests.gd").new(self).run()
 	await load("res://tests/feedback_tests.gd").new(self).run()
 	await load("res://tests/looks_tests.gd").new(self).run()
 	await load("res://tests/settings_tests.gd").new(self).run()

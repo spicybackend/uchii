@@ -35,6 +35,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Changed
 
+- **Close game** now says that it saves your place first, where it can. Where it cannot, it still warns you that unsaved progress is lost.
+- **Close Uchii** with a game open in RetroArch now saves and closes that game first. Before, it went on running without Uchii.
 - **Settings** is a page of its own now, with groups on the left and their rows on the right. Values change where they are, with left and right, and a line below says what each row does. LB and RB go to the next group. A number shows where something waits for you, and Uchii remembers where you were.
 - On the page of a system, the Menu button opens Uchii's menu, as everywhere else. What the system still needs is on Y there.
 - **Activity** has three parts: what needs you, what goes on now, and what happened earlier and when. Each row names what you can do there: answer a question, fix a key, stop, try again, or go to the new games.
