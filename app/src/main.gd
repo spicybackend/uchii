@@ -782,6 +782,9 @@ func _tick() -> void:
 		_buttons.check()
 		return
 	_tick_status()
+	# Midnight, or the clock was set.
+	if _grid.facts.today != PlayLog.day_number(int(Time.get_unix_time_from_system()), _utc_offset()):
+		_facts_changed()
 	if get_window().has_focus():
 		_buttons.check()
 		_ticks += 1
@@ -1751,6 +1754,8 @@ func _open_widget_menu(w: HomeWidget) -> void:
 		]
 		if w.can_resize():
 			rows.push_front(["size", "arrows-out", "Size", HomeWidget.SIZE_NAMES[w.size]])
+		if w.has_times() and PlayDays.FITS[w.size].size() > 1:
+			rows.insert(1, ["time", "calendar-blank", "Time shown", PlayDays.TIMES[w.time_shown()].name])
 		if w.kind == "retro" and Retro.missing() in ["none", "refused"]:
 			rows.push_front(["key", "key", "Add your key" if Retro.missing() == "none" else "Put in a new key", ""])
 		return rows
@@ -1759,7 +1764,7 @@ func _open_widget_menu(w: HomeWidget) -> void:
 
 func _widget_picked(id: String, w: HomeWidget) -> void:
 	match id:
-		"size", "tint":
+		"size", "tint", "time":
 			if id == "size":
 				_own_places()
 				# From where all were when the menu opened: going round the
@@ -1770,6 +1775,8 @@ func _widget_picked(id: String, w: HomeWidget) -> void:
 				_grid.rebuild()
 				_grid.settle_widgets()
 				_grid.held = null
+			elif id == "time":
+				w.next_time()
 			else:
 				w.next_tint()
 			_save_widgets()

@@ -11,6 +11,11 @@ var total_minutes := 0
 var week: Array[int] = [0, 0, 0, 0, 0, 0, 0]
 var week_letters: Array[String] = []
 var week_minutes := 0
+## Minutes on each day of the last year or so, today last, and the number of
+## today and of the first day Uchii knows about, see PlayLog.
+var days: Array[int] = []
+var today := 0
+var known_from := 0
 ## Games with some achievements unlocked but not all, the closest first.
 var near: Array[Game] = []
 ## `[percent, charging]` and the minutes left, -1 when not known.
@@ -35,7 +40,10 @@ static func from(games: Array[Game], log: PlayLog, now: int, offset: int) -> Wid
 			f.near.append(g)
 	f.near.sort_custom(func(a: Game, b: Game) -> bool: return float(a.unlocked) / a.achievements > float(b.unlocked) / b.achievements)
 	f.top.sort_custom(func(a: Game, b: Game) -> bool: return a.minutes > b.minutes)
-	f.week = log.last_days(7, now, offset)
+	f.today = PlayLog.day_number(now, offset)
+	f.known_from = log.known_from(now, offset)
+	f.days = log.last_days(PlayDays.MOST, now, offset)
+	f.week = f.days.slice(-7)
 	for m in f.week:
 		f.week_minutes += m
 	for back in range(6, -1, -1):

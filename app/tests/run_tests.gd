@@ -37,6 +37,7 @@ func _init() -> void:
 	themes()
 	steam_shelf()
 	closing()
+	await load("res://tests/days_tests.gd").new(self).run()
 	load("res://tests/rom_tests.gd").new(self).run()
 	load("res://tests/bios_tests.gd").new(self).run()
 	load("res://tests/library_tests.gd").new(self).run()
@@ -733,7 +734,7 @@ func grid_of(lines: String, sizes: Array, held: String) -> PocketGrid:
 	for k: String in letters:
 		g.games.append(game("steam", k.right(1)))
 	for n in sizes.size():
-		g.widgets.append(widget("clock", sizes[n], {g.rows: cells[str(n)]}))
+		g.widgets.append(widget("days" if sizes[n] == "XL" else "clock", sizes[n], {g.rows: cells[str(n)]}))
 	g.places.keep(g.rows, at)
 	g.held = g.widgets[held.to_int()] if held.is_valid_int() else "steam:" + held
 	g.rebuild()
