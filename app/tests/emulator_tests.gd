@@ -465,6 +465,9 @@ func speed_up() -> void:
 	WiiSetup._name_pad(base, ["pads.ini", "GCPad1", "GCPad"], "DualSense Wireless Controller")
 	var now := WiiSetup.section_in(pads, "GCPad1")
 	t.eq([now["Buttons/A"], now["Main Stick/Up"], now.Device], ["`Button N`" if WindowsEmulators.is_here() else "`Button Y`", "`Right Y+`", "SDL/0/DualSense Wireless Controller"], "another kind of controller keeps what the player chose")
+	t.put(pads, "[GCPad1]\r\nDevice = SDL/0/Pad\r\nButtons/A = `Button S`\r\n[GCPad1]\r\nDevice = XInput/0/Gamepad\r\nButtons/A = `Button Y`\r\n")
+	t.eq([EmulatorFiles.read(pads, "GCPad1", "Device"), EmulatorFiles.read(pads, "GCPad1", "Buttons/A")], ["XInput/0/Gamepad", "`Button Y`"], "of a section that 0.4.0 wrote twice, the last one")
+	t.eq(WiiSetup.section_in(pads, "GCPad1"), {"Device": "XInput/0/Gamepad", "Buttons/A": "`Button Y`"}, "also when all of it is read")
 	t.eq(SpeedUp.dolphin(view, "").values()[0], tab, "without a controller only the keyboard")
 	var dir := base + "/fast"
 	t.eq([SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, view), SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, {})], [false, true, true, false], "off is written once, and only after it was on")
