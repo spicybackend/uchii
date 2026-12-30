@@ -335,3 +335,4 @@ The table of what happens when, and why: [docs/romm-plan.md](docs/romm-plan.md#s
 - Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel.
 - ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.
 - Not built: music, ScreenScraper (needs a developer id for the app).
+- Wanted after 0.4.0: a choice of controller for Wii games, for all and for one game: Wii Remote with Nunchuk (the only one now), Wii Remote held sideways, Classic Controller, GameCube controller. Each shown with a picture of what every button does, and buttons that can be changed. Which ones work depends on the game.
