@@ -105,6 +105,17 @@ static func _signal(which: String, pids: Array) -> void:
 		OS.execute("kill", PackedStringArray(["-" + which]) + PackedStringArray(pids.map(func(p: int) -> String: return str(p))))
 
 
+## Whether `pid` is this process or one that it started.
+static func is_part_of(pid: int, top: int, proc := "/proc") -> bool:
+	while pid > 1 and pid != top:
+		var f := FileAccess.open("%s/%d/stat" % [proc, pid], FileAccess.READ)
+		if f == null:
+			return false
+		var line := f.get_line()
+		pid = int(line.substr(line.rfind(")") + 2).get_slice(" ", 1))
+	return pid == top and top > 1
+
+
 ## `{ pid: name }` of a process and all it started.
 static func family(pid: int, proc := "/proc") -> Dictionary:
 	var children := {}

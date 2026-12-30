@@ -66,6 +66,23 @@ static func press(keys: Array, display := OS.get_environment("DISPLAY")) -> bool
 	return true
 
 
+## The process whose window has the keyboard: 0 when none of this server's has
+## it, -1 when nobody can say.
+static func front(display := OS.get_environment("DISPLAY")) -> int:
+	var x := XWindows.new()
+	if not x._connect(display):
+		return -1
+	var res := x._ask(98, 0, _name("X-Resource"))
+	var focus := x._ask(43, 0, PackedByteArray())
+	var pid := -1
+	if res.size() >= 32 and res[8] != 0 and focus.size() >= 32:
+		# 1 stands for whatever is under the pointer.
+		var w := focus.decode_u32(8)
+		pid = x._pid(res[9], w) if w > 1 else 0
+	x._peer.disconnect_from_host()
+	return pid
+
+
 ## `kind`: 2 for down, 3 for up.
 static func key_event(kind: int, key: int) -> PackedByteArray:
 	var e := PackedByteArray([kind, key])
