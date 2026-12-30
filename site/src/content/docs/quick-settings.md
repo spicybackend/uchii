@@ -43,7 +43,7 @@ Over a game it holds **Volume**, **Brightness**, **Sleep** and **Close game**, a
 
 ### On Windows
 
-Press **Ctrl + Alt + F1** in a game you started from Uchii, and again to close the panel. It holds **Volume**, **Brightness**, **Sleep** and **Close game**, as far as your device has them.
+Press **Ctrl + Alt + F1** in a game you started from Uchii, and again to close the panel. It holds **Volume**, **Brightness**, **Sleep** and [Close game](#close-game), as far as your device has them.
 
 On a ROG Ally or Legion Go, the right extra button does the same. The software of its maker may open too, as Windows tells both. This is new, and was only tried with simulated buttons.
 
@@ -72,13 +72,20 @@ More in [Playing emulated games](/docs/emulated-play/).
 Over a game, the panel has a **Close game** row. It works for any game, from Steam, Epic, an emulator or elsewhere.
 
 1. Choose **Close game**.
-2. The row asks **Sure? Unsaved progress is lost**, or for a game in RetroArch **Sure? It saves your place first**. Choose it again to go on, or move away to keep playing.
+2. The row asks once more. In an emulator that cannot save your place it says what helps, such as **Sure? Use Save state first**. Choose it again to go on, or move away to keep playing.
 3. Uchii asks the game to close, as if you had closed its window, so it can save first if it can.
 4. If the game is still there after six seconds, Uchii ends it.
 
+Over a game in RetroArch or PCSX2 there are two rows instead:
+
+| Row | What it does |
+|---|---|
+| **Save and close** | Keeps your place and closes the game. It asks first only when that was never tried with this game |
+| **Close without saving** | Closes it after asking once more. Your place from the last time stays |
+
 Steam, Heroic and the Epic Games Launcher themselves stay open, as they may still have saves to sync.
 
-If an emulated game still runs while you are in Uchii, the menu has a row to quit it too. More about [what is saved then](/docs/emulated-play/#saved-when-you-close-a-game).
+If an emulated game still runs while you are in Uchii, Uchii's menu has the same rows. More about [what is saved then](/docs/emulated-play/#saved-when-you-close-a-game).
 
 ## Activity
 

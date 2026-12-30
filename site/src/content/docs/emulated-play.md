@@ -1,6 +1,6 @@
 ---
 title: Playing emulated games
-description: Save where you are, by yourself or when you close a game, go straight back to it, speed a game up, and choose covers and borders.
+description: Save where you are, at any time or as you close a game, go straight back to it, speed a game up, and choose covers and borders.
 order: 6
 ---
 
@@ -36,7 +36,7 @@ You can do the same without opening the quick settings. Hold the button that ope
 | **X** | Saves a state |
 | **Y** | Loads it, without asking first |
 
-It always uses the slot that the quick settings show, and the emulator says on screen what it did. It works in RetroArch, Dolphin and melonDS. PCSX2 has a slot of its own, which you choose in its menu, and there the two buttons are not tried yet.
+It always uses the slot that the quick settings show, and the emulator says on screen what it did. It works in RetroArch, Dolphin, melonDS and PCSX2. PCSX2 has a slot of its own, which you choose in its menu; at first it is slot 1.
 
 - **On a handheld where the quick settings open over games** it is on from the start.
 - **With View or Menu as the button to hold** it is off at first, because the game sees those presses too. Turn it on in **Settings > Controls > Shortcuts in emulated games**, under **Save state** and **Load state**.
@@ -50,31 +50,44 @@ It always uses the slot that the quick settings show, and the emulator says on s
 
 ### Saved when you close a game
 
-When you close a game in RetroArch, your place is saved by itself. It does not matter how: **Close game** in the quick settings, **Quit** in Uchii's menu, starting another game, closing Uchii, or leaving in RetroArch's own menu.
+When you close a game in RetroArch or PCSX2, you choose what happens to your place:
 
-- It has a place of its own. Your save slots stay as they are.
-- To go back to it, open the quick settings over the game and press left on **Save slot** until it says **When you closed it**. Then choose **Load state**.
-- If you play for less than ten seconds, the place from before stays.
-- **Settings > Emulated games > Save when you close a game** turns it off.
+- **Save and close** keeps it. Uchii asks once more only the first time with a game, as not every one can do it.
+- **Close without saving** leaves everything as it was the last time, after asking once more. What you saved in the game itself stays, of course.
+
+You find both over the game in the [quick settings](/docs/quick-settings/#close-game), in Uchii's own menu, and when you start another game while one still runs.
+
+Your place is kept apart, so your save slots stay as they are. Where nobody can ask you, it is always saved: when you choose **Close Uchii**, leave in the emulator's own menu, or end the game from Steam. Less than ten seconds of playing do not count then.
 
 | Emulator | Your place when you close a game |
 |---|---|
-| RetroArch | Saved, if the core can. Uchii tells you once if it cannot |
-| Dolphin, melonDS, PCSX2 | Not saved. Use **Save state** first |
+| RetroArch | Saved if you want, if the core can. Uchii tells you once if it cannot |
+| PCSX2 | Saved if you want |
+| Dolphin, melonDS | Not saved. Use **Save state** first |
 | PPSSPP | Not saved. Save in its own menu first |
 | Azahar, Cemu | Not saved. Save in the game first |
 
-**Close game** asks once more, and says there whether your place is saved.
+**In RetroArch** you can also go back to it by hand: open the quick settings over the game and press left on **Save slot** until it says **When you closed it**. Then choose **Load state**.
+
+**In PCSX2:**
+
+- To go back to your place, turn on [Start at your last saved state](#go-straight-back-to-where-you-were).
+- If the game has just saved on its memory card, closing takes up to eight seconds. The card has to be finished first.
+- If you leave PCSX2 by closing its window while it is not in full screen, it saves nothing.
+
+RetroArch on Windows cannot do this yet, PCSX2 can.
 
 ### Go straight back to where you were
 
-Turn on **Settings > Emulated games > Start at your last saved state**. A game in RetroArch then starts at the state you saved last from the quick settings, or where you were when you closed it, whichever is newer. It is off at first.
+Turn on **Settings > Emulated games > Start at your last saved state**. A game in RetroArch or PCSX2 then starts at the state you saved last from the quick settings, or where you were when you closed it, whichever is newer. It is off at first.
 
-- If the game itself has saved since then, it starts as usual, so nothing newer is lost. Your state is still there under **Load state**.
-- To begin from the start, choose **Restart game** in the quick settings.
+- If the game itself has saved since then, it starts as usual, so nothing newer is lost. In RetroArch your state is still there under **Load state**.
+- All PlayStation 2 games share two memory cards. Uchii looks at which game's part of them has changed, so another game that saves does not matter. If it cannot be sure, the game starts as usual.
+- After an update, PCSX2 may not know an older state any more. The game then starts from the beginning, and Uchii tells you. For anything that matters, save in the game too.
+- To begin from the start, choose **Restart game** in the quick settings, or in PCSX2 the reset in its own menu.
 - To go on at that state on another device, [keep your saves on your RomM server](/docs/romm/#keep-your-saves-there).
 - It does not work for Dreamcast, Mega CD and Saturn, where games can share one save. There you can still load it by hand.
-- In the hardcore mode of RetroAchievements no state can be loaded, so every game starts as usual.
+- In the hardcore mode of RetroAchievements no state can be loaded, so every game starts as usual, and closing one has only the one row.
 
 ## Fast forward
 

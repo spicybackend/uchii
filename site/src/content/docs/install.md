@@ -63,6 +63,7 @@ To start Uchii from Steam as well, see [Add it to Steam](/docs/steam/).
 These parts of Uchii work on Linux only:
 
 - saving and fast forward from the quick settings in [emulated games](/docs/emulated/)
+- saving your place as you close a game in RetroArch; in PCSX2 it works on Windows too
 - choosing what the extra buttons of a handheld do
 
 Not tried on Windows yet: brightness, battery and sleep, a real handheld, and games from Game Pass.
