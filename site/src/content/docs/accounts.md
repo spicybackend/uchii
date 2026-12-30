@@ -17,7 +17,7 @@ Your own [RomM server](/docs/romm/#connect-uchii) connects on the same screen. I
 
 ## Add a key
 
-1. On Uchii, open **Settings > Accounts**. It shows a code.
+1. On Uchii, open **Settings > Games and accounts** and choose the service. It shows a code.
 2. Scan the code with your phone. The phone must be on the same Wi-Fi. Any computer on that Wi-Fi works too.
 3. On the page that opens, fill in your key under the service, and choose **Send to Uchii**.
 4. Look back at Uchii. Next to the service it says how it went.
@@ -46,7 +46,7 @@ To change a key, send a new one from your phone.
 
 ## What the keys do
 
-- **SteamGridDB**: Uchii fetches the best-liked SteamGridDB cover for each game, where there is one. Switch back to Uchii's own covers in **Settings > Artwork > Covers**. On any game or system, **X** > **Change artwork** lets you pick another cover, banner or logo, and search by another name with **Y**.
+- **SteamGridDB**: Uchii fetches the best-liked SteamGridDB cover for each game, where there is one. Switch back to Uchii's own covers in **Settings > Home screen > Covers for store games**. On any game or system, **X** > **Change artwork** lets you pick another cover, banner or logo, and search by another name with **Y**.
 - **RetroAchievements** fills the RetroAchievements widget with your points and recent games. Uchii asks for new numbers about every half hour.
 
 ## Where your keys are kept

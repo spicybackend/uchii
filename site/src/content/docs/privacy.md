@@ -40,14 +40,26 @@ Uchii goes online only for these.
 | You start the first game of a system in RetroArch | libretro | The core that plays that system |
 | You open **Change artwork > Border** | GitHub | The borders made by the community |
 | You look at an emulator to install, and when you install it | Flathub | Its size first, then the emulator |
+| You choose **Look for a new version**, or turned on **Check by itself** | GitHub's public API | The number, the notes and the link of Uchii's latest release |
 
-Trailers are off until you turn them on, in **Settings > Artwork**.
+Trailers are off until you turn them on, in **Settings > Home screen**.
 
-Uchii does not check for updates, and sends no statistics.
+Uchii sends no statistics.
+
+### New versions
+
+Uchii does not look for a new version until you want it to. Both ways are in **Settings > Help and about**:
+
+- **Look for a new version** asks once, when you choose it.
+- **Check by itself** is **Off** at first. With **Every day**, **Every week** or **Every month** it asks at most once in that time: a minute or more after Uchii has started, when nobody is pressing anything, and never during a game. Without internet it waits a day before it tries again.
+
+It asks `https://api.github.com/repos/spicybackend/uchii/releases/latest`, without an account. The request says that it comes from Uchii, and nothing about your device, your version or you. Like every website, GitHub sees your IP address.
+
+Uchii keeps the answer and when it asked, to tell you about each version only once. It never downloads or installs a new version: [Update or remove](/docs/update-remove/) shows how you do that.
 
 ## Reports about problems
 
-Nothing is sent unless you say so. If Uchii closed by itself, it asks the next time whether to send a report. You can also send one yourself, in **Settings > Problems and reports**, and read all of it first.
+Nothing is sent unless you say so. If Uchii closed by itself, it asks the next time whether to send a report. You can also send one yourself, in **Settings > Help and about > Problems and reports**, and read all of it first.
 
 - **What is in it**: the version, your device and its system, the controllers, and what went wrong, with the last lines of the log.
 - **What is left out**: names of games, files and people, and web addresses.
@@ -63,7 +75,7 @@ Nothing is sent unless you say so. If Uchii closed by itself, it asks the next t
 
 ## The page for your phone
 
-To paste in a key, **Settings > Accounts** opens a small web page on Uchii itself, for devices on the same Wi-Fi. Your key goes straight from your phone to Uchii, not through the internet.
+To paste in a key, **Settings > Games and accounts** opens a small web page on Uchii itself, for devices on the same Wi-Fi. Your key goes straight from your phone to Uchii, not through the internet.
 
 - It runs only while the Accounts screen shows.
 - Its address has a random part that is new every time, so it cannot be guessed.

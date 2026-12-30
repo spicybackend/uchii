@@ -20,7 +20,7 @@ If Steam was closed at the time, open it and paste the install lines from [Insta
 
 ## Open Uchii when Game Mode starts
 
-On SteamOS and Bazzite, Uchii can be the first thing you see. In Game Mode, open **Settings** in Uchii and turn on **Open Uchii when Game Mode starts**. It is off at first.
+On SteamOS and Bazzite, Uchii can be the first thing you see. In Game Mode, open **Settings > Home screen** in Uchii and turn on **Open Uchii when Game Mode starts**. It is off at first.
 
 - Steam starts as usual, and then opens Uchii a few seconds later.
 - If you start a game faster than that, Uchii stays out of the way.

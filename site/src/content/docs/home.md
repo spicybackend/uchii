@@ -78,9 +78,13 @@ Two more rows tidy up your own order:
 
 Press **Y**, or just type on a keyboard. Pick letters with the controller or a finger, then choose a result and **Go to game** to land on its tile. Search finds emulated games too.
 
+## Hide the games of a store
+
+Steam, Epic Games and Heroic each have a switch in **Settings > Games and accounts**, with the number of games Uchii found there. Turned off, the games of that store are not on the home screen or in search. They keep their places, so they are back where they were when you turn it on again. A game that is in both Heroic and the Epic Games Launcher only goes when both are off.
+
 ## Trailers
 
-Stay on a Steam game for a moment and a short, silent trailer can play at the top. They are off at first, because they use more power. Turn them on in **Settings > Artwork > Trailers on the home screen**.
+Stay on a Steam game for a moment and a short, silent trailer can play at the top. They are off at first, because they use more power. Turn them on in **Settings > Home screen > Trailers on the home screen**.
 
 ## Achievements and artwork
 
@@ -91,4 +95,4 @@ Press **X** on a game, or hold **A**, for more:
   - **The wrong game, or nothing?** Press **Y** there and search by another name. Uchii remembers what you pick for that game, and **Automatic** in the same search takes it back.
   - Systems and emulated games can have a [border](/docs/emulated-play/#borders) there too, without a key.
 
-With a key, **Settings > Artwork > Covers** switches every game between **Uchii's own** covers and **SteamGridDB**.
+With a key, **Settings > Home screen > Covers for store games** switches every game between **Uchii's own** covers and **SteamGridDB**.
