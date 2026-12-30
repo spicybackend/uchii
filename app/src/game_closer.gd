@@ -134,7 +134,7 @@ static func _game_of(pid: int) -> String:
 	var f := FileAccess.open("/proc/%d/environ" % pid, FileAccess.READ)
 	if f == null:
 		return ""
-	return game_in(_split(f.get_buffer(1 << 18)))
+	return game_in(split(f.get_buffer(1 << 18)))
 
 
 ## Heroic names the game in what it passes on. Epic's launcher does not, but
@@ -151,7 +151,8 @@ static func game_in(environment: PackedStringArray) -> String:
 	return ""
 
 
-static func _split(b: PackedByteArray) -> PackedStringArray:
+## What stands in /proc has a zero after each part.
+static func split(b: PackedByteArray) -> PackedStringArray:
 	for i in b.size():
 		if b[i] == 0:
 			b[i] = 10

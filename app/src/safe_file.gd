@@ -30,7 +30,7 @@ static func write(path: String, bytes: PackedByteArray, private := false) -> boo
 		if f:
 			DirAccess.remove_absolute(part)
 		if failed.is_valid():
-			failed.call_deferred(_is_full(path.get_base_dir(), bytes.size()))
+			failed.call_deferred(is_full(path.get_base_dir(), bytes.size()))
 	return good
 
 
@@ -44,6 +44,7 @@ static func is_there(path: String) -> bool:
 	return FileAccess.file_exists(path) and FileAccess.get_size(path) > 0
 
 
-static func _is_full(dir: String, needs: int) -> bool:
+## Less than `needs` is free there.
+static func is_full(dir: String, needs: int) -> bool:
 	var d := DirAccess.open(dir)
 	return d != null and d.get_space_left() < needs + LITTLE

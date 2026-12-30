@@ -7,6 +7,9 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Added
 
+- Uchii saves where you are when you close a game in RetroArch: from the quick settings, from Uchii's menu, by starting another game or in RetroArch itself. It has a place of its own, so your save slots stay as they are. **Settings > Emulated games > Save when you close a game** turns it off.
+- **Start at your last saved state** now also goes back to where you were when you closed the game, if that is newer. If the game itself has saved since, it still starts as usual, so nothing is lost.
+- Load it by hand too: over a game in RetroArch, go left from the first **Save slot** in the quick settings to **When you closed it**.
 - Hide the games of Steam, Epic Games or Heroic: each has a switch in **Settings > Games and accounts**, with the number of its games. They come back to the same places when you turn it on again.
 - **Settings > Help and about > Look for a new version** tells you whether there is a newer Uchii, what is new in it and how to get it. **Check by itself** looks every day, week or month, and is off until you choose it. Uchii never installs anything by itself.
 - **Settings > Look > Clock** shows the time in 24 hours.
