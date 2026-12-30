@@ -94,7 +94,8 @@ func focus_key() -> Variant:
 		return null
 	match s.kind:
 		HomeLayout.GAME: return games[s.n].key()
-		HomeLayout.WIDGET: return widgets[s.n]
+		# The last one may just have been removed.
+		HomeLayout.WIDGET: return widgets[s.n] if s.n < widgets.size() else _cell
 	return _cell
 
 
@@ -381,7 +382,10 @@ func _scroll_to(x: float, smooth: bool) -> void:
 
 func _set_scroll(x: float) -> void:
 	_scroll = x
-	_strip.position.x = -x
+	# By whole pixels of the screen, so that nothing on it blurs, and a widget
+	# with small squares needs no drawing again.
+	var k := get_viewport_transform().get_scale().x if is_inside_tree() else 1.0
+	_strip.position.x = -roundf(x * k) / k
 	var seen := {}
 	for col in range(maxi(0, int((x - EDGE) / _pitch().x) - 1), mini(layout.cols, int((x + size.x) / _pitch().x) + 2)):
 		for row in rows:
