@@ -48,11 +48,13 @@ Uchii looks in these folders, in your home folder and on every card and drive:
 - `retrodeck/roms`
 - `ROMs`
 
-Yours are somewhere else? Add any folder in **Settings > Emulated games > ROM folders**. Uchii only reads it.
+Yours are somewhere else? Add any folder in **Settings > Emulated games > ROM folders**. Uchii never changes or deletes the files you put there.
 
 **Which system a game is for** comes from the folder's name first (`snes`, `Super Nintendo` and `sfc` all work), then from the type of file, then from a look inside. If that is not enough, Uchii asks once for the whole folder, under **Which system are these for?**
 
 After you add games, choose **Settings > Look for games again**.
+
+**From your own server:** connect [RomM](https://romm.app) 5.0 or newer in **Settings > Accounts**, and its games stand among the others with a small cloud. Choose one to download it into the folder of its system. **Remove download** in its menu deletes it again: only what Uchii downloaded itself, and only if it has not changed since. [How to set it up](https://uchii.spicybackend.dev/docs/romm/).
 
 ## BIOS files
 

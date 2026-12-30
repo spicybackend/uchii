@@ -19,6 +19,8 @@ var minutes_left := -1
 ## As Photos and Retro give them.
 var photo := {}
 var retro := {}
+## Why `retro` is empty, see Retro.missing.
+var no_retro := "none"
 
 
 static func from(games: Array[Game], log: PlayLog, now: int, offset: int) -> WidgetFacts:

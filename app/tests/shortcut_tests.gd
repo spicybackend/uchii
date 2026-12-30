@@ -64,7 +64,7 @@ func target(map: String, button: String) -> String:
 func layer(right := true) -> ShortcutLayer:
 	chosen = []
 	ended = 0
-	var l := ShortcutLayer.new(SpeedUp.names("Legion buttons", true), right, SpeedUp.chosen(right))
+	var l := ShortcutLayer.new(SpeedUp.names(["Left Legion button", "Right Legion button"], true), right, SpeedUp.chosen(right))
 	l.chose.connect(func(with: String, button: String) -> void: chosen = [with, button])
 	l.closed.connect(func() -> void: ended += 1)
 	t.root.add_child(l)

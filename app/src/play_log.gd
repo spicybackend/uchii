@@ -46,9 +46,7 @@ func note(games: Array[Game], now: int, offset: int) -> void:
 	for day: String in _days.keys():
 		if day < oldest:
 			_days.erase(day)
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify({"seen": _seen, "days": _days}))
+	SafeFile.write_text(path, JSON.stringify({"seen": _seen, "days": _days}))
 
 
 ## Minutes on each of the last `count` days, today last.

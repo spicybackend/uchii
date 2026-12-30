@@ -25,11 +25,13 @@ Uchii looks in these folders, in your home folder and on every card and drive:
 - `retrodeck/roms`
 - `ROMs`
 
-Yours are somewhere else? Add any folder in **Settings > Emulated games > ROM folders**. Uchii only reads it.
+Yours are somewhere else? Add any folder in **Settings > Emulated games > ROM folders**. Uchii never changes or deletes the files you put there.
 
-Uchii tells the system from the folder's name first (`snes`, `Super Nintendo` and `sfc` all work), then from the type of file, then from a look inside. If that is not enough, Uchii asks once for the whole folder, under **Which system are these for?**
+Uchii tells the system from the folder's name first (`snes`, `Super Nintendo` and `sfc` all work), then from the type of file, then from a look inside. If that is not enough, Uchii asks once for the whole folder, under **Which system are these for?** To change what you said, or to say that they are not games, open **Settings > Emulated games > Your answers about folders**.
 
-Each system with games gets a tile that opens a page with all of them. Search finds them too, and **More > Put on the home screen** gives one game a tile of its own. After you add games, choose **Settings > Look for games again**.
+Each system with games gets a tile that opens a page with all of them. Search finds them too, and **More > Put on the home screen** gives one game a tile of its own. Games you add show up when you come back to Uchii. If one does not, choose **Settings > Look for games again**.
+
+Your games are on a server at home? Uchii shows and downloads them from [your own RomM server](/docs/romm/).
 
 ## Emulators
 

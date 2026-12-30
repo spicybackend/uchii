@@ -42,19 +42,17 @@ static func _put(picture: String, stem: String, ours: Dictionary) -> bool:
 	if data.is_empty():
 		return false
 	var sum := _sum(data)
-	if FileAccess.file_exists(path):
+	if SafeFile.is_there(path):
 		var now := _sum(FileAccess.get_file_as_bytes(path))
 		if now == sum or now != ours.get(path, ""):
 			return false
-	elif ours.has(path):
+	elif ours.has(path) and not FileAccess.file_exists(path):
 		# The player took ours away.
 		return false
 	for ext: String in [".jpg", ".jpeg", ".webp"]:
 		if FileAccess.file_exists(stem + ext):
 			return false
-	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null or not f.store_buffer(data):
+	if not SafeFile.write(path, data):
 		return false
 	ours[path] = sum
 	return true

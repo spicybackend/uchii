@@ -5,9 +5,13 @@ class_name GameLibrary
 ## `{ stores, games }`: the names of the stores found on this computer, and
 ## their games with the last played first.
 ## `covers`: use the square covers fetched from SteamGridDB.
+## Two looks that found the same have the same `mark`, and `seen` is for
+## LibraryWatch.
 static func scan(covers := false) -> Dictionary:
 	var stores: Array[String] = []
 	var games: Array[Game] = []
+	# Before the files are read, so that what changes meanwhile is not missed.
+	var seen := LibraryWatch.stores_now()
 	var steam := SteamLibrary.scan()
 	if steam.found:
 		stores.append("Steam")
@@ -22,7 +26,9 @@ static func scan(covers := false) -> Dictionary:
 	for g in games:
 		SteamGrid.dress(g, covers)
 	date(games)
-	return {"stores": stores, "games": sorted(games), "photos": steam.photos}
+	sorted(games)
+	var mark := hash([stores, games.map(func(g: Game) -> Array: return [g.key(), g.by_epic, g.title, g.minutes, g.last_played, g.installed, g.needs_update, g.unlocked, g.achievements])])
+	return {"stores": stores, "games": games, "photos": steam.photos, "mark": mark, "seen": seen}
 
 
 ## A game that is in both shows once. Heroic starts it then, as it did before

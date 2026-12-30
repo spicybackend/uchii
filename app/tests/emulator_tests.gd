@@ -123,6 +123,16 @@ func commands() -> void:
 	p.library = lib
 	p.quit_game()
 	t.eq(p.is_running(), false, "quitting when nothing runs does nothing")
+	var gone := Game.new()
+	gone.system = "snes"
+	gone.path = "/no such game.sfc"
+	var log := []
+	p.failed.connect(func(_text: String) -> void: log.append(p.is_preparing()))
+	p.start(gone)
+	t.eq(log, [false], "one that fails is not getting ready any more")
+	p._preparing = true
+	p.quit_game()
+	t.eq(p.is_preparing(), false, "nor one that was ended")
 	p.free()
 	lib.free()
 
@@ -356,15 +366,15 @@ func resuming(g: Game) -> void:
 
 
 func speed_up() -> void:
-	t.eq([SpeedUp.chosen(true).with, SpeedUp.words(SpeedUp.chosen(true), SpeedUp.names("Legion buttons", true)), SpeedUp.words(SpeedUp.chosen(true), SpeedUp.names("Legion buttons", false))], ["right", "Menu + RT", "Right Legion button + RT"], "at first with the button for our quick settings")
+	t.eq([SpeedUp.chosen(true).with, SpeedUp.words(SpeedUp.chosen(true), SpeedUp.names(["Left Legion button", "Right Legion button"], true)), SpeedUp.words(SpeedUp.chosen(true), SpeedUp.names(["Left Legion button", "Right Legion button"], false))], ["right", "Menu + RT", "Right Legion button + RT"], "at first with the button for our quick settings")
 	var view := SpeedUp.chosen(false)
-	t.eq([view, SpeedUp.words(view, SpeedUp.names("", false))], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first, where there is none")
+	t.eq([view, SpeedUp.words(view, SpeedUp.names([], false))], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first, where there is none")
 	Prefs.write("controls/fast_with", "right")
 	Prefs.write("controls/fast_how", "toggle")
 	Prefs.write("controls/fast_button", "x")
 	var right := SpeedUp.chosen(true)
-	t.eq([right.with, SpeedUp.chosen(false).with, SpeedUp.words(right, SpeedUp.names("Legion buttons", false))], ["right", "view", "Right Legion button + X"], "without that button it is View")
-	var swapped := SpeedUp.names("Legion buttons", true)
+	t.eq([right.with, SpeedUp.chosen(false).with, SpeedUp.words(right, SpeedUp.names(["Left Legion button", "Right Legion button"], false))], ["right", "view", "Right Legion button + X"], "without that button it is View")
+	var swapped := SpeedUp.names(["Left Legion button", "Right Legion button"], true)
 	t.eq([SpeedUp.words(view, swapped), SpeedUp.words(right, swapped), swapped.menu], ["Left Legion button + RT", "Menu + X", "Right Legion button"], "swapped, it says which button to press")
 	var ra := SpeedUp.retroarch(view)
 	t.eq([ra.input_enable_hotkey_btn, ra.input_hold_fast_forward_axis, ra.input_toggle_fast_forward_axis], ["6", "+5", "nul"], "RetroArch")

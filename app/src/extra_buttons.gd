@@ -5,20 +5,31 @@ class_name ExtraButtons
 ## own controls: another controller keeps its buttons.
 
 const UNKNOWN := "?"
+## The buttons that trade places.
+const PARTNER := {"view": "left", "menu": "right", "left": "view", "right": "menu"}
+## What a button can do, in words. Never only "Menu": that is a button too.
+const WORDS := {
+	"menu": "Uchii's menu", "quick": "Uchii's quick settings", "steam": "Steam's menu", "steam_quick": "Steam's quick access",
+	"view": "The game's View", "start": "The game's Menu",
+}
 
-## What to call the two, like "Legion buttons", or "" when there are none.
-static var here := ""
+## The handheld with these buttons, see Handheld, or empty when there is none.
+static var device := {}
 ## The maker the handheld's controls seem to be from, see ButtonMap.pretends.
 static var looks_like := UNKNOWN
+## InputPlumber did not take the last change. Then what counts is how the
+## buttons still are, not what the player chose.
+static var failed := false
+static var sits_swapped := false
 
 
 static func is_swapped() -> bool:
-	return here != "" and ButtonIcons.is_own() and Prefs.read("controls/swap_legion")
+	return not device.is_empty() and ButtonIcons.is_own() and (sits_swapped if failed else Prefs.read("controls/swap_legion"))
 
 
-## One of the two by name. `side`: "Left" or "Right".
-static func one(side: String) -> String:
-	return side + " " + here.trim_suffix("s")
+## The two by name, for SpeedUp.names.
+static func names() -> Array:
+	return device.called.buttons.values() if not device.is_empty() else []
 
 
 ## The button to press for "menu" or "quick" in Uchii, in words.
@@ -28,7 +39,7 @@ static func word(action: String) -> String:
 	if Prefs.read("controls/own_menus"):
 		return ButtonIcons.word({"menu": "view", "quick": "menu"}[action])
 	# View and Menu are Steam's now.
-	return one({"menu": "Right", "quick": "Left"}[action])
+	return device.called.buttons[{"menu": "right", "quick": "left"}[action]]
 
 
 ## The same for Look.glyph.
@@ -37,32 +48,36 @@ static func mark(action: String) -> String:
 		return ButtonIcons.mark(Pad.PLACES[action])
 	if Prefs.read("controls/own_menus"):
 		return ButtonIcons.mark({"menu": "view", "quick": "menu"}[action])
-	return word(action).trim_suffix(" button")
+	return Handheld.brief(word(action))
 
 
-## What the four do: `[id, icon, name, what for]` each, as rows of a menu.
-## `over_games`: Uchii's quick settings can open there.
-static func rows(over_games: bool) -> Array:
-	var view := ButtonIcons.word("view")
-	var menu := ButtonIcons.word("menu")
-	var ours: bool = Prefs.read("controls/own_menus")
-	# In Uchii and in a game, by what the button counts as.
-	var does := {
-		"view": ["Quick settings", view], "menu": ["Menu", menu],
-		"left": ["Menu" if ours else "Steam menu", "Steam menu"],
-		"right": ["Quick settings" if ours else "Steam quick access", "Quick settings" if over_games else "Steam quick access"],
+## What each of the four does, `[in Uchii, in games]`, as in WORDS. `ours`: the
+## two extra ones open Uchii's menus while it shows. `over`: Uchii's quick
+## settings open over games. Only about games that Uchii started.
+static func does(ours: bool, over: bool, swapped: bool) -> Dictionary:
+	var built := {
+		"view": ["quick", "view"], "menu": ["menu", "start"],
+		"left": ["menu" if ours else "steam", "steam"],
+		"right": ["quick" if ours else "steam_quick", "quick" if over else "steam_quick"],
 	}
-	var swap := is_swapped()
-	var out := []
-	for b: Array in [["view", "copy", view, "left"], ["menu", "list", menu, "right"], ["left", "squares-four", one("Left"), "view"], ["right", "squares-four", one("Right"), "menu"]]:
-		var d: Array = does[b[3] if swap else b[0]]
-		out.append([b[0], b[1], b[2], d[0] if d[0] == d[1] else "%s, in games: %s" % d])
+	var out := {}
+	for id: String in built:
+		out[id] = built[PARTNER[id] if swapped else id]
 	return out
 
 
-## Said below the title of the settings while they are swapped.
-static func note(fast: String) -> String:
-	if not is_swapped():
-		return ""
-	var out := "Swapped: %s opens Uchii's menu, and %s its quick settings." % [word("menu"), word("quick")]
-	return out if fast == "Off" else out + " To fast forward, hold %s." % fast.replace(" + ", " and press ")
+## One of the four in a sentence, for when it is pressed.
+static func sentence(name_: String, what: Array) -> String:
+	var here: String = WORDS[what[0]]
+	if what[0] == what[1]:
+		return "%s opens %s, in games too." % [name_, here]
+	if what[1] in ["view", "start"]:
+		return "%s opens %s. In games it is %s." % [name_, here, WORDS[what[1]].replace("The", "the")]
+	return "%s opens %s. In games it opens %s." % [name_, here, WORDS[what[1]]]
+
+
+## The one of the four that sent `e`, or "". `swapped`: how the buttons are now.
+## While they are being looked at, ButtonMap gives each a sign of its own.
+static func pressed_by(e: InputEvent, swapped: bool) -> String:
+	var id: String = {"steam": "left"}.get(SpeedUp.held_by(e), SpeedUp.held_by(e))
+	return PARTNER[id] if swapped and id != "" else id

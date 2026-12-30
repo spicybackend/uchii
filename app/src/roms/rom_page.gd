@@ -33,6 +33,8 @@ var _shape := 1.0
 var _cells := {}
 var _view := Control.new()
 var _strip := Control.new()
+## How far a game is that comes from the server, see CloudMark.
+var progress_of := func(_g: Game) -> float: return CloudMark.NOT_COMING
 ## The player is on something outside the games, so none has the ring.
 var resting := false:
 	set(on):
@@ -62,7 +64,7 @@ func _init(id: String, library: RomLibrary, art: Art, on := "") -> void:
 	system = id
 	_library = library
 	_art = art
-	_games = library.of(id)
+	_games = library.shown(id)
 	for i in _games.size():
 		if _games[i].key() == on:
 			_at = i
@@ -80,19 +82,28 @@ func _init(id: String, library: RomLibrary, art: Art, on := "") -> void:
 func hints() -> Array:
 	var out := [["back", "Home"], ["bigger", ""], ["smaller", "Square covers" if _whole else "Whole covers"], ["page_left", ""], ["page_right", "Letter"]]
 	if not _games.is_empty():
-		out.append_array([["options", "More"], ["accept", "Play"]])
+		out.append_array([["accept", "Look"]] if current() is RommGame else [["options", "More"], ["accept", "Play"]])
 	return out
 
 
 ## The games changed: stay on the same one.
 func use_library() -> void:
-	var was := current().key() if current() else ""
-	_games = _library.of(system)
+	var was := current()
+	_games = _library.shown(system)
 	_at = clampi(_at, 0, maxi(0, _games.size() - 1))
 	for i in _games.size():
-		if _games[i].key() == was:
+		if was and _is_same(_games[i], was):
 			_at = i
 	refresh()
+
+
+## The same game, also after it came from the server or was removed again.
+static func _is_same(a: Game, b: Game) -> bool:
+	if a is RommGame and not b is RommGame:
+		return a.is_same_as(b)
+	if b is RommGame and not a is RommGame:
+		return b.is_same_as(a)
+	return a.key() == b.key()
 
 
 func current() -> Game:
@@ -207,7 +218,17 @@ func refresh() -> void:
 		b.size_flags_vertical = SIZE_SHRINK_CENTER
 		on_tap(b, func() -> void: fix.emit(system))
 		head.add_child(b)
-	head.add_child(Look.label("1 game" if _games.size() == 1 else "%d games" % _games.size(), 20, 700, Look.c.muted))
+	var t := _library.tile(system)
+	if t.count > 0 or t.away == 0:
+		head.add_child(Look.label(t.count_text(), 20, 700, Look.c.muted))
+	if t.away > 0:
+		var away := HBoxContainer.new()
+		away.add_theme_constant_override("separation", 8)
+		away.mouse_filter = MOUSE_FILTER_IGNORE
+		away.add_child(Look.icon("cloud", 24, Look.c.muted))
+		# The title needs the room.
+		away.add_child(Look.label(t.away_text() if t.count == 0 else "%d more" % t.away, 20, 700, Look.c.muted))
+		head.add_child(away)
 	_view.clip_contents = true
 	_view.position = Vector2(0, TOP - ROOM)
 	_view.size = Vector2(size.x, size.y - TOP - 85 + ROOM)
@@ -276,6 +297,8 @@ func _fit_picture(i: int) -> void:
 	var b := _pic_box(i)
 	pic.position = b.position - _box(i).position
 	pic.size = b.size
+	if _cells[i].has_node("Cloud"):
+		_cells[i].get_node("Cloud").sit_in(Rect2(pic.position, pic.size))
 	if i == _at:
 		_fit_ring()
 
@@ -350,6 +373,10 @@ func _cell(i: int) -> void:
 	# A made-up cover says it already.
 	name_.visible = not back.visible
 	c.add_child(name_)
+	if g is RommGame:
+		var cloud := CloudMark.new(_tile.y)
+		cloud.show_value(progress_of.call(g))
+		c.add_child(cloud)
 	_strip.add_child(c)
 	_art.show_loader(c, g, _tile.y)
 	_cells[i] = c
@@ -363,7 +390,7 @@ func _mark_names() -> void:
 
 
 func _art_came(id: String, texture: Texture2D) -> void:
-	if texture == null or not id.begins_with(_kind() + "/rom:"):
+	if texture == null or not (id.begins_with(_kind() + "/rom:") or id.begins_with(_kind() + "/romm:")):
 		return
 	for i: int in _cells:
 		if _kind() + "/" + _games[i].key() == id:
@@ -383,6 +410,13 @@ func _art_came(id: String, texture: Texture2D) -> void:
 
 func is_showing(g: Game) -> bool:
 	return _cells.keys().any(func(i: int) -> bool: return _games[i] == g)
+
+
+## What comes from the server got further.
+func show_progress() -> void:
+	for i: int in _cells:
+		if _cells[i].has_node("Cloud"):
+			_cells[i].get_node("Cloud").show_value(progress_of.call(_games[i]))
 
 
 ## `g` has a cover now, or another one.
@@ -486,9 +520,11 @@ class MadeUpCover:
 		mouse_filter = MOUSE_FILTER_IGNORE
 		add_theme_stylebox_override("panel", Look.box(SystemPicture.tint(g.system), radius))
 		var shape := SystemPicture.new(g.system, false)
-		shape.anchor_left = 0.5
+		# Beside the cloud, if there is one, on a narrow cover too.
+		var aside := 0.4 if g is RommGame else 0.0
+		shape.anchor_left = 0.5 - aside
 		shape.anchor_top = 0.5
-		shape.anchor_right = 1.0
+		shape.anchor_right = 1.0 - aside
 		shape.anchor_bottom = 1.0
 		shape.modulate.a = 0.35
 		add_child(shape)

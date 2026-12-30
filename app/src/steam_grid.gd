@@ -13,12 +13,19 @@ const PARTS := {
 ## are the same.
 signal busy(game: Game, on: bool)
 signal going(done: int, of: int)
+## `cover_all` ended before all were here: "refused", "offline", "server" or
+## "full".
+signal stopped(how: String)
+## How the service took the key, each time it was asked, see `outcome`.
+signal answered(how: String)
 
 var web: Web
 ## SteamGridDB's own numbers for games that are not on Steam.
 var _ids := {}
 var _round := 0
 var _of := 0
+## How the last question went.
+var _how := ""
 
 
 static func _base() -> String:
@@ -30,6 +37,24 @@ func _headers() -> PackedStringArray:
 	return PackedStringArray(["Authorization: Bearer " + Accounts.read("steamgriddb", "key")])
 
 
+## A key that is refused, no internet and trouble at the other end are three
+## things, and only the first is for the player to put right. A 403 without an
+## answer in JSON comes from something in between.
+static func outcome(code: int, json: Variant) -> String:
+	if code in [200, 404]:
+		return "ok"
+	if code == 401 or (code == 403 and json is Dictionary):
+		return "refused"
+	return "offline" if code == 0 else "server"
+
+
+func _ask(path: String, done: Callable) -> void:
+	web.ask(_base() + path, _headers(), func(code: int, json: Variant) -> void:
+		_how = outcome(code, json)
+		answered.emit(_how)
+		done.call(code, json))
+
+
 ## `done` gets "ok", "refused" or "offline".
 func check(done: Callable) -> void:
 	web.ask(_base() + "/search/autocomplete/hades", _headers(), func(code: int, _json: Variant) -> void:
@@ -39,11 +64,14 @@ func check(done: Callable) -> void:
 ## `done` gets `{ url, thumb, by }` each, the best liked first, or null when
 ## the service could not be asked.
 func options(g: Game, part: String, done: Callable) -> void:
-	_where(g, func(where: String) -> void:
+	_where(g, func(where: Variant) -> void:
+		if where == null:
+			Web.tell(done, null)
+			return
 		if where == "":
 			Web.tell(done, [])
 			return
-		web.ask("%s/%s/%s?%s" % [_base(), PARTS[part][0], where, PARTS[part][1]], _headers(), func(code: int, json: Variant) -> void:
+		_ask("/%s/%s?%s" % [PARTS[part][0], where, PARTS[part][1]], func(code: int, json: Variant) -> void:
 			Web.tell(done, read(json) if code == 200 else [] if code == 404 else null)))
 
 
@@ -69,7 +97,7 @@ static func is_theirs(url: Variant) -> bool:
 ## `done` gets rows `[number, name, year]` for games with a name like `text`,
 ## or null when the service could not be asked.
 func search(text: String, done: Callable) -> void:
-	web.ask(_base() + "/search/autocomplete/" + text.uri_encode(), _headers(), func(code: int, json: Variant) -> void:
+	_ask("/search/autocomplete/" + text.uri_encode(), func(code: int, json: Variant) -> void:
 		Web.tell(done, read_games(json) if code == 200 else [] if code == 404 else null))
 
 
@@ -100,6 +128,8 @@ static func set_match(g: Game, id: int, name_: String) -> void:
 	Prefs.write("art/matches", all)
 
 
+## `done` gets null when the service could not be asked. That is not the same as
+## a game it does not know, which is remembered.
 func _where(g: Game, done: Callable) -> void:
 	if not match_of(g).is_empty():
 		done.call("game/%d" % int(match_of(g)[0]))
@@ -110,12 +140,14 @@ func _where(g: Game, done: Callable) -> void:
 	elif _ids.has(g.key()):
 		done.call(_ids[g.key()])
 	else:
-		web.ask(_base() + "/search/autocomplete/" + g.plain_title().uri_encode(), _headers(), func(code: int, json: Variant) -> void:
+		_ask("/search/autocomplete/" + g.plain_title().uri_encode(), func(code: int, json: Variant) -> void:
+			if code not in [200, 404]:
+				done.call(null)
+				return
 			var found := ""
 			if code == 200 and json is Dictionary and json.get("data") is Array and not json.data.is_empty():
 				found = "game/%d" % int(json.data[0].get("id", 0))
-			if code != 0:
-				_ids[g.key()] = found
+			_ids[g.key()] = found
 			done.call(found))
 
 
@@ -136,13 +168,19 @@ static func dress(g: Game, covers: bool) -> void:
 	var files := DirAccess.get_files_at(dir)
 	for file in files:
 		var part := file.get_basename()
-		if file.get_extension() in ["none", "own"]:
+		if file.get_extension() in ["none", "own", "new"] or not SafeFile.is_there(dir + "/" + file):
 			continue
 		if part in ["square", "hero", "logo"]:
 			g.set(part, dir + "/" + file)
 	for file in files:
-		if covers and g.square == "" and file.begins_with("auto.") and file != "auto.none" and "square.own" not in files:
+		if covers and g.square == "" and _is_auto(file) and "square.own" not in files and SafeFile.is_there(dir + "/" + file):
 			g.square = dir + "/" + file
+
+
+## A cover that was fetched for every game. A name with more behind it is one
+## that is only just being written.
+static func _is_auto(file: String) -> bool:
+	return file.begins_with("auto.") and file.get_extension() not in ["none", "new"]
 
 
 ## `done` gets true once `url` is the picture for `part`.
@@ -151,19 +189,20 @@ func choose(g: Game, part: String, url: String, done: Callable) -> void:
 		if code != 200 or body.size() < 12:
 			Web.tell(done, false)
 			return
-		undo(g, part)
-		DirAccess.make_dir_recursive_absolute(folder(g))
-		var f := FileAccess.open("%s/%s.%s" % [folder(g), part, url.get_extension().get_slice("?", 0).left(5)], FileAccess.WRITE)
-		if f:
-			f.store_buffer(body)
-			f.close()
-		Web.tell(done, f != null))
+		var file := "%s.%s" % [part, url.get_extension().get_slice("?", 0).left(5)]
+		var good := SafeFile.write(folder(g) + "/" + file, body)
+		_how = "ok" if good else "full"
+		if good:
+			# The one before goes only now, or a full drive would take both.
+			undo(g, part, file)
+		Web.tell(done, good))
 
 
-static func undo(g: Game, part: String) -> void:
+## `but`: the file that stays.
+static func undo(g: Game, part: String, but := "") -> void:
 	if DirAccess.dir_exists_absolute(folder(g)):
 		for file in DirAccess.get_files_at(folder(g)):
-			if file.get_basename() == part:
+			if file.get_basename() == part and file != but:
 				DirAccess.remove_absolute(folder(g) + "/" + file)
 
 
@@ -183,7 +222,7 @@ func cover_all(games: Array[Game], each: Callable) -> void:
 	for g in games:
 		var dir := folder(g)
 		var files := Array(DirAccess.get_files_at(dir)) if DirAccess.dir_exists_absolute(dir) else []
-		if not files.any(func(f: String) -> bool: return f.begins_with("auto.")):
+		if not files.any(func(f: String) -> bool: return f == "auto.none" or (_is_auto(f) and SafeFile.is_there(dir + "/" + f))):
 			missing.append(g)
 	_of = missing.size()
 	_cover_next(missing, each, _round)
@@ -206,8 +245,7 @@ func _cover_next(missing: Array[Game], each: Callable, round_: int) -> void:
 		if found == null:
 			# Offline, or the key was refused: the rest would fail as well.
 			busy.emit(g, false)
-			if round_ == _round:
-				going.emit(_of, _of)
+			_end_early(round_)
 			return
 		if found.is_empty():
 			DirAccess.make_dir_recursive_absolute(folder(g))
@@ -219,4 +257,13 @@ func _cover_next(missing: Array[Game], each: Callable, round_: int) -> void:
 			busy.emit(g, false)
 			if ok:
 				each.call(g)
+			elif _how == "full":
+				_end_early(round_)
+				return
 			_cover_next(missing, each, round_)))
+
+
+func _end_early(round_: int) -> void:
+	if round_ == _round:
+		going.emit(_of, _of)
+		stopped.emit(_how)

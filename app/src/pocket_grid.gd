@@ -406,7 +406,7 @@ func _system_tile(g: Game, px: Vector2) -> Control:
 	var back := Panel.new()
 	back.mouse_filter = MOUSE_FILTER_IGNORE
 	back.add_theme_stylebox_override("panel", Look.box(SystemPicture.tint(g.id), _radius(), 8))
-	var pic := SystemPicture.new(g.id, true, g.count)
+	var pic := SystemPicture.new(g.id, true, g.count_text())
 	pic.size = px
 	back.add_child(pic)
 	return back

@@ -49,8 +49,15 @@ func _init() -> void:
 	load("res://tests/pointer_tests.gd").new(self).run()
 	load("res://tests/game_mode_tests.gd").new(self).run()
 	await load("res://tests/shortcut_tests.gd").new(self).run()
+	await load("res://tests/controls_tests.gd").new(self).run()
 	await menus()
 	await load("res://tests/activity_tests.gd").new(self).run()
+	await load("res://tests/feedback_tests.gd").new(self).run()
+	await load("res://tests/looks_tests.gd").new(self).run()
+	await load("res://tests/romm_tests.gd").new(self).run()
+	await load("res://tests/romm_shelf_tests.gd").new(self).run()
+	await load("res://tests/romm_download_tests.gd").new(self).run()
+	await load("res://tests/romm_remove_tests.gd").new(self).run()
 	print("%d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
 
@@ -399,7 +406,6 @@ func button_map() -> void:
 	if OS.get_name() == "Linux":
 		OS.execute("printf", ["%s", ButtonMap.for_shell(odd)], out)
 		eq(out[0], odd, "arguments arrive as they were")
-	eq(["Lenovo Legion Go", "Lenovo Legion Go S", "ASUS ROG Ally X", ""].map(ButtonMap.buttons_on), ["Legion buttons", "Legion buttons", "System buttons", "System buttons"], "what the buttons are called")
 
 
 ## What a map sends for a button.

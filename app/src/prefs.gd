@@ -58,6 +58,12 @@ const DEFAULTS := {
 	"roms/resume": false,
 	## Keys of ROM games with a tile of their own.
 	"roms/pinned": [],
+	## Show the games of the RomM server that are not on this device.
+	"romm/show": true,
+	## Where its games go, one of the ROM folders. "" for the first there is.
+	"romm/folder": "",
+	## What waits for the player in Activity and was looked at there, by id.
+	"activity/seen": [],
 	## Emulators the player added, see OwnEmulators.
 	"emulators/own": [],
 	## `{ id: "ours" or "own" }`: with whose settings each one starts.
@@ -105,7 +111,18 @@ static func write(key: String, value: Variant) -> void:
 	_read(key)
 	var at := key.split("/")
 	_file.set_value(at[0], at[1], value)
-	_file.save(FILE)
+	SafeFile.write_text(FILE, _file.encode_to_text())
+	_lock.unlock()
+
+
+## Takes the choice out, so that the default counts again, a later one too.
+static func remove(key: String) -> void:
+	_lock.lock()
+	_read(key)
+	var at := key.split("/")
+	if _file.has_section_key(at[0], at[1]):
+		_file.erase_section_key(at[0], at[1])
+		SafeFile.write_text(FILE, _file.encode_to_text())
 	_lock.unlock()
 
 

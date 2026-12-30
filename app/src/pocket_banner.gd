@@ -100,7 +100,10 @@ func show_game(g: Game) -> void:
 	_play_text.text = "Open" if g.is_system() else "Play"
 	_show_shape(g)
 	if g.is_system():
-		_facts.add_child(Look.fact("game-controller", "1 game" if g.count == 1 else "%d games" % g.count, Look.BLUE))
+		if g.count > 0 or g.away == 0:
+			_facts.add_child(Look.fact("game-controller", g.count_text(), Look.BLUE))
+		if g.away > 0:
+			_facts.add_child(Look.fact("cloud", g.away_text(), Look.BLUE))
 	else:
 		_facts.add_child(Look.fact({"steam": "steam-logo", "rom": "disc"}.get(g.store, "storefront"), g.store_name(), Look.BLUE))
 	_facts.add_child(Look.fact("clock", g.playtime_text(), Look.AMBER))

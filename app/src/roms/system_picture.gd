@@ -11,14 +11,14 @@ const KIND := {
 
 var system := ""
 var _named: bool
-var _count: int
+var _more: String
 
 
-## `named`: with the name below the shape. `count`: and how many games.
-func _init(id: String, named := true, count := 0) -> void:
+## `named`: with the name below the shape, and `more` in small letters.
+func _init(id: String, named := true, more := "") -> void:
 	system = id
 	_named = named
-	_count = count
+	_more = more
 	mouse_filter = MOUSE_FILTER_IGNORE
 	resized.connect(queue_redraw)
 
@@ -37,9 +37,9 @@ func _draw() -> void:
 		while big > 9 and font.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > size.x * 0.86:
 			big -= 1
 		text = size.y * 0.3
-		draw_string(font, Vector2(0, size.y * (0.83 if _count > 0 and size.y > 100 else 0.86)), name_, HORIZONTAL_ALIGNMENT_CENTER, size.x, big, Look.c.text)
-		if _count > 0 and size.y > 100:
-			draw_string(Look.font(700), Vector2(0, size.y * 0.93), "1 game" if _count == 1 else "%d games" % _count, HORIZONTAL_ALIGNMENT_CENTER, size.x, clampi(int(size.y * 0.09), 11, 22), Look.c.muted)
+		draw_string(font, Vector2(0, size.y * (0.83 if _more != "" and size.y > 100 else 0.86)), name_, HORIZONTAL_ALIGNMENT_CENTER, size.x, big, Look.c.text)
+		if _more != "" and size.y > 100:
+			draw_string(Look.font(700), Vector2(0, size.y * 0.93), _more, HORIZONTAL_ALIGNMENT_CENTER, size.x, clampi(int(size.y * 0.09), 11, 22), Look.c.muted)
 	var side := minf(size.x, size.y - text) * (0.72 if _named else 0.86)
 	var at := Vector2((size.x - side) / 2, (size.y - text - side) / 2 + size.y * 0.03)
 	draw_set_transform(at, 0.0, Vector2.ONE * side / 100.0)

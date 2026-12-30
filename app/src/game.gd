@@ -39,8 +39,10 @@ var epic_item := ""
 ## Only for ROMs: the system, see RomSystems, and the file to start.
 var system := ""
 var path := ""
-## Only for a system's own tile: how many games it has.
+## Only for a system's own tile: how many games it has here, and how many more
+## are only on the player's RomM server.
 var count := 0
+var away := 0
 
 
 ## Ids become part of links and file names, so nothing else gets through.
@@ -54,7 +56,7 @@ func plain_title() -> String:
 
 
 func store_name() -> String:
-	if store in ["rom", "system"]:
+	if store in ["rom", "romm", "system"]:
 		return RomSystems.name_of(system)
 	return {"steam": "Steam", "epic": "Epic"}.get(store, store)
 
@@ -71,6 +73,20 @@ func by_heroic() -> bool:
 ## A system on the home screen, which opens a page with its games.
 func is_system() -> bool:
 	return store == "system"
+
+
+## The file it is, which tells games with the same title apart.
+func file() -> String:
+	return path
+
+
+## How many games a system has.
+func count_text() -> String:
+	return away_text() if count == 0 and away > 0 else "1 game" if count == 1 else "%d games" % count
+
+
+func away_text() -> String:
+	return "%d on your server" % away
 
 
 func key() -> String:

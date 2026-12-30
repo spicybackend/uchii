@@ -23,7 +23,7 @@ func _ready() -> void:
 
 func want(id: String) -> void:
 	var url := Borders.url(id)
-	if url == "" or FileAccess.file_exists(Borders.file_of(id)):
+	if url == "" or SafeFile.is_there(Borders.file_of(id)):
 		_work(id, PackedByteArray())
 		return
 	_web.fetch(url, func(code: int, body: PackedByteArray) -> void:
@@ -54,11 +54,8 @@ static func _make(id: String, system: String, size: Vector2i, body: PackedByteAr
 	if not body.is_empty():
 		if Art.decode(body) == null:
 			return null
-		DirAccess.make_dir_recursive_absolute(Borders.file_of(id).get_base_dir())
-		var f := FileAccess.open(Borders.file_of(id), FileAccess.WRITE)
-		if f == null or not f.store_buffer(body):
+		if not SafeFile.write(Borders.file_of(id), body):
 			return null
-		f.close()
 	var m := Borders.make(id, system, size)
 	if m == null:
 		return null

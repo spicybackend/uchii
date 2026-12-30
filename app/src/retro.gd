@@ -4,9 +4,13 @@ extends Node
 ## The unlocking itself happens in the emulator.
 
 signal changed
+## How it took the key, each time it was asked: "ok", "refused" or "offline".
+signal answered(how: String)
 
 const KEPT := "user://retro.json"
 const EVERY := 30 * 60
+## Without internet it asks again after this long.
+const SOON := 4 * 60
 const PICTURES := "https://media.retroachievements.org"
 
 var web: Web
@@ -41,13 +45,28 @@ func check(done: Callable) -> void:
 	web.ask(url, PackedStringArray(["User-Agent: Uchii"]), func(code: int, json: Variant) -> void:
 		if code == 200 and json is Dictionary and json.has("TotalPoints"):
 			facts = read(json)
-			var f := FileAccess.open(KEPT, FileAccess.WRITE)
-			if f:
-				f.store_string(JSON.stringify(facts))
+			SafeFile.write_text(KEPT, JSON.stringify(facts))
+			answered.emit("ok")
 			changed.emit()
 			Web.tell(done, "ok")
-		else:
-			Web.tell(done, "refused" if code in [200, 401, 403, 404, 422] else "offline"))
+			return
+		var how := outcome(code, json)
+		if how == "offline":
+			_asked -= EVERY - SOON
+		answered.emit(how)
+		changed.emit()
+		Web.tell(done, how))
+
+
+## For an answer without points. One that is no JSON is not from the service,
+## but from something in between, such as the page of a hotel.
+static func outcome(code: int, json: Variant) -> String:
+	return "refused" if code == 401 or (code in [200, 403, 404, 422] and json != null) else "offline"
+
+
+## Why there is nothing to show: "none" without a key, "refused", or "waiting".
+static func missing() -> String:
+	return "none" if not Accounts.has("retro") else "refused" if Accounts.is_refused("retro") else "waiting"
 
 
 func forget() -> void:
