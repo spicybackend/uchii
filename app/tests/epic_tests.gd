@@ -14,7 +14,7 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	history()
 	reading()
 	links()
@@ -23,7 +23,7 @@ func run() -> void:
 	places()
 	closing()
 	plays()
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 ## A line of the history, for an installation called `key`.

@@ -30,12 +30,7 @@ func add(g: Game, seconds: int, now: int) -> void:
 	var p: Variant = _plays.get(g.key())
 	var before := _number(p.get("seconds")) if p is Dictionary else 0.0
 	_plays[g.key()] = {"seconds": before + seconds, "last": now}
-	# Beside it first, so a crash cannot leave half a file.
-	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(_plays))
-		f.close()
-		DirAccess.rename_absolute(path + ".new", path)
+	SafeFile.write_text(path, JSON.stringify(_plays))
 
 
 static func _number(v: Variant) -> float:

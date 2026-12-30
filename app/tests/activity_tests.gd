@@ -34,7 +34,7 @@ func says() -> void:
 	a.go("x", "Getting covers", "SNES", "2 of 4", 0.5)
 	t.eq([_said(a), a.look().value], [["ring", "Getting covers", "2 of 4"], 0.5], "and counts along")
 	now = 4600
-	t.eq(_said(a), ["ring", "", ""], "later only the ring is left")
+	t.eq(_said(a), ["ring", "Getting covers", "2 of 4"], "for as long as it goes on, as the player started it")
 	a.go("y", "Installing Dolphin", "", "0%", 0.0)
 	now = 5200
 	t.eq([_said(a), a.look().value], [["ring", "2 things going on", ""], 0.25], "two share one ring")
@@ -44,7 +44,7 @@ func says() -> void:
 	now = 9100
 	t.eq(_said(a), ["good", "SNES has its covers", ""], "one after the other")
 	now = 9300
-	t.eq(_said(a), ["bad", "Dolphin was not installed", "See Activity"], "then what went wrong")
+	t.eq(_said(a), ["bad", "Dolphin was not installed", ""], "then what went wrong")
 	now = 17400
 	t.eq([_said(a), a.summary()], [["dot", "", ""], "Something went wrong"], "a dot stays")
 	a.see()

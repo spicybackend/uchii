@@ -23,8 +23,9 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 
 ## What it does
 
-- **Your games together.** Installed Steam games, and Epic games, whether you installed them with the [Epic Games Launcher](https://launcher.epicgames.com) or with [Heroic](https://heroicgameslauncher.com).
+- **Your games together.** Installed Steam games, and Epic games, whether you installed them with the [Epic Games Launcher](https://launcher.epicgames.com) or with [Heroic](https://heroicgameslauncher.com). On Windows, games from the Xbox app too.
 - **Your ROMs too.** Uchii finds them in any folder, tidy or not, gives each system a page with covers, and starts a game straight away in its emulator. It can install the emulator for you, or use one you installed yourself. Linux only for now.
+- **Games from your own server.** Connect [RomM](https://romm.app), and the ROMs you keep at home stand among the others. Download one when you want to play it. [How to set it up](https://uchii.spicybackend.dev/docs/romm/).
 - **A home you arrange.** Hold X on any tile to move it where you like, or keep your games sorted by last played, install date, name or play time. Add widgets: continue playing, most played, a clock, your screenshots and more.
 - **Quick settings.** Volume, brightness and power. On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber) they open over a running game too, and can close it.
 - **Your colours.** Light, dark or by the time of day, with seven accent colours or your own.
@@ -45,7 +46,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 | Legion Go with Bazzite | [Linux handhelds](#linux-handhelds) | Used and tested here |
 | Steam Deck, ROG Ally, Legion Go S and others with SteamOS or Bazzite | [Linux handhelds](#linux-handhelds) | Should work, not officially tested |
 | A Linux computer | [Linux computers](#linux-computers) | Checked that it starts on Ubuntu 22.04, Debian 12, Fedora 41 and Arch |
-| A handheld or computer with Windows | [Windows](#windows) | Early: only tried under Proton, not on Windows itself |
+| A handheld or computer with Windows | [Windows](#windows) | Early: tried on Windows 11 in a virtual machine, not on a handheld |
 
 Tried it on something else? Please [say how it went](https://github.com/spicybackend/uchii/issues).
 
@@ -133,7 +134,7 @@ The table has the names of an Xbox controller. On screen you see those of the co
 <summary><b>The two extra buttons on a Legion Go</b></summary>
 <br>
 
-While Uchii shows, they open its menu and quick settings. In a game started from Uchii the left one opens Steam's menu, and the right one opens Uchii's quick settings over the game. **Settings > Controls** can give both back to Steam, or swap them with View and Menu. Your own button map returns when Uchii closes.
+While Uchii shows, they open its menu and quick settings. In a game started from Uchii the left one opens Steam's menu, and the right one opens Uchii's quick settings over the game. **Settings > Controls > Buttons on your Legion Go** shows where they are and what each opens, can give both back to Steam, and can swap them with View and Menu. Other handhelds have the same page with their own name. Your own button map returns when Uchii closes.
 
 </details>
 
@@ -154,11 +155,12 @@ You need none. To add one, open **Settings > Accounts** and scan the code with a
 
 Uchii has no account, no ads and no tracking.
 
-- It **reads** the files Steam, the Epic Games Launcher and Heroic keep on your computer: installed games, play time, achievements, artwork and screenshots. Of the Epic Games Launcher it opens only the list of games and their pictures.
+- It **reads** the files Steam, the Epic Games Launcher, Heroic and, on Windows, the Xbox app keep on your computer: installed games, play time, achievements, artwork and screenshots. Of the Epic Games Launcher it opens only the list of games and their pictures.
 - It **writes** nothing there except its own cover, banner and logo in Steam.
 - It **fetches** missing art from Steam's and Epic's servers, and trailers only if you turn them on.
 - With ROMs it also **fetches** covers from libretro's picture server, which sees the names of the games in the systems you open. You can turn that off. RetroArch's cores come from libretro and emulators from Flathub, only when you start or install one. Borders made by the community come from GitHub, only when you open the page to choose one.
-- It only **reads** your ROMs and BIOS files.
+- It **reads** your ROMs and BIOS files, and never changes or deletes those you put there. If you connect your own RomM server, it **writes** the games you download into your ROM folders, never over a file that is there. It **deletes** one of them only when you choose **Remove download**, and only if the file has not changed since.
+- From that server it **fetches** the list of your games, their covers and the games you download. Nobody else is asked, and nothing on the server is changed.
 - It **sends** a report when something breaks only if you say so: one at a time, or always, in **Settings > Problems and reports**. A report has the version, your device, the controllers and what went wrong. It leaves out names of games, files and people. Reports go to [Sentry](https://sentry.io), which is told not to keep your IP address or look up where you are.
 - Your **keys** stay on your computer, readable only by you, and go only to the service they are for.
 - Settings, art and logs are in `~/.local/share/uchii`, or `%APPDATA%\uchii` on Windows.

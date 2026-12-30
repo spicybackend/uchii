@@ -7,6 +7,8 @@ signal got(game: Game)
 signal busy(game: Game, on: bool)
 ## Over when both are the same.
 signal going(done: int, of: int)
+## It ended before all were here: "offline" or "full".
+signal stopped(how: String)
 
 const NAMES := {"hero": "library_hero.jpg", "cover": "library_600x900.jpg", "logo": "logo.png"}
 
@@ -29,7 +31,7 @@ func fill(games: Array[Game]) -> void:
 			if g.get(part) != "" or not g.art_urls.has(part) or not Game.safe_id(g.id):
 				continue
 			var file := "user://art/%s/%s/%s" % [g.store, g.id, NAMES[part]]
-			if FileAccess.file_exists(file):
+			if SafeFile.is_there(file):
 				g.set(part, file)
 				_tell.call_deferred(g)
 			elif not FileAccess.file_exists(file + ".none"):
@@ -70,17 +72,18 @@ func _finished(result: int, code: int, _headers: PackedStringArray, body: Packed
 	if result != RESULT_SUCCESS:
 		# Offline: leave the rest for next time.
 		stop()
+		stopped.emit("offline")
 		return
-	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
-	if code == 200:
-		var f := FileAccess.open(file, FileAccess.WRITE)
-		if f:
-			f.store_buffer(body)
-			f.close()
-			g.set(part, file)
-			got.emit(g)
+	if code == 200 and not body.is_empty():
+		if not SafeFile.write(file, body):
+			# The next one would not fit either.
+			stop()
+			stopped.emit("full")
+			return
+		g.set(part, file)
+		got.emit(g)
 	elif code == 404:
 		# Remember that there is none, so it is not asked for at every start.
-		FileAccess.open(file + ".none", FileAccess.WRITE)
+		SafeFile.write(file + ".none", PackedByteArray())
 	_tell_far()
 	_next()

@@ -26,6 +26,10 @@ Press up from the top row to reach the status bar, and **A** there to open [Acti
 
 <kbd>Space</kbd> also works as <kbd>Enter</kbd>, and <kbd>Backspace</kbd> as <kbd>Escape</kbd>.
 
+## Mouse and trackpad
+
+Move the mouse or trackpad, and a gloved hand appears in your accent colour. It also follows your finger while you drag, and goes when you let go. The controller and the keyboard hide it.
+
 ## Touch
 
 - Drag to scroll. Flick, and it rolls on for a moment; touch it to stop it.
@@ -40,9 +44,9 @@ Search has its own on-screen letters, so you can type with a finger too.
 
 ## Swap A and B
 
-If your hands expect A and B the other way round, open **Settings > Controls** and choose **Confirm with**. It switches between the **bottom button** and the **right button**, and shows what that one is called on your controller. The hints on screen follow your choice, and so does holding: with the right button, hold that one for a menu.
+If your hands expect A and B the other way round, open **Settings > Controls** and choose **Confirm in Uchii with**. It switches between the **bottom button** and the **right button**, and shows what that one is called on your controller. The hints on screen follow your choice, and so does holding: with the right button, hold that one for a menu. In games, A and B stay as they are.
 
-<div class="setting-preview" aria-hidden="true"><span class="setting-name">Confirm with</span><span class="setting-choices"><span class="choice on"><span class="choice-glyph">A</span>Bottom button</span><span class="choice"><span class="choice-glyph">B</span>Right button</span></span></div>
+<div class="setting-preview" aria-hidden="true"><span class="setting-name">Confirm in Uchii with</span><span class="setting-choices"><span class="choice on"><span class="choice-glyph">A</span>Bottom button</span><span class="choice"><span class="choice-glyph">B</span>Right button</span></span></div>
 
 ## Button icons
 
@@ -60,7 +64,7 @@ Tick **In colour** there to give them the colours of the real ones. These pages 
 
 ## Fast forward
 
-Two buttons together speed up an emulated game: hold **View** and press **RT**. **Settings > Controls > Fast forward in emulated games** changes them, see [Playing emulated games](/docs/emulated-play/#fast-forward).
+Two buttons together speed up an emulated game: on a Legion Go in Game Mode the **right Legion button** and **RT**, elsewhere **View** and **RT**. In **Settings > Controls > Fast forward in emulated games > Buttons** you press the ones you want instead, see [Playing emulated games](/docs/emulated-play/#fast-forward).
 
 ## The extra buttons on a Legion Go
 
@@ -71,17 +75,49 @@ The Legion Go has two extra buttons beside the screen. Uchii uses them through I
 
 Your own button map comes back when Uchii closes. If Uchii stops by accident, a small helper puts it back for you.
 
-### Their settings
+### See and change what they do
 
-These show in **Settings > Controls** only when Uchii finds the buttons. On handhelds other than the Legion Go, the first one is called **System buttons in Uchii**.
+**Settings > Controls > Buttons on your Legion Go** draws your handheld, with a line from each of the four special buttons to what it opens, in Uchii and in games. The page has the name of your own device, and shows only when Uchii finds the buttons.
+
+- **Press one of the four**, and it lights up in the drawing. It opens nothing while you are on this page.
+- **As built** and **Swapped** are the two layouts. Go to the other one, and the page shows what it would change. **A** uses it, **B** leaves everything as it was. With a finger, tap once to look and once more to use it.
 
 | Setting | Choices | What it does |
 |---|---|---|
-| **Legion buttons in Uchii** | **Uchii menus**, **Steam menus** | Give both buttons back to Steam while Uchii shows |
-| **Swap them with View and Menu** | **On**, **Off** | The two buttons trade places with View and Menu, in games too |
-| **Quick settings button in games** | **Uchii**, **Steam** | What the right button opens in a game. Shows only in Game Mode |
+| **As built**, **Swapped** | | Swapped, the two extra buttons trade places with View and Menu, in games too |
+| **In Uchii** | **Uchii's menus**, **Steam's menus** | What the two open while Uchii shows |
+| **Quick settings in games** | **Uchii's**, **Steam's** | Which quick settings open in a game. Shows only in Game Mode |
+| **Reset these buttons** | | Puts these three back to how they were at first |
 
-Each starts on the first choice, except the swap, which starts off.
+Each starts on the first choice. “In games” is for games you start from Uchii: in others, the buttons open Steam's menus. In emulated games a short press opens the quick settings, because holding the same button is for [fast forward](#fast-forward).
+
+If the page says that Uchii could not set the buttons, InputPlumber did not take the change. Uchii tries again every few seconds.
+
+### Which handhelds have a drawing
+
+| Handheld | The two extra buttons |
+|---|---|
+| Legion Go, Legion Go 2 | **Left Legion**, **Right Legion** |
+| Legion Go S | **Left system button**, **Right system button** |
+| ROG Ally, ROG Ally X | **Command Center**, **Armoury Crate** |
+| ROG Xbox Ally, ROG Xbox Ally X | **Xbox**, **Library** |
+
+Others show a plain handheld without lines, and call them **System button 1** and **2**. Press one to find out which it is. The drawings follow the makers' guides; only the one of the Legion Go was compared with a real device so far.
+
+### With the swap on
+
+| Button | In Uchii | In a game started from Uchii |
+|---|---|---|
+| **View** | Uchii's menu | Steam's menu |
+| **Menu** | Uchii's quick settings | Uchii's quick settings |
+| **Left Legion** | Uchii's quick settings | The game's View |
+| **Right Legion** | Uchii's menu | The game's Menu |
+
+Shortcuts move along: to fast forward, hold **Menu** and press **RT**. The hints on screen show the buttons that really do it. Another controller you connect is not swapped, so there it is **View** and **RT**.
+
+## Start again
+
+**Settings > Controls > Reset controls** puts everything about the controls back to how it was at first: the buttons on your handheld, the button that confirms, the button icons and fast forward. It asks first.
 
 ## Next
 

@@ -1,6 +1,7 @@
 class_name SystemControl
 extends Node
-## Volume, brightness and power mode. SteamOS Manager takes no power changes
+## Volume, brightness, power mode and sleep. On Windows a small program of ours
+## does it, see WindowsHelper. SteamOS Manager takes no power changes
 ## from programs that Steam started, so there that row does not show.
 ## Reads and writes happen on a worker, so
 ## the picture never stops, and only the last of many quick changes is sent.
@@ -15,6 +16,7 @@ var muted := false
 var brightness := -1.0
 var power := ""
 var powers: Array[String] = []
+var can_sleep := OS.get_name() == "Linux"
 
 var _light := ""
 var _light_max := 1
@@ -23,10 +25,13 @@ var _busy := false
 
 
 func read() -> void:
+	if WindowsHelper.is_here():
+		WorkerThreadPool.add_task(func() -> void:
+			_got.call_deferred(WindowsHelper.read(WindowsHelper.run(["status"]))))
 	if OS.get_name() != "Linux":
 		return
 	WorkerThreadPool.add_task(func() -> void:
-		var got := {"volume": -1.0, "muted": false, "brightness": -1.0, "power": "", "powers": [] as Array[String], "light": "", "max": 1}
+		var got := {"volume": -1.0, "muted": false, "brightness": -1.0, "power": "", "powers": [] as Array[String], "light": "", "max": 1, "sleeps": true}
 		var out := _run("wpctl", ["get-volume", "@DEFAULT_AUDIO_SINK@"])
 		if out.begins_with("Volume: "):
 			got.volume = clampf(out.get_slice(" ", 1).to_float(), 0.0, 1.0)
@@ -69,6 +74,9 @@ func set_volume(to: float) -> void:
 	volume = clampf(to, 0.0, 1.0)
 	muted = false
 	_send("volume", func() -> void:
+		if WindowsHelper.is_here():
+			WindowsHelper.run(["volume", "%.2f" % volume])
+			return
 		_run("wpctl", ["set-mute", "@DEFAULT_AUDIO_SINK@", "0"])
 		_run("wpctl", ["set-volume", "@DEFAULT_AUDIO_SINK@", "%.2f" % volume]))
 
@@ -77,6 +85,9 @@ func set_brightness(to: float) -> void:
 	# Never fully dark: there would be nothing left to see to turn it up again.
 	brightness = clampf(to, 0.1, 1.0)
 	_send("brightness", func() -> void:
+		if WindowsHelper.is_here():
+			WindowsHelper.run(["brightness", str(roundi(brightness * 100))])
+			return
 		var f := FileAccess.open(_light, FileAccess.READ_WRITE)
 		if f:
 			f.store_string(str(maxi(1, roundi(to_light(brightness) * _light_max)))))
@@ -84,10 +95,17 @@ func set_brightness(to: float) -> void:
 
 func set_power(to: String) -> void:
 	power = to
-	_send("power", func() -> void: _run("steamosctl", ["set-performance-profile", power]))
+	_send("power", func() -> void:
+		if WindowsHelper.is_here():
+			WindowsHelper.run(["power", power])
+		else:
+			_run("steamosctl", ["set-performance-profile", power]))
 
 
 func sleep() -> void:
+	if WindowsHelper.is_here():
+		WorkerThreadPool.add_task(func() -> void: WindowsHelper.run(["sleep"]))
+		return
 	OS.create_process("systemctl", ["suspend"])
 
 
@@ -97,8 +115,9 @@ func _got(g: Dictionary) -> void:
 	brightness = g.brightness
 	power = g.power
 	powers = g.powers
-	_light = g.light
-	_light_max = g.max
+	can_sleep = g.sleeps
+	_light = g.get("light", "")
+	_light_max = g.get("max", 1)
 	changed.emit()
 
 

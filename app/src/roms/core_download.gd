@@ -14,7 +14,7 @@ var _crc := ""
 
 static func base() -> String:
 	var custom := OS.get_environment("UCHII_CORES")
-	return custom if custom != "" else RetroArchSetup.CORES
+	return custom if custom != "" else RetroArchSetup.CORES % ("windows" if WindowsEmulators.is_here() else "linux")
 
 
 func _init(which: String) -> void:

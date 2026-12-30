@@ -1,13 +1,17 @@
 extends Node
 ## Opens the home screen, or with `-- --panel` only the quick settings, over a
 ## game. With `-- --steam-art` it only gives our shortcut in Steam its pictures;
-## install.sh does that.
+## install.sh does that. With `-- --with-game-mode` it asks Steam for the home
+## screen, see GameModeStart.
 
 
 func _ready() -> void:
 	if "--steam-art" in OS.get_cmdline_user_args():
 		SteamShelf.dress()
 		get_tree().quit()
+		return
+	if "--with-game-mode" in OS.get_cmdline_user_args():
+		add_child(GameModeStart.new())
 		return
 	if "--panel" not in OS.get_cmdline_user_args():
 		Problems.listen()

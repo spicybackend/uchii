@@ -10,7 +10,7 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	lists()
 	choices()
 	drawings()
@@ -18,7 +18,7 @@ func run() -> void:
 	settings()
 	loaders()
 	art_search()
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func lists() -> void:

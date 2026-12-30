@@ -129,17 +129,16 @@ static func ready(dir: String, id: String, system: String, size: Vector2i) -> St
 	var f := files(dir, id, system, size)
 	if id == NONE or not takes(system):
 		return ""
-	if FileAccess.file_exists(f[0]) and FileAccess.file_exists(f[1]):
+	if SafeFile.is_there(f[0]) and SafeFile.is_there(f[1]):
 		return f[1]
 	var m := make(id, system, size)
 	if m == null:
 		return ""
-	DirAccess.make_dir_recursive_absolute(f[0].get_base_dir())
-	if m.image.save_png(f[0]) != OK:
+	if not SafeFile.write(f[0], m.image.save_png_to_buffer()):
 		return ""
 	var w := m.window
-	EmulatorFiles.write(f[1], "# game %d %d %d %d\noverlays = 1\noverlay0_overlay = \"%s\"\noverlay0_full_screen = true\noverlay0_descs = 0\n" % [w.position.x, w.position.y, w.size.x, w.size.y, f[0].get_file()])
-	return f[1]
+	var text := "# game %d %d %d %d\noverlays = 1\noverlay0_overlay = \"%s\"\noverlay0_full_screen = true\noverlay0_descs = 0\n" % [w.position.x, w.position.y, w.size.x, w.size.y, f[0].get_file()]
+	return f[1] if SafeFile.write_text(f[1], text) else ""
 
 
 ## RetroArch's settings for it.

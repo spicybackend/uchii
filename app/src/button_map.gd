@@ -14,11 +14,16 @@ signal close_wanted
 ## Something for the emulator under our panel, see InGame.
 ## `slot`: where to save or load, -1 for none.
 signal game_wanted(what: String, slot: int)
+## A controller with these buttons is known now.
+signal found
+## `how` or the way the buttons sit is another one now.
+signal changed
 
 const BUS := "org.shadowblip.InputPlumber"
 const DEVICE := "/org/shadowblip/InputPlumber/CompositeDevice"
 const FACE := "org.shadowblip.Input.CompositeDevice"
 const MARK := "Uchii "
+const SWAPPED := " swapped"
 ## One that Bazzite's own overlay, OpenGamepadUI, has no use for.
 const SIGNAL := "ui_r3"
 ## What the panel needs from the controller. The rest goes to a key nobody
@@ -33,6 +38,9 @@ const UNIT := "uchii-panel"
 const IN_GAME: Array[String] = ["game", "combo"]
 ## Longer than this is no short press, in milliseconds.
 const SHORT := 400
+## InputPlumber can be later than Uchii. Seconds until each next look for it;
+## after that only when the player opens the controls.
+const LOOK_AGAIN: Array[float] = [2.0, 5.0, 10.0, 20.0, 40.0]
 ## Tells the panel, which is a program of its own, what game it is over.
 const GAME := "user://panel.json"
 ## Ends with Uchii, even when that is killed: Steam would wait for it and not
@@ -45,19 +53,32 @@ wait $t
 kill $g
 """
 
+## How it went with the map the player asked for: "" before the first try, then
+## "setting", "set" or "failed".
+var how := ""
+## View and Menu have traded places with the two, in the map that is loaded.
+var sits_swapped := false
 ## Found once: the paths of the handheld's own controllers.
 var _devices: Array[String] = []
 ## What InputPlumber calls each of them, like "Lenovo Legion Go".
 var _names := {}
-var _looked := false
+var _look := true
+var _looks := 0
+var _later := Timer.new()
 var _want := ""
 var _have := ""
 var _busy := false
+## Asked for again while busy.
+var _once_more := false
+## Uchii ends: a worker that comes late must not load our map again.
+var _over := false
 var _lock := Mutex.new()
 var _listener: Thread
 var _listener_id := 0
 ## The second Uchii that shows the panel over a game.
 var _panel_open := false
+## See ExtraButtons.looks_like.
+var looks_like := ExtraButtons.UNKNOWN
 ## When the right button went down, and when the one that goes with it did.
 var _down_at := -SHORT
 var _other_at := -SHORT
@@ -65,6 +86,13 @@ var _other_at := -SHORT
 ## so its menus have something to say about it.
 var game := func() -> Dictionary: return {"steam": true, "about": {"rows": []}}
 var _again := Timer.new()
+## ShortcutLayer or ButtonsPage is open: it needs the buttons also where they are Steam's.
+var learning := false:
+	set(on):
+		learning = on
+		check()
+## The button that goes together with the right one, see SpeedUp.
+var goes_with := "rt"
 
 
 func _ready() -> void:
@@ -72,6 +100,9 @@ func _ready() -> void:
 	_again.wait_time = 0.3
 	_again.timeout.connect(check)
 	add_child(_again)
+	_later.one_shot = true
+	_later.timeout.connect(look)
+	add_child(_later)
 
 
 ## Our panel can only go over a game in Steam's Game Mode.
@@ -84,13 +115,17 @@ func is_here() -> bool:
 	return not _devices.is_empty()
 
 
-## What to call the two buttons in the settings, on the device called `model`.
-static func buttons_on(model: String) -> String:
-	return "Legion buttons" if model.begins_with("Lenovo Legion Go") else "System buttons"
+## Which maker's controller InputPlumber turns the handheld's into, by its name
+## for it ("xbox-elite", "ds5", "deck-uhid"). "" is one of none in ButtonIcons.
+static func pretends(type: String) -> String:
+	if type == "":
+		return ExtraButtons.UNKNOWN
+	return "xbox" if type.begins_with("xb") else "playstation" if type.begins_with("ds") else ""
 
 
-func buttons_name() -> String:
-	return buttons_on(_names.values()[0]) if is_here() else ""
+## The handheld these buttons are on, see Handheld, or empty.
+func device() -> Dictionary:
+	return Handheld.of(_names.values(), ButtonIcons.model()) if is_here() else {}
 
 
 ## "front" while Uchii shows, "game" in a game it started, "away" elsewhere.
@@ -109,7 +144,23 @@ func want(mode: String) -> void:
 ## comes back with its own.
 func check() -> void:
 	_have = ""
+	_once_more = _busy
 	_go()
+
+
+## The same after the player chose something: until it is done nobody can say
+## that it worked.
+func apply() -> void:
+	if is_here():
+		how = "setting"
+	check()
+
+
+## For InputPlumber once more, if it was not there or not ready before.
+func look() -> void:
+	if not is_here():
+		_look = true
+		check()
 
 
 ## Opens Steam's own menu, whatever the buttons do now.
@@ -127,6 +178,7 @@ func _exit_tree() -> void:
 		OS.kill(_listener_id)
 	if _listener:
 		_listener.wait_to_finish()
+	_over = true
 	_work("off")
 
 
@@ -136,35 +188,57 @@ func _go() -> void:
 	_busy = true
 	var mode := _want
 	WorkerThreadPool.add_task(func() -> void:
-		_work(mode)
-		_worked.call_deferred(mode))
+		_worked.call_deferred(mode, _work(mode)))
 
 
-func _worked(mode: String) -> void:
+func _worked(mode: String, went: Dictionary) -> void:
 	_busy = false
-	_have = mode
+	_have = "" if _once_more else mode
+	if is_here() and not _once_more:
+		_note(went)
+	_once_more = false
+	if not is_here() and _later.is_stopped() and _looks < LOOK_AGAIN.size():
+		_later.start(LOOK_AGAIN[_looks])
+		_looks += 1
 	if is_here() and _listener == null:
+		found.emit()
 		_listener = Thread.new()
 		_listener.start(_listen)
 	_go()
 
 
-func _work(mode: String) -> void:
+func _note(went: Dictionary) -> void:
+	var now := "set" if went.ok else "failed"
+	if [now, went.swapped] != [how, sits_swapped]:
+		how = now
+		sits_swapped = went.swapped
+		changed.emit()
+
+
+## Loads the map for `mode`. `ok`: InputPlumber did what it was asked.
+## `swapped`: how the buttons are now, also when it did not.
+func _work(mode: String) -> Dictionary:
+	var went := {"ok": true, "swapped": false}
 	_lock.lock()
+	if _over and mode != "off":
+		_lock.unlock()
+		return went
 	if mode in IN_GAME and _panel_open:
 		mode = "panel"
-	if not _looked and mode != "off":
-		_looked = true
+	if _look and mode != "off":
+		_look = false
 		_find()
 	for d in _devices:
 		var now := _profile(d)
 		if now == "":
+			went.ok = false
 			continue
 		var file := _saved(d)
 		var original := now
 		if is_ours(now):
 			original = FileAccess.get_file_as_string(file) if FileAccess.file_exists(file) else ""
 			if original == "":
+				went = {"ok": false, "swapped": is_swapped(now)}
 				continue
 		else:
 			var f := FileAccess.open(file, FileAccess.WRITE)
@@ -174,12 +248,17 @@ func _work(mode: String) -> void:
 		var next := original
 		if mode != "off":
 			var ours := mode
-			if (mode == "front" and not Prefs.read("controls/own_menus")) or (mode in IN_GAME and not (Prefs.read("controls/own_in_games") and can_cover_games())):
+			if (mode == "front" and not Prefs.read("controls/own_menus") and not learning) or (mode in IN_GAME and not (Prefs.read("controls/own_in_games") and can_cover_games())):
 				ours = "away"
 			next = remapped(original, ours, Prefs.read("controls/swap_legion"))
 		if name_of(next) != name_of(now):
-			_call(d, ["LoadProfileFromYaml", "s", next])
+			if _call(d, ["LoadProfileFromYaml", "s", next]):
+				now = next
+			else:
+				went.ok = false
+		went.swapped = is_swapped(now)
 	_lock.unlock()
+	return went
 
 
 func _find() -> void:
@@ -193,9 +272,28 @@ func _find() -> void:
 				j = JSON.parse_string(model[0])
 			_names[path] = str(j.get("data", "")) if j is Dictionary else ""
 			_devices.append(path)
-			print("button map: %s" % _names[path])
+			looks_like = pretends(_target(path))
+			print("button map: %s, as %s" % [_names[path], looks_like])
 	if not _devices.is_empty():
 		_guard()
+
+
+## The kind of controller games see. Older versions do not say it.
+func _target(device: String) -> String:
+	var all: Variant = _property(device, FACE, "TargetDevices")
+	for path: Variant in all if all is Array else []:
+		if str(path).get_file().begins_with("gamepad"):
+			var type: Variant = _property(str(path), "org.shadowblip.Input.Target", "DeviceType")
+			return type if type is String else ""
+	return ""
+
+
+func _property(path: String, face: String, what: String) -> Variant:
+	var out := []
+	if OS.execute("busctl", ["--system", "--json=short", "get-property", BUS, path, face, what], out) != 0:
+		return null
+	var j: Variant = JSON.parse_string(out[0])
+	return j.get("data") if j is Dictionary else null
 
 
 ## Puts the player's map back if Uchii dies. It runs outside Uchii's own
@@ -219,7 +317,8 @@ func _profile(device: String) -> String:
 	return j.data[0] if j is Dictionary and j.get("data") is Array and not j.data.is_empty() else ""
 
 
-func _call(device: String, what: Array) -> void:
+## True when InputPlumber took it.
+func _call(device: String, what: Array) -> bool:
 	var out := []
 	var arguments := PackedStringArray(["--system", "call", BUS, device, FACE])
 	for w: String in what:
@@ -229,6 +328,7 @@ func _call(device: String, what: Array) -> void:
 		print("button map: %s: %s" % [what[0], "".join(out).strip_edges().left(200)])
 	else:
 		print("button map: %s %s" % [what[0], name_of(what[2]) if what[0] == "LoadProfileFromYaml" else what])
+	return code == 0
 
 
 ## OS.execute puts arguments between double quotes for a shell, as they are.
@@ -247,6 +347,10 @@ static func name_of(profile: String) -> String:
 
 static func is_ours(profile: String) -> bool:
 	return name_of(profile).begins_with(MARK)
+
+
+static func is_swapped(profile: String) -> bool:
+	return is_ours(profile) and name_of(profile).ends_with(SWAPPED)
 
 
 ## Hears the signal, and when another program loads its own map: Bazzite's
@@ -289,7 +393,7 @@ func _open_panel() -> void:
 
 ## In front of a game this is all Uchii does with the controller, see main.gd.
 func _input(e: InputEvent) -> void:
-	if _want == "combo" and SpeedUp.is_pressed(e, Prefs.read("controls/fast_button")):
+	if _want == "combo" and SpeedUp.is_pressed(e, goes_with):
 		_other_at = Time.get_ticks_msec()
 
 
@@ -383,7 +487,7 @@ static func remapped(original: String, mode: String, swap: bool) -> String:
 			ours["QuickAccess"] = _button("Start")
 	var out := ""
 	for line in original.left(at).split("\n"):
-		out += ("name: %s%s%s" % [MARK, {"front": "menus", "away": "steam"}.get(mode, mode), " swapped" if swap else ""] if line.begins_with("name: ") else line) + "\n"
+		out += ("name: %s%s%s" % [MARK, {"front": "menus", "away": "steam"}.get(mode, mode), SWAPPED if swap else ""] if line.begins_with("name: ") else line) + "\n"
 	out += "mapping:\n"
 	var body := original.substr(original.find("\n", at + 1) + 1) if original.find("\n", at + 1) > 0 else ""
 	for block in ("\n" + body).split("\n- ", false):

@@ -50,6 +50,17 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 
 ## How the newer parts work
 - Legion buttons: `button_map.gd` loads a changed copy of InputPlumber's current profile over D-Bus (no admin rights). They send F14 and F13 while Uchii shows. A small watcher outside Uchii's process tree puts the original back if Uchii dies.
+- The page with these buttons: `buttons_page.gd`, drawn by `handheld_picture.gd` from the table in `handheld.gd`, which also names the makers' guides it follows. A new handheld is one more entry there; tests check that its lines meet the buttons and cross nothing. If nobody looked at a guide it gets the plain drawing, which shows no places. The drawings are ours; nothing of a maker's picture is used.
+  - A PC without the buttons has no row for the page: View and Menu alone cannot be changed, and the hints name them already.
+  - The page sets `ButtonMap.learning`, so all four reach Uchii, each with its own sign, and `Layer.keeps` stops them from opening anything. It is let go when the page leaves the tree, however that happens.
+  - `ButtonMap.how` says whether InputPlumber took the last map. Until then the page says "Setting it", never "In use". If it refuses, the hints go by the map that is loaded (`ExtraButtons.failed`), and it is tried again with the check every 10 seconds. If no buttons are found at the start, it looks five more times within about 80 seconds, and whenever the controls are opened.
+  - Only the Legion Go was seen for real. A Legion Go S is sold with Legion L and R or with Steam and Quick Access on the same model number, so its two are only "system buttons".
+- Starting again (`controls_reset.gd`) takes the choices out with `Prefs.remove` instead of writing the defaults, so that a later version can have better ones. A test fails if a new `controls/` setting is not covered.
+- Names of those buttons: `extra_buttons.gd` says which button does what while they are swapped, and a test compares it with the map InputPlumber gets, for every choice. Only the handheld's own controls are swapped. They can look like an Xbox, PlayStation or Valve controller, so Uchii asks InputPlumber which (`ButtonMap.pretends`). Another controller of that same kind cannot be told apart.
+- Fast forward buttons are set by pressing them (`shortcut_layer.gd`). In Uchii's own map every button beside the screen already sends something else for each thing it does in a game, so `SpeedUp.held_by` can tell them apart; a test holds the two maps against each other. LT is left out because PPSSPP opens its menu with it. The first choice is the quick settings button and RT (Jordane, 30 December 2026). Uchii's own cost behind such a game is the same, about 1% of one core on the PC.
+- Discord (Jordane, 30 December 2026): left out for now. Its friends, chat, voice and notifications are only for partners or its closed library, so little more than showing what you play would be possible. The emulators' own link to Discord is turned off.
+- Opening with Game Mode (`game_mode_start.gd`): Steam has no setting for it, so Uchii writes a systemd user service that runs `uchii --headless -- --with-game-mode`. That waits until gamescope shows Steam (app 769), then asks for `steam://rungameid/`, as the library would, and asks again if nothing comes. Started any other way, Steam would not give Uchii the controller. The service hangs on `graphical-session.target`, which Game Mode reaches on Bazzite and which does no harm on the desktop.
+- Pointer: `hand.gd` draws the glove as SVG (our own drawing), `pointer.gd` gives it to the system as its pointer, so it also moves smoothly while Uchii draws few frames. X11 wants colours multiplied by their opacity, and Godot 4.8 does not do that. In Game Mode a finger arrives as a mouse, so the hand of the mouse only comes back after a few moves with nothing pressed. A finger that drags gets a hand that Uchii draws itself, larger, as no system shows a pointer for touch everywhere.
 - Quick settings over a game (Game Mode only): the button sends the D-Bus signal `ui_r3`, which the game never sees. `button_map.gd` hears it and starts a second Uchii (`panel_window.gd`) on display :0, through systemd-run so gamescope does not count it as a game window. While it is open the controller sends keys, so the game gets nothing. It opens in about 0.6 s and costs nothing while closed.
 - Close game (`game_closer.gd`) goes by the window gamescope has in front, not by store. That window gets WM_DELETE_WINDOW from `x_windows.gd`, because gamescope is no window manager that passes `xdotool windowquit` on. A ROM game that Uchii started is ended by `RomPlayer` instead. After 6 s the rest gets TERM, then KILL. A Steam game is everything under its `reaper`; a Heroic one everything with the same `HEROIC_APP_NAME`; one from Epic's launcher everything with the same Windows folder (`WINEPREFIX`); else the family of processes. Steam, Heroic, Epic's launcher and Uchii are never in it. Tested in Game Mode with a stand-in and with Notepad in Proton, and on a PC with made-up Steam and Heroic families. Not tested: real Steam and Epic games.
 - Of two overlay windows gamescope shows the more opaque one. Steam's becomes one while it shows its volume popup, so it is made a shade less opaque while our panel is open.
@@ -61,7 +72,13 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Home screen order: every tile stays where the player put it, unless a sort is on. `home_places.gd` keeps the cell of each game, per number of rows; a number of rows nobody arranged takes its order from the last one that was. The first start lays games out with the last played first and freezes that. A new game goes after the last one, a removed one leaves a gap, a game under a new or resized widget waits in the nearest empty slot.
 - Moving (`HomeLayout.step_aside`): what is held trades places with what is beside it, and each step is kept, so going back undoes it. If a widget is in the way, the widget goes to one side and everything along that side to the other. Only when nothing fits side by side does it hop over, to the first place that fits.
 - Sorting (`game_sort.gd`, `home/sort`) stays on and leaves the player's own places alone. Moving a game while sorted makes the order that shows the player's own, with one step back. The install date is when the game's folder was made, as no store notes it.
-- **What goes on** (`activity.gd`): every download tells `Activity`, which also decides what the status pill says and for how long. A task under half a second is not mentioned, words go after four seconds, a problem leaves a dot until Activity was opened, and during a game everything waits.
+- **What goes on** (`activity.gd`): every download tells `Activity`, which also decides what the status pill says and for how long. A task under half a second is not mentioned. What the player started has words while it runs and a sentence at the end; what Uchii starts has only a ring. News waits while the pill is not in sight, during a game, and while another window is in front. A problem leaves a dot until Activity was opened.
+- **Who tells it** (`activity_feed.gd`): the words for covers, installs and RomM. `trouble.gd` has what comes from outside: a refused key, no internet, a full drive, each told once. No internet is one line in a session and leaves no dot, as that is normal on a handheld.
+- **Needs you** (`needs.gd`) is worked out from how things are each time: folders without an answer, refused keys (`refused` in `accounts.cfg`), downloads that wait. So it goes when it is solved, not when it was seen.
+- **Writing files** (`safe_file.gd`): under another name first, then the size is checked, then it gets its place. Pictures, covers, settings, keys and play times go through it, and `is_there` counts an empty file as missing. Godot does not say when the last bytes did not fit, so the size decides.
+- **New games** (`game_looks.gd`): the keys and paths before and after each look are compared. The first look of a session counts nothing. New games are told also when nobody asked, since the player has mostly just installed them; a look by itself that finds nothing stays silent. A game that moved from Heroic to Epic's launcher keeps its key, and a ROM with another system keeps its path, so neither is new.
+- **Coming back to Uchii** (`library_watch.gd`): it does not look for games again, it asks when things changed last: the stores' own lists, and at most 400 folders with ROMs, those highest up first. A file put in or taken out changes the time of its folder, so the files are not touched: that is what takes long on a slow card. At most every five seconds, on a worker, never during a game. Only the part that differs is read again, and the page is made again only if the result differs. Not noticed: a ROM that was replaced under the same name, or one added deep below the 400 folders. **Look for games again** finds those.
+- **Did it start?** (`start_watch.gd`, `start_check.gd`): no store tells. After a minute without a window Uchii looks for signs: a process of the game or of what prepares it, Heroic still there, or an update that waits. With a sign it goes on waiting or says what it is; without one it says "did not start". Going back by hand ends the watch without a word. If the game comes within three minutes after all, the message is taken back.
 - **The status pill** (`status_pill.gd`) belongs to `main.gd`, not to the banner, which is made again with every change of the library. It wakes the full frame rate when it moves: at rest Uchii draws 30 frames a second, which shows.
 - **Reports** (`problems.gd` notices and cleans, `reports.gd` sends, `report_layer.gd` shows): to Sentry's free plan, project `uchii`, 5000 a month for all players. `UCHII_REPORTS` sets another address, or `off`; use it in every test.
   - Uchii posts them itself. Sentry's add-on for Godot was tried: it puts the path of the program, so the user's name, into a crash, and runs a second program alongside. It would add the state of every thread.
@@ -102,14 +119,31 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 - **In both launchers:** Heroic starts it. That changes nothing for those who had it before, and Heroic knows the play time and ends with its game. If Heroic was removed but left its settings and the game, Uchii still tries Heroic.
 - **Starting:** `com.epicgames.launcher://apps/<namespace>%3A<itemId>%3A<artifactId>?action=launch&silent=true`, given to `EpicGamesLauncher`, the Flatpak, or `xdg-open` for an AppImage. Without the first two ids the last one is enough.
 - **Ending:** the launcher may stay open or pass the link on, so the end of its process says nothing. Uchii is back when it has the focus again, as with Steam. The launcher can show itself first, to sign in or update. If something takes the focus after that by itself, within three minutes of the start, it counts as the game (`_is_late_start`).
-- After a minute without a window Uchii shows the home screen again, as with Steam. A long update goes on in the launcher.
+- After a minute without a window or a sign of the game Uchii shows the home screen again and says so, as with Steam. A long update goes on in the launcher.
 - **Play time** is not in its files. Uchii counts from the moment it loses the focus until it has it back, in `epic_plays.json`. Time in the launcher's own window counts too, and games started elsewhere do not.
 - In Game Mode the launcher has to be a child of Uchii, or gamescope would not show the game. So if the launcher stays open after Uchii is closed, Steam may say that Uchii still runs.
-- Tried with a stand-in for the launcher and made-up files, and the reading with one real installation. Not tried: starting a real game, the Flatpak, Game Mode, Windows.
+- Tried with a stand-in for the launcher and made-up files, and the reading with one real installation. Not tried: the Flatpak, Game Mode.
+- On Windows 11 a real game from Epic was started from both launchers while they were closed, and ended. The two do not run side by side: the older one stops when it finds the new one, and the new one removes the older one and takes over its games. The id stays, so the tile does too.
+
+## Volume, brightness, power, battery and sleep on Windows (`windows_helper.gd`, `helper/windows.c`)
+
+- Godot has no way to ask Windows, so a small program beside `uchii.exe` does. It is started for each thing and ends at once; `scripts/helper.sh` builds it with a pinned Zig.
+- Tried on Windows 11 in a virtual machine: volume and power mode, from the panel and by itself. Not tried, as that machine has none of them: brightness, battery, sleep.
+- The power mode uses two calls of `powrprof.dll` that Microsoft does not document. Without them the row is not there.
+- Handhelds have modern standby, where turning the screen off is what starts sleep.
+
+## The Xbox app (`xbox_library.gd`, `xbox_art.gd`)
+
+- Its games are packages like all apps of Microsoft's store. Gaming Services lists just the games in `HKLM\SOFTWARE\Microsoft\GamingServices\PackageRepository\Package`, which needs no rights to read. The folder of each is in the player's own part of the registry.
+- The name and what to start are in `AppxManifest.xml`, or the name in `MicrosoftGame.config`. A package without a program is an add-on.
+- Starting: `shell:AppsFolder\<family>!<program>`. The family is the name without the version, so it is the id.
+- What is installed has only icons. Microsoft's public store catalogue tells where the poster and the wide picture are, asked for once per game by its family.
+- The play time is ours, in `epic_plays.json` beside Epic's.
+- Tried with Microsoft Solitaire Collection only. Not tried: a game from Game Pass, which comes in another kind of package but should be on the same list.
 - The Flatpak may only write to its own folder. A game in a folder only the sandbox can see would not be found.
 
 ## ROMs and emulators (`app/src/roms`)
-- **Which system a file is for** (`rom_scan.gd`): a folder's name, a type only one system has, a look at a few bytes, or one question for each folder (`roms/answers`). `rom_systems.gd` is the table; it follows ES-DE.
+- **Which system a file is for** (`rom_scan.gd`): a folder's name, a type only one system has, a look at a few bytes, or one question for each folder (`roms/answers`, see `rom_answers.gd`). `RomScan.answered` keeps which files an answer is about, so that it can be changed. `rom_systems.gd` is the table; it follows ES-DE.
 - **BIOS files** (`bios.gd`): known by size and MD5 from `app/roms/bios.tsv`, made by `scripts/make_bios_list.py` from libretro's System.dat (CC BY-SA 4.0, so it stays a file of its own). An emulator gets a folder with links under the names it expects.
 - **Settings of our own** are in `user://emulators/<id>`, written by `emulator_setup.gd` and `retroarch_setup.gd`. What the player changes in the emulator stays; only paths and the controller are set at every start. If the emulator had settings before Uchii first started it, theirs are used (`emulators/settings`), decided once so that saves do not move.
 - **Saves** are in `user://saves/<system>`. Where an emulator cannot be given a path, its folder is a link to there.
@@ -141,7 +175,14 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 - Rolling on after a flick (`glide.gd`) goes by dragging, not by the kind of device: in Game Mode Steam hands a finger on as a mouse (`STEAM_TOUCH_CLICK_MODE` is 1).
 - A whole system's covers are fetched when its page opens, three at a time, the ones on screen first. Three failures in a row end it: that is the connection. Nothing is fetched during a game.
 - No Switch emulator is named, linked or looked for. The player can add one they installed.
-- Linux only: `Emulators.find`, `EmulatorRun`, `XWindows` and `FlatpakInstall` need a Windows side.
+- **On Windows** (`windows_emulators.gd`, `winget_install.gd`), looked up on Windows 11 25H2:
+  - winget unpacks PPSSPP, Cemu and melonDS in `%LOCALAPPDATA%\Microsoft\WinGet\Packages\<id>_...`, needs no rights for that, and puts RetroArch in `C:\RetroArch-Win64`, PCSX2 and Azahar in `Program Files`. Its Dolphin is 5.0 and its download answers 403, so the player gets Dolphin from its own page.
+  - RetroArch, PPSSPP, PCSX2 and Dolphin can be told to use our folder. Azahar, Cemu and melonDS look only beside the program or in the player's app data, so they start with the player's own settings.
+  - Links to folders are junctions: real links need a right that players do not have.
+  - Ending is `taskkill` without `/F`, which closes the window, and with `/F` after six seconds.
+  - Tried in a virtual machine without a graphics card, started and quit from Uchii: RetroArch (GBA, the save landed in our folder), PPSSPP, melonDS, PCSX2 (a homebrew disc, with the BIOS for its region), Dolphin, Azahar and Cemu. Azahar did not close when asked and was ended after six seconds. Cemu shows its own first setup once. RetroArch's 3DS core did not start there, for want of real Vulkan. Not tried: a controller, real hardware, real games.
+  - RetroArch keeps what it writes beside its program there, so `own_folders` sends all of it to ours.
+  - Linux only: quick settings over a game, saving and fast forward from there (`InGame`, `XWindows`), volume, brightness, power, battery and the date a game was installed.
 - If Uchii is closed while a game runs, it no longer knows that game after a restart and cannot quit it.
 
 ### Tried with the Flatpaks, on Jordane's PC (29 December 2026)
@@ -175,6 +216,30 @@ Installed from Flathub, with free programs and button presses sent through Input
 - PCSX2 gets one BIOS: that of the game's region, else the newest (`Bios.for_ps2`).
 - An emulator outlives Uchii when only Uchii is ended. Steam then says "Game already running" until the emulator is closed too.
 
+## Games from a RomM server (`app/src/romm`)
+
+The plan, its rules and what real servers do: [docs/romm-plan.md](docs/romm-plan.md). Built on 30 December 2026.
+
+- **Connecting** (`romm_pair.gd`): the player enters the address on the phone page, and approves Uchii on their own server. `romm_address.gd` decides which addresses may use http. `romm_words.gd` has every sentence about it, `romm_phone.gd` the phone's side.
+- The name Uchii gives itself there is made up once (`Accounts.device()`) and outlives "Remove", so that a server knows it again.
+- If the server runs on the same device and the player enters `localhost`, the button on the phone leads to the phone itself. The device's own address works.
+- **The list** (`romm_list.gd`) is `user://romm/games.json`. `romm_library.gd` asks for what changed at the start and after a game, at most every half hour, and on "Check again", and for everything once a week or after an update of Uchii.
+- What is left out is counted (`left_out()`): systems not in Uchii, and names that must not become files. One dangerous name in a folder leaves out the whole game; a hidden file such as `.DS_Store` is only passed over.
+- Tried with the stand-in, 6000 games in it, and with real servers, 5.0.0 and 5.5.2 with 714. HTTPS was tried with public pages only: bad certificates are refused. Not tried: RomM behind HTTPS or a proxy, a phone, a handheld.
+
+- **Among the others:** `RomLibrary.shown(system)` is what is here and what is only there, by title. `of()`, `roms` and `systems()` are only what is here, so nothing counts, pins or starts a game that is not. `RommLibrary` shows nothing until the games here were compared with its list (`settled`), or a game that is here would show twice for a moment.
+- **Covers** (`romm_covers.gd`) come when their game is on screen, three at a time, without the key, and not while a game runs. After three failures in a row it stops until the server answered again. After a download the game takes over its cover if it has none.
+- **A download** (`romm_download.gd`, one file: `romm_file.gd`): the parts are in `<system folder>/.uchii/<name>/`, on the same drive, so the last step is only a new name. `romm_file.gd` writes on its thread, 256 KB at a time: a file of 4 GB took 2 MB more memory. The note beside a part has the size, MD5 and `ETag` it belongs to. A part without a fitting note starts again.
+- It ends in three ways. **Wait:** no answer, key refused, a login page in between. The queue stays, and goes on after the next look at the server that works, or **Try again**. **Fail:** no room, no folder, a file in the way, not what RomM knows. **Stop:** the parts stay until Uchii ends, in case the player wants it after all.
+- If a file is not what the list says, the list is read again once before that counts as a failure.
+- If Uchii is closed while the files of a folder get their place, `placing` in the queue tells the next start that those files are ours, not in the way.
+- **What is ours** (`romm_record.gd`, `user://romm/downloads.json`): each file with its size, time and MD5, in the folder with every link followed. If the record is lost or broken, nothing can be removed. It outlives **Remove** in Accounts.
+- **Removing** (`romm_remove.gd`) looks at all files before it deletes the first. Size and time must fit; if only the time differs, the MD5 decides, as cards can lose times. A link anywhere on the way is a no. Folders go only when empty, so saves in them stay.
+- **Discs** (`romm_discs.gd`): Uchii writes the `.m3u` for systems whose emulator reads one, and it is in the record too.
+- **Why a store of its own, "romm":** everything that starts, pins, covers or counts ROMs asks for `store == "rom"`, so a game that is not here cannot get in there by accident. After the download the game is found like any other and is a "rom".
+- That list of discs does not disturb the comparison: the folder's name counts too.
+- The number of a game changes when it is deleted and added again in RomM, so downloads are remembered by system and file name.
+
 ## Releases (29 December 2026)
 - Licence: GPL-3.0. Repository: github.com/spicybackend/uchii. Its history starts at 0.1.0.
 - A hand-written `CHANGELOG.md`, `scripts/release.sh` and a workflow that publishes a pushed `v*` tag. How: AGENTS.md. Changesets needs a `package.json`; release-please and git-cliff write notes from commit messages in a fixed form. For one app this is less to keep up.
@@ -185,6 +250,6 @@ Installed from Flathub, with free programs and button presses sent through Input
 - On the Legion Go (29 December 2026): own menus on the Legion buttons (sent through InputPlumber, not pressed by hand), Steam's map back after a crash, trailers, the phone page through its firewall. 6% of one core at rest, 22% with a trailer, about 245 MB.
 - Epic games through Heroic or Epic's launcher: tested with made-up folders and stand-ins for both, not with real ones.
 - Quick settings over a game were tested on the Legion Go with a stand-in game and button presses sent by software: no press reached the game, Steam's menu opens from it, and buttons are restored when the game or Uchii ends or is killed.
-- Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel, the Windows build on Windows.
+- Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel.
 - ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.
 - Not built: music, ScreenScraper (needs a developer id for the app).

@@ -15,6 +15,11 @@ const SKIP: Array[String] = ["media", "downloaded_media", "images", "videos", "m
 var games: Array[Game] = []
 ## Folders whose files could be of several systems: `{ path: [file names] }`.
 var unclear := {}
+## The same for folders the player said a system for: `{ answer's folder: [file
+## names] }`. So the answer can be changed later.
+var answered := {}
+## `{ folder: when it changed last }` for every folder that was read.
+var folders := {}
 
 ## `{ folder: system or NOTHING }`, as the player answered.
 var _answers := {}
@@ -50,7 +55,7 @@ static func scan(folders: Array[String], answers := {}, seen_file := SEEN) -> Ro
 ## A folder the player picked may be inside one named after the system.
 static func _named_above(folder: String) -> String:
 	var above := folder.get_base_dir()
-	return RomSystems.by_folder(above.get_file()) if above != OS.get_environment("HOME") else ""
+	return RomSystems.by_folder(above.get_file()) if above != RomPlaces.home() else ""
 
 
 func _folder(path: String, system: String, depth: int) -> void:
@@ -58,6 +63,8 @@ func _folder(path: String, system: String, depth: int) -> void:
 	if _visited.has(where) or depth > DEEPEST:
 		return
 	_visited[where] = true
+	# Before it is read, so that what comes meanwhile is not missed.
+	folders[where] = int(FileAccess.get_modified_time(where))
 	var named := RomSystems.by_folder(path.get_file())
 	system = named if named != "" else system
 	var inside := DirAccess.get_directories_at(path)
@@ -100,8 +107,13 @@ func _file(file: String, system: String, folder: String) -> void:
 			return
 		system = _look_inside(file, ext)
 		if system == "?":
-			system = _answered(folder)
-			if system == "":
+			var from := _answered_at(folder)
+			system = _answers.get(from, "")
+			if system != "":
+				if not answered.has(from):
+					answered[from] = []
+				answered[from].append(file.get_file())
+			else:
 				if not unclear.has(folder):
 					unclear[folder] = []
 				unclear[folder].append(file.get_file())
@@ -140,12 +152,12 @@ func _look_inside(file: String, ext: String) -> String:
 	return system
 
 
-## The answer for this folder or the nearest one above it.
-func _answered(folder: String) -> String:
+## This folder or the nearest one above it that has an answer, or "".
+func _answered_at(folder: String) -> String:
 	var at := folder
 	while at != "/" and at != "" and not _answers.is_empty():
 		if _answers.has(at):
-			return _answers[at]
+			return at
 		var up := at.get_base_dir()
 		if up == at:
 			break
@@ -165,6 +177,11 @@ func _add(path: String, system: String, title: String) -> void:
 		return
 	_ids[g.id] = true
 	games.append(g)
+
+
+## The same for two looks that found the same.
+func mark() -> int:
+	return hash([games.map(func(g: Game) -> String: return g.key() + g.path), unclear, answered])
 
 
 ## Where each game has a folder of its own, one question for all of them.

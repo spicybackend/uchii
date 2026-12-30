@@ -5,7 +5,7 @@ import { iconSvg } from './icons';
 import type { Accent } from './accents';
 export const groups: { label: string; slugs: string[] }[] = [
   { label: 'Get started', slugs: ['install', 'steam', 'controls'] },
-  { label: 'Using Uchii', slugs: ['home', 'emulated', 'emulated-play', 'look', 'quick-settings', 'accounts'] },
+  { label: 'Using Uchii', slugs: ['home', 'emulated', 'emulated-play', 'look', 'quick-settings', 'accounts', 'romm'] },
   { label: 'More', slugs: ['update-remove', 'troubleshooting', 'privacy'] },
 ];
 export const looks: Record<string, { icon: string; tint: Accent }> = {
@@ -18,6 +18,7 @@ export const looks: Record<string, { icon: string; tint: Accent }> = {
   look: { icon: 'palette-bold', tint: 'pink' },
   'quick-settings': { icon: 'sliders-horizontal-bold', tint: 'orange' },
   accounts: { icon: 'key-bold', tint: 'amber' },
+  romm: { icon: 'hard-drives-bold', tint: 'pool' },
   'update-remove': { icon: 'arrows-clockwise-bold', tint: 'pool' },
   troubleshooting: { icon: 'lifebuoy-bold', tint: 'red' },
   privacy: { icon: 'shield-check-bold', tint: 'lime' },
@@ -50,7 +51,7 @@ const plain = (html: string) =>
     .replace(/&quot;/g, '"')
     .trim();
 
-const codeNames: Record<string, string> = { sh: 'Terminal', bash: 'Terminal', shell: 'Terminal' };
+const codeNames: Record<string, string> = { sh: 'Terminal', bash: 'Terminal', shell: 'Terminal', yaml: 'docker-compose.yml', text: 'Folders' };
 
 // Small marks written into the Markdown as plain HTML, given their icon here so
 // the Markdown stays short: status pills, callouts and the boxed section.

@@ -1,0 +1,26 @@
+class_name ControlsReset
+## Back to the controls Uchii starts with. The choices are taken out, not
+## written again, so that a later version can have better ones.
+
+const BUTTONS := ["controls/own_menus", "controls/own_in_games", "controls/swap_legion"]
+const FAST_BUTTONS := ["controls/fast_with", "controls/fast_button"]
+const ALL := BUTTONS + FAST_BUTTONS + ["controls/fast_how", "controls/icons", "controls/icons_colour", "controls/swap_confirm"]
+
+
+static func run(keys: Array) -> void:
+	for key: String in keys:
+		Prefs.remove(key)
+
+
+static func is_needed(keys: Array) -> bool:
+	return keys.any(func(key: String) -> bool: return Prefs.read(key) != Prefs.DEFAULTS[key])
+
+
+## What goes back, in one sentence. `device`: see Handheld, or empty.
+static func words(device: Dictionary, has_fast: bool) -> String:
+	var all := ["the button that confirms", "the button icons and their colours"]
+	if not device.is_empty():
+		all.push_front("the buttons on your " + device.name)
+	if has_fast:
+		all.append("fast forward")
+	return "These go back to how they were at first: %s, and %s." % [", ".join(all.slice(0, -1)), all[-1]]

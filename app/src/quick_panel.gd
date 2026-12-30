@@ -138,11 +138,14 @@ func refresh() -> void:
 		items.append(["settings", "gear-six", "Uchii settings", ""])
 	# What belongs to the emulator stands apart.
 	var parts := []
+	var game_end := -1
 	if not _game.rows.is_empty():
 		parts.append(items.size())
 		items.append_array(_game_rows())
-		parts.append(items.size())
-	items.append(["sleep", "moon-stars", "Sleep", ""])
+		game_end = items.size()
+		parts.append(game_end)
+	if _system.can_sleep:
+		items.append(["sleep", "moon-stars", "Sleep", ""])
 	if _over_game:
 		items.append(["close_game", "x-circle", "Sure? Unsaved progress is lost" if _sure == "close_game" else "Close game", ""])
 	# And what belongs to a store, at the end.
@@ -154,9 +157,12 @@ func refresh() -> void:
 	var was := _ids[_at] if _at < _ids.size() else ""
 	_ids.clear()
 	# On a low screen the rows move closer.
-	_tall = clampf((size.y - 108 - 52 - 48 - (14 + 8) * parts.size() - 8 * (items.size() + 1)) / items.size(), 48, 62) if size.y > 0 else 62.0
+	_tall = clampf((size.y - 108 - 52 - 48 - (14 + 8) * parts.size() - (54 if _hint() != "" else 0) - 8 * (items.size() + 1)) / items.size(), 48, 62) if size.y > 0 else 62.0
 	for i in items.size():
 		if i in parts:
+			# After the last row that belongs to the emulator.
+			if i == game_end and _hint() != "":
+				list.add_child(_reminder())
 			list.add_child(_divider())
 		_ids.append(items[i][0])
 		list.add_child(_row(i, items[i]))
@@ -178,6 +184,18 @@ func _game_rows() -> Array:
 			"restart": out.append(["restart", "arrow-counter-clockwise", "Sure? Unsaved progress is lost" if _sure == "restart" else "Restart game", ""])
 			"menu": out.append(["menu", "list", "%s menu" % _game.menu, ""])
 	return out
+
+
+## The buttons that do something in the game without this panel.
+func _hint() -> String:
+	return str(_game.get("hint", ""))
+
+
+func _reminder() -> Control:
+	var l := Look.label(_hint(), 15, 700, Look.c.muted)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(300, 46)
+	return l
 
 
 func _divider() -> Control:

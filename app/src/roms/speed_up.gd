@@ -7,16 +7,18 @@ class_name SpeedUp
 const HOW := {"hold": "While held", "toggle": "On and off", "off": "Off"}
 ## Where each of them is, as ButtonIcons calls it. The names here stay those of
 ## an Xbox controller: they are saved, and in the tables below.
-const BUTTONS := {"rt": "rt", "rb": "rb", "lb": "lb", "x": "left", "y": "top"}
+const BUTTONS := {"rt": "rt", "rb": "rb", "lb": "lb", "a": "bottom", "b": "right", "x": "left", "y": "top"}
+const JOY := {"rb": JOY_BUTTON_RIGHT_SHOULDER, "lb": JOY_BUTTON_LEFT_SHOULDER, "a": JOY_BUTTON_A, "b": JOY_BUTTON_B, "x": JOY_BUTTON_X, "y": JOY_BUTTON_Y}
 ## The button beside the screen that opens our quick settings in games cannot
 ## be seen by a game. ButtonMap lets it hold down a key that nothing else uses.
 const KEY := "KeyPause"
 const WITH := ["view", "menu", "right"]
+const KNOWN_BY := ["retroarch", "pcsx2", "dolphin", "ppsspp", "melonds"]
 
-const RETROARCH := {"view": "6", "menu": "7", "lb": "4", "rb": "5", "x": "2", "y": "3"}
-const PCSX2 := {"view": "SDL-0/Back", "menu": "SDL-0/Start", "right": "Keyboard/Pause", "rt": "SDL-0/+RightTrigger", "rb": "SDL-0/RightShoulder", "lb": "SDL-0/LeftShoulder", "x": "SDL-0/FaceWest", "y": "SDL-0/FaceNorth"}
-const PPSSPP := {"view": "10-196", "menu": "10-197", "right": "1-121", "rt": "10-4036", "rb": "10-195", "lb": "10-194", "x": "10-191", "y": "10-188"}
-const DOLPHIN := {"view": "Back", "menu": "Start", "rt": "Trigger R", "rb": "Shoulder R", "lb": "Shoulder L", "x": "Button W", "y": "Button N"}
+const RETROARCH := {"view": "6", "menu": "7", "lb": "4", "rb": "5", "a": "0", "b": "1", "x": "2", "y": "3"}
+const PCSX2 := {"view": "SDL-0/Back", "menu": "SDL-0/Start", "right": "Keyboard/Pause", "rt": "SDL-0/+RightTrigger", "rb": "SDL-0/RightShoulder", "lb": "SDL-0/LeftShoulder", "a": "SDL-0/FaceSouth", "b": "SDL-0/FaceEast", "x": "SDL-0/FaceWest", "y": "SDL-0/FaceNorth"}
+const PPSSPP := {"view": "10-196", "menu": "10-197", "right": "1-121", "rt": "10-4036", "rb": "10-195", "lb": "10-194", "a": "10-189", "b": "10-190", "x": "10-191", "y": "10-188"}
+const DOLPHIN := {"view": "Back", "menu": "Start", "rt": "Trigger R", "rb": "Shoulder R", "lb": "Shoulder L", "a": "Button S", "b": "Button E", "x": "Button W", "y": "Button N"}
 ## What these have when nobody chose anything. They only write that themselves
 ## when the whole file is missing.
 const PPSSPP_FIRST := {
@@ -36,7 +38,8 @@ const PCSX2_FIRST := {
 
 
 ## `{ how, with, button }`, or empty when it is off. `right`: the button beside
-## the screen can be used now; without it that choice means View.
+## the screen can be used now; without it that choice, which is the first one,
+## means View.
 static func chosen(right: bool) -> Dictionary:
 	var how: String = Prefs.read("controls/fast_how")
 	if how == "off":
@@ -45,24 +48,52 @@ static func chosen(right: bool) -> Dictionary:
 	return {"how": how, "with": "view" if with == "right" and not right else with, "button": Prefs.read("controls/fast_button")}
 
 
+## What nobody changed.
+static func usual(right: bool) -> Dictionary:
+	return {"with": "right" if right else "view", "button": Prefs.DEFAULTS["controls/fast_button"]}
+
+
 static func is_pressed(e: InputEvent, button: String) -> bool:
 	if button == "rt":
 		return e is InputEventJoypadMotion and e.axis == JOY_AXIS_TRIGGER_RIGHT and e.axis_value > 0.3
-	return e is InputEventJoypadButton and e.pressed and e.button_index == {"rb": JOY_BUTTON_RIGHT_SHOULDER, "lb": JOY_BUTTON_LEFT_SHOULDER, "x": JOY_BUTTON_X, "y": JOY_BUTTON_Y}[button]
+	return e is InputEventJoypadButton and e.pressed and e.button_index == JOY[button]
 
 
-## What to call the buttons to hold. `beside`: the name of the two beside the
-## screen, like "Legion buttons", or "". `swapped`: they trade places with View
+## The one of BUTTONS that `e` presses, or "".
+static func pressed_by(e: InputEvent) -> String:
+	for button: String in BUTTONS:
+		if is_pressed(e, button):
+			return button
+	return ""
+
+
+## The one of WITH that `e` presses or lets go, by what it counts as in a game.
+## The map for Uchii's own screen has keys in the places of the two that go to
+## us and to Steam there, see ButtonMap. "steam": a game never gets that one.
+static func held_by(e: InputEvent) -> String:
+	if e is InputEventJoypadButton:
+		return {JOY_BUTTON_BACK: "view", JOY_BUTTON_START: "menu"}.get(e.button_index, "")
+	if e is InputEventKey and not e.echo:
+		return {KEY_F13: "right", KEY_F14: "steam"}.get(e.physical_keycode, "")
+	return ""
+
+
+static func all_buttons() -> String:
+	var all := BUTTONS.keys().map(button_name)
+	return ", ".join(all.slice(0, -1)) + " or " + all[-1]
+
+
+## What to call the buttons to hold. `beside`: the names of the two extra ones,
+## as in ExtraButtons.names, or none. `swapped`: they trade places with View
 ## and Menu, so the name is that of the button the player has to press.
-static func names(beside: String, swapped: bool) -> Dictionary:
+static func names(beside: Array, swapped: bool) -> Dictionary:
 	var view := ButtonIcons.word("view")
 	var menu := ButtonIcons.word("menu")
-	if beside == "":
+	if beside.is_empty():
 		return {"view": view, "menu": menu, "right": "Quick settings button"}
-	var one := beside.trim_suffix("s")
 	if swapped:
-		return {"view": "Left " + one, "menu": "Right " + one, "right": menu}
-	return {"view": view, "menu": menu, "right": "Right " + one}
+		return {"view": beside[0], "menu": beside[1], "right": menu}
+	return {"view": view, "menu": menu, "right": beside[1]}
 
 
 static func button_name(button: String) -> String:
@@ -72,6 +103,14 @@ static func button_name(button: String) -> String:
 ## In words, for the settings. `called`: see `names`.
 static func words(c: Dictionary, called: Dictionary) -> String:
 	return "Off" if c.is_empty() else "%s + %s" % [called[c.with], button_name(c.button)]
+
+
+## A sentence for the quick settings over a game. `alone`: RT does it by itself.
+static func reminder(c: Dictionary, called: Dictionary, alone: bool) -> String:
+	var both := "Hold %s and press %s" % [called[c.with], button_name(c.button)]
+	if alone:
+		both = ("Hold " if c.how == "hold" else "Press ") + ButtonIcons.word("rt")
+	return both + (" to fast forward" if c.how == "hold" else " to fast forward, and again to stop")
 
 
 ## Whether to write it. When the player turns it off, once more, to take it

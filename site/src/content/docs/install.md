@@ -13,7 +13,7 @@ Uchii is one small download. Find your device below, then follow its steps.
 | Legion Go with Bazzite | [Linux handhelds](#linux-handhelds) | <span class="pill tested">Used and tested</span> |
 | Steam Deck, ROG Ally, Legion Go S and others with SteamOS or Bazzite | [Linux handhelds](#linux-handhelds) | <span class="pill should">Should work, not officially tested</span> |
 | A Linux computer | [Linux computers](#linux-computers) | <span class="pill starts">Checked that it starts</span> <span class="pill-note">on Ubuntu 22.04, Debian 12, Fedora 41 and Arch</span> |
-| A handheld or computer with Windows | [Windows](#windows) | <span class="pill early">Early</span><span class="pill-note"><span class="visually-hidden">: </span>only tried under Proton, not on Windows itself</span> |
+| A handheld or computer with Windows | [Windows](#windows) | <span class="pill early">Early</span><span class="pill-note"><span class="visually-hidden">: </span>tried on Windows 11 in a virtual machine, not on a handheld</span> |
 
 Tried it on something else? Please [say how it went](https://github.com/spicybackend/uchii/issues).
 
@@ -54,7 +54,7 @@ To start Uchii from Steam as well, see [Add it to Steam](/docs/steam/).
 2. Unpack it to a folder that can stay where it is, such as `C:\Games\Uchii`.
 3. Start `uchii.exe`. It is not signed, so Windows may warn you: choose **More info**, then **Run anyway**.
 
-<p class="callout warn">The Windows version has not been tried on a real Windows computer yet, so tell us how it goes.</p>
+<p class="callout warn">The Windows version was tried on Windows 11 in a virtual machine, but not on a handheld or with a controller yet, so tell us how it goes.</p>
 
 <div class="box" data-icon="linux-logo-bold">
 
@@ -62,11 +62,11 @@ To start Uchii from Steam as well, see [Add it to Steam](/docs/steam/).
 
 These parts of Uchii work on Linux only:
 
-- volume, brightness, power mode and sleep in [quick settings](/docs/quick-settings/)
 - quick settings over a running game
-- [emulated games](/docs/emulated/)
+- saving and fast forward from the quick settings in [emulated games](/docs/emulated/)
 - the extra buttons on a Legion Go
-- the Battery widget
+
+Not tried on Windows yet: brightness, battery and sleep, a controller, and games from Game Pass.
 
 </div>
 

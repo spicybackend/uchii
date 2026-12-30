@@ -6,12 +6,12 @@ order: 5
 
 Uchii finds your ROMs, gives each system a tile on the home screen, and starts a game straight away in its emulator, full screen and with your controller.
 
-<p class="callout note">Emulated games work on Linux only for now. Uchii brings no games and no BIOS files: use copies of what you own.</p>
+<p class="callout note">Emulated games on Windows are new, and tried in a virtual machine only. Uchii brings no games and no BIOS files: use copies of what you own.</p>
 
 ## Quick start
 
 1. Put your ROMs in `~/Emulation/roms` or `~/ROMs`, ideally in a folder for each system. The same folders on a card or drive work too.
-2. Open a system's tile on the home screen. If it says **Needs an emulator** and Flatpak is on your device (it is on SteamOS and Bazzite), press the menu button and choose **Install**. It needs no password. Without Flatpak, install one yourself and add it, as in [Emulators](#emulators).
+2. Open a system's tile on the home screen. If it says **Needs an emulator** and Flatpak is on your device (it is on SteamOS and Bazzite), press the menu button and choose **Install**. It needs no password. On Windows, Windows itself may ask you first. Without Flatpak, install one yourself and add it, as in [Emulators](#emulators).
 3. If it says **Needs a BIOS file**, add the folder yours is in.
 4. Pick a game.
 
@@ -25,11 +25,13 @@ Uchii looks in these folders, in your home folder and on every card and drive:
 - `retrodeck/roms`
 - `ROMs`
 
-Yours are somewhere else? Add any folder in **Settings > Emulated games > ROM folders**. Uchii only reads it.
+Yours are somewhere else? Add any folder in **Settings > Emulated games > ROM folders**. Uchii never changes or deletes the files you put there.
 
-Uchii tells the system from the folder's name first (`snes`, `Super Nintendo` and `sfc` all work), then from the type of file, then from a look inside. If that is not enough, Uchii asks once for the whole folder, under **Which system are these for?**
+Uchii tells the system from the folder's name first (`snes`, `Super Nintendo` and `sfc` all work), then from the type of file, then from a look inside. If that is not enough, Uchii asks once for the whole folder, under **Which system are these for?** To change what you said, or to say that they are not games, open **Settings > Emulated games > Your answers about folders**.
 
-Each system with games gets a tile that opens a page with all of them. Search finds them too, and **More > Put on the home screen** gives one game a tile of its own. After you add games, choose **Settings > Look for games again**.
+Each system with games gets a tile that opens a page with all of them. Search finds them too, and **More > Put on the home screen** gives one game a tile of its own. Games you add show up when you come back to Uchii. If one does not, choose **Settings > Look for games again**.
+
+Your games are on a server at home? Uchii shows and downloads them from [your own RomM server](/docs/romm/).
 
 ## Emulators
 
@@ -54,6 +56,11 @@ Open **Settings > Emulated games > Emulators**, pick one and choose **Install**,
 ### Use one you have
 
 Uchii finds the emulators above by itself, whether they are Flatpaks, programs from your distribution, or AppImages in `~/Applications`, `~/AppImages` or `~/.local/bin`.
+
+On Windows it finds them where their installers put them, and unpacked in your home folder or a folder called `Emulators`. Two things differ there:
+
+- Uchii cannot install Dolphin. Get it from [dolphin-emu.org](https://dolphin-emu.org/download/) and unpack it in your home folder.
+- Azahar, Cemu and melonDS always start with your own settings. Open each once by itself to set up your controller.
 
 Each emulator has a **Settings** row. With **Uchii's**, full screen, the controller and BIOS files are set up for you. With **Your own**, it starts as you set it up, with its own saves. Uchii never changes your own settings, and an emulator you used before starts with yours.
 

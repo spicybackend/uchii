@@ -27,6 +27,11 @@ func press(action: String) -> void:
 		closed.emit()
 
 
+## Buttons that are this layer's alone: nothing else opens with them.
+func keeps(_action: String) -> bool:
+	return false
+
+
 ## Text from a keyboard. True when the layer has use for it.
 func typed(_text: String) -> bool:
 	return false

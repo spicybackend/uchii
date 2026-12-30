@@ -27,7 +27,7 @@ func want(g: Game) -> void:
 	if g.store != "steam" or not g.id.is_valid_int():
 		return
 	var file := "%s/%s.mp4" % [DIR, g.id]
-	if FileAccess.file_exists(file):
+	if SafeFile.is_there(file):
 		ready_to_play.emit(g, file)
 	elif not FileAccess.file_exists(file + ".none") and _working == "":
 		_working = g.key()
@@ -116,13 +116,10 @@ func _text(url: String, done: Callable) -> void:
 
 func _join(g: Game, file: String, base: String, parts: Array[String], so_far: PackedByteArray) -> void:
 	if parts.is_empty():
-		var f := FileAccess.open(file, FileAccess.WRITE)
-		if f:
-			f.store_buffer(so_far)
-			f.close()
+		var good := SafeFile.write(file, so_far)
 		_tidy()
 		_free()
-		if f and _wanted and _wanted.key() == g.key():
+		if good and _wanted and _wanted.key() == g.key():
 			ready_to_play.emit(g, file)
 		return
 	web.fetch(base + parts[0], func(code: int, body: PackedByteArray) -> void:

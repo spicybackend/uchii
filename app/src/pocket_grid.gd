@@ -406,7 +406,7 @@ func _system_tile(g: Game, px: Vector2) -> Control:
 	var back := Panel.new()
 	back.mouse_filter = MOUSE_FILTER_IGNORE
 	back.add_theme_stylebox_override("panel", Look.box(SystemPicture.tint(g.id), _radius(), 8))
-	var pic := SystemPicture.new(g.id, true, g.count)
+	var pic := SystemPicture.new(g.id, true, g.count_text())
 	pic.size = px
 	back.add_child(pic)
 	return back
@@ -493,7 +493,8 @@ func _gui_input(e: InputEvent) -> void:
 		if _hangs:
 			_dragged = true
 			_drag()
-		elif _dragged or absf(e.position.x - _from.x) > 14.0:
+		else:
+			# Up and down too: that is no tap, and no finger that rests.
 			_dragged = true
 			_press.stop()
 			if _slide:

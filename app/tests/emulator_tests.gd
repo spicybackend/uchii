@@ -11,7 +11,7 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	files()
 	folders()
 	setups()
@@ -20,9 +20,10 @@ func run() -> void:
 	installing()
 	own_programs()
 	ending()
+	windows()
 	in_game()
 	speed_up()
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func files() -> void:
@@ -75,12 +76,33 @@ func setups() -> void:
 	t.eq(read.call("pcsx2/data/PCSX2/inis/PCSX2.ini").contains("MemoryCards = %s/saves/ps2/memcards" % base), true, "PS2 memory cards last")
 	t.eq(read.call("melonds/config/melonDS/melonDS.toml").contains("SaveFilePath = \"%s/saves/nds/saves\"" % base), true, "DS saves not beside the ROM")
 	t.eq(read.call("dolphin/user/Config/GCPadNew.ini").contains("Device = SDL/0/Made-up pad"), true, "the controller by its name")
+	var dolphin := base + "/emulators/dolphin/user/Config/Dolphin.ini"
+	var start := func() -> String:
+		EmulatorSetup.arguments("dolphin", start_of("gc", "dolphin"))
+		return FileAccess.get_file_as_string(dolphin)
+	t.eq(start.call().contains("[General]\nUseDiscordPresence = False"), true, "Dolphin keeps to itself what is played")
+	t.put(dolphin, "[General]\nA = 1\n[Display]\nFullscreen = False\n")
+	t.eq(start.call(), "[General]\nA = 1\nUseDiscordPresence = False\n[Display]\nFullscreen = False\n", "also in a file from before, where the rest stays")
+	t.put(dolphin, "[General]\nUseDiscordPresence = True\n")
+	t.eq(start.call(), "[General]\nUseDiscordPresence = True\n", "unless the player turned it on")
 	for link: String in ["dolphin/user/GC", "dolphin/user/Wii", "ppsspp/memstick/PSP/SAVEDATA", "azahar/data/azahar-emu/sdmc"]:
 		var at := base + "/emulators/" + link
 		t.eq(DirAccess.open(base).read_link(at).begins_with(base + "/saves/"), true, link + " leads to the saves")
 
 
+func windows_commands() -> void:
+	Prefs.write("emulators/settings", {"retroarch": "own", "ppsspp": "ours", "cemu": "ours"})
+	var here := {"retroarch": {"kind": "program", "at": "C:/Retro Arch/retroarch.exe"}, "ppsspp": {"kind": "program", "at": "C:/p/PPSSPPWindows64.exe"}, "cemu": {"kind": "program", "at": "C:/c/Cemu.exe"}}
+	t.eq(Array(EmulatorRun.command("ra:snes9x", here, start_of("snes", "retroarch"))), ["C:\\Retro Arch\\retroarch.exe", "--fullscreen", "-L", "/cores/x_libretro.so", "\\roms\\snes\\My game (World).x"], "the program and the game, with Windows' own paths")
+	t.eq("--memstick=" + base + "/emulators/ppsspp/memstick" in EmulatorRun.command("ppsspp", here, start_of("psp", "ppsspp")), true, "Uchii's settings on Windows")
+	t.eq(Array(EmulatorRun.command("cemu", here, start_of("wiiu", "cemu"))), ["C:\\c\\Cemu.exe", "-f", "-g", "\\roms\\wiiu\\My game (World).x"], "one that cannot be told where its settings are keeps its own")
+	Prefs.write("emulators/settings", {})
+
+
 func commands() -> void:
+	if WindowsEmulators.is_here():
+		windows_commands()
+		return
 	var box := {"ppsspp": {"kind": "flatpak", "at": "org.ppsspp.PPSSPP"}, "retroarch": {"kind": "program", "at": "/usr/bin/retroarch"}}
 	Prefs.write("emulators/settings", {"ppsspp": "ours", "retroarch": "own"})
 	var s := start_of("psp", "ppsspp")
@@ -101,28 +123,71 @@ func commands() -> void:
 	p.library = lib
 	p.quit_game()
 	t.eq(p.is_running(), false, "quitting when nothing runs does nothing")
+	var gone := Game.new()
+	gone.system = "snes"
+	gone.path = "/no such game.sfc"
+	var log := []
+	p.failed.connect(func(_text: String) -> void: log.append(p.is_preparing()))
+	p.start(gone)
+	t.eq(log, [false], "one that fails is not getting ready any more")
+	p._preparing = true
+	p.quit_game()
+	t.eq(p.is_preparing(), false, "nor one that was ended")
 	p.free()
 	lib.free()
 
 
 func cores() -> void:
-	const LIST := "2026-12-01 0a1b2c3d snes9x_libretro.so.zip\n.zip\n2026-12-01 FFFFFFFF mgba_libretro.so.zip\n"
-	t.eq([CoreDownload.crc_of(LIST, "mgba"), CoreDownload.crc_of(LIST, "nope")], ["ffffffff", ""], "the checksum from the list")
+	var list := "2026-12-01 0a1b2c3d %s.zip\n.zip\n2026-12-01 FFFFFFFF %s.zip\n" % [RetroArchSetup.core_file("snes9x"), RetroArchSetup.core_file("mgba")]
+	t.eq([CoreDownload.crc_of(list, "mgba"), CoreDownload.crc_of(list, "nope")], ["ffffffff", ""], "the checksum from the list")
 	t.eq("%08x" % CoreDownload.crc32("123456789".to_ascii_buffer()), "cbf43926", "the known CRC32 of 123456789")
 	var z := ZIPPacker.new()
 	DirAccess.make_dir_recursive_absolute(base)
 	z.open(base + "/c.zip")
-	z.start_file("x_libretro.so")
+	z.start_file(RetroArchSetup.core_file("x"))
 	z.write_file("123456789".to_ascii_buffer())
 	z.close_file()
 	z.close()
 	var zip := FileAccess.get_file_as_bytes(base + "/c.zip")
 	t.eq(CoreDownload.unpack(zip, "00000000", "x", base + "/cores") != "", true, "a damaged core is refused")
-	t.eq(FileAccess.file_exists(base + "/cores/x_libretro.so"), false, "and not kept")
-	t.eq([CoreDownload.unpack(zip, "cbf43926", "x", base + "/cores"), FileAccess.get_file_as_string(base + "/cores/x_libretro.so")], ["", "123456789"], "a good one is")
+	t.eq(FileAccess.file_exists(base + "/cores/" + RetroArchSetup.core_file("x")), false, "and not kept")
+	t.eq([CoreDownload.unpack(zip, "cbf43926", "x", base + "/cores"), FileAccess.get_file_as_string(base + "/cores/" + RetroArchSetup.core_file("x"))], ["", "123456789"], "a good one is")
+
+
+func windows() -> void:
+	var at := base + "/win"
+	var packages := at + "/Packages"
+	t.put(packages + "/Cemu.Cemu_Source/Cemu_2.6/Cemu.exe", "")
+	t.put(packages + "/melonDS.melonDS_Source/melonDS.exe", "")
+	t.put(packages + "/melonDS.melonDSish_Source/other.exe", "")
+	t.put(at + "/Program Files/PCSX2/pcsx2-qt.exe", "")
+	t.put(at + "/Program Files/Azahar/readme.txt", "")
+	var found := {}
+	for id: String in Emulators.ALL:
+		found[id] = WindowsEmulators.find(id, [at + "/Program Files"] as Array[String], packages).trim_prefix(at)
+	t.eq(found, {"retroarch": "", "ppsspp": "", "pcsx2": "/Program Files/PCSX2/pcsx2-qt.exe", "dolphin": "", "azahar": "",
+		"cemu": "/Packages/Cemu.Cemu_Source/Cemu_2.6/Cemu.exe", "melonds": "/Packages/melonDS.melonDS_Source/melonDS.exe"}, "emulators on Windows, installed or unpacked by winget")
+	t.eq([WingetInstall.downloaded(""), WingetInstall.downloaded("x 512 KB / 1.00 MB\r y 6.0 MB / 24.0 MB")], [0.0, 0.25], "how far winget is")
+	if not WindowsEmulators.is_here():
+		return
+	var ours := RetroArchSetup.own_folders(at + "/ra")
+	t.eq([ours.values().all(func(p: String) -> bool: return p.begins_with(at + "/ra/")), DirAccess.dir_exists_absolute(ours.rgui_config_directory), ours.content_history_path.ends_with("/content_history.lpl")], [true, true, true], "RetroArch writes nothing beside the player's own")
+	# A folder with a quote, an ampersand and a percent sign, and what is in it stays.
+	var link := at + "/it's a & b %PATH%/link"
+	var to := at + "/saves & more"
+	t.put(link + "/old.sav", "1")
+	EmulatorFiles.lead(link, to)
+	EmulatorFiles.lead(link, to)
+	t.eq([FileAccess.get_file_as_string(to + "/old.sav"), FileAccess.get_file_as_string(link + "/old.sav"), DirAccess.open(at).is_link(link)], ["1", "1", true], "saves move over and the folder leads to them")
+	EmulatorFiles.lead(link, at + "/elsewhere")
+	t.eq([FileAccess.file_exists(to + "/old.sav"), FileAccess.file_exists(link + "/old.sav")], [true, false], "leading elsewhere loses no save")
+	var pid := OS.create_process("ping", ["-n", "60", "127.0.0.1"])
+	t.eq([EmulatorRun.end(pid, 1.0), OS.is_process_running(pid)], ["stopped", false], "one without a window is ended")
 
 
 func ending() -> void:
+	if WindowsEmulators.is_here():
+		return
 	t.put(base + "/proc/10/stat", "10 (flatpak) S 1 0")
 	t.put(base + "/proc/11/stat", "11 (a) b (c) S 10 0")
 	t.put(base + "/proc/12/stat", "12 (melonDS) S 11 0")
@@ -189,25 +254,23 @@ func in_game() -> void:
 	var three: Array = InGame.about("ra:snes9x", g, false, 0).saved
 	t.eq([three.size(), three[0], three[3] > 0], [10, 0, true], "it knows which slots have a state")
 	t.eq(InGame.first_slot("ra:snes9x", g), 3, "a game starts with the slot saved last")
-	saving(g)
-	resuming(g)
-	OS.execute("rm", ["-rf", ProjectSettings.globalize_path("user://saves/snes")])
+	if not WindowsEmulators.is_here():
+		saving(g)
+		resuming(g)
+	t.wipe(ProjectSettings.globalize_path("user://saves/snes"))
 	t.eq([InGame.keys("dolphin", "save", 1), InGame.keys("dolphin", "save", 3), InGame.keys("melonds", "load", 8), InGame.keys("pcsx2", "load", 0)], [[50, 67], [50, 69], [74], [69]], "a key for each slot")
 	t.eq(InGame.about("pcsx2", g, false, 0).rows[0], "save", "PCSX2 chooses the slot in its own menu")
 	t.eq([InGame.about("dolphin", g, false, 1).rows, InGame.about("cemu", g, false, 0).rows, InGame.about("ppsspp", g, false, 0).rows], [["slot", "save", "load"], [], []], "others can do less, and nothing with the player's own settings")
 	Prefs.write("emulators/settings", {})
 	t.eq([InGame.ago(100, 130), InGame.ago(0, 5 * 60), InGame.ago(0, 7300), InGame.ago(0, 90000), InGame.ago(0, 400000)], ["Just now", "5 min ago", "2 h ago", "Yesterday", "4 days ago"], "how long ago")
 
-	# The way in: a stand-in reads what we say, without a name being a command.
-	var door := InGame.door(base)
-	var c := InGame.through(door, ["head", "-n", "1", "-", "$(touch %s/oops)" % base])
-	t.eq([c[0], c[-1]], ["sh", "$(touch %s/oops)" % base], "the command itself is not changed")
-	var io := OS.execute_with_pipe(c[0], InGame.through(door, ["head", "-n", "1"]).slice(1))
-	t.eq([InGame.tell(door, "SAVE_STATE"), io.stdio.get_line()], [true, "SAVE_STATE"], "it hears us")
+	if not WindowsEmulators.is_here():
+		hearing()
 	var e := XWindows.key_event(2, 67)
 	t.eq([e.size(), e[0], e[1]], [32, 2, 67], "a pressed key for the X server")
 
 	var system := Untouched.new()
+	system.can_sleep = true
 	var got := []
 	var ids := func(steam: bool, what: Dictionary) -> QuickPanel:
 		var p := QuickPanel.new(system, [80, false], steam, true, null, what)
@@ -215,6 +278,9 @@ func in_game() -> void:
 		return p
 	var steam_game: QuickPanel = ids.call(true, {"rows": []})
 	t.eq(steam_game._ids, ["sleep", "close_game", "steam", "steam_quick"], "over a game of Steam's")
+	system.can_sleep = false
+	t.eq(ids.call(true, {"rows": []})._ids, ["close_game", "steam", "steam_quick"], "no Sleep where the computer cannot")
+	system.can_sleep = true
 	var rom: QuickPanel = ids.call(false, about)
 	t.eq(rom._ids, ["slot", "save", "load", "fast", "restart", "menu", "sleep", "close_game"], "over an emulator")
 	about.saved[1] = 5
@@ -306,14 +372,15 @@ func resuming(g: Game) -> void:
 
 
 func speed_up() -> void:
-	var view := SpeedUp.chosen(true)
-	t.eq([view, SpeedUp.words(view, SpeedUp.names("", false))], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first")
+	t.eq([SpeedUp.chosen(true).with, SpeedUp.words(SpeedUp.chosen(true), SpeedUp.names(["Left Legion button", "Right Legion button"], true)), SpeedUp.words(SpeedUp.chosen(true), SpeedUp.names(["Left Legion button", "Right Legion button"], false))], ["right", "Menu + RT", "Right Legion button + RT"], "at first with the button for our quick settings")
+	var view := SpeedUp.chosen(false)
+	t.eq([view, SpeedUp.words(view, SpeedUp.names([], false))], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first, where there is none")
 	Prefs.write("controls/fast_with", "right")
 	Prefs.write("controls/fast_how", "toggle")
 	Prefs.write("controls/fast_button", "x")
 	var right := SpeedUp.chosen(true)
-	t.eq([right.with, SpeedUp.chosen(false).with, SpeedUp.words(right, SpeedUp.names("Legion buttons", false))], ["right", "view", "Right Legion button + X"], "without that button it is View")
-	var swapped := SpeedUp.names("Legion buttons", true)
+	t.eq([right.with, SpeedUp.chosen(false).with, SpeedUp.words(right, SpeedUp.names(["Left Legion button", "Right Legion button"], false))], ["right", "view", "Right Legion button + X"], "without that button it is View")
+	var swapped := SpeedUp.names(["Left Legion button", "Right Legion button"], true)
 	t.eq([SpeedUp.words(view, swapped), SpeedUp.words(right, swapped), swapped.menu], ["Left Legion button + RT", "Menu + X", "Right Legion button"], "swapped, it says which button to press")
 	var ra := SpeedUp.retroarch(view)
 	t.eq([ra.input_enable_hotkey_btn, ra.input_hold_fast_forward_axis, ra.input_toggle_fast_forward_axis], ["6", "+5", "nul"], "RetroArch")
@@ -335,3 +402,12 @@ func speed_up() -> void:
 	t.eq([SpeedUp.is_pressed(press, "rt"), SpeedUp.is_pressed(press, "x")], [true, false], "only the button that was chosen")
 	for id: String in ["with", "how", "button"]:
 		Prefs.write("controls/fast_" + id, Prefs.DEFAULTS["controls/fast_" + id])
+
+
+func hearing() -> void:
+	# The way in: a stand-in reads what we say, without a name being a command.
+	var door := InGame.door(base)
+	var c := InGame.through(door, ["head", "-n", "1", "-", "$(touch %s/oops)" % base])
+	t.eq([c[0], c[-1]], ["sh", "$(touch %s/oops)" % base], "the command itself is not changed")
+	var io := OS.execute_with_pipe(c[0], InGame.through(door, ["head", "-n", "1"]).slice(1))
+	t.eq([InGame.tell(door, "SAVE_STATE"), io.stdio.get_line()], [true, "SAVE_STATE"], "it hears us")

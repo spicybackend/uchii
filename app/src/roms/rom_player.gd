@@ -21,6 +21,8 @@ var _pid := 0
 var _since := 0
 var _fetch: CoreDownload
 var _stopping := false
+## It fetches or draws something first. There is no emulator yet.
+var _preparing := false
 ## Counts, so that one that was called off starts nothing.
 var _drawing := 0
 var _border := ""
@@ -28,6 +30,8 @@ var _border := ""
 var fast_buttons := func() -> Dictionary: return SpeedUp.chosen(false)
 ## Where RetroArch hears us, see InGame, or "".
 var _door := ""
+## What it was when the game started: the emulator knows only that.
+var fast_now := {}
 ## The game runs faster than it should.
 var _fast := false
 ## The slot for states the player chose, and the one RetroArch is at.
@@ -47,6 +51,11 @@ func is_running() -> bool:
 	return _pid > 0
 
 
+## Whether it still gets ready. That can take minutes the first time.
+func is_preparing() -> bool:
+	return _preparing
+
+
 func emulator() -> String:
 	return Emulators.name_of(_choice)
 
@@ -64,6 +73,7 @@ func start(g: Game) -> void:
 	game = g
 	_choice = choice_for(g, library)
 	_stopping = false
+	_preparing = true
 	if not (FileAccess.file_exists(g.path) or DirAccess.dir_exists_absolute(g.path)):
 		_fail("Its file is not here now. Is the card or drive plugged in?")
 		return
@@ -119,6 +129,7 @@ func _have_border(at: int, file: String) -> void:
 
 
 func _launch() -> void:
+	_preparing = false
 	var id := Emulators.program_of(_choice)
 	if Emulators.ALL.has(id) and not Prefs.read("emulators/settings").has(id):
 		# Settled now: an emulator opened by hand later must not change where
@@ -135,6 +146,7 @@ func _launch() -> void:
 	s.bios = needed_bios(id)
 	s.border = _border
 	s.fast = fast_buttons.call()
+	fast_now = s.fast
 	if _choice.begins_with("ra:"):
 		s.core = RetroArchSetup.find_core(_choice.trim_prefix("ra:"), library.installed.retroarch.kind == "flatpak")
 	var pads := Input.get_connected_joypads()
@@ -172,6 +184,7 @@ func needed_bios(id: String) -> Dictionary:
 
 
 func _fail(text: String) -> void:
+	_preparing = false
 	_pid = 0
 	failed.emit(text)
 
@@ -196,6 +209,16 @@ func _look() -> void:
 ## Whether the emulator runs with Uchii's settings.
 func is_ours() -> bool:
 	return is_running() and Emulators.uses_ours(Emulators.program_of(_choice))
+
+
+## Whether the emulator knows the buttons of SpeedUp.
+func can_fast_forward() -> bool:
+	return is_ours() and Emulators.program_of(_choice) in SpeedUp.KNOWN_BY
+
+
+## In this one RT does it without the other button.
+func fast_alone() -> bool:
+	return Emulators.program_of(_choice) == "melonds"
 
 
 ## What the quick settings can do to the game now, see InGame.about.
@@ -247,6 +270,7 @@ func do(what: String, slot: int) -> void:
 ## stops a download for a game that has not started.
 func quit_game() -> void:
 	_drawing += 1
+	_preparing = false
 	if _fetch:
 		_fetch.queue_free()
 		_fetch = null

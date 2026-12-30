@@ -47,7 +47,11 @@ func row(id: String) -> Array:
 
 
 func _is_installing(id: String) -> bool:
-	return installer.id != "" and installer.id == Emulators.ALL.get(id, {}).get("flatpak", "")
+	return installer.id != "" and installer.id == Emulators.package(id)
+
+
+func _can_install(id: String) -> bool:
+	return Emulators.package(id) != "" and FlatpakInstall.is_possible()
 
 
 func _progress(_id: String) -> String:
@@ -61,7 +65,7 @@ func emulator(id: String) -> void:
 	_menu.call(Emulators.name_of(id), _rows_of.bind(id), func(pick: String) -> void:
 		match pick:
 			"settings": Emulators.use_ours(id, not Emulators.uses_ours(id))
-			"install": installer.install(Emulators.ALL[id].flatpak)
+			"install": installer.install(Emulators.package(id))
 			"stop": installer.cancel()
 			"": _close.call()
 	, false, _about.bind(id))
@@ -69,24 +73,32 @@ func emulator(id: String) -> void:
 
 func _about(id: String) -> String:
 	var note: String = Emulators.ALL[id].about + ". "
-	if _library.installed.has(id):
+	if _library.installed.has(id) and not Emulators.can_use_ours(id):
+		note += "It starts with the settings you made in it. Open it once by itself to set up your controller."
+	elif _library.installed.has(id):
 		note += "With Uchii's settings a game starts full screen, with your controller and BIOS files. With your own it starts as you set it up. Each keeps its own saves."
-	elif FlatpakInstall.is_possible():
+	elif _can_install(id) and WindowsEmulators.is_here():
+		note += "It is free. Windows may ask whether it may be installed."
+	elif _can_install(id):
 		note += "It comes from Flathub and is free. The first emulator brings along parts the others share."
+	elif id == "dolphin" and WindowsEmulators.is_here():
+		note += "Get it from dolphin-emu.org and unpack it in your home folder. Uchii will find it there."
 	else:
 		note += "Install it yourself, Uchii will find it."
 	return note
 
 
 func _rows_of(id: String) -> Array:
+	if _library.installed.has(id) and not Emulators.can_use_ours(id):
+		return [["", "check-circle", "Installed", ""]]
 	if _library.installed.has(id):
 		return [["settings", "sliders-horizontal", "Settings", WORD_FOR[Emulators.uses_ours(id)]]]
 	if _is_installing(id):
 		return [["stop", "x", "Stop installing", "%d%%" % int(installer.progress * 100)]]
 	if installer.id != "":
 		return [["", "clock", "Another one is being installed", ""]]
-	if FlatpakInstall.is_possible():
-		return [["install", "download-simple", "Install", installer.size_text(Emulators.ALL[id].flatpak)]]
+	if _can_install(id):
+		return [["install", "download-simple", "Install", installer.size_text(Emulators.package(id))]]
 	return [["", "check-circle", "All right", ""]]
 
 
@@ -128,6 +140,9 @@ func _which_system(then: Callable) -> void:
 
 ## `system`: what it is for, asked when it is "".
 func add_own(system := "") -> void:
+	if WindowsEmulators.is_here():
+		_pick_file(system)
+		return
 	_menu.call("Add your own", func() -> Array: return [
 		["app", "package", "An app from the software store", ""],
 		["file", "folder-open", "A program or an AppImage", ""],
@@ -156,7 +171,7 @@ func _pick_file(system: String) -> void:
 	var p := FolderPicker.new("Where is the program?", true)
 	p.picked.connect(func(path: String) -> void:
 		_close.call()
-		if FileAccess.get_unix_permissions(path) & FileAccess.UNIX_EXECUTE_OWNER == 0:
+		if not WindowsEmulators.is_here() and FileAccess.get_unix_permissions(path) & FileAccess.UNIX_EXECUTE_OWNER == 0:
 			_allow(path, system)
 		else:
 			_add(OwnEmulators.name_from(path), "program", path, system))

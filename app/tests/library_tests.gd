@@ -10,7 +10,7 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	library()
 	page()
 	long_names()
@@ -22,7 +22,7 @@ func run() -> void:
 	choosing()
 	paths()
 	plays()
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func rom(system: String, title: String) -> Game:
@@ -253,6 +253,17 @@ func rolling() -> void:
 		finger(on, at, true)
 		finger(on, at, false)
 		t.eq([on._glide.speed, on._cell if on == home else on._at], [0.0, chosen], name_ + ": a touch stops it and chooses nothing")
+		# Over a game that is not chosen: across the way the list goes.
+		var across := InputEventMouseMotion.new()
+		across.device = InputEvent.DEVICE_ID_EMULATION
+		across.relative = Vector2(absf(way.y), absf(way.x)) * 40
+		var before: float = on._scroll
+		finger(on, at, true)
+		across.position = at + across.relative
+		touch(on, across)
+		t.eq(on._press.is_stopped(), true, name_ + ": a finger that moves the other way is not one that rests")
+		finger(on, across.position, false)
+		t.eq([on._cell if on == home else on._at, on._scroll], [chosen, before], name_ + ": nor one that taps")
 		finger(on, at, true, MOUSE_BUTTON_WHEEL_DOWN)
 		on.move(Vector2i.RIGHT)
 		t.eq(on._glide.speed, 0.0, name_ + ": the wheel and the D-pad do not roll on")
@@ -274,6 +285,8 @@ func own() -> void:
 
 
 func finding() -> void:
+	if WindowsEmulators.is_here():
+		return
 	var was := {}
 	for k: String in ["HOME", "PATH", "FLATPAK_USER_DIR"]:
 		was[k] = OS.get_environment(k)
@@ -316,12 +329,13 @@ func choosing() -> void:
 
 
 func paths() -> void:
-	t.eq(RomPlaces.short(OS.get_environment("HOME") + "/Emulation/roms"), "Home > Emulation > roms", "from the home folder on")
+	t.eq(RomPlaces.short(RomPlaces.home() + "/Emulation/roms"), "Home > Emulation > roms", "from the home folder on")
 	t.eq(RomPlaces.short("/mnt/games/roms"), "games > roms", "from the drive on")
 	t.eq(RomPlaces.short("/mnt/a very long name of a drive/with folders/roms", 24), "… > with folders > roms", "the end of a long one")
 
 
 func plays() -> void:
+	DirAccess.make_dir_recursive_absolute(base)
 	var p := RomPlays.new(base + "/plays.json")
 	var g := rom("snes", "Sea Tale")
 	p.add(g, 4, 1000)

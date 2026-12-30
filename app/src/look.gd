@@ -136,6 +136,11 @@ static func glyph(mark: String, fill: Color = c.text, ink: Color = c.bg, kind :=
 		return p
 	var l := label(mark, 14, 900, ink)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if mark.length() > 2:
+		# A name needs some room beside it.
+		var b: StyleBoxFlat = p.get_theme_stylebox("panel")
+		b.content_margin_left = 8
+		b.content_margin_right = 8
 	p.add_child(l)
 	return p
 

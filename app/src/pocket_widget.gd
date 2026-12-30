@@ -279,7 +279,10 @@ func _retro_l() -> void:
 func _no_retro() -> bool:
 	if not _facts.retro.is_empty():
 		return false
-	_say("Add RetroAchievements in Settings, under Accounts")
+	_say({
+		"refused": "RetroAchievements did not accept your key. Change it in Settings, under Accounts",
+		"waiting": "Your RetroAchievements points come here once you are online",
+	}.get(_facts.no_retro, "Add RetroAchievements in Settings, under Accounts"))
 	return true
 
 

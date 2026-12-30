@@ -134,7 +134,7 @@ func _change_mark(kind: String) -> void:
 		"ring":
 			_ring = ProgressRing.new(MARK, _now.value)
 			_mark = _ring
-		"good", "bad": _mark = badge(kind, MARK)
+		"good", "bad", "wait": _mark = badge(kind, MARK)
 		"dot":
 			_mark = Control.new()
 			var dot := Panel.new()
@@ -164,8 +164,8 @@ static func badge(kind: String, wide: float) -> Control:
 	p.size = p.custom_minimum_size
 	p.size_flags_vertical = SIZE_SHRINK_CENTER
 	p.mouse_filter = MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", Look.box({"good": Look.GREEN, "bad": Look.AMBER}.get(kind, Look.c.well), wide / 2))
-	var i := Look.icon({"good": "check", "bad": "warning"}.get(kind, "x"), wide * 0.6, Look.c.text if kind == "stopped" else Color("#2B2024"))
+	p.add_theme_stylebox_override("panel", Look.box({"good": Look.GREEN, "bad": Look.AMBER, "question": Look.AMBER}.get(kind, Look.c.well), wide / 2))
+	var i := Look.icon({"good": "check", "bad": "warning", "question": "question", "wait": "clock"}.get(kind, "x"), wide * 0.6, Look.c.text if kind in ["stopped", "wait"] else Color("#2B2024"))
 	i.position = Vector2.ONE * wide * 0.2
 	i.size = Vector2.ONE * wide * 0.6
 	p.add_child(i)

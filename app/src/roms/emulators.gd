@@ -55,9 +55,11 @@ static func choices(system: String) -> Array[String]:
 static func find() -> Dictionary:
 	var out := {}
 	for id: String in ALL:
-		var at := _program(ALL[id])
+		var at := WindowsEmulators.find(id) if WindowsEmulators.is_here() else _program(ALL[id])
 		if at != "":
 			out[id] = {"kind": "program", "at": at}
+			continue
+		if WindowsEmulators.is_here():
 			continue
 		at = _image(ALL[id])
 		if at != "":
@@ -71,8 +73,6 @@ static func find() -> Dictionary:
 
 
 static func _program(about: Dictionary) -> String:
-	if OS.get_name() == "Windows":
-		return ""
 	for dir in OS.get_environment("PATH").split(":", false):
 		# Flatpak puts small scripts in these; the app itself is found below.
 		if dir.ends_with("flatpak/exports/bin"):
@@ -106,10 +106,18 @@ static func has_flatpak(id: String) -> bool:
 # ---- what the player chose
 
 
-## The name of the emulator with this Flatpak.
-static func of_flatpak(what: String) -> String:
+## What the program that installs it calls it: Flatpak, or winget on Windows.
+## "" when the player has to install it.
+static func package(id: String) -> String:
+	if not ALL.has(id):
+		return ""
+	return WindowsEmulators.ALL[id].winget if WindowsEmulators.is_here() else ALL[id].flatpak
+
+
+## The name of the emulator with this package.
+static func of_package(what: String) -> String:
 	for id: String in ALL:
-		if ALL[id].flatpak == what:
+		if package(id) == what:
 			return ALL[id].name
 	return what
 
@@ -117,10 +125,15 @@ static func of_flatpak(what: String) -> String:
 ## Whether `id` starts with Uchii's settings. Someone who used it before has
 ## settings and saves of their own, and keeps those until they choose.
 static func uses_ours(id: String) -> bool:
-	if not ALL.has(id):
+	if not can_use_ours(id):
 		return false
 	var chosen: Variant = Prefs.read("emulators/settings").get(id)
 	return chosen == "ours" if chosen in ["ours", "own"] else not has_settings(id)
+
+
+## Some always use the same folder on Windows. Those start as they were set up.
+static func can_use_ours(id: String) -> bool:
+	return ALL.has(id) and (not WindowsEmulators.is_here() or WindowsEmulators.ALL[id].ours)
 
 
 static func use_ours(id: String, on: bool) -> void:
@@ -130,6 +143,8 @@ static func use_ours(id: String, on: bool) -> void:
 
 
 static func has_settings(id: String) -> bool:
+	if WindowsEmulators.is_here():
+		return WindowsEmulators.has_settings(id)
 	return FileAccess.file_exists(own_folder(id, "config").path_join(ALL[id].settings))
 
 

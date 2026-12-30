@@ -4,6 +4,13 @@ extends Layer
 
 signal picked(id: String)
 
+const ROW := 62
+const GAP := 8
+const TIGHT := 3
+## A row with a second line, and the space above one that stands apart.
+const TALL := 74
+const APART := 12
+
 var _title: String
 var _fill: Callable
 var _show_tiles: bool
@@ -16,7 +23,9 @@ var _scroll: ScrollContainer
 
 
 ## `fill` gives the rows, `[id, icon, text, value]` each, and is asked again
-## after every change. A fifth item is a kind of controller, to draw some of its buttons.
+## after every change. A fifth item says more about a row, whatever there is of:
+## `below`, a second line; `opens`, it leads to a page of its own; `apart`, with
+## some space above it; `buttons`, a kind of controller to draw some buttons of.
 ## `show_tiles` keeps the menu at the top and the rest bright, to see what a
 ## choice does. `note` is a line below the title.
 func _init(title: String, fill: Callable, show_tiles := false, note: Variant = "") -> void:
@@ -29,11 +38,19 @@ func _init(title: String, fill: Callable, show_tiles := false, note: Variant = "
 	resized.connect(_fit)
 
 
-## A long list scrolls instead of leaving the screen.
+## A long list moves together a little, and scrolls if that is not enough.
 func _fit() -> void:
 	if is_inside_tree():
 		var rows := _scroll.get_child(0) as Control
-		_scroll.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, size.y - 84 - 16 - 56 - 60 - (40 if _words() != "" else 0))
+		var room := size.y - 84 - 16 - 56 - 60 - (40 if _words() != "" else 0)
+		var need := 0.0
+		for one: Control in rows.get_children():
+			need += one.custom_minimum_size.y
+		var gap := floori((room - need) / maxf(rows.get_child_count() - 1, 1))
+		gap = mini(gap, GAP) if gap >= TIGHT else GAP
+		if gap != rows.get_theme_constant("separation"):
+			rows.add_theme_constant_override("separation", gap)
+		_scroll.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, room)
 		_show.call_deferred()
 
 
@@ -61,7 +78,8 @@ func refresh() -> void:
 	var b := Look.box(Look.c.panel, 40, 24)
 	b.set_content_margin_all(28)
 	card.add_theme_stylebox_override("panel", b)
-	card.custom_minimum_size.x = 760 if _items.any(func(item: Array) -> bool: return item[2].length() + item[3].length() > 40) else 600
+	var arrows := _items.any(func(item: Array) -> bool: return item.size() > 4 and item[4].has("opens"))
+	card.custom_minimum_size.x = 760 if _items.any(func(item: Array) -> bool: return item[2].length() + item[3].length() > (36 if arrows else 40)) else 600
 	middle.add_child(card)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 8)
@@ -80,11 +98,17 @@ func refresh() -> void:
 	list.add_child(_scroll)
 	list = VBoxContainer.new()
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 8)
+	list.add_theme_constant_override("separation", GAP)
 	# The space between rows only counts once the menu is on screen.
 	list.minimum_size_changed.connect(_fit)
 	_scroll.add_child(list)
 	for i in _items.size():
+		var more: Dictionary = _items[i][4] if _items[i].size() > 4 else {}
+		if more.has("apart") and i > 0:
+			var space := Control.new()
+			space.custom_minimum_size.y = APART
+			space.mouse_filter = MOUSE_FILTER_IGNORE
+			list.add_child(space)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
 		row.mouse_filter = MOUSE_FILTER_IGNORE
@@ -93,12 +117,20 @@ func refresh() -> void:
 		text.size_flags_horizontal = SIZE_EXPAND_FILL
 		text.clip_text = true
 		text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		row.add_child(text)
+		row.add_child(_two_lines(text, more.below) if more.has("below") else text)
 		row.add_child(Look.label(_items[i][3], 19, 700, Look.c.muted))
-		if _items[i].size() > 4:
-			row.add_child(_buttons(_items[i][4]))
+		if more.has("buttons"):
+			row.add_child(_buttons(more.buttons))
+		if more.has("opens"):
+			row.add_child(Look.icon("caret-right", 18, Look.c.muted))
+		elif arrows and _items[i][3] != "":
+			# So that the values stand below each other.
+			var none := Control.new()
+			none.custom_minimum_size.x = 18
+			none.mouse_filter = MOUSE_FILTER_IGNORE
+			row.add_child(none)
 		var p := PanelContainer.new()
-		p.custom_minimum_size.y = 62
+		p.custom_minimum_size.y = TALL if more.has("below") else ROW
 		p.add_child(row)
 		on_tap(p, func() -> void:
 			_at = i
@@ -108,6 +140,20 @@ func refresh() -> void:
 		_rows.append(p)
 	_mark()
 	_fit()
+
+
+func _two_lines(text: Label, below: String) -> Control:
+	var both := VBoxContainer.new()
+	both.add_theme_constant_override("separation", -2)
+	both.alignment = BoxContainer.ALIGNMENT_CENTER
+	both.size_flags_horizontal = SIZE_EXPAND_FILL
+	both.mouse_filter = MOUSE_FILTER_IGNORE
+	both.add_child(text)
+	var second := Look.label(below, 16, 700, Look.c.muted)
+	second.clip_text = true
+	second.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	both.add_child(second)
+	return both
 
 
 func _buttons(kind: String) -> Control:

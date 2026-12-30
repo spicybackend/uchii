@@ -27,6 +27,8 @@ var _pid := 0
 var _out: FileAccess
 var _err: FileAccess
 var _said := ""
+## 1 or 0 once it is known.
+static var _possible := -1
 
 
 func _ready() -> void:
@@ -34,7 +36,14 @@ func _ready() -> void:
 
 
 static func is_possible() -> bool:
-	return OS.get_name() == "Linux" and Launcher._on_path("flatpak")
+	if _possible < 0:
+		_possible = int(WingetInstall._is_here() if WindowsEmulators.is_here() else OS.get_name() == "Linux" and Launcher._on_path("flatpak"))
+	return _possible == 1
+
+
+## The one for this computer.
+static func for_here() -> FlatpakInstall:
+	return WingetInstall.new() if WindowsEmulators.is_here() else FlatpakInstall.new()
 
 
 ## The size to download as text, asked for when it is not known yet.
@@ -145,9 +154,13 @@ func _begin(what: String) -> void:
 	# --noninteractive would tell nothing about how far it is. Without a
 	# terminal -y asks nothing either.
 	var all := PackedStringArray(FLATPAK + ["install", "--user", "-y", "flathub", what])
-	var p := OS.execute_with_pipe(all[0], all.slice(1), false)
+	_run_in_pipe(all[0], all.slice(1))
+
+
+func _run_in_pipe(program: String, arguments: PackedStringArray) -> void:
+	var p := OS.execute_with_pipe(program, arguments, false)
 	if p.is_empty():
-		_end("Flatpak could not be started.")
+		_end("%s could not be started." % ("winget" if WindowsEmulators.is_here() else "Flatpak"))
 		return
 	_pid = p.pid
 	_out = p.stdio
@@ -160,9 +173,7 @@ func _process(_delta: float) -> void:
 	var news := _read(_out) + _read(_err)
 	if news != "":
 		_said = (_said + news).right(20000)
-		if _parts.is_empty():
-			_parts = parts_of(_said)
-		var now := progress_of(_said, _parts)
+		var now := _how_far()
 		if int(now * 100) > int(progress * 100):
 			progress = now
 			changed.emit()
@@ -171,7 +182,17 @@ func _process(_delta: float) -> void:
 		print("installing %s ended with %d" % [id, code])
 		if code != 0:
 			print(_said.right(400))
-		_end("" if code == 0 else reason(_said))
+		_end("" if code == 0 else _why())
+
+
+func _how_far() -> float:
+	if _parts.is_empty():
+		_parts = parts_of(_said)
+	return progress_of(_said, _parts)
+
+
+func _why() -> String:
+	return reason(_said)
 
 
 static func _read(f: FileAccess) -> String:

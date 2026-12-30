@@ -5,9 +5,50 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Added
+
+- Connect your own [RomM](https://romm.app) server in **Settings > Accounts** by scanning a code. Uchii never sees your password, and can only look at your games and fetch them. [The guide](https://uchii.spicybackend.dev/docs/romm/) shows how, and how to set up a server.
+- The games on your RomM server stand among the others on the page of their system, with a small cloud on the cover, and search finds them. Hide them with **Games on your RomM server** in **Settings > Emulated games**.
+- Download a game from your RomM server and play it like any other. A download waits while you play, and goes on where it was after a lost connection, sleep or a restart. **Downloads go to** in **Settings > Emulated games** chooses the folder.
+- **Remove download** in a game's menu frees its space again. Your saves stay, and Uchii only ever removes files it downloaded itself and that have not changed since.
+- A game of several discs that you download shows once, and you can change the disc while you play.
+- A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. Drag with a finger, and the hand comes along until you let go. It hides when you go on with the controller or the keyboard.
+- On Windows, the quick settings now change the volume, the brightness of a built-in screen and the power mode, and put the computer to sleep. The battery shows there too.
+- On Windows, games from the Xbox app show up beside your Steam and Epic games, with their covers, and Uchii counts how long you play them.
+- Emulated games now work on Windows too. Uchii finds your ROMs and emulators, installs most emulators for you, and starts and quits the games. Azahar, Cemu and melonDS start with the settings you made in them.
+- Go straight to Uchii: turn on **Settings > Open Uchii when Game Mode starts**, and Steam opens it for you each time. It is off at first.
+- **Settings > Controls > Buttons on your Legion Go** shows your own handheld with its special buttons, and what each one opens in Uchii and in games. Press one, and it lights up. Go to **As built** or **Swapped** to see what it would change before you choose it. The Legion Go 2, Legion Go S, ROG Ally and ROG Xbox Ally have their own drawing too, and other handhelds a plain one.
+- **Settings > Controls > Reset controls** puts all controls back to how they were at first, after asking you. **Reset these buttons** does the same for the buttons on your handheld alone.
+- Over an emulated game, the quick settings say which buttons fast forward it.
+- Set the buttons to fast forward by pressing them: **Settings > Controls > Fast forward in emulated games > Buttons**. A and B can be the second one now too.
+- When a game from Steam, Epic or Heroic does not start, Uchii says so, with **Try again** in **Activity**. If the game only needs an update first, it says that instead.
+- Games you installed, and ROMs you added, show up when you come back to Uchii, without looking for them yourself.
+- **Settings > Look for games again** says that it looks, and what it found: how many new games, or that there are none. Adding a folder with ROMs does the same.
+- Change what you said about a folder of ROMs, also that they are not games: **Settings > Emulated games > Your answers about folders**.
+- Uchii tells you when SteamGridDB or RetroAchievements does not accept your key any more, when there is no internet for new covers, and when your device is full.
+
 ### Changed
 
 - Uchii has a new icon: the smiling house in blue on a white tile, with the blue ring of the home screen around it. Its cover and banner in Steam match too: start Uchii once after the update, then restart Steam.
+- **Activity** has three parts: what needs you, what goes on now, and what happened earlier and when. Each row names what you can do there: answer a question, fix a key, stop, try again, or go to the new games.
+- The status bar only uses words for what you started yourself. What Uchii does on its own shows as a small ring, and good news waits until you can see it.
+- Where Uchii's quick settings open over games, you now fast forward with that button and RT: the right Legion button, or Menu when they are swapped. A short press still opens the quick settings. Everywhere else it stays View and RT, and buttons you chose yourself stay as they are.
+- **Settings > Controls** is shorter: what the Legion or system buttons open, and swapping them with View and Menu, are now on the page **Buttons on your Legion Go**. Your choices stay as they are.
+- On a ROG Ally or ROG Xbox Ally, Uchii calls the extra buttons by their own names, such as **Command Center** and **Armoury Crate**. On a Legion Go S they are system buttons, as some have Steam's signs on them.
+
+### Fixed
+
+- On Windows, a picture you chose yourself for a game in Heroic shows in Uchii too.
+- Fetching a RetroArch core for more than a minute no longer sends you back to the home screen, with the game opening by itself later.
+- A full device no longer leaves empty covers and pictures behind. Uchii fetches those from before again.
+- The RetroAchievements widget no longer asks you to add an account you have already added.
+- An empty home screen no longer says that there are no games while Uchii is still looking for your ROMs.
+- **Try again** for an emulator that was not installed no longer disappears without doing anything while another one installs.
+- A finger that moves across a tile without scrolling no longer opens its menu, or starts the game when you let go.
+- Dolphin no longer tells Discord which GameCube or Wii game you play. The other emulators already kept that to themselves. If you want it, turn it on in Dolphin.
+- If the buttons of your handheld cannot be set, Uchii says so instead of showing what they should do, and keeps trying. It also finds them when they are ready only after Uchii has started.
+- With another controller connected, the page about the buttons on your handheld no longer shows them as if they were not swapped.
+- With the Legion buttons swapped, the hint for Uchii's menu shows the button that really opens it. With another controller connected, which the swap does not change, the names are those of that controller.
 
 ## 0.3.0 - 2026-12-30
 

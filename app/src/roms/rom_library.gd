@@ -4,39 +4,60 @@ extends Node
 ## it goes on the home screen. Looking happens on a worker.
 
 signal changed
+## A look began, or is over. `last` is false when another one follows at once.
+signal looking
+signal looked(last: bool)
 
 var roms: Array[Game] = []
 ## See RomScan.
 var unclear := {}
+var answered := {}
 ## Known BIOS files and the ones that are here, see Bios.
 var known: Array[Bios.Entry] = []
 var bios := {}
 ## The emulators that are here, see Emulators.
 var installed := {}
 var plays := RomPlays.new()
+## The player's RomM server, or null. What is only there is in `shown` and
+## nowhere else: `roms` and `of` are what is on this computer.
+var romm: RommLibrary
 ## False until the first look is done.
 var ready_once := false
 
+## `[places, folders]` as they were at the last look, for LibraryWatch.
+var seen := []
+
 var _busy := false
 var _again := false
+var _again_loud := false
+## Somebody waits for `changed`, also when nothing did.
+var _loud := false
+var _mark := 0
 var _by_system := {}
 
 
-func look() -> void:
+## `quietly`: `changed` only comes if something did, as the page is made again
+## then, maybe under the player's finger.
+func look(quietly := false) -> void:
+	looking.emit()
 	if _busy:
 		_again = true
+		_again_loud = _again_loud or not quietly
 		return
 	_busy = true
+	_loud = not quietly
 	# Settings are read here: they belong to the main thread.
 	var answers: Dictionary = Prefs.read("roms/answers").duplicate()
 	var covers := Accounts.has("steamgriddb") and bool(Prefs.read("art/covers"))
 	var pinned: Array = Prefs.read("roms/pinned").duplicate()
 	WorkerThreadPool.add_task(func() -> void:
 		var t := Time.get_ticks_msec()
-		var s := RomScan.scan(RomPlaces.games(), answers)
+		var places := RomPlaces.games()
+		var s := RomScan.scan(places, answers)
 		for g in s.games:
 			SteamGrid.dress(g, covers)
 		RomCovers.dress(s.games)
+		RommRecord.dress(s.games)
 		# Only those on the home screen can be sorted by when they came.
 		var at_home: Array[Game] = []
 		for g in s.games:
@@ -48,13 +69,28 @@ func look() -> void:
 		var found := Bios.find(RomPlaces.bios(), list)
 		var emulators := Emulators.find()
 		print("%d ROM games in %d ms, %d BIOS files, emulators: %s" % [s.games.size(), Time.get_ticks_msec() - t, found.size(), emulators.keys()])
-		_looked.call_deferred(s, list, found, emulators))
+		_looked.call_deferred(s, list, found, emulators, [places, s.folders], hash([s.mark(), found, emulators])))
 
 
-func _looked(s: RomScan, list: Array[Bios.Entry], found: Dictionary, emulators: Dictionary) -> void:
+func _looked(s: RomScan, list: Array[Bios.Entry], found: Dictionary, emulators: Dictionary, seen_now := [], mark := 0) -> void:
 	_busy = false
+	seen = seen_now
+	var is_new := _loud or mark != _mark or not ready_once
+	_mark = mark
+	if is_new:
+		_take(s, list, found, emulators)
+	looked.emit(not _again)
+	if _again:
+		var quietly := not _again_loud
+		_again = false
+		_again_loud = false
+		look(quietly)
+
+
+func _take(s: RomScan, list: Array[Bios.Entry], found: Dictionary, emulators: Dictionary) -> void:
 	roms = s.games
 	unclear = s.unclear
+	answered = s.answered
 	known = list
 	bios = found
 	installed = emulators
@@ -67,9 +103,6 @@ func _looked(s: RomScan, list: Array[Bios.Entry], found: Dictionary, emulators: 
 		_by_system[g.system].append(g)
 	ready_once = true
 	changed.emit()
-	if _again:
-		_again = false
-		look()
 
 
 ## The systems with games, in the order of RomSystems.
@@ -83,22 +116,54 @@ func of(system: String) -> Array[Game]:
 	return _by_system.get(system, [] as Array[Game])
 
 
+## Those and the systems that are only on the player's server.
+func systems_shown() -> Array[String]:
+	var out: Array[String] = []
+	var away := romm.systems() if romm else ([] as Array[String])
+	out.assign(RomSystems.ALL.keys().filter(func(id: String) -> bool: return _by_system.has(id) or id in away))
+	return out
+
+
+## The games of a system for its page, here or on the server, by title.
+func shown(system: String) -> Array[Game]:
+	var here := of(system)
+	var away := romm.of(system) if romm else ([] as Array[Game])
+	if away.is_empty():
+		return here
+	var out: Array[Game] = []
+	var i := 0
+	for g in here:
+		while i < away.size() and away[i].title.naturalnocasecmp_to(g.title) < 0:
+			out.append(away[i])
+			i += 1
+		out.append(g)
+	out.append_array(away.slice(i))
+	return out
+
+
+## The tile of a system, with how many games it has.
+func tile(id: String) -> Game:
+	var t := Game.new()
+	t.store = "system"
+	t.id = id
+	t.system = id
+	t.title = RomSystems.name_of(id)
+	for g in of(id):
+		t.count += 1
+		t.minutes += g.minutes
+		t.last_played = maxi(t.last_played, g.last_played)
+	t.away = romm.of(id).size() if romm else 0
+	return t
+
+
 ## A tile for each system, and the games the player pinned.
 func tiles() -> Array[Game]:
 	var out: Array[Game] = []
-	for id in systems():
+	for id in systems_shown():
 		if Emulators.choices(id).is_empty():
 			# Nothing could start its games yet.
 			continue
-		var t := Game.new()
-		t.store = "system"
-		t.id = id
-		t.system = id
-		t.title = RomSystems.name_of(id)
-		for g in of(id):
-			t.count += 1
-			t.minutes += g.minutes
-			t.last_played = maxi(t.last_played, g.last_played)
+		var t := tile(id)
 		SteamGrid.dress(t, false)
 		out.append(t)
 	var pinned: Array = Prefs.read("roms/pinned")
