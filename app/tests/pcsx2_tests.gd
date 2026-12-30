@@ -256,6 +256,7 @@ func taking_in() -> void:
 	_plays("two")
 	t.eq([_is(KeptState.file(g), "two"), _is(KeptState.older(g), "one")], [true, true], "and the one before stays")
 	t.eq([_plays("title", null, "", 3).how, _is(KeptState.file(g), "two"), Pcsx2State.fresh(0)], ["", true, ""], "a few seconds do not replace it")
+	t.eq([_plays("").how, KeptState.promise(WITH, g)], ["", "yes"], "a player who left it without saving is not told that it cannot")
 	t.eq([_plays("wanted", null, KeptState.SAVE, 3).how, _is(KeptState.file(g), "wanted")], ["kept", true], "unless the player asked for it")
 	KeptState.begin(WITH, g, true)
 	_put(Pcsx2State.folder() + "/" + DISC + Pcsx2State.END, state("half").slice(0, 80))
