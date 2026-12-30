@@ -12,7 +12,7 @@ const MINE := "HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Win
 ## `{ found, games }`: whether the Xbox app can install games here at all.
 static func scan() -> Dictionary:
 	var games: Array[Game] = []
-	if OS.get_name() != "Windows":
+	if OS.get_name() != "Windows" or OS.get_environment("UCHII_XBOX") == "off":
 		return {"found": false, "games": games}
 	var out := []
 	var found := OS.execute("reg", ["query", LIST], out) == 0
