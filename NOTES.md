@@ -288,7 +288,7 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
   - Emulators write `\r\n`. `EmulatorFiles` did not know that in 0.4.0 and wrote sections twice; `_join` puts such files right.
   - Xbox controllers have other names and numbers than through SDL: PPSSPP calls them device 20 (`PPSSPP_XINPUT`), Dolphin `XInput/0/Gamepad`, and RetroArch swaps the numbers of View and Menu.
   - Dolphin needs `BorderlessFullscreen`, or its picture goes black under our panel and it minimises.
-  - Tried in the virtual machine with a simulated Xbox controller: in RetroArch (GBA) saving, loading, fast forward from the panel and with View + RT, View + X and Y, saving at the end and going back there; in Dolphin saving, loading and moving in a menu; in PPSSPP its pause button. Not tried: fast forward in PPSSPP and Dolphin, the rows for PCSX2, a real controller, a real RomM server.
+  - Tried in the virtual machine with a simulated Xbox controller: in RetroArch (GBA) saving, loading, fast forward from the panel and with View + RT, View + X and Y, saving at the end and going back there; in Dolphin saving, loading and moving in a menu; in PPSSPP its pause button; in PCSX2 with a counting disc of our own saving and loading from the panel, closing with and without the place, a busy card, and Uchii or PCSX2 ended in the middle. Not tried: fast forward in PPSSPP, Dolphin and PCSX2, a full drive with PCSX2, a real controller, a real RomM server.
   - Linux only: the date a game was installed.
 - If Uchii is closed while a game runs that it cannot save, the game goes on. After a restart Uchii no longer knows it and cannot quit it. One that it can save is closed first (`main._leave`).
 
