@@ -11,8 +11,9 @@ var _back: Label
 func _init(g: Game, art: Art) -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
+	Mouse.page_changed()
 	gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and not e.pressed:
+		if Layer.clicked(e):
 			cancelled.emit())
 	var dark := ColorRect.new()
 	dark.color = Color("#120E14")
@@ -55,7 +56,7 @@ func _init(g: Game, art: Art) -> void:
 	var hint := HBoxContainer.new()
 	hint.alignment = BoxContainer.ALIGNMENT_CENTER
 	hint.add_theme_constant_override("separation", 10)
-	hint.add_child(Look.glyph(Pad.glyph("back"), Color.WHITE, Color("#120E14")))
+	hint.add_child(HintButton.new("back", Color.WHITE, Color("#120E14")))
 	_back = Look.label("Back to Uchii", 18, 700, Color(1, 1, 1, 0.85))
 	hint.add_child(_back)
 	column.add_child(hint)

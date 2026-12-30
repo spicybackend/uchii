@@ -10,6 +10,8 @@ extends Control
 ## A tap, by its place in `strip`. Not one that dragged, or that stopped the
 ## list while it rolled.
 signal tapped(at: Vector2)
+## The mouse is over this place in `strip`, see Layer.on_hover.
+signal hovered(at: Vector2)
 
 ## A finger that moves less than this has stayed in its place.
 const STAYS := 14.0
@@ -19,6 +21,8 @@ const WHEEL := 62.0
 ## What is in it goes in here, from the top left.
 var strip := Control.new()
 var scroll := 0.0
+## Where the wheel is taking it.
+var _goal := 0.0
 
 var _tall := 0.0
 var _glide := Glide.new()
@@ -127,7 +131,7 @@ func _gui_input(e: InputEvent) -> void:
 			_down = false
 			set_process(rolls)
 	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		scroll_to(scroll + (-WHEEL if e.button_index == MOUSE_BUTTON_WHEEL_UP else WHEEL))
+		_roll(-WHEEL if e.button_index == MOUSE_BUTTON_WHEEL_UP else WHEEL)
 	elif e is InputEventMouseMotion and _down:
 		if not e.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			# It was let go where nobody told us.
@@ -141,6 +145,17 @@ func _gui_input(e: InputEvent) -> void:
 		if _slide:
 			_slide.kill()
 		_put(clampf(scroll - e.relative.y, 0.0, most()))
+	elif Mouse.is_over(e):
+		Mouse.hover(hovered.emit.bind(e.position + Vector2(0, scroll)))
+
+
+## The wheel moves what is in it, and not the ring. That goes to what is under
+## the mouse then.
+func _roll(by: float) -> void:
+	_goal = clampf((_goal if _slide and _slide.is_running() else scroll) + by, 0.0, most())
+	scroll_to(_goal)
+	if _slide and _slide.is_running():
+		_slide.tween_callback(func() -> void: get_tree().call_group(Pointer.GROUP, "look"))
 
 
 func _process(delta: float) -> void:

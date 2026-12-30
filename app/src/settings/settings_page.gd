@@ -6,6 +6,9 @@ extends Layer
 ## Left and right have one rule. On a value, which stands between two arrows,
 ## they change it. Everywhere else right goes from the groups into the rows, and
 ## left goes back.
+##
+## The mouse chooses a group and a row where it goes. On its way to the rows it
+## crosses other groups, and those must not open: see `_over_group`.
 
 ## A row did something. The sound comes after it, so that turning sounds on is
 ## heard and turning them off is not.
@@ -20,6 +23,8 @@ const GROUP_TALL := 62.0
 const BETWEEN := 24.0
 const PAD := 22.0
 const FOOT := 80.0
+## A mouse that rests on a group this long wants that one, wherever it came from.
+const RESTS := 0.2
 
 ## Where the player was, for as long as Uchii runs: the group, and the row in
 ## each of them.
@@ -41,6 +46,7 @@ var _list := SettingsList.new()
 var _title: Label
 var _says: Label
 var _column: VBoxContainer
+var _rest := Timer.new()
 
 
 func _init(all: Array[SettingsGroup]) -> void:
@@ -55,6 +61,11 @@ func _init(all: Array[SettingsGroup]) -> void:
 	add_child(_frame)
 	add_child(_list)
 	_list.picked.connect(_tapped)
+	_list.entered.connect(_over_row)
+	_rest.one_shot = true
+	_rest.wait_time = RESTS
+	_rest.timeout.connect(func() -> void: get_tree().call_group(Pointer.GROUP, "look"))
+	add_child(_rest)
 	resized.connect(refresh)
 
 
@@ -149,6 +160,34 @@ func _to_group(to: int) -> void:
 	_show_group()
 	if _inside:
 		_list.reveal_here(false)
+	ticked.emit()
+
+
+## The mouse is on a group. Up, down or to the left it opens at once. To the
+## right the mouse is on its way to the rows of the one that is open, so that
+## one stays until the mouse rests.
+func _over_group(i: int) -> void:
+	if i != _at and Mouse.heads_right():
+		_rest.start()
+		return
+	_rest.stop()
+	if i == _at and not _inside and not _resting:
+		return
+	_inside = false
+	if i != _at:
+		_to_group(i)
+	else:
+		_enter(false)
+
+
+func _over_row(i: int) -> void:
+	_rest.stop()
+	if i == _list.at and _inside and not _resting:
+		return
+	_inside = true
+	_list.at = i
+	_note()
+	_mark()
 	ticked.emit()
 
 
@@ -301,11 +340,17 @@ func _group_row(i: int) -> Control:
 	p.custom_minimum_size.y = GROUP_TALL
 	p.add_child(row)
 	on_tap(p, func() -> void:
+		_rest.stop()
 		_inside = false
-		if i == _at:
+		if Mouse.in_use:
+			# As A does: into its rows.
+			Mouse.hover(_to_group.bind(i))
+			_enter(true)
+		elif i == _at:
 			_enter(false)
 		else:
-			_to_group(i))
+			_to_group(i)
+	, _over_group.bind(i))
 	return p
 
 
