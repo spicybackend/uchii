@@ -12,7 +12,7 @@ signal got(game: Game)
 signal busy(game: Game, on: bool)
 ## How far fetching all covers of a system is.
 signal going(system: String, done: int, of: int)
-## `problem` is "" when all were asked for.
+## `problem` is "" when all were asked for, else "offline", "server" or "full".
 signal ended(system: String, found: int, of: int, problem: String)
 
 const SERVER := "https://thumbnails.libretro.com/"
@@ -71,7 +71,7 @@ static func dress(games: Array[Game]) -> void:
 			for f in DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
 				files[f] = true
 			here[g.system] = files
-		if g.cover == "" and here[g.system].has(g.id + ".webp"):
+		if g.cover == "" and here[g.system].has(g.id + ".webp") and SafeFile.is_there(file_of(g)):
 			g.cover = file_of(g)
 
 
@@ -163,12 +163,12 @@ func _leave(g: Game, found: bool) -> void:
 
 
 ## Nothing more comes for this system.
-func _give_up(system: String) -> void:
+func _give_up(system: String, why: String) -> void:
 	_given_up[system] = true
 	var all: Variant = _all.get(system)
 	_all.erase(system)
 	if all:
-		ended.emit(system, all.found, all.of, "Check the internet connection")
+		ended.emit(system, all.found, all.of, why)
 
 
 static func _is_known_without(g: Game) -> bool:
@@ -181,7 +181,7 @@ static func _is_known_without(g: Game) -> bool:
 
 func _load_names(system: String) -> void:
 	var file := "%s/%s/names.txt" % [FOLDER, system]
-	if FileAccess.file_exists(file) and Time.get_unix_time_from_system() - FileAccess.get_modified_time(file) < MONTH:
+	if SafeFile.is_there(file) and Time.get_unix_time_from_system() - FileAccess.get_modified_time(file) < MONTH:
 		WorkerThreadPool.add_task(func() -> void:
 			_have_names.call_deferred(system, by_short_name(FileAccess.get_file_as_string(file).split("\n", false))))
 		return
@@ -191,7 +191,7 @@ func _load_names(system: String) -> void:
 			for g: Game in _waiting[system]:
 				_leave_quietly(g)
 			_waiting.erase(system)
-			_give_up(system)
+			_give_up(system, "offline" if code == 0 else "server")
 			_next()
 			return
 		WorkerThreadPool.add_task(func() -> void:
@@ -302,32 +302,44 @@ func _fetch(g: Game) -> void:
 		if code == 404:
 			_none(g)
 		elif code != 200:
-			_failed(g)
+			_failed(g, "offline" if code == 0 else "server")
 		else:
 			WorkerThreadPool.add_task(func() -> void:
-				var good := _keep(body, file_of(g))
-				_kept.call_deferred(g, good)))
+				var small := _small(body)
+				_kept.call_deferred(g, "none" if small.is_empty() else "ok" if _save(file_of(g), small) else "full")))
 
 
 static func _keep(body: PackedByteArray, file: String) -> bool:
+	var small := _small(body)
+	return not small.is_empty() and _save(file, small)
+
+
+## The picture as it is kept, or nothing when it is none.
+static func _small(body: PackedByteArray) -> PackedByteArray:
 	var i := Art.decode(body)
 	if i == null:
-		return false
+		return PackedByteArray()
 	var fit := float(BIG) / maxi(i.get_width(), i.get_height())
 	if fit < 1.0:
 		i.resize(maxi(1, int(i.get_width() * fit)), maxi(1, int(i.get_height() * fit)), Image.INTERPOLATE_LANCZOS)
-	return _save(file, i.save_webp_to_buffer(true, 0.86))
+	return i.save_webp_to_buffer(true, 0.86)
 
 
 static func _save(file: String, bytes: PackedByteArray) -> bool:
-	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
-	var f := FileAccess.open(file, FileAccess.WRITE)
-	return f != null and f.store_buffer(bytes)
+	return SafeFile.write(file, bytes)
 
 
-func _kept(g: Game, good: bool) -> void:
-	if not good:
+func _kept(g: Game, how: String) -> void:
+	if how == "none":
 		_none(g)
+		return
+	if how == "full":
+		# It is there, so it must not count as a game without one. The others
+		# would not fit either.
+		_given_up[g.key()] = true
+		_leave_quietly(g)
+		_give_up(g.system, how)
+		_next.call_deferred()
 		return
 	_fails = 0
 	g.cover = file_of(g)
@@ -345,12 +357,12 @@ func _none(g: Game) -> void:
 	_next.call_deferred()
 
 
-func _failed(g: Game) -> void:
+func _failed(g: Game, why: String) -> void:
 	_fails += 1
 	_given_up[g.key()] = true
 	if _fails >= 3:
 		_leave_quietly(g)
-		_give_up(g.system)
+		_give_up(g.system, why)
 	else:
 		_leave(g, false)
 	_next.call_deferred()

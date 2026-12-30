@@ -17,14 +17,26 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - **Settings > Controls > What the buttons do** lists what View, Menu and the two Legion or system buttons open, in Uchii and in games, and how to fast forward.
 - Over an emulated game, the quick settings say which buttons fast forward it.
 - Set the buttons to fast forward by pressing them: **Settings > Controls > Fast forward in emulated games > Buttons**. A and B can be the second one now too.
+- When a game from Steam, Epic or Heroic does not start, Uchii says so, with **Try again** in **Activity**. If the game only needs an update first, it says that instead.
+- Games you installed, and ROMs you added, show up when you come back to Uchii, without looking for them yourself.
+- **Settings > Look for games again** says that it looks, and what it found: how many new games, or that there are none. Adding a folder with ROMs does the same.
+- Change what you said about a folder of ROMs, also that they are not games: **Settings > Emulated games > Your answers about folders**.
+- Uchii tells you when SteamGridDB or RetroAchievements does not accept your key any more, when there is no internet for new covers, and when your device is full.
 
 ### Changed
 
+- **Activity** has three parts: what needs you, what goes on now, and what happened earlier and when. Each row names what you can do there: answer a question, fix a key, stop, try again, or go to the new games.
+- The status bar only uses words for what you started yourself. What Uchii does on its own shows as a small ring, and good news waits until you can see it.
 - Where Uchii's quick settings open over games, you now fast forward with that button and RT: the right Legion button, or Menu when they are swapped. A short press still opens the quick settings. Everywhere else it stays View and RT, and buttons you chose yourself stay as they are.
 - When the Legion buttons are swapped with View and Menu, the **Controls** page says so, and names the buttons that open Uchii's menu and quick settings.
 
 ### Fixed
 
+- Fetching a RetroArch core for more than a minute no longer sends you back to the home screen, with the game opening by itself later.
+- A full device no longer leaves empty covers and pictures behind. Uchii fetches those from before again.
+- The RetroAchievements widget no longer asks you to add an account you have already added.
+- An empty home screen no longer says that there are no games while Uchii is still looking for your ROMs.
+- **Try again** for an emulator that was not installed no longer disappears without doing anything while another one installs.
 - A finger that moves across a tile without scrolling no longer opens its menu, or starts the game when you let go.
 - Dolphin no longer tells Discord which GameCube or Wii game you play. The other emulators already kept that to themselves. If you want it, turn it on in Dolphin.
 - With the Legion buttons swapped, the hint for Uchii's menu shows the button that really opens it. With another controller connected, which the swap does not change, the names are those of that controller.
