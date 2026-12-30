@@ -348,7 +348,7 @@ func _scanned(r: Dictionary) -> void:
 func _use_stores(r: Dictionary) -> void:
 	_by_source = r.by_source
 	# Before they are sorted by when they were played.
-	_epic_plays.dress(GameLibrary.of_source(_by_source, "epic"))
+	_epic_plays.dress(GameLibrary.games_of(_by_source, "epic"))
 	_screenshots = r.photos
 	stores = r.stores
 	var is_first := state == LOADING

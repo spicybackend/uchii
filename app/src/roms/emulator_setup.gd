@@ -28,6 +28,8 @@ class Start:
 	var border := ""
 	## The buttons for running fast, see SpeedUp.chosen.
 	var fast := {}
+	## And how fast, see FastSpeed.
+	var speed := FastSpeed.FASTEST
 	## The state to start with, see RomResume, or -1.
 	var slot := -1
 	## RetroArch saves the game when it ends, see KeptState.
@@ -38,6 +40,12 @@ const SYSTEMS := {"ppsspp": ["psp"], "pcsx2": ["ps2"], "dolphin": ["gc", "wii"],
 
 
 static func arguments(id: String, s: Start) -> PackedStringArray:
+	var out := _arguments(id, s)
+	FastSpeed.set_up(id, s.dir, s.speed)
+	return out
+
+
+static func _arguments(id: String, s: Start) -> PackedStringArray:
 	for folder: String in ["config", "data", "cache"]:
 		DirAccess.make_dir_recursive_absolute(s.dir + "/" + folder)
 	match id:
@@ -73,8 +81,11 @@ static func _ppsspp(s: Start) -> PackedStringArray:
 	EmulatorFiles.lead(stick + "/PSP/SAVEDATA", s.saves + "/psp/SAVEDATA")
 	EmulatorFiles.lead(stick + "/PSP/PPSSPP_STATE", s.saves + "/psp/states")
 	EmulatorFiles.ini(stick + "/PSP/SYSTEM/ppsspp.ini", {"General": {"FirstRun": "False", "CheckForNewVersion": "False"}}, {})
+	var controls := stick + "/PSP/SYSTEM/controls.ini"
+	var limited := s.speed != FastSpeed.FASTEST
 	if SpeedUp.is_due(s.dir, s.fast):
-		EmulatorFiles.ini(stick + "/PSP/SYSTEM/controls.ini", {"ControlMapping": SpeedUp.PPSSPP_FIRST}, {"ControlMapping": SpeedUp.ppsspp(s.fast)})
+		EmulatorFiles.ini(controls, {"ControlMapping": SpeedUp.PPSSPP_FIRST}, {"ControlMapping": SpeedUp.ppsspp(s.fast, limited)})
+	FastSpeed.keep(s.dir + FastSpeed.NOTE_BUTTONS, controls, SpeedUp.ppsspp_limited(s.fast) if limited else {})
 	return PackedStringArray(["--fullscreen", "--pause-menu-exit", "--memstick=" + stick, s.rom])
 
 

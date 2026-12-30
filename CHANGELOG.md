@@ -27,6 +27,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - **Settings > Controls > Reset controls** puts all controls back to how they were at first, after asking you. **Reset these buttons** does the same for the buttons on your handheld alone.
 - Over an emulated game, the quick settings say which buttons fast forward it.
 - Set the buttons to fast forward by pressing them: **Settings > Controls > Fast forward in emulated games > Buttons**. A and B can be the second one now too.
+- Choose how fast fast forward is, from 1.25x to 3x: **Settings > Controls > Fast forward in emulated games > Speed**. It works in RetroArch, PCSX2, PPSSPP and melonDS, from the next time you start a game. At first it stays on **Fastest**.
 - When a game from Steam, Epic or Heroic does not start, Uchii says so, with **Try again** in **Activity**. If the game only needs an update first, it says that instead.
 - Games you installed, and ROMs you added, show up when you come back to Uchii, without looking for them yourself.
 - **Settings > Games and accounts > Look for games again** says that it looks, and what it found: how many new games, or that there are none. Adding a folder with ROMs does the same.

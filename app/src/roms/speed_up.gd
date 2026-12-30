@@ -149,11 +149,21 @@ static func pcsx2(c: Dictionary) -> Dictionary:
 	return out
 
 
-static func ppsspp(c: Dictionary) -> Dictionary:
+## `limited`: at a speed the player chose. Fast-forward knows none, so holding
+## the buttons does something else then, see below.
+static func ppsspp(c: Dictionary, limited := false) -> Dictionary:
 	var out := {"Fast-forward": "1-61", "SpeedToggle": "1-68"}
-	if not c.is_empty():
-		out[{"hold": "Fast-forward", "toggle": "SpeedToggle"}[c.how]] += ",%s:%s" % [PPSSPP[c.with], PPSSPP[c.button]]
+	if not c.is_empty() and not (limited and c.how == "hold"):
+		out[{"hold": "Fast-forward", "toggle": "SpeedToggle"}[c.how]] += "," + _ppsspp_both(c)
 	return out
+
+
+static func ppsspp_limited(c: Dictionary) -> Dictionary:
+	return {"ControlMapping": {"Alt speed 1": _ppsspp_both(c)}} if c.get("how") == "hold" else {}
+
+
+static func _ppsspp_both(c: Dictionary) -> String:
+	return "%s:%s" % [PPSSPP[c.with], PPSSPP[c.button]]
 
 
 ## `pad`: what Dolphin calls the controller.

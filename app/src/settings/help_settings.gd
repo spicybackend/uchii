@@ -19,7 +19,7 @@ Scan the code with your phone to read them there."
 const HOW_LINUX := "How to update
 
 1. Switch to the desktop and open a terminal.
-2. Run the lines you installed Uchii with once more. They are on the page behind the code, and in the guide under “Update or remove”.
+2. Install Uchii again, the same way as the first time. The guide shows how under “Update or remove”.
 3. Open Uchii again. Everything you set up stays."
 const HOW_WINDOWS := "How to update
 
@@ -107,7 +107,7 @@ func open_new() -> void:
 	if n.is_empty():
 		return
 	var text := "You have version %s.\n\n%s" % [NewVersion.own(), n.notes if n.notes != "" else "What is new is on the page behind the code."]
-	_tools.open.call(PaperPage.new("Version %s is out" % n.version, text, {"steps": HOW_WINDOWS if OS.get_name() == "Windows" else HOW_LINUX, "link": n.link, "below": "Scan it with your phone for the page of this version"}))
+	_tools.open.call(PaperPage.new("Version %s is out" % n.version, text, {"steps": HOW_WINDOWS if OS.get_name() == "Windows" else HOW_LINUX, "link": n.link, "below": "Scan to open the download page on your phone"}))
 
 
 # ---- problems

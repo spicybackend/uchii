@@ -42,6 +42,8 @@ const DEFAULTS := {
 	"controls/fast_how": "hold",
 	"controls/fast_with": "right",
 	"controls/fast_button": "rt",
+	## How fast that is, one of FastSpeed.ALL. 0 is as fast as it goes.
+	"controls/fast_speed": 0.0,
 	## Square covers from SteamGridDB, once there is a key for it.
 	"art/covers": true,
 	## `{ key of a game: [number, name] }`: its page on SteamGridDB, where the

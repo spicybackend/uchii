@@ -32,7 +32,7 @@ func rows() -> Array[SettingRow]:
 	, "The other one goes back. In games, both stay as they are."))
 	out.append(SettingRow.page("icons", "circles-four", "Button icons", ButtonIcons.NAMES[ButtonIcons.chosen()], func() -> void: _tools.menu.call("Button icons", _icon_rows, _icon_picked), "The names and signs on screen, for the kind of controller you use."))
 	if OS.get_name() == "Linux":
-		out.append(SettingRow.page("fast", "fast-forward", "Fast forward in emulated games", SpeedUp.words(fast_buttons(), hold_names()), _open_fast, "Two buttons together that speed up a game."))
+		out.append(SettingRow.page("fast", "fast-forward", "Fast forward in emulated games", SpeedUp.words(fast_buttons(), hold_names()), _open_fast, "Two buttons together that speed up a game, and how fast it goes."))
 	out.append(_tools.reset_row("Reset controls", "Everything on this page, and the pages in it", ControlsReset.ALL, ControlsReset.words(_buttons.device(), OS.get_name() == "Linux"), _changed))
 	return out
 
@@ -95,6 +95,7 @@ func _fast_rows() -> Array:
 		var usual := SpeedUp.usual(has_quick_button())
 		if [c.with, c.button] != [usual.with, usual.button]:
 			out.append(["usual", "arrow-counter-clockwise", "Use the usual buttons", SpeedUp.words(usual, hold_names())])
+	out.append(FastSpeed.row())
 	return out
 
 
@@ -104,6 +105,7 @@ func _fast_picked(pick: String) -> void:
 			var all := SpeedUp.HOW.keys()
 			Prefs.write("controls/fast_how", all[(all.find(Prefs.read("controls/fast_how")) + 1) % all.size()])
 		"usual": ControlsReset.run(ControlsReset.FAST_BUTTONS)
+		"speed": FastSpeed.choose_next()
 		"buttons":
 			_buttons.learning = true
 			var l := ShortcutLayer.new(hold_names(), has_quick_button(), fast_buttons())
