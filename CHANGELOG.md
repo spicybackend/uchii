@@ -7,7 +7,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Changed
 
-- Uchii has a new icon: the smiling house in blue on a white tile, with the blue ring of the home screen around it. Its cover and banner in Steam match, after Steam restarts.
+- Uchii has a new icon: the smiling house in blue on a white tile, with the blue ring of the home screen around it. Its cover and banner in Steam match too: start Uchii once after the update, then restart Steam.
 
 ## 0.3.0 - 2026-12-30
 
