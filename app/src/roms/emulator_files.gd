@@ -6,7 +6,8 @@ class_name EmulatorFiles
 ## Sets values in a file with `[sections]` and `key = value` lines, the form
 ## most emulators use. `first`: only when the file is new, so what the player
 ## changed in the emulator stays. `always`: at every start. Both are
-## `{ section: { key: value } }`, "" being the part before any section.
+## `{ section: { key: value } }`, "" being the part before any section. A
+## value of null takes the line out.
 static func ini(path: String, first: Dictionary, always: Dictionary, between := " = ") -> void:
 	var lines: Array[String] = []
 	var is_new := not FileAccess.file_exists(path)
@@ -19,15 +20,18 @@ static func ini(path: String, first: Dictionary, always: Dictionary, between := 
 	for values: Dictionary in [first, always] if is_new else [always]:
 		for section: String in values:
 			for key: String in values[section]:
-				_put(lines, section, key, key + between + str(values[section][key]))
+				_put(lines, section, key, "" if values[section][key] == null else key + between + str(values[section][key]))
 	if is_new or lines != before:
 		write(path, "\n".join(lines) + "\n")
 
 
+## An empty `line` takes the one there out.
 static func _put(lines: Array[String], section: String, key: String, line: String) -> void:
 	var at := 0
 	if section != "":
 		at = lines.find("[" + section + "]") + 1
+		if at == 0 and line == "":
+			return
 		if at == 0:
 			lines.append("[" + section + "]")
 			lines.append(line)
@@ -35,12 +39,28 @@ static func _put(lines: Array[String], section: String, key: String, line: Strin
 	var end := at
 	while end < lines.size() and not lines[end].begins_with("["):
 		if lines[end].get_slice("=", 0).strip_edges() == key:
-			lines[end] = line
+			if line == "":
+				lines.remove_at(end)
+			else:
+				lines[end] = line
 			return
 		end += 1
+	if line == "":
+		return
 	while end > at and lines[end - 1].strip_edges() == "":
 		end -= 1
 	lines.insert(end, line)
+
+
+## The value of one key as it stands there, or null.
+static func read(path: String, section: String, key: String) -> Variant:
+	var at := ""
+	for line in FileAccess.get_file_as_string(path).trim_prefix("\uFEFF").split("\n") if FileAccess.file_exists(path) else PackedStringArray():
+		if line.begins_with("["):
+			at = line.strip_edges().trim_prefix("[").trim_suffix("]")
+		elif at == section and line.contains("=") and line.get_slice("=", 0).strip_edges() == key:
+			return line.substr(line.find("=") + 1).strip_edges()
+	return null
 
 
 ## The values of these keys in the part before any section, without quotes.
