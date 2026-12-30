@@ -254,7 +254,7 @@ func pages_about_buttons() -> void:
 	m.free()
 	var c := {"with": "view", "fast": {"how": "hold", "with": "view", "button": "rt"}, "save": "x", "load": ""}
 	KeyHints.on = true
-	t.eq(Shortcuts.reminder(c, SpeedUp.names([], false), false), "Hold View and press RT to fast forward, X to save.", "so do the shortcuts in emulated games")
+	t.eq(Shortcuts.reminder(c, SpeedUp.names([], false), false), "Hold View: RT fast forward, X save.", "so do the shortcuts in emulated games")
 	var no_games: Array[Game] = []
 	var art := Art.new()
 	var s := SearchLayer.new(no_games, art)

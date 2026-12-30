@@ -136,19 +136,18 @@ static func words(what: String, c: Dictionary, called: Dictionary) -> String:
 	return "Off" if button == "" else "%s + %s" % [Handheld.brief(called[c.with]), SpeedUp.button_name(button)]
 
 
-## For the quick settings over a game. `alone`: there RT fast forwards by itself.
+## For the quick settings over a game, short enough for one line there. `alone`:
+## there RT fast forwards by itself.
 static func reminder(c: Dictionary, called: Dictionary, alone: bool) -> String:
 	var parts := []
 	var first := ""
 	if not c.fast.is_empty():
-		var is_held: bool = c.fast.how == "hold"
+		var does := "fast forward" + ("" if c.fast.how == "hold" else " on/off")
 		if alone:
-			first = "%s alone %s fast forward." % [ButtonIcons.word("rt"), "is" if is_held else "starts and stops"]
+			first = "%s alone: %s. " % [ButtonIcons.word("rt"), does]
 		else:
-			parts.append(SpeedUp.button_name(c.fast.button) + (" to fast forward" if is_held else " to start or stop fast forward"))
+			parts.append("%s %s" % [SpeedUp.button_name(c.fast.button), does])
 	for what: String in STATES:
 		if c[what] != "":
-			parts.append("%s to %s" % [SpeedUp.button_name(c[what]), what])
-	if parts.is_empty():
-		return first
-	return (first + " " if first != "" else "") + "Hold %s and press %s." % [Handheld.brief(called[c.with]), ", ".join(parts)]
+			parts.append("%s %s" % [SpeedUp.button_name(c[what]), what])
+	return first.strip_edges() if parts.is_empty() else first + "Hold %s: %s." % [Handheld.brief(called[c.with]), ", ".join(parts)]

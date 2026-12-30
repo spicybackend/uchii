@@ -160,7 +160,7 @@ func refresh() -> void:
 	var was := _ids[_at] if _at < _ids.size() else ""
 	_ids.clear()
 	# On a low screen the rows move closer.
-	_tall = clampf((size.y - 108 - 52 - 48 - (14 + 8) * parts.size() - (54 if _hint() != "" else 0) - 8 * (items.size() + 1)) / items.size(), 48, 62) if size.y > 0 else 62.0
+	_tall = clampf((size.y - 108 - 52 - 48 - (14 + 8) * parts.size() - (_hint_tall() + 8 if _hint() != "" else 0.0) - 8 * (items.size() + 1)) / items.size(), 48, 62) if size.y > 0 else 62.0
 	for i in items.size():
 		if i in parts:
 			# After the last row that belongs to the emulator.
@@ -195,10 +195,15 @@ func _hint() -> String:
 	return str(_game.get("hint", ""))
 
 
+## Most fit in one line, and a low screen needs the room for the rows.
+func _hint_tall() -> float:
+	return 24.0 if _hint().length() <= 60 else 46.0
+
+
 func _reminder() -> Control:
 	var l := Look.label(_hint(), 15, 700, Look.c.muted)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(300, 46)
+	l.custom_minimum_size = Vector2(300, _hint_tall())
 	return l
 
 

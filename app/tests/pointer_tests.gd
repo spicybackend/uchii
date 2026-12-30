@@ -97,10 +97,10 @@ func named_as_they_work() -> void:
 	var names := SpeedUp.names(ExtraButtons.names(), true)
 	var all := {"with": "view", "fast": hold, "save": "x", "load": "y"}
 	var one := {"with": "view", "fast": hold, "save": "", "load": ""}
-	t.eq([Shortcuts.reminder(all, names, false), Shortcuts.reminder(all, names, true)], ["Hold Left Legion and press RT to fast forward, X to save, Y to load.", "RT alone is fast forward. Hold Left Legion and press X to save, Y to load."], "and over a game")
-	t.eq([Shortcuts.reminder(one, names, false), Shortcuts.reminder(one, names, true)], ["Hold Left Legion and press RT to fast forward.", "RT alone is fast forward."], "only what is on")
+	t.eq([Shortcuts.reminder(all, names, false), Shortcuts.reminder(all, names, true)], ["Hold Left Legion: RT fast forward, X save, Y load.", "RT alone: fast forward. Hold Left Legion: X save, Y load."], "and over a game")
+	t.eq([Shortcuts.reminder(one, names, false), Shortcuts.reminder(one, names, true)], ["Hold Left Legion: RT fast forward.", "RT alone: fast forward."], "only what is on")
 	hold.how = "toggle"
-	t.eq([Shortcuts.reminder(one, names, false), Shortcuts.reminder(one, names, true)], ["Hold Left Legion and press RT to start or stop fast forward.", "RT alone starts and stops fast forward."], "on and off")
+	t.eq([Shortcuts.reminder(one, names, false), Shortcuts.reminder(one, names, true)], ["Hold Left Legion: RT fast forward on/off.", "RT alone: fast forward on/off."], "on and off")
 	t.eq(Shortcuts.reminder({"with": "", "fast": {}, "save": "", "load": ""}, names, false), "", "nothing when all are off")
 
 
