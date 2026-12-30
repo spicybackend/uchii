@@ -151,7 +151,7 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
   - RetroArch, PPSSPP, PCSX2 and Dolphin can be told to use our folder. Azahar, Cemu and melonDS look only beside the program or in the player's app data, so they start with the player's own settings.
   - Links to folders are junctions: real links need a right that players do not have.
   - Ending is `taskkill` without `/F`, which closes the window, and with `/F` after six seconds.
-  - Tried in a virtual machine without a graphics card, started and quit from Uchii: RetroArch (GBA, the save landed in our folder), PPSSPP and melonDS. Only found, not started: PCSX2, Azahar, Cemu. Not tried: Dolphin, a controller, real hardware.
+  - Tried in a virtual machine without a graphics card, started and quit from Uchii: RetroArch (GBA, the save landed in our folder), PPSSPP, melonDS and PCSX2 (a homebrew disc, with the BIOS for its region). Only found, not started: Azahar, Cemu. Not tried: Dolphin, a controller, real hardware.
   - Linux only: quick settings over a game, saving and fast forward from there (`InGame`, `XWindows`), volume, brightness, power, battery and the date a game was installed.
 - If Uchii is closed while a game runs, it no longer knows that game after a restart and cannot quit it.
 
@@ -198,4 +198,5 @@ Installed from Flathub, with free programs and button presses sent through Input
 - Quick settings over a game were tested on the Legion Go with a stand-in game and button presses sent by software: no press reached the game, Steam's menu opens from it, and buttons are restored when the game or Uchii ends or is killed.
 - Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel, the Windows build on Windows.
 - ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.
+- Wanted later (Jordane, 30 December 2026): on Windows, show games from the Xbox app and Game Pass.
 - Not built: music, ScreenScraper (needs a developer id for the app).
