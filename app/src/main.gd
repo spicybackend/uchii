@@ -12,6 +12,11 @@ const AWAY := 250000
 ## to be noticed at once.
 const AWAY_COMBO := 40000
 
+## A look for a newer version by itself waits so many seconds after the start,
+## and until nobody has touched anything for a while.
+const SETTLED := 60
+const QUIET := 5.0
+
 var state := LOADING
 ## What has a tile: games from stores, systems, and pinned ROM games.
 var games: Array[Game] = []
@@ -48,7 +53,12 @@ var _idle := 0.0
 var _game: Game
 ## The one being started or played.
 var _started: Game
+## All games of the stores, and those of them that are not hidden.
 var _store_games: Array[Game] = []
+var _shown_games: Array[Game] = []
+## See GameLibrary.scan.
+var _by_source := {}
+var _screenshots := []
 var _roms := RomLibrary.new()
 var _romm := RommLibrary.new()
 var _romm_covers := RommCovers.new(_romm.api)
@@ -66,6 +76,8 @@ var _looks := GameLooks.new(_activity)
 var _watch := LibraryWatch.new()
 var _start_watch := StartWatch.new()
 var _pill := StatusPill.new()
+var _news := NewVersion.new()
+var _settings: SettingsDesk
 ## The player is on the status pill, not on a tile.
 var _on_pill := false
 var _widgets: Array[HomeWidget] = []
@@ -84,6 +96,7 @@ var _rows := 2
 var _scanning := false
 ## Asked for while one was going on already.
 var _scan_again := false
+var _was_looking := false
 ## The page is made again even if the look finds nothing new.
 var _scan_loudly := true
 ## What the last look at the stores found, see GameLibrary.scan.
@@ -113,7 +126,6 @@ func _ready() -> void:
 	_buttons.game = _game_under_panel
 	_buttons.found.connect(_buttons_changed)
 	_buttons.changed.connect(_buttons_changed)
-	_player.fast_buttons = _fast_buttons
 	add_child(_system)
 	add_child(_web)
 	_art.web = _web
@@ -121,6 +133,7 @@ func _ready() -> void:
 	for service: Node in [_sgdb, _retro, _photos, _trailers]:
 		service.set("web", _web)
 		add_child(service)
+	add_child(_news)
 	add_child(_romm)
 	add_child(_roms)
 	_roms.romm = _romm
@@ -135,6 +148,9 @@ func _ready() -> void:
 	_rom_menus.look_again = func(words: Callable) -> void:
 		_looks.ask(["roms"], words)
 		_roms.look()
+	_settings = SettingsDesk.new(_settings_tools(), _buttons, _roms, _rom_menus, _romm, _news, _reports)
+	_settings.help.after_reset = _all_reset
+	_player.fast_buttons = _settings.controls.fast_buttons
 	add_child(_covers)
 	add_child(_romm_covers)
 	add_child(_romm_download)
@@ -210,18 +226,8 @@ func _ready() -> void:
 	_build()
 	rescan()
 	WorkerThreadPool.add_task(func() -> void: SteamShelf.dress())
-	_look_back()
+	_settings.help.look_back()
 	_buttons.want("front")
-
-
-func _fast_buttons() -> Dictionary:
-	return SpeedUp.chosen(_has_quick_button())
-
-
-## The button that opens our quick settings in games is there, on the
-## controller that is used.
-func _has_quick_button() -> bool:
-	return _buttons.is_here() and ButtonIcons.is_own() and ButtonMap.can_cover_games() and Prefs.read("controls/own_in_games")
 
 
 ## The right button works together with others in the game that runs now.
@@ -234,7 +240,7 @@ func _fast_reminder() -> String:
 	var c := _player.fast_now
 	if c.is_empty() or not _player.can_fast_forward():
 		return ""
-	return SpeedUp.reminder(c, _hold_names(), _player.fast_alone())
+	return SpeedUp.reminder(c, _settings.controls.hold_names(), _player.fast_alone())
 
 
 ## Steam's menus only have something to say about games of its own. In others
@@ -333,32 +339,53 @@ func _scanned(r: Dictionary) -> void:
 
 
 func _use_stores(r: Dictionary) -> void:
-	_store_games = r.games
-	_epic_plays.dress(_store_games.filter(func(g: Game) -> bool: return g.by_epic))
+	_by_source = r.by_source
+	# Before they are sorted by when they were played.
+	_epic_plays.dress(_by_source.get("epic", []))
+	_screenshots = r.photos
 	stores = r.stores
 	var is_first := state == LOADING
 	if is_first:
 		state = HOME
-	_photos.use(r.photos, _store_games)
+	_use_sources()
+	if is_first:
+		_go_to_start()
+	_retro.refresh()
+
+
+## The games of the stores the player wants to see, and their pictures.
+func _use_sources() -> void:
+	_store_games = GameLibrary.shown(_by_source, [])
+	_shown_games = GameLibrary.shown(_by_source, GameLibrary.hidden())
+	_photos.use([] if GameLibrary.is_hidden("steam") else _screenshots, _shown_games)
 	if _has_widget("photo") and _photos.now.is_empty():
 		_photos.next()
 	_use_library()
-	if is_first:
-		_go_to_start()
-	_download.fill(_store_games)
-	_retro.refresh()
+	_fill_store_art()
 	if _use_covers():
 		_cover_store_games()
 
 
+func _hidden_keys() -> Array:
+	var shown := {}
+	for g in _shown_games:
+		shown[g.key()] = true
+	return _store_games.map(func(g: Game) -> String: return g.key()).filter(func(key: String) -> bool: return not shown.has(key))
+
+
+func _fill_store_art() -> void:
+	_download.fill(_shown_games)
+
+
 func _cover_store_games() -> void:
-	_sgdb.cover_all(_store_games, func(g: Game) -> void:
+	_sgdb.cover_all(_shown_games, func(g: Game) -> void:
 		SteamGrid.dress(g, true)
 		_art.forget(g)
 		_grid.refresh(g))
 
 
-## Every game there is, on the home screen or not.
+## Every game there is, hidden or not: how long each was played has to be noted
+## for all of them.
 func _all_games() -> Array[Game]:
 	return _store_games + _roms.roms
 
@@ -368,7 +395,7 @@ func _use_library() -> void:
 	var was := _game.key() if _game else ""
 	_log.note(_all_games(), int(Time.get_unix_time_from_system()), _utc_offset())
 	_note_last_started(_all_games())
-	games = GameLibrary.sorted(_store_games + _roms.tiles())
+	games = GameLibrary.sorted(_shown_games + _roms.tiles())
 	for g in games:
 		if g.store == "rom":
 			_covers.want(g)
@@ -458,7 +485,8 @@ func _has_widget(kind: String) -> bool:
 
 
 func _facts() -> WidgetFacts:
-	var f := WidgetFacts.from(_all_games(), _log, int(Time.get_unix_time_from_system()), _utc_offset())
+	var f := WidgetFacts.from(_shown_games + _roms.roms, _log, int(Time.get_unix_time_from_system()), _utc_offset())
+	f.total_minutes = WidgetFacts.minutes_of(_all_games())
 	f.photo = _photos.now
 	f.retro = _retro.facts
 	f.no_retro = Retro.missing()
@@ -497,6 +525,7 @@ func _build() -> void:
 	_view.add_child(_banner)
 	_grid = PocketGrid.new(_art)
 	_grid.rows = _rows
+	_grid.hidden_keys = _hidden_keys()
 	_grid.places = _places
 	_grid.held = held
 	_grid.sort_by = sort
@@ -605,9 +634,11 @@ func _note() -> Control:
 	var lines := ["Looking for your games", ""]
 	# The stores are read long before a slow card with ROMs is.
 	if state != LOADING and _roms.ready_once:
-		lines = ["No games installed yet", "Install one in Steam, Epic Games or Heroic, or add a folder with ROMs in Settings."]
+		lines = ["No games installed yet", "Install one in Steam, Epic Games or Heroic, or add a folder with ROMs in Settings, under Emulated games."]
 		if stores.is_empty():
-			lines = ["No Steam, Epic Games or Heroic here yet", "Open one of them once and sign in, or add a folder with ROMs in Settings."]
+			lines = ["No Steam, Epic Games or Heroic here yet", "Open one of them once and sign in, or add a folder with ROMs in Settings, under Emulated games."]
+		elif not _store_games.is_empty():
+			lines = ["Your games are hidden", "Show them again in Settings, under Games and accounts."]
 	var middle := CenterContainer.new()
 	middle.set_anchors_preset(PRESET_FULL_RECT)
 	middle.mouse_filter = MOUSE_FILTER_IGNORE
@@ -727,6 +758,8 @@ func _tick() -> void:
 			_retro.refresh()
 			if _has_widget("photo"):
 				_photos.next()
+		if state == HOME and _idle > QUIET and Time.get_ticks_msec() > SETTLED * 1000 and not _player.is_running():
+			_news.rest()
 	if state == HOME and Themes.wants_dark() != _dark:
 		_dark = not _dark
 		_build()
@@ -753,7 +786,7 @@ func _on_move(way: Vector2i) -> void:
 			_choose_pill(false)
 			_sound("move")
 	elif state == HOME and not _layers.is_empty():
-		if way == Vector2i.UP and _layers[-1] is RomPage and _layers[-1].is_at_top():
+		if way == Vector2i.UP and _layers[-1].has_pill and _layers[-1].is_at_top():
 			_choose_pill(true)
 			_sound("move")
 		else:
@@ -797,7 +830,7 @@ func _on_press(action: String) -> void:
 
 ## Whether the controller is for the status pill now: nothing is open over it.
 func _is_pill_next() -> bool:
-	return _on_pill and state == HOME and (_layers.is_empty() or _layers[-1] is RomPage)
+	return _on_pill and state == HOME and (_layers.is_empty() or _layers[-1].has_pill)
 
 
 func _choose_pill(on: bool) -> void:
@@ -807,8 +840,7 @@ func _choose_pill(on: bool) -> void:
 	_pill.chosen = on
 	_grid.resting = on
 	for l in _layers:
-		if l is RomPage:
-			l.resting = on
+		l.rest(on)
 	_show_focus()
 
 
@@ -931,7 +963,16 @@ func _did_not_start(g: Game, how: String) -> void:
 
 
 func _find_game(key: String) -> Game:
-	for g in _all_games():
+	return _find_in(_all_games(), key)
+
+
+## The same without the games of a store that is hidden.
+func _find_shown(key: String) -> Game:
+	return _find_in(_shown_games + _roms.roms, key)
+
+
+static func _find_in(all: Array[Game], key: String) -> Game:
+	for g in all:
 		if g.key() == key:
 			return g
 	return null
@@ -1068,7 +1109,7 @@ func _open(l: Layer) -> void:
 		# What was changed there may be a value in the menu below.
 		_refresh_menu())
 	l.ticked.connect(func() -> void:
-		if l is RomPage:
+		if l.has_pill:
 			_choose_pill(false)
 		_sound("move")
 		_show_focus())
@@ -1089,11 +1130,15 @@ func _drop_all() -> void:
 	for l in _layers:
 		l.queue_free()
 	_layers.clear()
+	_forget_try()
+	_layers_changed()
+
+
+## Left without keeping the colour that was tried.
+func _forget_try() -> void:
 	if Themes.trying != null:
-		# Left without keeping the colour that was tried.
 		Themes.trying = null
 		_build()
-	_layers_changed()
 
 
 func _layers_changed() -> void:
@@ -1102,6 +1147,9 @@ func _layers_changed() -> void:
 	for i in range(_layers.size() - 1, -1, -1):
 		var top := i == _layers.size() - 1
 		_layers[i].visible = top or (_layers[i].covers and not covered)
+		if _is_home_shown():
+			_layers[i].visible = top
+			continue
 		covered = covered or _layers[i].covers
 	_banner.visible = not covered
 	if _layers.is_empty():
@@ -1112,6 +1160,11 @@ func _layers_changed() -> void:
 	_place_pill()
 	_pad.writing = not _layers.is_empty() and (_layers[-1] is SearchLayer or _layers[-1] is ArtSearch)
 	_show_focus()
+
+
+## What is open shows its work on the home screen, whatever it was opened from.
+func _is_home_shown() -> bool:
+	return not _layers.is_empty() and _layers[-1].shows_home
 
 
 ## `on_pick` gets the id of the row chosen; then the menu shows its rows again.
@@ -1131,6 +1184,14 @@ func _open_menu_of(title: String, fill: Callable, on_pick: Callable, show_tiles 
 func _refresh_menu() -> void:
 	if not _layers.is_empty() and _layers[-1] is UchiiMenu:
 		_layers[-1].refresh()
+	_refresh_settings()
+
+
+func _refresh_settings() -> void:
+	var page := _settings_page()
+	if page:
+		page.update()
+		_show_focus()
 
 
 func _open_menu() -> void:
@@ -1165,114 +1226,96 @@ func _menu_picked(id: String) -> void:
 		"quit": get_tree().quit()
 
 
-func _open_settings() -> void:
-	_open_menu_of("Settings", func() -> Array: return ([
-		["theme", "palette", "Theme", Themes.ALL[Themes.current()].name],
-		["sound", "speaker-high" if Prefs.read("sound/on") else "speaker-slash", "Sounds", _on_off("sound/on")],
-		["controls", "game-controller", "Controls", ""],
-		["roms", "disc", "Emulated games", RomMenus._count(_roms.roms.size(), "game") if _roms.unclear.is_empty() else "A question for you"],
-		["artwork", "image", "Artwork", ""],
-		["accounts", "key", "Accounts", ""],
-	] + ([["start", "power", "Open Uchii when Game Mode starts", "On" if GameModeStart.is_on() else "Off"]] if GameModeStart.is_possible() else []) + [
-		["scan", "arrows-clockwise", "Look for games again", ""],
-		["problems", "warning-circle", "Problems and reports", ""],
-	]), _setting_picked)
+# ---- settings
 
 
-func _setting_picked(id: String) -> void:
-	match id:
-		"theme": _open_menu_of(Themes.ALL[Themes.current()].name, _theme_rows, _theme_picked)
-		"sound": Prefs.flip("sound/on")
-		"controls": _open_controls()
-		"roms": _rom_menus.main()
-		"artwork": _open_menu_of("Artwork", _artwork_rows, _artwork_picked)
-		"accounts": _open_accounts()
-		"start": GameModeStart.set_on(not GameModeStart.is_on())
-		"problems": _open_menu_of("Problems and reports", _problem_rows, _problem_picked, false, "Reports help to fix Uchii. They say what broke and which device you have, without names of games, files or people.")
-		"scan":
-			_drop_all()
-			_looks.ask(["stores", "roms"])
-			rescan()
+## What they need from here.
+func _settings_tools() -> SettingsTools:
+	var t := SettingsTools.new()
+	t.menu = _open_menu_of
+	t.open = _open
+	t.close = func() -> void: _drop(_layers[-1])
+	t.sound = _sound
+	t.redraw = _redraw
+	t.try_accent = func() -> void:
+		Themes.apply(_dark)
+		_pointer.draw()
+		_grid.recolour()
+		_banner.recolour()
+		_pill.recolour()
+	t.use_covers = _change_covers
+	t.look_for_games = func() -> void:
+		_looks.ask(["stores", "roms"])
+		rescan()
+	t.is_looking = func() -> bool: return _activity.find(GameLooks.ID) != null
+	t.sources = func() -> Dictionary:
+		var out := {}
+		for source: String in _by_source:
+			out[source] = _by_source[source].size()
+		return out
+	t.sources_changed = func() -> void:
+		# It may be of a game that is hidden now.
+		_photos.now = {}
+		_use_sources()
+	t.accounts = _open_accounts
+	t.activity = _open_activity
+	t.activity_words = _activity.summary
+	return t
 
 
-func _problem_rows() -> Array:
-	var rows := [["report", "paper-plane-tilt", "Report a problem", ""]]
-	if Reports.is_possible():
-		rows.append(["auto", "pulse", "Send one when Uchii breaks", "On" if Reports.is_on() else "Off"])
-	return rows
-
-
-func _problem_picked(id: String) -> void:
-	if id == "auto":
-		Prefs.write(Reports.PREF, "off" if Reports.is_on() else "on")
+## `group` and `row`: where to begin. `then` opens the page behind that row at
+## once, so that what the player came for is there, and going back ends at its
+## row.
+func _open_settings(group := "", row := "", then := Callable()) -> void:
+	var page := _settings_page()
+	if page:
+		while _layers[-1] != page:
+			_layers.pop_back().queue_free()
+		_forget_try()
+		_layers_changed()
 	else:
-		_open_menu_of("What is it about?", func() -> Array: return [
-			["Uchii closed by itself", "x-circle", "Uchii closed by itself", ""],
-			["A game does not start", "play", "A game does not start", ""],
-			["Emulated games", "disc", "Emulated games", ""],
-			["The controller", "game-controller", "The controller", ""],
-			["Something looks wrong", "image", "Something looks wrong", ""],
-			["Something else", "question", "Something else", ""],
-		], func(kind: String) -> void:
-			_drop(_layers[-1])
-			_open(ReportLayer.new(kind, _reports)))
+		# What the system can do may have changed since the last time.
+		_buttons.look()
+		page = SettingsPage.new(_settings.groups)
+		page.picked.connect(func() -> void:
+			_sound("pick")
+			_show_focus())
+		_open(page)
+	if group != "":
+		page.go_to(group, row)
+		_show_focus()
+	if then.is_valid():
+		then.call()
 
 
-## After something broke in the last session, until the player has chosen.
-func _look_back() -> void:
-	Problems.begin()
-	if Problems.before == "crash" and Reports.is_on():
-		_reports.send_crash()
-	if Problems.before == "" or Prefs.read(Reports.PREF) != "ask" or not Reports.is_possible():
-		return
-	var kind := "Uchii closed by itself" if Problems.before == "crash" else "Something went wrong in Uchii"
-	_open_menu_of(kind + " last time", func() -> Array: return [
-		["show", "magnifying-glass", "Show me the report", "Nothing is sent yet"],
-		["on", "check-circle", "Always send one when Uchii breaks", ""],
-		["later", "clock", "Not now", ""],
-		["off", "x", "Never ask again", ""],
-	], func(id: String) -> void:
-		_drop(_layers[-1])
-		match id:
-			"show": _open(ReportLayer.new(kind, _reports))
-			"on":
-				Prefs.write(Reports.PREF, "on")
-				_reports.send(kind, Problems.report(kind), Callable())
-			"off": Prefs.write(Reports.PREF, "off")
-	, false, "Sorry about that. A report helps to fix it. It has no names of games, files or people.")
+func _settings_page() -> SettingsPage:
+	for l in _layers:
+		if l is SettingsPage:
+			return l
+	return null
 
 
-## Only what the theme in use has to choose.
-func _theme_rows() -> Array:
-	var rows := []
-	if Themes.has_modes():
-		rows.append(["mode", "moon" if _dark else "sun", "Light and dark", Themes.MODE_NAMES.get(Themes.read("mode"), "")])
-	if Themes.ALL[Themes.current()].accent:
-		rows.append(["accent", "palette", "Accent colour", Themes.accent_name()])
-	return rows
+## Colours, names of buttons or the clock are other ones now.
+func _redraw() -> void:
+	_dark = Themes.wants_dark()
+	_build()
 
 
-func _theme_picked(id: String) -> void:
-	match id:
-		"mode":
-			Themes.next_mode()
-			_dark = Themes.wants_dark()
-			_build()
-		"accent":
-			var a := AccentLayer.new()
-			a.tried.connect(func() -> void:
-				Themes.apply(_dark)
-				_pointer.draw()
-				_grid.recolour()
-				_banner.recolour()
-				_pill.recolour())
-			a.closed.connect(_build)
-			_open(a)
+func _change_covers() -> void:
+	for g in games:
+		_art.forget(g)
+	rescan()
 
 
-func _open_controls() -> void:
-	_buttons.look()
-	_open_menu_of("Controls", _control_rows, _control_picked)
+## All settings are as they were at first. This puts them to use.
+func _all_reset() -> void:
+	if GameModeStart.is_on():
+		GameModeStart.set_on(false)
+	_buttons.apply()
+	_change_covers()
+	_use_sources()
+	_roms.changed.emit()
+	_redraw()
 
 
 ## The extra buttons were found, or InputPlumber did or did not do what it was
@@ -1289,127 +1332,6 @@ func _buttons_changed() -> void:
 		_refresh_menu()
 
 
-## Without the extra buttons there is nothing to choose about them, so a PC
-## has no row for them.
-func _control_rows() -> Array:
-	var rows := []
-	if _buttons.is_here():
-		rows.append(["own", "game-controller", Handheld.title(_buttons.device()), ButtonsPage.value(_buttons.how), {"opens": true}])
-	rows.append(["swap_confirm", "swap", "Confirm in Uchii with", "%s button (%s)" % ["Right" if Prefs.read("controls/swap_confirm") else "Bottom", Pad.word("accept")]])
-	rows.append(["icons", "circles-four", "Button icons", ButtonIcons.NAMES[ButtonIcons.chosen()], {"opens": true}])
-	if OS.get_name() == "Linux":
-		rows.append(["fast", "fast-forward", "Fast forward in emulated games", SpeedUp.words(_fast_buttons(), _hold_names()), {"opens": true}])
-	rows.append(["reset", "arrow-counter-clockwise", "Reset controls", "", {"below": "Everything on this page, and the pages in it", "apart": true}])
-	return rows
-
-
-func _hold_names() -> Dictionary:
-	return SpeedUp.names(ExtraButtons.names() if ButtonIcons.is_own() else [], ExtraButtons.is_swapped())
-
-
-func _open_own_buttons() -> void:
-	var p := ButtonsPage.new(_buttons)
-	p.chose.connect(func() -> void:
-		_sound("pick")
-		_controls_changed())
-	_open(p)
-
-
-## What the buttons do, and so what the hints say.
-func _controls_changed() -> void:
-	_buttons.apply()
-	_build()
-
-
-func _ask_to_reset_controls() -> void:
-	_open_menu_of("Reset controls?", func() -> Array: return [
-		["keep", "check-circle", "Keep them as they are", ""],
-		["reset", "arrow-counter-clockwise", "Reset controls", ""],
-	], func(id: String) -> void:
-		_drop(_layers[-1])
-		if id == "reset":
-			ControlsReset.run(ControlsReset.ALL)
-			_controls_changed()
-	, false, ControlsReset.words(_buttons.device(), OS.get_name() == "Linux"))
-
-
-func _fast_rows() -> Array:
-	var c := _fast_buttons()
-	var rows := [["how", "fast-forward", "Fast forward", SpeedUp.HOW[Prefs.read("controls/fast_how")]]]
-	if not c.is_empty():
-		rows.append(["buttons", "game-controller", "Buttons", SpeedUp.words(c, _hold_names())])
-		var usual := SpeedUp.usual(_has_quick_button())
-		if [c.with, c.button] != [usual.with, usual.button]:
-			rows.append(["usual", "arrow-counter-clockwise", "Use the usual buttons", SpeedUp.words(usual, _hold_names())])
-	return rows
-
-
-func _fast_picked(id: String) -> void:
-	match id:
-		"how":
-			var all := SpeedUp.HOW.keys()
-			Prefs.write("controls/fast_how", all[(all.find(Prefs.read("controls/fast_how")) + 1) % all.size()])
-		"usual": ControlsReset.run(ControlsReset.FAST_BUTTONS)
-		"buttons":
-			_buttons.learning = true
-			var l := ShortcutLayer.new(_hold_names(), _has_quick_button(), _fast_buttons())
-			l.chose.connect(func(with: String, button: String) -> void:
-				Prefs.write("controls/fast_with", with)
-				Prefs.write("controls/fast_button", button))
-			l.tree_exited.connect(func() -> void: _buttons.learning = false)
-			_open(l)
-
-
-func _icon_rows() -> Array:
-	var rows := ButtonIcons.NAMES.keys().map(func(kind: String) -> Array:
-		var on := kind == ButtonIcons.chosen()
-		var name_: String = ButtonIcons.NAMES[kind]
-		if kind == ButtonIcons.AUTO:
-			return [kind, "check-circle" if on else "circle", name_, "Follows the controller you use"]
-		return [kind, "check-circle" if on else "circle", name_, "", {"buttons": kind}])
-	return rows + [["colour", "check-square" if Prefs.read("controls/icons_colour") else "square", "In colour", ""]]
-
-
-func _icons_picked(id: String) -> void:
-	if id == "colour":
-		Prefs.flip("controls/icons_colour")
-	else:
-		Prefs.write("controls/icons", id)
-	_build()
-
-
-func _control_picked(id: String) -> void:
-	match id:
-		"own": _open_own_buttons()
-		"swap_confirm":
-			Prefs.flip("controls/swap_confirm")
-			_build()
-		"icons": _open_menu_of("Button icons", _icon_rows, _icons_picked)
-		"reset": _ask_to_reset_controls()
-		"fast": _open_menu_of("Fast forward", _fast_rows, _fast_picked, false, func() -> String: return "Hold the first button and press the second. Changes apply the next time you start a game. In DS games, only %s is needed." % ButtonIcons.word("rt"))
-
-
-func _artwork_rows() -> Array:
-	var covers := "Uchii's own"
-	if Prefs.read("art/covers"):
-		covers = "SteamGridDB" if Accounts.has("steamgriddb") else "SteamGridDB, needs a key"
-	var rows := [["covers", "image", "Covers", covers]]
-	if Trailers.can_play():
-		rows.append(["trailers", "film-strip", "Trailers on the home screen", _on_off("art/trailers")])
-	return rows
-
-
-func _artwork_picked(id: String) -> void:
-	if id == "covers" and not Accounts.has("steamgriddb"):
-		_open_accounts()
-		return
-	Prefs.flip("art/" + id)
-	if id == "covers":
-		for g in games:
-			_art.forget(g)
-		rescan()
-
-
 ## `on`: the service to begin at.
 func _open_accounts(on := "") -> void:
 	var a := AccountsLayer.new({"steamgriddb": _sgdb.check, "retro": _retro.check, "romm": _romm.check}, _romm, on)
@@ -1417,9 +1339,7 @@ func _open_accounts(on := "") -> void:
 	a.account_changed.connect(_check_needs.unbind(1))
 	a.account_changed.connect(func(service: String) -> void:
 		if service == "steamgriddb":
-			for g in games:
-				_art.forget(g)
-			rescan()
+			_change_covers()
 		elif service == "romm":
 			if Accounts.has("romm"):
 				_romm.start_over()
@@ -1431,7 +1351,11 @@ func _open_accounts(on := "") -> void:
 	_open(a)
 
 
-## What else there is for the thing the player is on.
+## The same from elsewhere: going back ends at its row in the settings.
+func _open_account(service: String) -> void:
+	_open_settings("games", service, _open_accounts.bind(service))
+
+
 ## Holding confirm opens the menu of what the player is on, and holding the
 ## button for that menu moves it.
 func _can_hold(action: String) -> bool:
@@ -1453,6 +1377,7 @@ func _on_hold(action: String) -> void:
 		_layers[-1].press("options")
 
 
+## What else there is for the thing the player is on.
 func _open_more() -> void:
 	var s := _grid.spot()
 	if s and s.kind == HomeLayout.WIDGET:
@@ -1501,12 +1426,12 @@ func _game_picked(id: String, g: Game) -> void:
 		"achievements": _open(AchievementsLayer.new(g, SteamAchievements.of(g.steam_user, g.id), _art))
 		"artwork":
 			if not Accounts.has("steamgriddb") and not _has_borders(g):
-				_open_accounts()
+				_open_account("steamgriddb")
 				return
 			var l := ArtworkLayer.new(g, _sgdb, _art, _has_borders(g))
 			l.key_wanted.connect(func() -> void:
 				_drop(l)
-				_open_accounts())
+				_open_account("steamgriddb"))
 			l.search_wanted.connect(func() -> void:
 				var was := SteamGrid.match_of(g)
 				var s := ArtSearch.new(_sgdb, g.plain_title() if was.is_empty() else was[1], not was.is_empty())
@@ -1543,10 +1468,6 @@ func _open_system(id: String, on := "") -> void:
 	p.show_progress()
 	_open(p)
 	_covers.want_all(id, _roms.of(id))
-
-
-func _on_off(key: String) -> String:
-	return "On" if Prefs.read(key) else "Off"
 
 
 func _open_quick() -> void:
@@ -1593,7 +1514,7 @@ func _connect_activity() -> void:
 		_drop_all()
 		_open_system(id)
 	_feed.follow_covers(_covers)
-	_feed.follow_store_art(_download, "Getting artwork", _download.stop, func() -> void: _download.fill(_store_games))
+	_feed.follow_store_art(_download, "Getting artwork", _download.stop, _fill_store_art)
 	_feed.follow_store_art(_sgdb, "Getting covers", _sgdb.stop_covers, _cover_store_games)
 	_feed.follow_installs(_installer)
 	_feed.follow_romm(_romm, _romm_covers, _romm_download, _romm_menus)
@@ -1603,10 +1524,18 @@ func _connect_activity() -> void:
 		for l in _layers:
 			if l is RomPage:
 				l.show_progress())
-	_looks.has = func(key: String) -> bool: return _find_game(key) != null
+	_news.changed.connect(_refresh_settings)
+	_news.found.connect(func(version: String) -> void:
+		var p := Activity.past("good", "Version %s is out" % version, "Uchii never installs it by itself")
+		p.show = func() -> void: _open_settings("help", "new", _settings.help.open_new)
+		p.can = func() -> bool: return not _news.newer().is_empty()
+		_activity.add("version", p))
+	_activity.changed.connect(_follow_look)
+	_looks.is_hidden = func(g: Game) -> bool: return g.store != "rom" and _find_shown(g.key()) == null
+	_looks.has = func(key: String) -> bool: return _find_shown(key) != null
 	_looks.open = func(key: String, _system: String) -> void:
 		_drop_all()
-		_go_to_game(_find_game(key))
+		_go_to_game(_find_shown(key))
 	_roms.looking.connect(func() -> void: _looks.begin("roms"))
 	_roms.looked.connect(func(last: bool) -> void: _looks.done("roms", _roms.roms, last))
 	# What the player is needed for follows from how things are.
@@ -1615,10 +1544,21 @@ func _connect_activity() -> void:
 	_romm.ended.connect(_check_needs.unbind(1))
 
 
+## The settings say while Uchii looks for games. Activity changes far more
+## often than that.
+func _follow_look() -> void:
+	var now := _activity.find(GameLooks.ID) != null
+	if now != _was_looking:
+		_was_looking = now
+		_refresh_settings()
+
+
 func _check_needs() -> void:
 	_activity.need(Needs.list(_roms, _romm_download, _romm.state, {
-		"ask": _rom_menus.ask, "ask_all": _rom_menus.unclear, "fix": _open_accounts, "downloads": _romm_download.resume,
+		"ask": func(path: String) -> void: _open_settings("emulated", "ask", _rom_menus.ask.bind(path)),
+		"ask_all": _open_settings.bind("emulated", "ask", _rom_menus.unclear), "fix": _open_account, "downloads": _romm_download.resume,
 	}))
+	_refresh_settings()
 
 
 ## Nothing disturbs a game: what there is to say waits, and so do the covers.
@@ -1628,6 +1568,8 @@ func _play_quietly(on: bool) -> void:
 	_romm_covers.paused = on
 	_romm_download.paused = on
 	_romm.paused = on
+	if on:
+		_news.stop()
 
 
 ## On the banner at home, and in the corner of a system's page.
@@ -1636,7 +1578,9 @@ func _place_pill() -> void:
 	for l in _layers:
 		if l.covers:
 			page = l
-	_pill.visible = page == null or page is RomPage
+	if _is_home_shown():
+		page = null
+	_pill.visible = page == null or page.has_pill
 	# Good news waits until the player can see it.
 	_activity.hidden = not _pill.visible or _starting != null
 	_pill.corner = Vector2(size.x - 44, 44) if page == null else Vector2(size.x - RomPage.EDGE, 33)
@@ -1648,8 +1592,7 @@ func _place_pill() -> void:
 
 func _leave_room() -> void:
 	for l in _layers:
-		if l is RomPage:
-			l.leave_room(_pill.size.x + 18)
+		l.leave_room(_pill.size.x + 18)
 
 
 func _open_search(text := "") -> void:
@@ -1715,6 +1658,8 @@ func _open_widget_menu(w: HomeWidget) -> void:
 		]
 		if w.can_resize():
 			rows.push_front(["size", "arrows-out", "Size", HomeWidget.SIZE_NAMES[w.size]])
+		if w.kind == "retro" and Retro.missing() in ["none", "refused"]:
+			rows.push_front(["key", "key", "Add your key" if Retro.missing() == "none" else "Put in a new key", ""])
 		return rows
 	, _widget_picked.bind(w), true)
 
@@ -1737,6 +1682,7 @@ func _widget_picked(id: String, w: HomeWidget) -> void:
 			_save_widgets()
 			_grid.rebuild()
 		"move": _start_move(w)
+		"key": _open_account("retro")
 		"remove":
 			_own_places()
 			var cell := _grid.spot().rect.position

@@ -1,6 +1,7 @@
 class_name RomMenus
 extends RefCounted
-## The settings pages for ROMs: folders, BIOS files, systems.
+## The settings pages for ROMs: folders, BIOS files, systems. EmulatedSettings
+## leads to them.
 
 var _library: RomLibrary
 ## Opens a menu: title, rows, what to do with a pick, bright, note.
@@ -24,45 +25,7 @@ func _init(library: RomLibrary, installer: FlatpakInstall, menu: Callable, open:
 	_close = close
 
 
-func main() -> void:
-	_menu.call("Emulated games", func() -> Array:
-		var rows := [
-			["roms", "folder", "ROM folders", _count(RomPlaces.games().size(), "folder")],
-			["bios", "cpu", "BIOS folders", _count(RomPlaces.bios().size(), "folder")],
-			["systems", "game-controller", "Systems", _count(_library.systems_shown().size(), "system")],
-			["emulators", "stack", "Emulators", _count(_library.installed.size(), "emulator")],
-			["covers", "image", "Covers from libretro", "On" if Prefs.read("roms/covers") else "Off"],
-			["resume", "play", "Start at your last saved state", "On" if Prefs.read(RomResume.PREF) else "Off"],
-		]
-		if Accounts.has("romm"):
-			rows.append(["server", "cloud", "Games on your RomM server", "On" if Prefs.read(RommLibrary.SHOW) else "Off"])
-			rows.append(["downloads", "download-simple", "Downloads go to", RomPlaces.short(RommPlaces.folder(), 24)])
-		var answers := RomAnswers.all()
-		if not answers.is_empty():
-			rows.insert(1, ["answers", "check-circle", "Your answers about folders", _count(answers.size(), "folder")])
-		if not _library.unclear.is_empty():
-			rows.push_front(["ask", "question", "Which system are these for?", _count(_library.unclear.size(), "folder")])
-		return rows
-	, _picked)
-
-
-func _picked(id: String) -> void:
-	match id:
-		"roms": folders("roms")
-		"bios": folders("bios")
-		"systems": systems()
-		"emulators": emulators.main()
-		"covers": Prefs.write("roms/covers", not Prefs.read("roms/covers"))
-		"resume": Prefs.flip(RomResume.PREF)
-		"server":
-			Prefs.flip(RommLibrary.SHOW)
-			_library.changed.emit()
-		"downloads": choose_folder.call()
-		"ask": unclear()
-		"answers": answered()
-
-
-static func _count(n: int, what: String) -> String:
+static func count(n: int, what: String) -> String:
 	return "None yet" if n == 0 else "1 " + what if n == 1 else "%d %ss" % [n, what]
 
 
@@ -124,7 +87,7 @@ func unclear() -> void:
 	_menu.call("Which system are these for?", func() -> Array:
 		var rows := []
 		for path: String in _library.unclear:
-			rows.append([path, "folder", RomPlaces.short(path, 34), _count(_library.unclear[path].size(), "file")])
+			rows.append([path, "folder", RomPlaces.short(path, 34), count(_library.unclear[path].size(), "file")])
 		return rows if not rows.is_empty() else [["", "check-circle", "All clear now", ""]]
 	, func(id: String) -> void:
 		if _library.unclear.has(id):
@@ -207,7 +170,7 @@ func warn_bios(g: Game, anyway: Callable) -> void:
 	var name_ := RomSystems.name_of(g.system)
 	_menu.call("A BIOS file is missing", func() -> Array: return [
 		["add", "folder-plus", "Add the folder it is in", ""],
-		["folders", "cpu", "BIOS folders", _count(RomPlaces.bios().size(), "folder")],
+		["folders", "cpu", "BIOS folders", count(RomPlaces.bios().size(), "folder")],
 		["anyway", "game-controller", "Start it anyway", ""],
 	], func(id: String) -> void:
 		_close.call()
