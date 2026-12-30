@@ -225,7 +225,7 @@ func _days_xl() -> void:
 	_days("XL")
 
 
-func _days(form: String, none := "Your days fill up here as you play") -> void:
+func _days(form: String, none := "Your days fill up here\nas you play") -> void:
 	if not _facts.days.any(func(m: int) -> bool: return m > 0):
 		_say(none)
 		return
