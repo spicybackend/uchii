@@ -18,7 +18,7 @@ static var _lock := Mutex.new()
 
 
 static func is_possible(choice: String) -> bool:
-	return choice.begins_with("ra:") and Emulators.uses_ours("retroarch") and OS.get_name() == "Linux"
+	return choice.begins_with("ra:") and Emulators.uses_ours("retroarch") and OS.get_name() in ["Linux", "Windows"]
 
 
 ## Whether a game that starts now is saved when it closes.
@@ -123,6 +123,9 @@ static func all_left_open() -> Array:
 ## An emulator outlives Uchii when only that is ended.
 static func still_runs(game: Game) -> bool:
 	var pid := int(left_open(game).get("pid", "0"))
+	if WindowsEmulators.is_here():
+		var out := []
+		return pid > 0 and OS.execute("tasklist", ["/NH", "/FI", "PID eq %d" % pid], out) == 0 and "".join(out).to_lower().contains("retroarch.exe")
 	var f := FileAccess.open("/proc/%d/cmdline" % pid, FileAccess.READ) if pid > 0 else null
 	return f != null and "\n".join(GameCloser.split(f.get_buffer(1 << 18))).contains(game.path.get_file())
 

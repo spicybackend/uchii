@@ -13,16 +13,42 @@ static func ini(path: String, first: Dictionary, always: Dictionary, between := 
 	var is_new := not FileAccess.file_exists(path)
 	if not is_new:
 		# PPSSPP starts its files with a mark that is no text.
-		lines.assign(FileAccess.get_file_as_string(path).trim_prefix("\uFEFF").split("\n"))
+		var text := FileAccess.get_file_as_string(path).trim_prefix("\uFEFF")
+		lines.assign(text.replace("\r\n", "\n").split("\n"))
 		while not lines.is_empty() and lines[-1] == "":
 			lines.pop_back()
 	var before := lines.duplicate()
+	_join(lines)
 	for values: Dictionary in [first, always] if is_new else [always]:
 		for section: String in values:
 			for key: String in values[section]:
 				_put(lines, section, key, "" if values[section][key] == null else key + between + str(values[section][key]))
 	if is_new or lines != before:
 		write(path, "\n".join(lines) + "\n")
+
+
+## Uchii 0.4.0 did not know the ends of lines on Windows, and wrote a section
+## again when it was there. What came last was meant.
+static func _join(lines: Array[String]) -> void:
+	var seen := {}
+	var again: Array[int] = []
+	for i in lines.size():
+		if lines[i].begins_with("[") and seen.has(lines[i]):
+			again.append(i)
+		seen[lines[i]] = true
+	again.reverse()
+	var late := []
+	for i in again:
+		var end := i + 1
+		while end < lines.size() and not lines[end].begins_with("["):
+			end += 1
+		late.push_front(lines.slice(i, end))
+		for n in end - i:
+			lines.remove_at(i)
+	for part: Array in late:
+		for line: String in part.slice(1):
+			if line.contains("="):
+				_put(lines, part[0].trim_prefix("[").trim_suffix("]"), line.get_slice("=", 0).strip_edges(), line)
 
 
 ## An empty `line` takes the one there out.

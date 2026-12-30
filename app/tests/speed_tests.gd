@@ -10,13 +10,13 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	choosing()
 	reading()
 	writing()
 	giving_back()
 	psp_buttons()
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func choosing() -> void:
@@ -125,7 +125,7 @@ func giving_back() -> void:
 
 ## In PPSSPP holding the buttons is another thing with a speed than without.
 func psp_buttons() -> void:
-	const BOTH := "10-196:10-4036"
+	var BOTH := SpeedUp.ppsspp_here("10-196:10-4036")
 	var file := base + "/ppsspp/memstick/PSP/SYSTEM/controls.ini"
 	var keys := func() -> Array: return ["Fast-forward", "Alt speed 1", "SpeedToggle"].map(func(k: String) -> Variant: return EmulatorFiles.read(file, "ControlMapping", k))
 	start("ppsspp", FastSpeed.FASTEST)

@@ -254,6 +254,7 @@ func in_game() -> void:
 	var three: Array = InGame.about("ra:snes9x", g, false, 0).saved
 	t.eq([three.size(), three[0], three[3] > 0], [10, 0, true], "it knows which slots have a state")
 	t.eq(InGame.first_slot("ra:snes9x", g), 3, "a game starts with the slot saved last")
+	loading_by_keys(g)
 	if not WindowsEmulators.is_here():
 		saving(g)
 		resuming(g)
@@ -338,6 +339,34 @@ done
 	t.eq([read.call(5), FileAccess.file_exists(first + "5" + InGame.ASIDE)], ["precious", false], "and comes back when Uchii ended in between")
 
 
+## On Windows RetroArch loads the slot it is at, whichever we meant.
+func loading_by_keys(g: Game) -> void:
+	var file := func(slot: int) -> String: return InGame.state_file("retroarch", g, slot)
+	var read := func(slot: int) -> String: return FileAccess.get_file_as_string(file.call(slot)) if FileAccess.file_exists(file.call(slot)) else ""
+	var before := InGame._states(g)
+	for f: String in before:
+		DirAccess.rename_absolute(f, f.get_base_dir().get_base_dir() + "/" + f.get_file())
+	t.put(file.call(2), "two")
+	t.put(file.call(3), "three")
+	var seen := []
+	var look := func() -> void: seen.append([2, 3, 4].map(read))
+	InGame._load_in_place(look, g, file.call(2), 2)
+	t.eq(seen, [["two", "two", ""]], "it gets the right state from any slot that has one")
+	t.eq([2, 3, 4].map(read), ["two", "three", ""], "and then all are as they were")
+	t.put(base + "/closed", "closed")
+	InGame._load_in_place(look, g, base + "/closed", 4)
+	t.eq([seen[1], [2, 3, 4].map(read)], [["closed", "closed", "closed"], ["two", "three", ""]], "also the one from closing, in a slot that was empty")
+	t.eq(DirAccess.get_files_at(file.call(2).get_base_dir()), PackedStringArray([file.call(2).get_file(), file.call(3).get_file()]), "nothing is left behind")
+	t.put(file.call(3) + InGame.ASIDE, "older")
+	InGame._load_in_place(look, g, file.call(2), 2)
+	t.eq([seen.size(), read.call(2), read.call(3)], [2, "two", "three"], "it loads nothing when it cannot be sure, and nothing is lost")
+	DirAccess.remove_absolute(file.call(3) + InGame.ASIDE)
+	for slot: int in [2, 3]:
+		DirAccess.remove_absolute(file.call(slot))
+	for f: String in before:
+		DirAccess.rename_absolute(f.get_base_dir().get_base_dir() + "/" + f.get_file(), f)
+
+
 ## Going back to a state must never cost what the game saved after it.
 func resuming(g: Game) -> void:
 	const WITH := "ra:snes9x"
@@ -383,25 +412,44 @@ func speed_up() -> void:
 	var swapped := SpeedUp.names(["Left Legion button", "Right Legion button"], true)
 	t.eq([_words(view, swapped), _words(right, swapped), swapped.menu], ["Left Legion + RT", "Menu + X", "Right Legion button"], "swapped, it says which button to press")
 	var ra := SpeedUp.retroarch(view, "view")
-	t.eq([ra.input_enable_hotkey_btn, ra.input_hold_fast_forward_axis, ra.input_toggle_fast_forward_axis], ["6", "+5", "nul"], "RetroArch")
+	t.eq([ra.input_enable_hotkey_btn, ra.input_hold_fast_forward_axis, ra.input_toggle_fast_forward_axis], ["7" if WindowsEmulators.is_here() else "6", "+5", "nul"], "RetroArch")
 	ra = SpeedUp.retroarch(right, "right")
 	t.eq([ra.input_enable_hotkey, ra.input_enable_hotkey_btn, ra.input_toggle_fast_forward_btn, ra.input_hotkey_device_merge], ["pause", "nul", "2", "true"], "and with a key")
 	t.eq([SpeedUp.pcsx2(view).HoldTurbo, SpeedUp.pcsx2(right).ToggleTurbo, SpeedUp.pcsx2({}).HoldTurbo], ["SDL-0/Back & SDL-0/+RightTrigger", "Keyboard/Pause & SDL-0/FaceWest", "Keyboard/Period"], "PCSX2")
 	t.eq([SpeedUp.PCSX2_FIRST.SaveStateToSlot, SpeedUp.PCSX2_FIRST.LoadStateFromSlot, SpeedUp.PCSX2_FIRST.OpenPauseMenu], ["Keyboard/F1", "Keyboard/F3", "Keyboard/Escape"], "the keys the quick settings press are there")
-	t.eq([SpeedUp.ppsspp(view)["Fast-forward"], SpeedUp.ppsspp(right).SpeedToggle], ["1-61,10-196:10-4036", "1-68,1-121:10-191"], "PPSSPP")
-	t.eq(SpeedUp.dolphin(right, "Pad").values()[0], "Tab | toggle(Pause & `SDL/0/Pad:Button W`)", "Dolphin")
-	t.eq(SpeedUp.dolphin(view, "").values()[0], "Tab", "without a controller only the keyboard")
+	t.eq([SpeedUp.ppsspp(view)["Fast-forward"], SpeedUp.ppsspp(right).SpeedToggle], ["1-61,10-196:10-4036", "1-68,1-121:10-191"].map(SpeedUp.ppsspp_here), "PPSSPP")
+	t.eq([SpeedUp.ppsspp_first().Cross, SpeedUp.ppsspp_first().Pause, SpeedUp.ppsspp(view)["Fast-forward"]], ["1-54,20-96", "1-111,20-3,20-4034", "1-61,20-109:20-4036"] if WindowsEmulators.is_here() else ["1-54,10-189", "1-111,10-109,10-104,10-4034", "1-61,10-196:10-4036"], "with the numbers of this system")
+	mending()
+	var tab := "TAB" if WindowsEmulators.is_here() else "Tab"
+	t.eq(SpeedUp.dolphin(right, "Pad").values()[0], tab + " | toggle(Pause & `SDL/0/Pad:Button W`)", "Dolphin")
+	t.eq(SpeedUp.dolphin(view, "XInput Controller").values()[0].contains("XInput/0/Gamepad:Back"), WindowsEmulators.is_here(), "an Xbox controller on Windows")
+	t.eq(SpeedUp.dolphin_here("`Button S`", "XInput Controller"), "`Button A`" if WindowsEmulators.is_here() else "`Button S`", "and its buttons")
+	t.eq(SpeedUp.dolphin(view, "").values()[0], tab, "without a controller only the keyboard")
 	var dir := base + "/fast"
 	t.eq([SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, view), SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, {})], [false, true, true, false], "off is written once, and only after it was on")
 	t.put(base + "/bom.ini", "\uFEFF[A]\nx = 1\n")
 	EmulatorFiles.ini(base + "/bom.ini", {}, {"A": {"x": 2}})
 	t.eq(FileAccess.get_file_as_string(base + "/bom.ini"), "[A]\nx = 2\n", "a mark before the first section")
+	t.put(base + "/crlf.ini", "[A]\r\nx = 1\r\ny = 3\r\n[B]\r\nz = 4\r\n")
+	EmulatorFiles.ini(base + "/crlf.ini", {}, {"A": {"x": 2}})
+	t.eq(FileAccess.get_file_as_string(base + "/crlf.ini"), "[A]\nx = 2\ny = 3\n[B]\nz = 4\n", "lines that end as on Windows")
+	t.put(base + "/twice.ini", "[A]\r\nx = 1\r\ny = 3\r\n[B]\r\nz = 4\r\n[A]\nx = 5\nw = 6\n")
+	EmulatorFiles.ini(base + "/twice.ini", {}, {"B": {"z": 7}})
+	t.eq(FileAccess.get_file_as_string(base + "/twice.ini"), "[A]\nx = 5\ny = 3\nw = 6\n[B]\nz = 7\n", "a section that was written twice")
 	var press := InputEventJoypadMotion.new()
 	press.axis = JOY_AXIS_TRIGGER_RIGHT
 	press.axis_value = 1.0
 	t.eq([SpeedUp.is_pressed(press, "rt"), SpeedUp.is_pressed(press, "x")], [true, false], "only the button that was chosen")
 	for id: String in ["with", "how", "button"]:
 		Prefs.write("controls/fast_" + id, Prefs.DEFAULTS["controls/fast_" + id])
+
+
+## What Uchii 0.4.0 left behind on Windows.
+func mending() -> void:
+	var file := base + "/mend/controls.ini"
+	EmulatorFiles.ini(file, {}, {"ControlMapping": {"Cross": SpeedUp.PPSSPP_FIRST.Cross, "Circle": "1-52,10-999"}})
+	EmulatorSetup._mend_ppsspp(file)
+	t.eq([EmulatorFiles.read(file, "ControlMapping", "Cross"), EmulatorFiles.read(file, "ControlMapping", "Circle")], [SpeedUp.ppsspp_here(SpeedUp.PPSSPP_FIRST.Cross), "1-52,10-999"], "the wrong numbers are put right, and what the player chose stays")
 
 
 ## The shortcut for fast forward in words.

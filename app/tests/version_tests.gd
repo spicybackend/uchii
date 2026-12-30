@@ -19,7 +19,7 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	comparing()
 	answers()
 	notes()
@@ -28,7 +28,7 @@ func run() -> void:
 	await looking()
 	await by_itself()
 	Prefs.remove(NewVersion.PREF)
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func comparing() -> void:

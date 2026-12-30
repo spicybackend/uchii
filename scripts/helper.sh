@@ -20,5 +20,5 @@ if [[ ! -x $TOOLS/$NAME/zig ]]; then
 fi
 mkdir -p "$(dirname "$OUT")"
 ZIG_GLOBAL_CACHE_DIR=$TOOLS/zig-cache ZIG_LOCAL_CACHE_DIR=$TOOLS/zig-cache \
-  "$TOOLS/$NAME/zig" cc -target x86_64-windows-gnu -Os -s -Wall -Wextra -Werror -o "$OUT" helper/windows.c -lole32 -lpowrprof -luser32 -ladvapi32
+  "$TOOLS/$NAME/zig" cc -target x86_64-windows-gnu -Os -s -Wall -Wextra -Werror -o "$OUT" helper/windows.c -lole32 -lpowrprof -luser32 -ladvapi32 -lshell32
 rm -f "${OUT%.exe}.pdb"

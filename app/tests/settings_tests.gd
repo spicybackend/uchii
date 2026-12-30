@@ -13,7 +13,7 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	every_preference()
 	clock()
 	rows()
@@ -29,7 +29,7 @@ func run() -> void:
 	_clean()
 	SettingsPage.last_group = ""
 	SettingsPage.last_rows.clear()
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func _clean() -> void:
