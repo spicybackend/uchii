@@ -25,19 +25,11 @@ func fetch(url: String, done: Callable) -> void:
 
 ## A picture, kept in `file` once fetched. `done` gets the path, or "".
 func picture(url: String, file: String, done: Callable) -> void:
-	if FileAccess.file_exists(file):
+	if SafeFile.is_there(file):
 		done.call(file)
 		return
 	fetch(url, func(code: int, body: PackedByteArray) -> void:
-		if code != 200 or body.is_empty():
-			done.call("")
-			return
-		DirAccess.make_dir_recursive_absolute(file.get_base_dir())
-		var f := FileAccess.open(file, FileAccess.WRITE)
-		if f:
-			f.store_buffer(body)
-			f.close()
-		done.call(file if f else ""))
+		done.call(file if code == 200 and not body.is_empty() and SafeFile.write(file, body) else ""))
 
 
 ## Tells `done`, unless the screen it belonged to has closed.

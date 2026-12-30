@@ -182,9 +182,7 @@ static func version() -> String:
 
 ## False when there was no room for it.
 func save(file: String) -> bool:
-	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
-	var f := FileAccess.open(file, FileAccess.WRITE)
-	return f != null and f.store_string(JSON.stringify({"version": version(), "newest": newest, "whole_at": whole_at, "systems_left": systems_left, "games_left": games_left, "left": left, "games": games.values()}))
+	return SafeFile.write_text(file, JSON.stringify({"version": version(), "newest": newest, "whole_at": whole_at, "systems_left": systems_left, "games_left": games_left, "left": left, "games": games.values()}))
 
 
 ## What was kept, or an empty list. A newer Uchii may know more systems, so it
@@ -283,7 +281,7 @@ func missing(is_here: Dictionary) -> Dictionary:
 		if is_here.has(id):
 			continue
 		var g := RommGame.from(games[id])
-		if covers.has(RommCovers.file_of(g.cover_there).get_file()):
+		if covers.has(RommCovers.file_of(g.cover_there).get_file()) and SafeFile.is_there(RommCovers.file_of(g.cover_there)):
 			g.cover = RommCovers.file_of(g.cover_there)
 		if not out.has(g.system):
 			out[g.system] = [] as Array[Game]

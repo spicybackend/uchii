@@ -40,13 +40,7 @@ static func _is_game(r: Variant) -> bool:
 
 ## In one step, so that it is never half written.
 static func _save() -> void:
-	DirAccess.make_dir_recursive_absolute(FILE.get_base_dir())
-	var f := FileAccess.open(FILE + ".new", FileAccess.WRITE)
-	var good := f != null and f.store_string(JSON.stringify({"format": FORMAT, "games": _data.games, "queue": _data.queue, "parts": _data.parts}))
-	if f:
-		f.close()
-	if good:
-		DirAccess.rename_absolute(FILE + ".new", FILE)
+	SafeFile.write_text(FILE, JSON.stringify({"format": FORMAT, "games": _data.games, "queue": _data.queue, "parts": _data.parts}))
 
 
 ## Runs `what` with the data, alone, and gives back what it returns.
@@ -99,7 +93,7 @@ static func _find(all: Array, g: Game) -> Dictionary:
 ## On a worker.
 static func dress(games: Array[Game]) -> void:
 	var all: Array = _with(func(d: Dictionary) -> Array: return d.games.duplicate())
-	all = all.filter(func(r: Dictionary) -> bool: return r.cover != "" and FileAccess.file_exists(RommCovers.file_of(r.cover)))
+	all = all.filter(func(r: Dictionary) -> bool: return r.cover != "" and SafeFile.is_there(RommCovers.file_of(r.cover)))
 	for g in games if not all.is_empty() else ([] as Array[Game]):
 		if g.cover != "" or g.square != "":
 			continue
