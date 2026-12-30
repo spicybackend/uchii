@@ -73,7 +73,7 @@ Tick **In colour** there to give them the colours of the real ones. These pages 
 
 ## Fast forward
 
-Two buttons together speed up an emulated game: on a Legion Go in Game Mode the **right Legion button** and **RT**, elsewhere **View** and **RT**. In **Settings > Controls > Fast forward in emulated games > Buttons** you press the ones you want instead, see [Playing emulated games](/docs/emulated-play/#fast-forward).
+Two buttons together speed up an emulated game: on a Legion Go in Game Mode the **right Legion button** and **RT**, elsewhere **View** and **RT**. In **Settings > Controls > Fast forward in emulated games > Buttons** you press the ones you want instead, and **Speed** there sets how fast it goes, see [Playing emulated games](/docs/emulated-play/#fast-forward).
 
 ## The extra buttons on a Legion Go
 

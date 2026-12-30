@@ -162,6 +162,7 @@ func _launch() -> void:
 	s.border = _border
 	s.fast = fast_buttons.call()
 	fast_now = s.fast
+	s.speed = FastSpeed.chosen()
 	if _choice.begins_with("ra:"):
 		s.core = RetroArchSetup.find_core(_choice.trim_prefix("ra:"), library.installed.retroarch.kind == "flatpak")
 	var pads := Input.get_connected_joypads()

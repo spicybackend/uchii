@@ -4,7 +4,7 @@ class_name ControlsReset
 
 const BUTTONS := ["controls/own_menus", "controls/own_in_games", "controls/swap_legion"]
 const FAST_BUTTONS := ["controls/fast_with", "controls/fast_button"]
-const ALL := BUTTONS + FAST_BUTTONS + ["controls/fast_how", "controls/icons", "controls/icons_colour", "controls/swap_confirm"]
+const ALL := BUTTONS + FAST_BUTTONS + ["controls/fast_how", FastSpeed.PREF, "controls/icons", "controls/icons_colour", "controls/swap_confirm"]
 
 
 static func run(keys: Array) -> void:
