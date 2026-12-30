@@ -102,6 +102,9 @@ func sources() -> void:
 	t.eq(titles.call(["steam", "heroic", "epic"]), [], "the last one can be hidden too")
 	t.eq([titles.call([]), all.steam.size()], [["Fern", "Quail", "Moss", "Lark"], 2], "nothing was lost by looking")
 	t.eq(GameLibrary.shown({}, []).size(), 0, "no stores")
+	# What takes these wants a list of games, also when there are none.
+	var none := GameLibrary.of_source({}, "epic")
+	t.eq([none.is_typed(), none.size(), GameLibrary.of_source(all, "epic").size()], [true, 0, 2], "a launcher that is not here has an empty list of games")
 	GameLibrary.hide("steam", true)
 	GameLibrary.hide("steam", true)
 	GameLibrary.hide("epic", true)

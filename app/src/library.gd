@@ -33,15 +33,19 @@ static func scan(covers := false) -> Dictionary:
 	return {"stores": stores, "by_source": by_source, "games": shown(by_source, []), "photos": steam.photos, "mark": mark, "seen": seen}
 
 
+## Empty for one that is not on this computer.
+static func of_source(by_source: Dictionary, source: String) -> Array[Game]:
+	var out: Array[Game] = []
+	out.assign(by_source.get(source, []))
+	return out
+
+
 ## All games but those of the sources in `without`. One that is in both Heroic
 ## and Epic's launcher is still there when only one of them is hidden.
 static func shown(by_source: Dictionary, without: Array) -> Array[Game]:
 	var of := {}
 	for source: String in SOURCES:
-		var some: Array[Game] = []
-		if source not in without:
-			some.assign(by_source.get(source, []))
-		of[source] = some
+		of[source] = of_source({} if source in without else by_source, source)
 	var out: Array[Game] = of.steam
 	out.append_array(joined(of.heroic, of.epic))
 	return sorted(out)
