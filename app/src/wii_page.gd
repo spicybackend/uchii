@@ -21,7 +21,7 @@ const RESET := "reset"
 ## One line for each kind: what it is good for.
 const ABOUT := {
 	"nunchuk": "Most Wii games take this one. The right stick points at the screen.",
-	"sideways": "For games that show 1 and 2 on screen, such as many jump and run games.",
+	"sideways": "For games that show 1 and 2 on screen, such as many platform games.",
 	"classic": "Only some games take it. It has two sticks, like yours.",
 	"gamecube": "Only some games take it. Others ask for a Wii Remote and do not go on.",
 	WiiControls.OWN: "What you set up inside Dolphin yourself.",

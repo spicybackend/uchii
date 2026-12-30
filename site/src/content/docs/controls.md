@@ -96,7 +96,7 @@ Wii games can be played with different controllers, and Dolphin plays the one yo
 | Controller | Good for |
 |---|---|
 | **Wii Remote and Nunchuk** | Most games. The right stick points at the screen. This is how Uchii starts |
-| **Wii Remote sideways** | Games that show **1** and **2** on screen, such as many jump and run games |
+| **Wii Remote sideways** | Games that show **1** and **2** on screen, such as many platform games |
 | **Classic Controller** | Some games, with two sticks |
 | **GameCube controller** | Some games. Others ask for a Wii Remote and do not go on |
 
