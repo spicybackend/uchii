@@ -117,7 +117,7 @@ func buttons_only() -> void:
 func hints_fit() -> void:
 	var art := Art.new()
 	var one: Game = main.games[0]
-	var layers: Array[Layer] = [SearchLayer.new(main.games, art), CommandLayer.new("x", ""), ArtworkLayer.new(one, main._sgdb, art, true), ArtSearch.new(main._sgdb, "", false), AccentLayer.new(), FolderPicker.new("x")]
+	var layers: Array[Layer] = [SearchLayer.new(main.games, art), CommandLayer.new("x", ""), ArtworkLayer.new(one, main._sgdb, art, true), ArtSearch.new(main._sgdb, "", false), AccentLayer.new(), FolderPicker.new("x"), SettingsPage.new(main._settings.groups)]
 	var all := layers.map(func(l: Layer) -> Array: return l.hints())
 	# The longest there are.
 	all.append([["back", "Home"], ["bigger", ""], ["smaller", "Square covers"], ["page_left", ""], ["page_right", "Letter"], ["options", "More"], ["accept", "Play"]])

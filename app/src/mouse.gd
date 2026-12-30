@@ -24,6 +24,8 @@ const STIR := 5.0
 const LOOK := -77
 
 static var in_use := false
+## Where it is going, over its last few movements.
+static var heading := Vector2.ZERO
 ## The ring follows the mouse just now: nothing scrolls, and nothing ticks.
 static var hovering := false
 
@@ -43,6 +45,7 @@ static var _swallows := false
 static func note(e: InputEvent, now: int) -> void:
 	_counts = false
 	if e.device == LOOK:
+		heading = Vector2.ZERO
 		_counts = in_use
 	elif e is InputEventScreenTouch or e is InputEventScreenDrag or is_other(e) or (e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION):
 		stop()
@@ -75,6 +78,8 @@ static func _move(e: InputEventMouseMotion, now: int) -> void:
 	if now - _last > RESTED:
 		_moves = 0
 		_way = 0.0
+		heading = Vector2.ZERO
+	heading = heading * 0.7 + e.relative
 	_moves += 1
 	_way += e.relative.length()
 	_last = now
@@ -110,6 +115,11 @@ static func settle() -> bool:
 		return false
 	_moves += 1
 	return true
+
+
+## On its way to something at the right, also when that is much higher or lower.
+static func heads_right() -> bool:
+	return heading.x > absf(heading.y) * 0.4
 
 
 static func place() -> Vector2:

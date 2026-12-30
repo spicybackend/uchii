@@ -38,6 +38,7 @@ func run() -> void:
 	await buttons()
 	await achievements()
 	await system_page()
+	await settings()
 	_pointer.free()
 	_web.free()
 	Mouse.stop()
@@ -394,3 +395,133 @@ func system_page() -> void:
 	done()
 	art.free()
 	library.free()
+
+
+## Twenty rows in the first of seven groups, as many as there are in Uchii.
+class Group:
+	extends SettingsGroup
+	var did: Array
+	var value := 1
+
+	func _init(n: int, log_: Array) -> void:
+		super(SettingsTools.new())
+		id = "g%d" % n
+		name = "Group %d" % n
+		icon = "clock"
+		did = log_
+
+	func rows() -> Array[SettingRow]:
+		var out: Array[SettingRow] = [
+			SettingRow.choice("c", "clock", "Value", ["A", "Something long", "Off"], value, func(to: int) -> void:
+				value = to
+				did.append(to)),
+			SettingRow.toggle("s", "clock", "Switch", did.count("s") % 2 == 1, func() -> void: did.append("s")),
+			SettingRow.head("More")]
+		for i in 17:
+			out.append(SettingRow.page("p%d" % i, "clock", "Page %d" % i, "", func() -> void: did.append("p%d" % i)))
+		return out
+
+
+func settings() -> void:
+	SettingsPage.last_group = ""
+	SettingsPage.last_rows.clear()
+	var did := []
+	var all: Array[SettingsGroup] = []
+	for i in 7:
+		all.append(Group.new(i, did))
+	var s := SettingsPage.new(all)
+	await show(s)
+	var group := func(i: int) -> Vector2: return middle(s._column.get_child(i))
+	var row := func(i: int) -> Vector2: return s._list.global_position + s._list.place_of(i).get_center() - Vector2(0, s._list.scroll)
+	t.eq([s._at, s._inside], [0, false], "settings start on a group")
+	# From above, straight down over them.
+	await glide(group.call(0) + Vector2(0, -50))
+	for i: int in [0, 1, 2, 3, 4]:
+		await glide(group.call(i), 4)
+		t.eq([s._at, s._inside], [i, false], "down the groups, each opens at once")
+	# To the first row, which crosses the groups above.
+	var seen := {}
+	var from := at
+	for i in 30:
+		move(from.lerp(row.call(0), (i + 1) / 30.0))
+		seen[s._at] = true
+		await t.process_frame
+	t.eq([seen.keys(), s._inside, s._list.at], [[4], true, 0], "the way to the rows crosses other groups and opens none")
+	from = at
+	for i in 30:
+		move(from.lerp(row.call(1), (i + 1) / 30.0))
+		await t.process_frame
+	t.eq([s._list.at, did], [1, []], "the ring is on the row")
+	await click()
+	await click()
+	t.eq(did, ["s", "s"], "one click turns a switch, and the next one turns it back")
+	did.clear()
+	# The arrows, with the mouse where it is.
+	await glide(row.call(0))
+	var value: Control = s._list._views[0].find_child("Value", true, false)
+	await glide(Vector2(value.global_position.x - 19, row.call(0).y))
+	await click()
+	await click()
+	await click()
+	t.eq(did, [0, 2, 1], "the arrow to the left goes back each time, though it moves")
+	did.clear()
+	await glide(Vector2(s._list.get_global_rect().end.x - 24, row.call(0).y))
+	await click()
+	await click()
+	t.eq(did, [2, 0], "and the one to the right goes on")
+	did.clear()
+	# The last row that is half in sight.
+	var low := s._list._row_at(Vector2(100, s._list.size.y - 4))
+	await glide(Vector2(row.call(1).x, s._list.get_global_rect().end.y - 4))
+	await wait(0.25)
+	t.eq([s._list.at, s._list.scroll], [low, 0.0], "a row that is half seen is chosen, and the list stays")
+	for i in 3:
+		for down: bool in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_WHEEL_DOWN
+			e.pressed = down
+			e.position = at
+			e.global_position = at
+			t.root.push_input(e)
+	await wait(0.4)
+	t.eq([s._list.scroll, s._list.at], [DragList.WHEEL * 3, s._list._row_at(at - s._list.global_position + Vector2(0, s._list.scroll))], "the wheel scrolls, and the ring goes to what is under the mouse")
+	t.eq(s._list.at > low, true, "which is another one")
+	await click()
+	t.eq(did, ["p%d" % (s._list.at - 3)], "one click opens it")
+	did.clear()
+	# Back over the groups.
+	await glide(group.call(5))
+	t.eq([s._at, s._inside], [5, false], "from the rows to a group: it opens at once")
+	await wait(0.35)
+	await glide(group.call(5) + Vector2(60, 0))
+	from = at
+	for i in 8:
+		move(from.lerp(group.call(3) + Vector2(125, 0), (i + 1) / 8.0))
+		await t.process_frame
+	t.eq(s._at, 5, "still on its way")
+	await wait(0.3)
+	t.eq([s._at, s._inside], [3, false], "but where it rests is what it wants")
+	await click()
+	t.eq([s._at, s._inside, s._list.at], [3, true, 0], "one click goes into the rows, as A does")
+	s.move(Vector2i.DOWN)
+	t.eq(s._list.at, 1, "and the controller goes on there")
+	# The status pill had the ring.
+	s.rest(true)
+	var ticks := [0]
+	s.ticked.connect(func() -> void: ticks[0] += 1)
+	await glide(row.call(1))
+	t.eq(ticks[0] > 0, true, "back from the status pill")
+	s.rest(false)
+	# A finger does what it did.
+	await tap(group.call(1))
+	t.eq([s._at, s._inside, Mouse.in_use], [1, false, false], "a finger opens a group and stays there")
+	await tap(row.call(1))
+	t.eq([did, s._inside], [["s"], true], "and a tap on a row does it")
+	did.clear()
+	await tap(row.call(0))
+	value = s._list._views[0].find_child("Value", true, false)
+	await tap(Vector2(value.global_position.x - 19, row.call(0).y))
+	t.eq(did, [2, 1], "also on the arrows")
+	done()
+	SettingsPage.last_group = ""
+	SettingsPage.last_rows.clear()

@@ -22,6 +22,7 @@ func run() -> void:
 	others()
 	clicks()
 	second_clicks()
+	where_to()
 	Mouse.stop()
 
 
@@ -233,3 +234,15 @@ func second_clicks() -> void:
 	Mouse.stop()
 	Mouse.page_changed()
 	t.eq(swallowed.call(true), [false, false], "a finger taps twice as before")
+
+
+func where_to() -> void:
+	for way: Array in [[Vector2(8, 0), true], [Vector2(5, -9), true], [Vector2(4, 9), true], [Vector2(1, 8), false], [Vector2(-6, 2), false], [Vector2(0, -7), false]]:
+		rest()
+		for i in 6:
+			move(way[0])
+		t.eq(Mouse.heads_right(), way[1], "on its way to the right: %s" % way[0])
+	rest()
+	for by: Vector2 in [Vector2(0, 7), Vector2(1, 6), Vector2(2, 3), Vector2(0, 8)]:
+		move(by)
+	t.eq(Mouse.heads_right(), false, "a hand that is not quite steady still goes down")
