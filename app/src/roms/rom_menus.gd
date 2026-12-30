@@ -11,6 +11,9 @@ var _close: Callable
 var emulators: EmulatorMenus
 ## Opens the menu for where downloads go.
 var choose_folder := Callable()
+## Looks again and tells the player what came of it. It gets a function for the
+## words, or an empty one for the number of new games.
+var look_again := func(_words: Callable) -> void: _library.look()
 
 
 func _init(library: RomLibrary, installer: FlatpakInstall, menu: Callable, open: Callable, close: Callable) -> void:
@@ -34,6 +37,9 @@ func main() -> void:
 		if Accounts.has("romm"):
 			rows.append(["server", "cloud", "Games on your RomM server", "On" if Prefs.read(RommLibrary.SHOW) else "Off"])
 			rows.append(["downloads", "download-simple", "Downloads go to", RomPlaces.short(RommPlaces.folder(), 24)])
+		var answers := RomAnswers.all()
+		if not answers.is_empty():
+			rows.insert(1, ["answers", "check-circle", "Your answers about folders", _count(answers.size(), "folder")])
 		if not _library.unclear.is_empty():
 			rows.push_front(["ask", "question", "Which system are these for?", _count(_library.unclear.size(), "folder")])
 		return rows
@@ -53,6 +59,7 @@ func _picked(id: String) -> void:
 			_library.changed.emit()
 		"downloads": choose_folder.call()
 		"ask": unclear()
+		"answers": answered()
 
 
 static func _count(n: int, what: String) -> String:
@@ -85,7 +92,10 @@ func _add(kind: String) -> void:
 	p.picked.connect(func(path: String) -> void:
 		RomPlaces.add(kind, path)
 		_close.call()
-		_library.look())
+		if kind == "roms":
+			look_again.call(Callable())
+		else:
+			_library.look())
 	_open.call(p)
 
 
@@ -94,10 +104,13 @@ func _folder(kind: String, path: String) -> void:
 		["scan", "arrows-clockwise", "Look in it again", ""],
 		["remove", "x", "Take it off the list", ""],
 	], func(id: String) -> void:
+		_close.call()
 		if id == "remove":
 			RomPlaces.remove(kind, path)
-		_close.call()
-		_library.look()
+		if id == "scan" and kind == "roms":
+			look_again.call(Callable())
+		else:
+			_library.look()
 	, false, RomPlaces.short(path) + ". Taking it off the list leaves the files as they are.")
 
 
@@ -122,27 +135,39 @@ func unclear() -> void:
 
 func ask(path: String) -> void:
 	var files: Array = _library.unclear.get(path, [])
-	var types := {}
-	for file: String in files:
-		types[file.get_extension().to_lower()] = true
-	var note := "%s: %s" % [RomPlaces.short(path), ", ".join(files.slice(0, 3))]
-	if files.size() > 3:
-		note += " and %d more" % (files.size() - 3)
-	_menu.call("Which system are these for?", func() -> Array:
-		var rows := []
-		for id: String in RomSystems.ALL:
-			if types.keys().any(func(ext: String) -> bool: return RomSystems.takes(id, ext)):
-				rows.append([id, "game-controller", RomSystems.name_of(id), ""])
-		rows.append([RomScan.NOTHING, "x", "These are not games", ""])
-		return rows
-	, func(id: String) -> void:
-		var all: Dictionary = Prefs.read("roms/answers").duplicate()
-		all[path] = id
-		Prefs.write("roms/answers", all)
+	_menu.call("Which system are these for?", func() -> Array: return RomAnswers.rows(files, ""), func(id: String) -> void:
+		RomAnswers.give(path, id)
 		_library.unclear.erase(path)
 		_close.call()
-		_library.look()
-	, false, note)
+		look_again.call(RomAnswers.words.bind(_library, path, id))
+	, false, RomAnswers.note(path, files))
+
+
+## What the player answered before, to change it.
+func answered() -> void:
+	_menu.call("Your answers about folders", func() -> Array:
+		var all := RomAnswers.all()
+		var rows := []
+		for path: String in all:
+			rows.append([path, "folder", RomPlaces.short(path, 34), RomAnswers.name_of(all[path])])
+		return rows if not rows.is_empty() else [["", "check-circle", "None now", ""]]
+	, func(path: String) -> void:
+		if path == "":
+			_close.call()
+		else:
+			_change(path)
+	, false, "Uchii asked about these, as their files do not say which system they are for.")
+
+
+func _change(path: String) -> void:
+	var files: Array = _library.answered.get(RomPlaces.real(path), [])
+	_menu.call("Which system are these for?", func() -> Array: return RomAnswers.rows(files, RomAnswers.all().get(path, "")), func(id: String) -> void:
+		var is_new: bool = id != RomAnswers.all().get(path, "")
+		_close.call()
+		if is_new:
+			RomAnswers.give(path, id)
+			look_again.call(RomAnswers.words.bind(_library, path, id))
+	, false, RomAnswers.note(path, files))
 
 
 # ---- systems
