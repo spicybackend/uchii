@@ -3,7 +3,7 @@ class_name GameSaves
 ## tell. Only with Uchii's settings, as the places of others are not known.
 
 ## States and what Uchii makes are no saves of the game.
-const NOT_IN := ["states", "closed", "cache", "shader", "tmp"]
+const NOT_IN := ["states", "closed", "replaced", "cache", "shader", "tmp"]
 ## Dolphin, Cemu and Azahar have a whole console in there.
 const MOST := 5000
 

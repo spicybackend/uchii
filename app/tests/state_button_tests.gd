@@ -39,6 +39,8 @@ func run() -> void:
 	only_what_it_can()
 	settings_files()
 	replaced()
+	if not WindowsEmulators.is_here():
+		not_for_romm()
 	front()
 	await listening()
 	hold_ends()
@@ -212,6 +214,37 @@ func replaced() -> void:
 	StateBefore.keep(state + "3")
 	t.eq([kept.call(""), kept.call("3")], ["", "three"], "one for a game")
 	t.eq([FileAccess.file_exists(base + "/saves/snes/replaced/Made-up (World).state"), DirAccess.get_files_at(base + "/saves/snes/replaced").size()], [true, 2], "others keep theirs")
+
+
+## The copy of a replaced state is newer than all others for a moment, and must
+## never go to the server as the player's place.
+func not_for_romm() -> void:
+	const WITH := "ra:snes9x"
+	Prefs.write("emulators/settings", {"retroarch": "ours"})
+	var g := Game.new()
+	g.store = "rom"
+	g.system = "snes"
+	g.path = "/roms/snes/Made-up kept.sfc"
+	var slot := InGame.state_file("retroarch", g, 3)
+	t.put("user://saves/snes/saves/Made-up kept.srm", "level 1")
+	t.put(slot, "one")
+	StateBefore.keep(slot)
+	t.put(slot, "two")
+	RomResume.note(WITH, g, 3)
+	OS.execute("touch", ["-d", "+1 hour", StateBefore.file(slot)])
+	t.eq([FileAccess.file_exists(StateBefore.file(slot)), SaveState.find(WITH, g)], [true, {"file": slot, "slot": 3}], "the slot goes to RomM, not what it replaced")
+	var unit := SaveUnit.read(g.system, g.path, g.key(), WITH, true)
+	t.eq([unit.state_file, unit.state], [slot, "two".md5_text()], "with what is in it now")
+	DirAccess.remove_absolute(slot)
+	t.eq(SaveState.find(WITH, g), {}, "and it does not step in when the slot is empty")
+	t.wipe(ProjectSettings.globalize_path("user://saves/snes"))
+	DirAccess.remove_absolute(RomResume.NOTES)
+	# The others are asked what changed while the game ran.
+	var ds := base + "/saves/nds"
+	t.put(ds + "/saves/Game.sav", "x")
+	t.put(ds + "/replaced/Game.ml1", "x")
+	t.eq(GameSaves.changed(ds, 0), PackedStringArray([ds + "/saves/Game.sav"]), "a replaced state is no save of the game")
+	Prefs.write("emulators/settings", {})
 
 
 func front() -> void:
