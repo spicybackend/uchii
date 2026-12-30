@@ -52,6 +52,8 @@ func _init() -> void:
 	load("res://tests/game_mode_tests.gd").new(self).run()
 	await load("res://tests/shortcut_tests.gd").new(self).run()
 	await load("res://tests/controls_tests.gd").new(self).run()
+	await load("res://tests/hover_tests.gd").new(self).run()
+	await load("res://tests/home_tests.gd").new(self).run()
 	await menus()
 	await load("res://tests/activity_tests.gd").new(self).run()
 	await load("res://tests/feedback_tests.gd").new(self).run()

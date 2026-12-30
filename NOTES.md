@@ -98,6 +98,13 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
   - In the quick settings over a game the keys come from the handheld itself, so Automatic is Xbox there, or Steam Deck on one.
   - In colour (`controls/icons_colour`) they are all on `Look.c.button`, a dark button, whatever they are drawn on. A Switch and a Steam Deck have no colours: theirs are from the Super Famicom and the first Steam Controller.
   - Not tried with real PlayStation or Nintendo controllers, or on a Steam Deck.
+- **The ring under the mouse** (`Layer.on_hover`, or the third argument of `Layer.on_tap`): give each row a function that puts the ring on it and does nothing when it is there already. It runs for real movements only, so a page that opens under a resting mouse starts on its usual row.
+  - While it runs `Mouse.hovering` is set. Then a page must not scroll, or the list would run away from the mouse. `main.gd` plays no sound: a sweep would tick like a ratchet, and the hand is seen anyway. The click has its sound.
+  - One click does what A does. Rows with a bar are different: there A does nothing either, and the bar is dragged. Where a finger looks first and uses with the second tap, ask `Mouse.in_use`.
+  - The banner and the hints follow once the ring stays for 0.07 s (`_calm` in `main.gd`), pictures and trailers after that as always.
+  - What scrolls under a resting mouse asks `Pointer.look` to look again: after the wheel by itself, and by the tiles at the end of their own scrolling.
+  - The second half of a double click is dropped when the first one opened or closed a page (`Mouse.is_second_click`), or it would start or stop something there.
+  - What only has a button on the controller, such as a tab, gets a line instead of the ring (`Layer.light`).
 - **Keys instead of buttons** (`key_hints.gd`): once a keyboard is used, every hint shows its key, taken from `Pad.KEYS`: the first one there for an action is the one shown. It goes before `controls/icons`, which is about controllers, and A and B traded does not trade Enter and Esc.
   - `Pad` decides. Only keys that do something in Uchii count, and typed letters. F13 to F16 are the handheld's own buttons (`ButtonMap`) and count as the controller. Over a game nothing counts, as the controller comes as keys there, nor for 1.5 s after. Nor does a key within 0.25 s of a press on the controller: Steam's desktop layout can send both.
   - Weak spot: a button that the player mapped to a key in Steam looks like a keyboard until the next press on the controller. Nothing in the event tells the two apart.

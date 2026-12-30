@@ -10,8 +10,9 @@ var _line: Label
 func _init(g: Game, art: Art) -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
+	Mouse.page_changed()
 	gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and not e.pressed:
+		if Layer.clicked(e):
 			cancelled.emit())
 	var dark := ColorRect.new()
 	dark.color = Color("#120E14")

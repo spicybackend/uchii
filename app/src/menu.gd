@@ -20,6 +20,8 @@ var _items: Array = []
 var _rows: Array[PanelContainer] = []
 var _at := 0
 var _scroll: ScrollContainer
+## How far it was scrolled when it was made again under the mouse, else -1.
+var _kept := -1
 
 
 ## `fill` gives the rows, `[id, icon, text, value]` each, and is asked again
@@ -60,11 +62,14 @@ func _words() -> String:
 
 
 func _show() -> void:
-	if _at < _rows.size():
+	if _kept >= 0 and Mouse.in_use:
+		_scroll.scroll_vertical = _kept
+	elif _at < _rows.size():
 		_scroll.ensure_control_visible(_rows[_at])
 
 
 func refresh() -> void:
+	_kept = _scroll.scroll_vertical if _scroll and Mouse.in_use else -1
 	_empty()
 	_rows.clear()
 	_items = _fill.call()
@@ -138,7 +143,7 @@ func refresh() -> void:
 		on_tap(p, func() -> void:
 			_at = i
 			_mark()
-			picked.emit(_items[i][0]))
+			picked.emit(_items[i][0]), _go.bind(i))
 		list.add_child(p)
 		_rows.append(p)
 	_mark()
@@ -178,9 +183,14 @@ func _buttons(kind: String) -> Control:
 func move(way: Vector2i) -> void:
 	var to := clampi(_at + way.y, 0, _items.size() - 1)
 	if to != _at:
+		_go(to)
+		_show()
+
+
+func _go(to: int) -> void:
+	if to != _at:
 		_at = to
 		_mark()
-		_show()
 		ticked.emit()
 
 

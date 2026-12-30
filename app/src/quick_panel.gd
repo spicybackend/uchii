@@ -54,16 +54,20 @@ func press(action: String) -> void:
 func move(way: Vector2i) -> void:
 	_used = true
 	if way.y != 0:
-		var to := clampi(_at + way.y, 0, _ids.size() - 1)
-		if to != _at:
-			_at = to
-			if _sure != "":
-				_sure = ""
-				refresh()
-			_mark()
-			ticked.emit()
+		_go(clampi(_at + way.y, 0, _ids.size() - 1))
 	else:
 		_change(way.x)
+
+
+func _go(to: int) -> void:
+	_used = true
+	if to != _at:
+		_at = to
+		if _sure != "":
+			_sure = ""
+			refresh()
+		_mark()
+		ticked.emit()
 
 
 func _change(by: int) -> void:
@@ -241,6 +245,7 @@ func _row(i: int, item: Array) -> Control:
 				refresh()
 			_mark()
 			_pick())
+	on_hover(p, _go.bind(i))
 	_rows.append(p)
 	return p
 
@@ -258,6 +263,8 @@ class SliderBar:
 	func _init(value: float) -> void:
 		_value = value
 		custom_minimum_size = Vector2(190, 34)
+		# The row it is in gets the ring.
+		mouse_filter = MOUSE_FILTER_PASS
 		size_flags_vertical = SIZE_SHRINK_CENTER
 
 	func _gui_input(e: InputEvent) -> void:

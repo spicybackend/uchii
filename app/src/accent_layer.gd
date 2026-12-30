@@ -81,6 +81,13 @@ func _choose(to: int) -> void:
 	ticked.emit()
 
 
+func _go(to: int) -> void:
+	if _row != 0:
+		_row = 0
+		_mark()
+	_choose(to)
+
+
 func _set_bar(key: String, to: float) -> void:
 	_custom[key] = to
 	_try()
@@ -136,9 +143,10 @@ func refresh() -> void:
 		var d := Dot.new()
 		d.gui_input.connect(func(e: InputEvent) -> void:
 			if clicked(e):
-				_row = 0
-				_choose(i)
-				_mark())
+				_go(i)
+				if Mouse.in_use:
+					press("accept"))
+		on_hover(d, _go.bind(i))
 		_dots.append(d)
 		row.add_child(d)
 	if _is_custom():
@@ -162,6 +170,11 @@ func _bar_row(key: String) -> Control:
 	var p := PanelContainer.new()
 	p.custom_minimum_size.y = 58
 	p.add_child(row)
+	var at := _bar_rows.size() + 1
+	on_hover(p, func() -> void:
+		if _row != at:
+			_row = at
+			_mark())
 	_bar_rows.append(p)
 	return p
 
@@ -217,6 +230,8 @@ class ColorBar:
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(440, 34)
+		# The row it is in gets the ring.
+		mouse_filter = MOUSE_FILTER_PASS
 		size_flags_vertical = SIZE_SHRINK_CENTER
 
 	func show_color(key: String, custom: Dictionary) -> void:

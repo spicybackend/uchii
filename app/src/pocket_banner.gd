@@ -78,6 +78,7 @@ func recolour() -> void:
 	_add_play()
 	_play.visible = was.visible
 	_play.modulate = was.modulate
+	_play.mouse_filter = was.mouse_filter
 	remove_child(was)
 	was.queue_free()
 	_place()
@@ -143,6 +144,7 @@ func _show_shape(g: Game) -> void:
 ## Play belongs to the game's own tile: hidden while on a widget or a slot.
 func offer_play(on: bool) -> void:
 	_play.modulate.a = 1.0 if on else 0.0
+	_play.mouse_filter = MOUSE_FILTER_STOP if on else MOUSE_FILTER_IGNORE
 
 
 ## Counts the moment again, after a menu or a game.

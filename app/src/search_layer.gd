@@ -59,6 +59,7 @@ func refresh() -> void:
 	_pad.position = Vector2(36, 126)
 	_pad.typed.connect(_type)
 	_pad.erased.connect(_erase)
+	_pad.hovered.connect(_go.bind(-1))
 	add_child(_pad)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 8)
@@ -200,6 +201,7 @@ func _row(i: int) -> Control:
 	p.gui_input.connect(func(e: InputEvent) -> void:
 		if clicked(e):
 			chosen.emit(g))
+	on_hover(p, _go.bind(i))
 	return p
 
 

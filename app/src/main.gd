@@ -68,6 +68,10 @@ var _start_watch := StartWatch.new()
 var _pill := StatusPill.new()
 ## The player is on the status pill, not on a tile.
 var _on_pill := false
+## The banner and the hints wait until the mouse stays on something, as it
+## passes over many tiles on its way.
+var _calm := Timer.new()
+const CALM := 0.07
 var _widgets: Array[HomeWidget] = []
 var _log := PlayLog.new()
 var _hints_left: HBoxContainer
@@ -179,6 +183,12 @@ func _ready() -> void:
 		p.volume_db = -14.0
 		add_child(p)
 		_sounds[s] = p
+	_calm.one_shot = true
+	_calm.wait_time = CALM
+	_calm.timeout.connect(func() -> void:
+		_follow_focus()
+		_show_focus())
+	add_child(_calm)
 	var minute := Timer.new()
 	minute.wait_time = 10.0
 	minute.autostart = true
@@ -688,6 +698,9 @@ func _follow_focus() -> void:
 
 func _on_grid_moved() -> void:
 	_choose_pill(false)
+	if Mouse.hovering:
+		_calm.start()
+		return
 	_follow_focus()
 	_show_focus()
 	_sound("move")
@@ -1074,6 +1087,9 @@ func _open(l: Layer) -> void:
 	l.ticked.connect(func() -> void:
 		if l is RomPage:
 			_choose_pill(false)
+		if Mouse.hovering:
+			_calm.start()
+			return
 		_sound("move")
 		_show_focus())
 	add_child(l)
@@ -1101,6 +1117,7 @@ func _drop_all() -> void:
 
 
 func _layers_changed() -> void:
+	Mouse.page_changed()
 	# A menu leaves the page it was opened from in sight.
 	var covered := false
 	for i in range(_layers.size() - 1, -1, -1):
@@ -1587,6 +1604,9 @@ func _connect_activity() -> void:
 	_activity.shows.connect(_pill.show_news)
 	_pill.moving.connect(_wake)
 	_pill.resized.connect(_leave_room)
+	_pill.hovered.connect(func() -> void:
+		if state == HOME and not _on_pill:
+			_choose_pill(true))
 	_pill.tapped.connect(func() -> void:
 		if state == HOME:
 			_sound("pick")

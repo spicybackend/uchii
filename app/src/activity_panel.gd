@@ -16,6 +16,8 @@ var _made := []
 var _rows: Array[PanelContainer] = []
 var _at := 0
 var _scroll: ScrollContainer
+## How far it was scrolled when it was made again under the mouse, else -1.
+var _kept := -1
 ## When something was started again. Pressing twice must not stop it at once.
 var _again_at := -1000
 
@@ -57,7 +59,10 @@ func _act(item: Variant) -> void:
 
 
 func move(way: Vector2i) -> void:
-	var to := clampi(_at + way.y, 0, maxi(0, _items.size() - 1))
+	_go(clampi(_at + way.y, 0, maxi(0, _items.size() - 1)))
+
+
+func _go(to: int) -> void:
 	if to != _at:
 		_at = to
 		_mark()
@@ -102,6 +107,7 @@ static func _detail(item: Variant) -> String:
 
 func refresh() -> void:
 	var was: Variant = _made[_at][0] if _at < _made.size() else null
+	_kept = _scroll.scroll_vertical if _scroll and Mouse.in_use else -1
 	_empty()
 	_rows.clear()
 	_items = _all()
@@ -186,7 +192,7 @@ func _row(i: int) -> Control:
 	on_tap(p, func() -> void:
 		_at = i
 		_mark()
-		press("accept"))
+		press("accept"), _go.bind(i))
 	_rows.append(p)
 	return p
 
@@ -202,12 +208,15 @@ func _mark() -> void:
 		var does := _rows[i].find_child("Does", true, false) as Label
 		if does:
 			does.add_theme_color_override("font_color", Look.c.text if i == _at else Look.c.muted)
-	if _at < _rows.size():
+	if _at < _rows.size() and not Mouse.hovering:
 		_show.call_deferred()
 
 
 func _show() -> void:
-	if _at < _rows.size() and is_instance_valid(_rows[_at]) and _rows[_at].is_inside_tree():
+	if _kept >= 0:
+		_scroll.scroll_vertical = _kept
+		_kept = -1
+	elif _at < _rows.size() and is_instance_valid(_rows[_at]) and _rows[_at].is_inside_tree():
 		# With the first row its heading comes back too.
 		if _at == 0:
 			_scroll.scroll_vertical = 0

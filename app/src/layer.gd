@@ -52,9 +52,11 @@ static func clicked(e: InputEvent) -> bool:
 
 
 ## Calls `done` when `on` is tapped, but not when a finger scrolls the list it
-## is in.
-static func on_tap(on: Control, done: Callable) -> void:
+## is in. `here` puts the ring on it, for the mouse, see `on_hover`.
+static func on_tap(on: Control, done: Callable, here := Callable()) -> void:
 	on.mouse_filter = MOUSE_FILTER_PASS
+	if here.is_valid():
+		on_hover(on, here)
 	var from := [Vector2.INF]
 	on.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
@@ -62,6 +64,30 @@ static func on_tap(on: Control, done: Callable) -> void:
 				from[0] = e.global_position
 			elif e.global_position.distance_to(from[0]) < 14.0:
 				done.call())
+
+
+## Calls `here` when a mouse or trackpad moves over `on`, for each movement, so
+## it does nothing when the ring is there already. A finger never calls it.
+## While it runs `Mouse.hovering` is set: then nothing may scroll, or the list
+## would run away from the mouse. The sounds see to that by themselves.
+static func on_hover(on: Control, here: Callable) -> void:
+	on.gui_input.connect(func(e: InputEvent) -> void:
+		if Mouse.is_over(e):
+			Mouse.hover(here))
+
+
+## A line round something the ring never goes to, such as a tab, while the mouse
+## is on it.
+static func light(on: PanelContainer) -> void:
+	var usual := on.get_theme_stylebox("panel")
+	var lit: StyleBoxFlat = usual.duplicate()
+	lit.border_color = Look.c.line
+	lit.set_border_width_all(3)
+	on.add_to_group(Pointer.LIT)
+	on_hover(on, func() -> void:
+		if on.get_theme_stylebox("panel") != lit:
+			on.add_theme_stylebox_override("panel", lit))
+	on.mouse_exited.connect(func() -> void: on.add_theme_stylebox_override("panel", usual))
 
 
 func _dim(strength: float) -> void:

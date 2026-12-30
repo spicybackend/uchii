@@ -30,11 +30,16 @@ Press up from the top row to reach the status bar, and **A** there to open [Acti
 
 Move the mouse or trackpad, and a gloved hand appears in your accent colour. A finger, the controller and the keyboard hide it.
 
+- The ring goes where the hand is, so one click plays, opens or chooses.
+- Hold the button on a game or widget for its menu.
+- Turn the wheel, or slide with two fingers, to scroll. You can also drag.
+- Go on with the controller at any time: it starts from where the ring is.
+
 ## Touch
 
 - Drag to scroll. Flick, and it rolls on for a moment; touch it to stop it.
 - Tap a tile to choose it, and tap it again to play.
-- Hold a finger on a game or widget to open its menu. With a mouse, hold the button down.
+- Hold a finger on a game or widget to open its menu.
 - After **Move** in that menu, drag the tile to its place, or tap where it belongs.
 - Tap a row in a menu to pick it.
 - Tap the dimmed space beside a menu to close it.
