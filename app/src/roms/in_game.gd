@@ -182,6 +182,13 @@ static func load_from(door_: String, from: int, slot: int) -> void:
 	_one_by_one.unlock()
 
 
+## Ahead of time, so that the next save does not have to wait for the steps.
+static func go_to(door_: String, from: int, to: int) -> void:
+	_one_by_one.lock()
+	_go(door_, from, to)
+	_one_by_one.unlock()
+
+
 static func _go(door_: String, from: int, to: int) -> void:
 	for i in absi(to - from):
 		tell(door_, "STATE_SLOT_PLUS" if to > from else "STATE_SLOT_MINUS")

@@ -130,7 +130,8 @@ func page() -> void:
 	tools.open = func(l: Layer) -> void: opened.append(l)
 	var p := ShortcutSettings.new(tools, buttons)
 	t.eq([p.row().value, p.rows().map(func(r: Array) -> Array: return [r[0], r[3]])], ["With View", [["hold", "View"], ["fast", "View + RT"], ["save", "Off"], ["load", "Off"]]], "one page for all three")
-	t.eq(p.rows()[2][4].below, "In RetroArch, Dolphin, melonDS and PCSX2", "it says where states work")
+	p.open()
+	t.eq(opened[-1][2].ends_with("Save and load: RetroArch, Dolphin, melonDS and PCSX2."), true, "it says where states work")
 	p.picked("save")
 	t.eq([opened[-1][0], opened[-1][1].size()], ["Save state", 1], "off, there are no buttons to set")
 	p.state_picked("on", "save")
@@ -267,7 +268,24 @@ func listening() -> void:
 	buttons._down_at = Time.get_ticks_msec() + 5
 	t.eq(press.call(JOY_BUTTON_Y), [], "loading needs to know which was first")
 	t.eq(press.call(JOY_BUTTON_X), ["save"], "saving does not")
+	# Let go right after the other one, before Uchii looked again.
+	again.call()
 	buttons._down_at = 0
+	buttons._is_down = false
+	buttons._up_at = s._looked + 1
+	t.eq(press.call(JOY_BUTTON_Y), ["load"], "a button let go since the last look still counts")
+	again.call()
+	s._looked += 2
+	t.eq([press.call(JOY_BUTTON_Y), press.call(JOY_BUTTON_X)], [[], []], "but not one from before that")
+	buttons._is_down = true
+	var sleeps := OS.low_processor_usage_mode_sleep_usec
+	s._process(0.1)
+	s._process(0.1)
+	var held := OS.low_processor_usage_mode_sleep_usec
+	buttons._is_down = false
+	s._process(0.1)
+	t.eq([held, OS.low_processor_usage_mode_sleep_usec], [StateButtons.HELD, sleeps], "it looks more often only while the button is held")
+	buttons._is_down = true
 	again.call()
 	player.late = true
 	t.eq([press.call(JOY_BUTTON_X), press.call(JOY_BUTTON_Y)], [[], []], "RetroArch hears us only later")

@@ -97,6 +97,7 @@ var goes_with: Array = []
 var hears := false
 ## The right button is down now.
 var _is_down := false
+var _up_at := -1
 
 
 func _ready() -> void:
@@ -144,9 +145,10 @@ func want(mode: String) -> void:
 	_go()
 
 
-## When the right button went down in a game, -1 while it is up.
-func down_at() -> int:
-	return _down_at if _is_down else -1
+## When the right button went down in a game, -1 if it is up. It still counts
+## when it was let go only after `since`.
+func down_at(since := -1) -> int:
+	return _down_at if _is_down or (since >= 0 and _up_at >= since) else -1
 
 
 func is_panel_open() -> bool:
@@ -388,6 +390,7 @@ func _listen() -> void:
 					_open_panel()
 			"let go":
 				_is_down = false
+				_up_at = Time.get_ticks_msec()
 				# The main thread knows of the other button, but it wakes up
 				# only now and then during a game: the time is taken here.
 				if _want == "combo" and Time.get_ticks_msec() - _down_at < SHORT:

@@ -263,6 +263,9 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 		_slot = slot
 	var how: Variant = InGame.ALL.get(id, {}).get(what)
 	if how == null or not is_running():
+		if is_running() and _door != "" and _slot != _ra_slot:
+			WorkerThreadPool.add_task(InGame.go_to.bind(_door, _ra_slot, _slot))
+			_ra_slot = _slot
 		return
 	print("%s: %s %d" % [emulator(), what, _slot])
 	if what == "fast":

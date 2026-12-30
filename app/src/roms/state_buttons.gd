@@ -9,12 +9,16 @@ extends Node
 
 ## Presses that come sooner than this after the last one count as the same.
 const AGAIN := 1000
+## How long Uchii sleeps between two looks while the first button is down. The
+## second one follows soon, and often the first is let go right after it.
+const HELD := 8000
 
 ## The game is in front. Set by main.gd.
 var listens := false:
 	set(on):
 		listens = on
 		_waits = ""
+		_slept = 0
 var _player: RomPlayer
 var _buttons: ButtonMap
 var _last := -AGAIN
@@ -23,6 +27,8 @@ var _pad := 0
 var _waits := ""
 ## When Uchii last looked at the controller. It sleeps in between.
 var _looked := 0
+## How long it slept before the button was held, 0 while it is not.
+var _slept := 0
 
 
 func _init(player: RomPlayer, buttons: ButtonMap) -> void:
@@ -49,6 +55,10 @@ func _input(e: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	_looked = Time.get_ticks_msec()
+	if listens and _is_held() != (_slept > 0):
+		var before := OS.low_processor_usage_mode_sleep_usec
+		OS.low_processor_usage_mode_sleep_usec = _slept if _slept > 0 else HELD
+		_slept = 0 if _slept > 0 else before
 	if _waits != "" and not _is_down(_pad):
 		var what := _waits
 		_waits = ""
@@ -59,9 +69,15 @@ func _process(_delta: float) -> void:
 ## nobody knows which was first. That is good enough for saving, but not for
 ## loading: the other one may have been meant for the game.
 func _is_with(what: String, pad: int) -> bool:
-	if not _is_down(pad):
-		return false
-	return _player.keys.with != "right" or (ButtonIcons.is_own_pad(pad) and (what == "save" or _buttons.down_at() <= _looked))
+	if _player.keys.with != "right":
+		return _is_down(pad)
+	var at := _buttons.down_at(_looked)
+	return at >= 0 and ButtonIcons.is_own_pad(pad) and (what == "save" or at <= _looked)
+
+
+## On any controller.
+func _is_held() -> bool:
+	return _buttons.down_at() >= 0 if _player.keys.get("with") == "right" else Input.get_connected_joypads().any(_is_down)
 
 
 func _is_down(pad: int) -> bool:

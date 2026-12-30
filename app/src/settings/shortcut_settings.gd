@@ -49,19 +49,14 @@ func _held(c: Dictionary) -> String:
 
 
 func open() -> void:
-	_tools.menu.call("Shortcuts in emulated games", rows, picked, false, "Hold one button and press another. Changes apply the next time you start a game.")
+	_tools.menu.call("Shortcuts in emulated games", rows, picked, false, "Changes count from the next start of a game.\nSave and load: %s." % Shortcuts.where())
 
 
 func rows() -> Array:
 	var c := shortcuts()
 	var out := [["hold", "game-controller", "Button to hold", _held(c), {"opens": true}]]
 	for what: String in Shortcuts.KEYS:
-		var more := {"opens": true}
-		if what == "save":
-			more.below = "In " + Shortcuts.where()
-		elif what == "load":
-			more.below = "In the same ones"
-		out.append([what, ICONS[what], Shortcuts.NAMES[what], Shortcuts.words(what, c, hold_names()), more])
+		out.append([what, ICONS[what], Shortcuts.NAMES[what], Shortcuts.words(what, c, hold_names()), {"opens": true}])
 	if ControlsReset.is_needed(ControlsReset.SHORTCUTS):
 		out.append(["usual", "arrow-counter-clockwise", "Use the usual buttons", "", {"apart": true}])
 	return out
