@@ -56,6 +56,14 @@ static func read(g: Game, states := true) -> SaveUnit.Here:
 	return SaveUnit.read(g.system, g.path, g.key(), "ra:snes9x", states)
 
 
+## The state `g` would start with now, or "".
+static func starts_with(g: Game) -> String:
+	Prefs.write(RomResume.PREF, true)
+	var slot := RomResume.slot_for("ra:snes9x", g)
+	Prefs.write(RomResume.PREF, false)
+	return InGame.state_file("retroarch", g, slot) if slot >= 0 else ""
+
+
 # ---- the table in docs/romm-plan.md
 
 
@@ -317,14 +325,12 @@ func placing() -> void:
 	var state := {"file": "user://romm/coming/state", "md5": SaveUnit.md5(bytes("new state"))}
 	var to := _to(g, {"srm": bytes("new")}, state)
 	var p := SavePlace.prepare(to)
-	t.eq([p[0], p[1].slot, read(g).save], ["ok", 1, SaveUnit.md5(bytes("old"))], "until the last step nothing has changed, and a slot that is free is taken")
+	t.eq([p[0], read(g).save], ["ok", SaveUnit.md5(bytes("old"))], "until the last step nothing has changed")
 	t.eq(SavePlace.finish(p[1]), [SaveUnit.md5(bytes("new")), SaveUnit.md5(bytes("new state"))], "then both are here")
 	t.eq(SavePlace.finish(p[1]), [SaveUnit.md5(bytes("new")), SaveUnit.md5(bytes("new state"))], "once more does no harm")
 	t.eq(FileAccess.get_file_as_bytes(STATES + "/Moon.state") == bytes("a state of the player's own"), true, "the player's own state is untouched")
 	t.eq(SaveShelf.files_of(SaveShelf.all("snes", "Moon")[0]), {"srm": bytes("old")}, "and the old save is an earlier one")
-	Prefs.write(RomResume.PREF, true)
-	t.eq(RomResume.slot_for("ra:snes9x", g), 1, "the game starts at that state")
-	Prefs.write(RomResume.PREF, false)
+	t.eq(FileAccess.get_file_as_bytes(starts_with(g)) == bytes("new state"), true, "the game starts at that state")
 	to = _to(g, {"srm": bytes("newer")})
 	SafeFile.write(DIR + "/Moon.srm", bytes("somebody plays"))
 	t.eq([SavePlace.prepare(to)[0], read(g).save], ["inuse", SaveUnit.md5(bytes("somebody plays"))], "a save that changed meanwhile is left alone")
