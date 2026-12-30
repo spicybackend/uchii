@@ -25,8 +25,8 @@ var no_retro := "none"
 
 static func from(games: Array[Game], log: PlayLog, now: int, offset: int) -> WidgetFacts:
 	var f := WidgetFacts.new()
+	f.total_minutes = minutes_of(games)
 	for g in games:
-		f.total_minutes += g.minutes
 		if g.last_played > (f.last.last_played if f.last else 0):
 			f.last = g
 		if g.minutes > 0:
@@ -41,6 +41,10 @@ static func from(games: Array[Game], log: PlayLog, now: int, offset: int) -> Wid
 	for back in range(6, -1, -1):
 		f.week_letters.append("SMTWTFS"[Time.get_datetime_dict_from_unix_time(now + offset - back * 86400).weekday])
 	return f
+
+
+static func minutes_of(games: Array[Game]) -> int:
+	return games.reduce(func(sum: int, g: Game) -> int: return sum + g.minutes, 0)
 
 
 static func hours(minutes: int) -> String:
