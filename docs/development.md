@@ -41,6 +41,8 @@ For ROM games, `scripts/demo_roms.py /tmp/roms` makes empty files with invented 
 
 `scripts/demo_romm.py` is a stand-in for a [RomM](https://github.com/rommapp/romm) server. Start Uchii with `UCHII_ROMM=http://127.0.0.1:8940` and it talks to that one, whatever address the player enters. It can also misbehave, such as cut a download or fall silent: `scripts/demo_romm.py --help` says how. For a small drive, start Uchii in `unshare -rm` with a small tmpfs as its ROM folder.
 
+`UCHII_UPDATES` takes another address for the look for a new version, which asks for `/repos/spicybackend/uchii/releases/latest` there.
+
 The pictures are in `docs/images`, 1600 pixels wide.
 
 ## Logo and art

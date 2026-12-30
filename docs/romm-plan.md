@@ -6,7 +6,7 @@ Built for the version after 0.3.0, except the try on a handheld. Written 30 Dece
 
 ## What the player gets
 
-- **Settings > Accounts** has a row "RomM". Scan the code, enter the server's address on the phone, approve there. No password is typed or kept.
+- **Settings > Games and accounts** has a row "RomM". Scan the code, enter the server's address on the phone, approve there. No password is typed or kept.
 - Games on the server are in the system pages, with a small cloud on the cover. A system that is only on the server gets a tile too.
 - Choosing one shows its size and **Download**. The status bar counts along. After that it is a game like any other.
 - **Remove download** in its menu frees the space. The save stays.

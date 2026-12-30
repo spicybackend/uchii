@@ -9,6 +9,12 @@ const DEFAULTS := {
 	"theme_pocket/accent": "pool blue",
 	"theme_pocket/custom": "#8A5CD6",
 	"sound/on": true,
+	## The time as 19:30 instead of 7:30 pm.
+	"look/clock_24": false,
+	## Where games are not shown from, see GameLibrary.SOURCES.
+	"games/hidden": [],
+	## How often Uchii asks for a newer version by itself, see NewVersion.
+	"updates/every": "off",
 	## Send a report by itself when Uchii breaks: "on", "off", or "ask" until the
 	## player has said which.
 	"reports/auto": "ask",

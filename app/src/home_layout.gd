@@ -31,8 +31,9 @@ var _cover := {}
 ## `screen` is how many columns fit without scrolling. `places`: the cell of
 ## each game by its key. Games without one follow the last game, in the order
 ## of `flow`; without any places they flow round the widgets from the top down.
-## The widget `first` goes where it is told and the others make way.
-static func arrange(keys: Array[String], widgets: Array[HomeWidget], in_rows: int, screen: int, places := {}, flow: Array[int] = [], first: HomeWidget = null) -> HomeLayout:
+## The widget `first` goes where it is told and the others make way. `taken`:
+## games that are hidden. A new game does not get their places.
+static func arrange(keys: Array[String], widgets: Array[HomeWidget], in_rows: int, screen: int, places := {}, flow: Array[int] = [], first: HomeWidget = null, taken: Array = []) -> HomeLayout:
 	var l := HomeLayout.new()
 	l.rows = in_rows
 	var order := range(widgets.size())
@@ -43,7 +44,7 @@ static func arrange(keys: Array[String], widgets: Array[HomeWidget], in_rows: in
 		var at := widgets[n].wanted(in_rows)
 		at = Vector2i(maxi(0, at.x), clampi(at.y, 0, in_rows - size.y))
 		l._put(WIDGET, n, Rect2i(l._nearest(at, size, screen), size))
-	l._put_games(keys, places, flow)
+	l._put_games(keys, places, flow, taken)
 	l.cols = maxi(l.cols, screen)
 	for x in l.cols:
 		for y in in_rows:
@@ -52,7 +53,11 @@ static func arrange(keys: Array[String], widgets: Array[HomeWidget], in_rows: in
 	return l
 
 
-func _put_games(keys: Array[String], places: Dictionary, flow: Array[int]) -> void:
+func _put_games(keys: Array[String], places: Dictionary, flow: Array[int], taken: Array) -> void:
+	var held := {}
+	for key: String in taken:
+		if places.has(key):
+			held[places[key]] = true
 	var last := Vector2i(-1, rows - 1)
 	var placed: Array[int] = []
 	placed.assign(range(keys.size()).filter(func(n: int) -> bool: return places.has(keys[n])))
@@ -77,7 +82,7 @@ func _put_games(keys: Array[String], places: Dictionary, flow: Array[int]) -> vo
 	for n: int in flow if not flow.is_empty() else range(keys.size()):
 		if places.has(keys[n]):
 			continue
-		while _cover.has(cell):
+		while _cover.has(cell) or held.has(cell):
 			cell = _after(cell)
 		_put(GAME, n, Rect2i(cell, Vector2i.ONE))
 

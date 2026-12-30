@@ -55,7 +55,7 @@ static func set_on(on: bool, at := folder(), exe := OS.get_executable_path()) ->
 
 static func unit(exe: String) -> String:
 	var quoted := exe.replace("\\", "\\\\").replace("\"", "\\\"").replace("%", "%%").replace("$", "$$")
-	return "\n".join(["# Uchii wrote this. Turn it off in Uchii: Settings > Open Uchii when Game Mode starts.",
+	return "\n".join(["# Uchii wrote this. Turn it off in Uchii: Settings > Home screen > Open Uchii when Game Mode starts.",
 		"[Unit]", "Description=Open Uchii when Game Mode starts", "After=graphical-session.target", "PartOf=graphical-session.target", "",
 		"[Service]", "ExecStart=\"%s\" --headless -- --with-game-mode" % quoted, "TimeoutStopSec=3", "",
 		"[Install]", "WantedBy=graphical-session.target", ""])

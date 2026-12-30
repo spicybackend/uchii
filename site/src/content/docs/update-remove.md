@@ -8,6 +8,10 @@ Updating keeps your home screen, settings and keys. Removing can keep them too, 
 
 ## See what is new
 
+**Settings > Help and about > Look for a new version** tells you whether there is one. If there is, a row in the same place opens what is new in it, how to update, and a code for your phone that leads to its page.
+
+Uchii can also **Check by itself**, every day, every week or every month. That is off at first. A new version is told once in the status bar, and then waits in **Help and about**, with a dot. Uchii never installs it by itself. [Privacy](/docs/privacy/#new-versions) says what it asks for.
+
 The [changelog](https://github.com/spicybackend/uchii/blob/main/CHANGELOG.md) lists what changed in each version, and the [releases page](https://github.com/spicybackend/uchii/releases) has every download.
 
 ## Update

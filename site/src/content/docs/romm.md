@@ -170,7 +170,7 @@ A game that is **Not identified** still works. It only has no cover or descripti
 
 Your handheld and your phone have to be on the same network as the server.
 
-1. On Uchii, open **Settings > Accounts** and scan the code with your phone.
+1. On Uchii, open **Settings > Games and accounts > RomM** and scan the code with your phone.
 2. Under **RomM**, enter the address you open it with in your browser, such as `192.168.1.50:8080`, and choose **Connect**.
 3. When it says **Found it**, choose **Approve on RomM** and log in there.
 4. RomM shows **Authorize device**, with `platforms.read` and `roms.read`. Leave both on, leave **Token expires in** at **Never**, and choose **Approve**. Uchii says **Connected** a few seconds later, and how many games it found.
@@ -200,7 +200,7 @@ You can choose several: they come one after the other. To stop one, choose it ag
 - **A game shows only when all of it is here** and Uchii has checked its size, and its checksum where RomM has one for the file.
 - **Without the server**, the list from last time stays, and everything you downloaded works.
 
-New games on the server show up after a while. To see them at once, choose RomM in **Settings > Accounts** and **Check again**.
+New games on the server show up after a while. To see them at once, choose RomM in **Settings > Games and accounts** and **Check again**.
 
 ### Where it goes
 

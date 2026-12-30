@@ -48,11 +48,6 @@ static func has_modes() -> bool:
 	return ALL[current()].modes.size() > 1
 
 
-static func next_mode() -> void:
-	var order := MODE_NAMES.keys()
-	write("mode", order[(order.find(read("mode")) + 1) % order.size()])
-
-
 static func wants_dark() -> bool:
 	if not has_modes():
 		return ALL[current()].modes[0] == "dark"

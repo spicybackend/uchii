@@ -65,6 +65,9 @@ var writing := false
 var keys_only := false
 ## The controller used last.
 var _device := -1
+## Set while `moved` tells of a direction that is still held down, not of a new
+## press.
+static var repeats := false
 
 
 ## What is on the button for `action`, for Look.glyph.
@@ -162,7 +165,9 @@ func _process(delta: float) -> void:
 	_wait -= delta
 	if _wait <= 0.0:
 		_wait = AGAIN
+		repeats = true
 		moved.emit(_held.values()[-1])
+		repeats = false
 		used.emit()
 		meant.emit()
 

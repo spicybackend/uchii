@@ -52,15 +52,15 @@ Yours are somewhere else? Add any folder in **Settings > Emulated games > ROM fo
 
 **Which system a game is for** comes from the folder's name first (`snes`, `Super Nintendo` and `sfc` all work), then from the type of file, then from a look inside. If that is not enough, Uchii asks once for the whole folder, under **Which system are these for?**
 
-After you add games, choose **Settings > Look for games again**.
+After you add games, choose **Settings > Games and accounts > Look for games again**.
 
-**From your own server:** connect [RomM](https://romm.app) 5.0 or newer in **Settings > Accounts**, and its games stand among the others with a small cloud. Choose one to download it into the folder of its system. **Remove download** in its menu deletes it again: only what Uchii downloaded itself, and only if it has not changed since. [How to set it up](https://uchii.spicybackend.dev/docs/romm/).
+**From your own server:** connect [RomM](https://romm.app) 5.0 or newer in **Settings > Games and accounts**, and its games stand among the others with a small cloud. Choose one to download it into the folder of its system. **Remove download** in its menu deletes it again: only what Uchii downloaded itself, and only if it has not changed since. [How to set it up](https://uchii.spicybackend.dev/docs/romm/).
 
 ## BIOS files
 
 Put them in any folder, under any name: Uchii knows a BIOS file by what is in it. It looks in `Emulation/bios` and `retrodeck/bios` by itself. Add another folder in **Settings > Emulated games > BIOS folders**.
 
-- A system's page says what is still missing.
+- A system's page says what is still missing, and **Y** there opens it.
 - With more than one for **PlayStation 2**, a game gets the one of its own region if its file name tells, such as `(USA)` or `(Europe)`. Otherwise it gets the newest.
 - A file that Uchii does not find is damaged, changed or not on its list.
 

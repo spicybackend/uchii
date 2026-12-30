@@ -32,6 +32,16 @@ func choosing() -> void:
 	t.eq(FastSpeed.chosen(), 1.25, "and goes on with the first")
 	Prefs.remove(FastSpeed.PREF)
 	t.eq(FastSpeed.row()[4].below, "Only in RetroArch, PCSX2, PPSSPP and melonDS", "the page says where it works")
+	var buttons := ButtonMap.new()
+	var page := ControlSettings.new(SettingsTools.new(), buttons)
+	t.eq(page._fast_rows()[-1], FastSpeed.row(), "it is on the page of fast forward")
+	page._fast_picked("speed")
+	t.eq([FastSpeed.chosen(), page._fast_rows()[-1][3]], [1.25, "1.25x"], "and choosing it there goes to the next speed")
+	for reset: Array in [ControlsReset.ALL, SettingsReset.ALL]:
+		Prefs.write(FastSpeed.PREF, 2.0)
+		SettingsReset.run(reset)
+		t.eq(FastSpeed.chosen(), FastSpeed.FASTEST, "a reset takes it back")
+	buttons.free()
 	for id: String in FastSpeed.FILES:
 		t.eq(id in SpeedUp.KNOWN_BY, true, id + " has buttons for it too")
 

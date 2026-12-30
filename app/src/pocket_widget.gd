@@ -54,7 +54,7 @@ func _init(w: HomeWidget, rows: int, px: Vector2, radius: float, facts: WidgetFa
 ## Called every few seconds while the home screen shows.
 func tick(now: Dictionary) -> void:
 	if _time:
-		_time.text = "%d:%02d" % [(now.hour + 11) % 12 + 1, now.minute]
+		_time.text = SystemStatus.digits(now)
 	if _date:
 		_date.text = "%s %d %s" % [["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.weekday], now.day, ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"][now.month - 1]]
 	if _face:
@@ -280,9 +280,9 @@ func _no_retro() -> bool:
 	if not _facts.retro.is_empty():
 		return false
 	_say({
-		"refused": "RetroAchievements did not accept your key. Change it in Settings, under Accounts",
+		"refused": "RetroAchievements did not accept your key. Change it in Settings, under Games and accounts",
 		"waiting": "Your RetroAchievements points come here once you are online",
-	}.get(_facts.no_retro, "Add RetroAchievements in Settings, under Accounts"))
+	}.get(_facts.no_retro, "Add RetroAchievements in Settings, under Games and accounts"))
 	return true
 
 

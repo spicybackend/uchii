@@ -7,13 +7,19 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Added
 
-- Connect your own [RomM](https://romm.app) server in **Settings > Accounts** by scanning a code. Uchii never sees your password, and can only look at your games and fetch them. [The guide](https://uchii.spicybackend.dev/docs/romm/) shows how, and how to set up a server.
+- Hide the games of Steam, Epic Games or Heroic: each has a switch in **Settings > Games and accounts**, with the number of its games. They come back to the same places when you turn it on again.
+- **Settings > Help and about > Look for a new version** tells you whether there is a newer Uchii, what is new in it and how to get it. **Check by itself** looks every day, week or month, and is off until you choose it. Uchii never installs anything by itself.
+- **Settings > Look > Clock** shows the time in 24 hours.
+- **Reset look** and **Reset all settings** put your choices back to how they were at first, after asking you. Your games, home screen, accounts, folders, saves and artwork stay.
+- **Settings > Help and about** has the version of Uchii, a code that leads to the guides, and the licences.
+- The menu of the RetroAchievements widget leads to where you add your key.
+- Connect your own [RomM](https://romm.app) server in **Settings > Games and accounts** by scanning a code. Uchii never sees your password, and can only look at your games and fetch them. [The guide](https://uchii.spicybackend.dev/docs/romm/) shows how, and how to set up a server.
 - The games on your RomM server stand among the others on the page of their system, with a small cloud on the cover, and search finds them. Hide them with **Games on your RomM server** in **Settings > Emulated games**.
 - Download a game from your RomM server and play it like any other. A download waits while you play, and goes on where it was after a lost connection, sleep or a restart. **Downloads go to** in **Settings > Emulated games** chooses the folder.
 - **Remove download** in a game's menu frees its space again. Your saves stay, and Uchii only ever removes files it downloaded itself and that have not changed since.
 - A game of several discs that you download shows once, and you can change the disc while you play.
 - A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. Drag with a finger, and the hand comes along until you let go. It hides when you go on with the controller or the keyboard.
-- Go straight to Uchii: turn on **Settings > Open Uchii when Game Mode starts**, and Steam opens it for you each time. It is off at first.
+- Go straight to Uchii: turn on **Settings > Home screen > Open Uchii when Game Mode starts**, and Steam opens it for you each time. It is off at first.
 - **Settings > Controls > Buttons on your Legion Go** shows your own handheld with its special buttons, and what each one opens in Uchii and in games. Press one, and it lights up. Go to **As built** or **Swapped** to see what it would change before you choose it. The Legion Go 2, Legion Go S, ROG Ally and ROG Xbox Ally have their own drawing too, and other handhelds a plain one.
 - **Settings > Controls > Reset controls** puts all controls back to how they were at first, after asking you. **Reset these buttons** does the same for the buttons on your handheld alone.
 - Over an emulated game, the quick settings say which buttons fast forward it.
@@ -21,12 +27,14 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Choose how fast fast forward is, from 1.25x to 3x: **Settings > Controls > Fast forward in emulated games > Speed**. It works in RetroArch, PCSX2, PPSSPP and melonDS, from the next time you start a game. At first it stays on **Fastest**.
 - When a game from Steam, Epic or Heroic does not start, Uchii says so, with **Try again** in **Activity**. If the game only needs an update first, it says that instead.
 - Games you installed, and ROMs you added, show up when you come back to Uchii, without looking for them yourself.
-- **Settings > Look for games again** says that it looks, and what it found: how many new games, or that there are none. Adding a folder with ROMs does the same.
+- **Settings > Games and accounts > Look for games again** says that it looks, and what it found: how many new games, or that there are none. Adding a folder with ROMs does the same.
 - Change what you said about a folder of ROMs, also that they are not games: **Settings > Emulated games > Your answers about folders**.
 - Uchii tells you when SteamGridDB or RetroAchievements does not accept your key any more, when there is no internet for new covers, and when your device is full.
 
 ### Changed
 
+- **Settings** is a page of its own now, with groups on the left and their rows on the right. Values change where they are, with left and right, and a line below says what each row does. LB and RB go to the next group. A number shows where something waits for you, and Uchii remembers where you were.
+- On the page of a system, the Menu button opens Uchii's menu, as everywhere else. What the system still needs is on Y there.
 - **Activity** has three parts: what needs you, what goes on now, and what happened earlier and when. Each row names what you can do there: answer a question, fix a key, stop, try again, or go to the new games.
 - The status bar only uses words for what you started yourself. What Uchii does on its own shows as a small ring, and good news waits until you can see it.
 - Where Uchii's quick settings open over games, you now fast forward with that button and RT: the right Legion button, or Menu when they are swapped. A short press still opens the quick settings. Everywhere else it stays View and RT, and buttons you chose yourself stay as they are.

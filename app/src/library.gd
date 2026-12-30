@@ -1,34 +1,63 @@
 class_name GameLibrary
 ## Every installed game Uchii can find, from every store.
 
+## The programs games come from, each with its name. The player can hide the
+## games of one.
+const SOURCES := {"steam": "Steam", "epic": "Epic Games", "heroic": "Heroic"}
+const HIDDEN := "games/hidden"
 
-## `{ stores, games }`: the names of the stores found on this computer, and
-## their games with the last played first.
+
+## `{ stores, by_source, games }`: the names of the stores found on this
+## computer, the games of each one that is here, and all of them with the last
+## played first.
 ## `covers`: use the square covers fetched from SteamGridDB.
 ## Two looks that found the same have the same `mark`, and `seen` is for
 ## LibraryWatch.
 static func scan(covers := false) -> Dictionary:
 	var stores: Array[String] = []
-	var games: Array[Game] = []
+	var by_source := {}
 	# Before the files are read, so that what changes meanwhile is not missed.
 	var seen := LibraryWatch.stores_now()
 	var steam := SteamLibrary.scan()
-	if steam.found:
-		stores.append("Steam")
-	games.append_array(steam.games)
-	var heroic := HeroicLibrary.scan()
-	if heroic.found:
-		stores.append("Heroic")
-	var epic := EpicLibrary.scan()
-	if epic.found:
-		stores.append("Epic Games")
-	games.append_array(joined(heroic.games, epic.games))
-	for g in games:
+	var found := {"steam": steam, "heroic": HeroicLibrary.scan(), "epic": EpicLibrary.scan()}
+	var each: Array[Game] = []
+	for source: String in found:
+		if found[source].found:
+			stores.append(SOURCES[source])
+			by_source[source] = found[source].games
+			each.append_array(found[source].games)
+	for g in each:
 		SteamGrid.dress(g, covers)
-	date(games)
-	sorted(games)
-	var mark := hash([stores, games.map(func(g: Game) -> Array: return [g.key(), g.by_epic, g.title, g.minutes, g.last_played, g.installed, g.needs_update, g.unlocked, g.achievements])])
-	return {"stores": stores, "games": games, "photos": steam.photos, "mark": mark, "seen": seen}
+	date(each)
+	var mark := hash([stores, each.map(func(g: Game) -> Array: return [g.key(), g.by_epic, g.title, g.minutes, g.last_played, g.installed, g.needs_update, g.unlocked, g.achievements])])
+	return {"stores": stores, "by_source": by_source, "games": shown(by_source, []), "photos": steam.photos, "mark": mark, "seen": seen}
+
+
+## All games but those of the sources in `without`. One that is in both Heroic
+## and Epic's launcher is still there when only one of them is hidden.
+static func shown(by_source: Dictionary, without: Array) -> Array[Game]:
+	var of := {}
+	for source: String in SOURCES:
+		var some: Array[Game] = []
+		if source not in without:
+			some.assign(by_source.get(source, []))
+		of[source] = some
+	var out: Array[Game] = of.steam
+	out.append_array(joined(of.heroic, of.epic))
+	return sorted(out)
+
+
+static func hidden() -> Array:
+	return Prefs.read(HIDDEN)
+
+
+static func is_hidden(source: String) -> bool:
+	return source in hidden()
+
+
+static func hide(source: String, on: bool) -> void:
+	var all := hidden().filter(func(s: Variant) -> bool: return s is String and s != source)
+	Prefs.write(HIDDEN, all + [source] if on else all)
 
 
 ## A game that is in both shows once. Heroic starts it then, as it did before
