@@ -16,6 +16,7 @@ func run() -> void:
 	Prefs.write("emulators/settings", {"retroarch": "ours"})
 	judging()
 	what_is_a_save()
+	opened_only()
 	cards()
 	packing()
 	names()
@@ -141,6 +142,11 @@ func what_is_a_save() -> void:
 	t.eq(SaveUnit.read("snes", g.path, g.key(), "ra:bsnes", true).state, "", "and only for its core")
 	RomResume.forget(g)
 	t.eq(read(g).state, "", "one that did not start is let go")
+
+
+## One byte that is something else makes it a save.
+func opened_only() -> void:
+	t.eq([SaveUnit.is_blank("gb", PackedByteArray([255, 255])), SaveUnit.is_blank("gb", PackedByteArray([255, 0])), SaveUnit.is_blank("n64", PackedByteArray([255, 0]))], [true, false, false], "blank or not")
 
 
 func _card(codes: Array) -> PackedByteArray:
@@ -286,6 +292,9 @@ func shelf() -> void:
 	for i in range(2, 13):
 		SaveShelf.keep("snes", "Moon", {"srm": bytes(str(i))}, {}, "", 1000 - i)
 	t.eq(SaveShelf.all("snes", "Moon").map(func(x: Dictionary) -> int: return x.n), [12, 11, 10, 9, 8, 7, 6, 5], "the last ones stay, whatever the clock says")
+	SaveShelf.keep("snes", "Moon", {"srm": bytes("5")}, {}, "", 1)
+	t.eq(SaveShelf.all("snes", "Moon").map(func(x: Dictionary) -> int: return x.n), [13, 12, 11, 10, 9, 8, 7, 6], "one that was here again is the last one again")
+	t.eq(SaveShelf.files_of(SaveShelf.all("snes", "Moon")[0]), {"srm": bytes("5")}, "with what was in it")
 	t.eq(SaveShelf.all("snes", "Moon.2"), [], "another game has its own")
 	e = SaveShelf.all("snes", "Moon")[0]
 	SafeFile.write(e.dir + "/save.srm", bytes("damaged"))

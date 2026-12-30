@@ -21,11 +21,13 @@ static func keep(system: String, stem: String, files: Dictionary, state: Diction
 		return true
 	var mark := SaveUnit.mark(files)
 	var here := all(system, stem)
-	# The same once more is no other save. The clock in it is no reason.
-	if here.any(func(e: Dictionary) -> bool: return e.save == mark and e.state == state.get("md5", "")):
-		return true
 	var dir := folder(system, stem)
 	var n: int = here[0].n + 1 if not here.is_empty() else 1
+	# The same once more is no other save. The clock in it is no reason. But it
+	# is the last one again, so it must not be the next to go.
+	for e: Dictionary in here:
+		if e.save == mark and e.state == state.get("md5", ""):
+			return e.n == n - 1 or DirAccess.rename_absolute(e.dir, "%s/%d" % [dir, n]) == OK
 	var part := "%s/%d.new" % [dir, n]
 	_drop(part)
 	DirAccess.make_dir_recursive_absolute(part)

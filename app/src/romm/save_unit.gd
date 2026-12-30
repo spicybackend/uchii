@@ -15,6 +15,9 @@ const PICKY: Array[String] = ["mastersystem", "megadrive", "sega32x", "gamegear"
 ## More than any of them has.
 const MOST := 16 << 20
 const MOST_STATE := 96 << 20
+## What Mupen64Plus-Next writes for a game that saved nothing: four empty
+## Controller Paks among other things, so it is not blank to look at.
+const EMPTY_N64 := "dc7ce62eb63b8f5d8736435e5638e301"
 ## As much of an MD5 as fits in a name.
 const SHORT := 12
 
@@ -129,6 +132,8 @@ static func is_blank(system: String, bytes: PackedByteArray) -> bool:
 		return true
 	if system == "psx" and _is_card(bytes):
 		return makers(bytes).is_empty()
+	if system == "n64" and md5(bytes) == EMPTY_N64:
+		return true
 	return bytes[0] in [0, 255] and bytes.count(bytes[0]) == bytes.size()
 
 
