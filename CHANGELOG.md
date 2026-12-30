@@ -5,6 +5,20 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Added
+
+- On Windows, the quick settings over an emulated game now save and load states, fast forward and open the emulator's menu, as far as the emulator can.
+- On Windows, Uchii saves where you are when you close a game in RetroArch, and **Start at your last saved state** goes back there.
+- On Windows, holding one button and pressing another saves and loads in emulated games too. Turn it on in **Settings > Controls > Shortcuts in emulated games**.
+
+### Fixed
+
+- On Windows, an Xbox controller now works in GameCube, Wii and PSP games with Uchii's settings. Settings that 0.4.0 wrote wrongly are put right when you start a game.
+- On Windows, Uchii no longer writes the same section twice into the settings of an emulator.
+- On Windows, Dolphin's picture no longer goes black when the quick settings open over it.
+- On Windows, holding **View** for fast forward in RetroArch no longer listens to **Menu** instead.
+- The first save in a RetroArch game no longer goes by the slot RetroArch remembered from last time. For this, RetroArch no longer counts play time itself when it runs with Uchii's settings. Uchii still does.
+
 ## 0.4.0 - 2026-12-30
 
 ### Added

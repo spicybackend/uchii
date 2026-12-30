@@ -43,7 +43,7 @@ Over a game it holds **Volume**, **Brightness**, **Sleep** and **Close game**, a
 
 ### On Windows
 
-Press **Ctrl + Alt + F1** in a game you started from Uchii, and again to close the panel. It holds **Volume**, **Brightness**, **Sleep** and **Close game**, as far as your device has them.
+Press **Ctrl + Alt + F1** in a game you started from Uchii, and again to close the panel. It holds **Volume**, **Brightness**, **Sleep** and **Close game**, as far as your device has them. Over an emulated game it also has the rows [below](#emulated-games). Saving and loading there was tried with RetroArch and Dolphin. melonDS always runs with your own settings on Windows, so it has none of these rows there.
 
 On a ROG Ally or Legion Go, the right extra button does the same. The software of its maker may open too, as Windows tells both. This is new, and was only tried with simulated buttons.
 

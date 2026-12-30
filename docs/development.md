@@ -35,7 +35,7 @@ scripts/demo_library.py /tmp/demo
 HOME=/tmp/demo-home UCHII_STEAM_DIR=/tmp/demo build/linux/uchii
 ```
 
-`UCHII_HEROIC_DIR` and `UCHII_EPIC_DIR` do the same for Heroic and Epic's launcher, and `UCHII_XBOX=off` leaves out the games of the Xbox app.
+`UCHII_HEROIC_DIR` and `UCHII_EPIC_DIR` do the same for Heroic and Epic's launcher, and `UCHII_XBOX=off` leaves out the games of the Xbox app. `UCHII_START=off` starts no store game. The tests on Windows need `UCHII_HELPER`, the path of `uchii-helper.exe` from `scripts/helper.sh`.
 
 For ROM games, `scripts/demo_roms.py /tmp/roms` makes empty files with invented names; start Uchii with `UCHII_ROM_BASES=/tmp/roms`. `UCHII_COVERS` and `UCHII_CORES` take another address for covers and cores.
 

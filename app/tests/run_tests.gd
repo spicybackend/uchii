@@ -131,7 +131,7 @@ func texts() -> void:
 	eq(g.last_played_text(now, 0), "Played 2 March 2025", "long ago")
 
 
-func wipe(dir: String) -> void:
+static func wipe(dir: String) -> void:
 	if WindowsEmulators.is_here():
 		OS.execute("cmd", ["/c", "rmdir", "/s", "/q", dir.replace("/", "\\")])
 	else:
@@ -181,6 +181,15 @@ func link(at: String, to: String) -> void:
 		WindowsEmulators.lead(at, to)
 	else:
 		DirAccess.open(at.get_base_dir()).create_link(to, at)
+
+
+## Gives a file this time, in Unix time.
+func touch(path: String, at: int) -> void:
+	path = ProjectSettings.globalize_path(path)
+	if WindowsEmulators.is_here():
+		OS.execute("powershell", ["-NoProfile", "-Command", "(Get-Item -LiteralPath '%s').LastWriteTimeUtc = [DateTimeOffset]::FromUnixTimeSeconds(%d).UtcDateTime" % [path.replace("'", "''"), at]])
+	else:
+		OS.execute("touch", ["-d", "@%d" % at, path])
 
 
 ## Gives a file a time long ago.
@@ -269,6 +278,17 @@ func launcher() -> void:
 	eq(line.call(game("epic", "Quail"), "none"), "xdg-open " + url, "Heroic with no command of its own")
 	for bad: String in ["", "..", "a/b", "620; rm", "a&runner=x", "a b", ".hidden", "a\nb", "a\n"]:
 		eq(Launcher.launch(game("epic", bad)), 0, "refused id: " + bad)
+	var was := OS.get_environment("UCHII_START")
+	OS.set_environment("UCHII_START", "off")
+	var opened := []
+	var open := func(url_: String) -> int:
+		opened.append(url_)
+		return OK
+	eq([Launcher.launch(steam, open), opened], [-1, []], "the tests start no game")
+	if OS.get_name() == "Windows":
+		OS.set_environment("UCHII_START", "")
+		eq([Launcher.launch(steam, open), opened], [-1, ["steam://rungameid/620"]], "without that it does")
+	OS.set_environment("UCHII_START", was)
 
 
 func heroic() -> void:

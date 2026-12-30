@@ -307,7 +307,7 @@ func folders() -> void:
 	t.eq(f._path.get_file(), "f01", "one click opens a folder")
 	done()
 	OS.unset_environment("UCHII_ROM_BASES")
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func buttons() -> void:

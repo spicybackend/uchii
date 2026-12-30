@@ -26,6 +26,17 @@ static func keep(state: String) -> void:
 	_drop_others(to)
 
 
+## The same for one that was already out of the way, at `from`.
+static func take(from: String, state: String) -> void:
+	if _size(from) <= 0:
+		DirAccess.remove_absolute(from)
+		return
+	var to := file(state)
+	DirAccess.make_dir_recursive_absolute(to.get_base_dir())
+	if DirAccess.rename_absolute(from, to) == OK:
+		_drop_others(to)
+
+
 static func _size(path: String) -> int:
 	var f := FileAccess.open(path, FileAccess.READ)
 	return f.get_length() if f else -1

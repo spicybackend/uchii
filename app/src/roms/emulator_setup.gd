@@ -85,10 +85,23 @@ static func _ppsspp(s: Start) -> PackedStringArray:
 	EmulatorFiles.ini(stick + "/PSP/SYSTEM/ppsspp.ini", {"General": {"FirstRun": "False", "CheckForNewVersion": "False"}}, {})
 	var controls := stick + "/PSP/SYSTEM/controls.ini"
 	var limited := s.speed != FastSpeed.FASTEST
+	_mend_ppsspp(controls)
 	if SpeedUp.is_due(s.dir, s.fast):
-		EmulatorFiles.ini(controls, {"ControlMapping": SpeedUp.PPSSPP_FIRST}, {"ControlMapping": SpeedUp.ppsspp(s.fast, limited)})
+		EmulatorFiles.ini(controls, {"ControlMapping": SpeedUp.ppsspp_first()}, {"ControlMapping": SpeedUp.ppsspp(s.fast, limited)})
 	FastSpeed.keep(s.dir + FastSpeed.NOTE_BUTTONS, controls, SpeedUp.ppsspp_limited(s.fast) if limited else {})
 	return PackedStringArray(["--fullscreen", "--pause-menu-exit", "--memstick=" + stick, s.rom])
+
+
+## Uchii 0.4.0 wrote Linux's numbers on Windows, and no controller worked.
+static func _mend_ppsspp(controls: String) -> void:
+	if not WindowsEmulators.is_here() or not FileAccess.file_exists(controls):
+		return
+	var good := {}
+	for key: String in SpeedUp.PPSSPP_FIRST:
+		if EmulatorFiles.read(controls, "ControlMapping", key) == SpeedUp.PPSSPP_FIRST[key] and SpeedUp.PPSSPP_FIRST[key] != SpeedUp.ppsspp_here(SpeedUp.PPSSPP_FIRST[key]):
+			good[key] = SpeedUp.ppsspp_here(SpeedUp.PPSSPP_FIRST[key])
+	if not good.is_empty():
+		EmulatorFiles.ini(controls, {}, {"ControlMapping": good})
 
 
 static func _pcsx2(s: Start) -> PackedStringArray:
@@ -118,6 +131,22 @@ static func _pcsx2(s: Start) -> PackedStringArray:
 	return PackedStringArray(["-datapath", s.dir + "/data", "-fullscreen", "-batch", "-nogui", "--", s.rom])
 
 
+## A controller of another kind than before has other names for its buttons, see
+## SpeedUp.dolphin_names. What the player chose stays. SDL's names are there from
+## Uchii 0.4.0, and from a first start without a controller, which names none.
+static func _dolphin_moved(file: String, section: String, keys: Array, pad: String) -> Dictionary:
+	var out := {}
+	var device: Variant = EmulatorFiles.read(file, section, "Device")
+	var before := "SDL/" if device == null else str(device)
+	var now := SpeedUp.dolphin_pad(pad).begins_with("XInput/")
+	if pad != "" and before.begins_with("SDL/" if now else "XInput/"):
+		for key: String in keys:
+			var had: Variant = EmulatorFiles.read(file, section, key)
+			if had != null:
+				out[key] = SpeedUp.dolphin_names(had, now)
+	return out
+
+
 static func _dolphin(s: Start) -> PackedStringArray:
 	var user := s.dir + "/user"
 	EmulatorFiles.lead(user + "/GC", s.saves + "/gc/memory-cards")
@@ -133,8 +162,11 @@ static func _dolphin(s: Start) -> PackedStringArray:
 		"Display": {"Fullscreen": "True"},
 		"AutoUpdate": {"UpdateTrack": ""},
 	}, quiet)
+	if WindowsEmulators.is_here():
+		# Otherwise its picture goes black when our panel opens over it.
+		EmulatorFiles.ini(user + "/Config/GFX.ini", {}, {"Settings": {"BorderlessFullscreen": "True"}})
 	# It keeps the controller by name, so that has to be the one of now.
-	var device := {"Device": "SDL/0/" + s.pad}
+	var device := {"Device": SpeedUp.dolphin_pad(s.pad)}
 	var gc := {"Buttons/A": "`Button S`", "Buttons/B": "`Button W`", "Buttons/X": "`Button E`", "Buttons/Y": "`Button N`", "Buttons/Z": "`Shoulder R`", "Buttons/Start": "Start",
 		"Main Stick/Up": "`Left Y+`", "Main Stick/Down": "`Left Y-`", "Main Stick/Left": "`Left X-`", "Main Stick/Right": "`Left X+`",
 		"C-Stick/Up": "`Right Y+`", "C-Stick/Down": "`Right Y-`", "C-Stick/Left": "`Right X-`", "C-Stick/Right": "`Right X+`",
@@ -146,12 +178,24 @@ static func _dolphin(s: Start) -> PackedStringArray:
 		"IR/Up": "`Right Y+`", "IR/Down": "`Right Y-`", "IR/Left": "`Right X-`", "IR/Right": "`Right X+`", "Shake/X": "`Button E`", "Shake/Y": "`Button E`", "Shake/Z": "`Button E`",
 		"Nunchuk/Buttons/C": "`Shoulder L`", "Nunchuk/Buttons/Z": "`Trigger L`",
 		"Nunchuk/Stick/Up": "`Left Y+`", "Nunchuk/Stick/Down": "`Left Y-`", "Nunchuk/Stick/Left": "`Left X-`", "Nunchuk/Stick/Right": "`Left X+`", "Rumble/Motor": "Motor"}
-	EmulatorFiles.ini(user + "/Config/GCPadNew.ini", {"GCPad1": gc}, {"GCPad1": device} if s.pad != "" else {})
-	EmulatorFiles.ini(user + "/Config/WiimoteNew.ini", {"Wiimote1": wii}, {"Wiimote1": device} if s.pad != "" else {})
+	for one: Array in [["GCPad", gc], ["Wiimote", wii]]:
+		var file := user + "/Config/%sNew.ini" % one[0]
+		var section: String = one[0] + "1"
+		var keys := {}
+		for key: String in one[1]:
+			keys[key] = SpeedUp.dolphin_here(str(one[1][key]), s.pad)
+		var always := device.duplicate() if s.pad != "" else {}
+		always.merge(_dolphin_moved(file, section, keys.keys(), s.pad))
+		EmulatorFiles.ini(file, {section: keys}, {section: always})
 	var hotkeys := user + "/Config/Hotkeys.ini"
 	if FileAccess.file_exists(hotkeys) and EmulatorFiles.read(hotkeys, "Hotkeys", SpeedUp.DOLPHIN_UNDO) == null:
 		# From before Uchii used it.
 		EmulatorFiles.ini(hotkeys, {}, {"Hotkeys": {SpeedUp.DOLPHIN_UNDO: "F12"}})
+	if WindowsEmulators.is_here() and FileAccess.file_exists(hotkeys) and EmulatorFiles.read(hotkeys, "Hotkeys", "Device") == SpeedUp.DOLPHIN_LINUX:
+		# From Uchii 0.4.0: no key did anything.
+		var all := SpeedUp.dolphin_first()
+		all.merge(SpeedUp.dolphin({}, ""))
+		EmulatorFiles.ini(hotkeys, {}, {"Hotkeys": all})
 	if SpeedUp.is_due(s.dir, s.fast):
 		EmulatorFiles.ini(hotkeys, {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": SpeedUp.dolphin(s.fast, s.pad)})
 	return PackedStringArray(["-u", user, "-b", "-e", s.rom])

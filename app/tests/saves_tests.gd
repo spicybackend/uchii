@@ -396,11 +396,11 @@ func wrong_answers() -> void:
 	await _other_plays("four")
 	await _anew_here("three")
 	SafeFile.failed = Callable()
-	OS.execute("mkdir", ["-p", ProjectSettings.globalize_path(_save_file() + ".coming.new")])
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_save_file() + ".coming.new"))
 	s.answer_with(SaveNotes.id_of(g), "there")
 	t.eq([await _begin(), _is_here("three")], [true, true], "if it cannot be written, ours stays")
 	t.eq(told, [["refused", "full"]], "and that is told")
-	OS.execute("rm", ["-rf", ProjectSettings.globalize_path(_save_file() + ".coming.new")])
+	t.wipe(ProjectSettings.globalize_path(_save_file() + ".coming.new"))
 
 
 ## This device forgets what it knew, but has a save.
@@ -508,16 +508,23 @@ func clocks() -> void:
 	# The other device is a year behind, and this one a year ahead.
 	await _demo("at=2025-12-30T05:00:00.0%2B00:00")
 	await _other_plays("two")
-	OS.execute("touch", ["-d", "2028-01-01", ProjectSettings.globalize_path(_save_file())])
+	t.touch(ProjectSettings.globalize_path(_save_file()), int(Time.get_unix_time_from_datetime_string("2028-01-01")))
 	t.eq([await _begin(), _is_here("two")], [true, true], "whatever the clocks say, what changed there is fetched")
 	_play("three")
-	OS.execute("touch", ["-d", "2020-01-01", ProjectSettings.globalize_path(_save_file())])
+	t.touch(ProjectSettings.globalize_path(_save_file()), int(Time.get_unix_time_from_datetime_string("2020-01-01")))
 	await _close()
 	t.eq((await _current()).save.content_hash, SaveUnit.md5(Rules.bytes("three")), "and what changed here is sent")
 	SafeFile.write(_state_file(1), Rules.bytes("from the future"))
-	OS.execute("touch", ["-d", "2030-01-01", _state_file(1)])
+	t.touch(_state_file(1), int(Time.get_unix_time_from_datetime_string("2030-01-01")))
 	await _other_plays("four", "state four")
+	# On Windows it is beside uchii.exe, and these run in Godot.
+	WindowsHelper._path = OS.get_environment("UCHII_HELPER")
+	if WindowsEmulators.is_here() and not WindowsHelper.is_here():
+		WindowsHelper._path = ""
+		t.eq("missing", "there", "UCHII_HELPER has to say where uchii-helper.exe is")
+		return
 	await _begin()
+	WindowsHelper._path = ""
 	t.eq([FileAccess.get_file_as_bytes(Rules.starts_with(g)) == Rules.bytes("state four"), _is_here("four", "state four")], [true, true], "a state with a time in the future does not get in the way")
 	var ago := SavesMenus.choices({"by": "Legion Go", "ago": 7200, "asked": int(Time.get_unix_time_from_system()), "here": 0})
 	t.eq([ago[0][3], ago[1][2], ago[1][3]], ["", "Legion Go on RomM", "2 h ago"], "each age by the clock it was written with")

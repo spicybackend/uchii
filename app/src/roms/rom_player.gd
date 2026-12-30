@@ -218,6 +218,8 @@ func _launch() -> void:
 	_door = InGame.door(s.dir) if id == "retroarch" and Emulators.uses_ours(id) and OS.get_name() == "Linux" else ""
 	c = InGame.through(_door, c)
 	_pid = maxi(0, OS.create_process(c[0], c.slice(1)))
+	if id == "retroarch" and Emulators.uses_ours(id) and WindowsHelper.is_here() and _pid > 0:
+		_door = InGame.BY_KEYS + str(_pid)
 	_since = Time.get_ticks_msec()
 	print("%s started, process %d" % [emulator(), _pid])
 	if _pid == 0:
@@ -325,6 +327,8 @@ func by_button(what: String) -> void:
 ## In a window of its own the player may look at something else, and a key would
 ## go there. In Game Mode there is only the game.
 func _is_in_front() -> bool:
+	if WindowsHelper.is_here():
+		return WindowsHelper.run(["front", str(_pid)]).begins_with("yes")
 	var front := XWindows.front()
 	return front == -1 or EmulatorRun.is_part_of(front, _pid) or (front == 0 and ButtonMap.can_cover_games())
 
@@ -363,12 +367,14 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 	if what == "fast":
 		_fast = not _fast
 	var door := _door
+	var pid := _pid
 	var from := _ra_slot
 	var to := _slot
 	var of := game
 	var choice := _choice
 	var is_empty := not is_closed and id == "retroarch" and what == "load" and InGame.saved_at(id, game, to) == 0
-	if id == "retroarch" and what in ["save", "load"] and not is_empty and not is_closed:
+	var by_keys := door.begins_with(InGame.BY_KEYS)
+	if id == "retroarch" and what in ["save", "load"] and (by_keys or not is_empty) and not is_closed:
 		_ra_slot = to
 	_busy = _busy or what in ["save", "load"]
 	var had := _loaded
@@ -380,28 +386,35 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 			set_deferred("_loaded", had)
 			set_deferred("_busy", false)
 			return
-		if what == "save":
+		if what == "save" and id != "retroarch":
 			StateBefore.keep(InGame.state_file(id, of, to))
 		if how is Array:
 			# The game is in front again only a moment after the panel has gone.
 			OS.delay_msec(0 if by_buttons else 250)
-			if not XWindows.press(InGame.keys(id, what, to)):
+			if not InGame.press(pid, InGame.keys(id, what, to)):
 				print("no key could be pressed")
 		elif door == "":
 			pass
-		elif is_empty:
+		elif is_empty and not by_keys:
 			InGame.tell(door, "SHOW_MSG Slot %d is empty" % to)
 		elif what == "save":
+			var had_saved := RomResume.save_of(of)
 			var at := InGame.save_in(door, of, from, to)
 			if at == -2:
 				print("RetroArch did not save")
 			else:
-				RomResume.note(choice, of, to)
+				var has_saved := RomResume.save_of(of)
+				if by_keys and has_saved != had_saved:
+					# The game saved around then, and nobody knows whether the
+					# state has that. Going back to it could lose it.
+					RomResume.forget(of)
+				else:
+					RomResume.note(choice, of, to, has_saved)
 				set_deferred("_ra_slot", at)
 		elif what == "load" and is_closed:
-			InGame.load_closed(door, of)
+			InGame.load_closed(door, of, from)
 		elif what == "load":
-			InGame.load_from(door, from, to)
+			InGame.load_from(door, of, from, to)
 		elif not InGame.tell(door, how):
 			print("RetroArch did not hear it")
 		if what in ["save", "load"]:

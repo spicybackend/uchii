@@ -15,7 +15,7 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	g.store = "rom"
 	g.system = "gb"
 	g.path = "/roms/gb/Made-up game (World).gb"
@@ -43,11 +43,13 @@ func run() -> void:
 	await player()
 	_forget()
 	Prefs.write("emulators/settings", {})
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func _forget() -> void:
-	OS.execute("rm", ["-rf", ProjectSettings.globalize_path("user://saves/gb"), ProjectSettings.globalize_path("user://saves/n3ds"), ProjectSettings.globalize_path("user://saves/gc")])
+	t.wipe(ProjectSettings.globalize_path("user://saves/gb"))
+	t.wipe(ProjectSettings.globalize_path("user://saves/n3ds"))
+	t.wipe(ProjectSettings.globalize_path("user://saves/gc"))
 	for f: String in [KeptState.NOTES, RomResume.NOTES]:
 		DirAccess.remove_absolute(f)
 	Prefs.write(RomResume.PREF, false)
@@ -101,7 +103,7 @@ func _ends_with(text: String, seconds := 60) -> String:
 
 
 func _age(path: String, seconds: int) -> void:
-	OS.execute("touch", ["-d", "@%d" % (_now() - seconds), path])
+	t.touch(path, _now() - seconds)
 
 
 func whole() -> void:
@@ -168,7 +170,7 @@ func starting() -> void:
 	t.put(save, "level 1")
 	var slot := InGame.state_file("retroarch", g, 0) + "2"
 	_put(slot, plain("newer"))
-	OS.execute("touch", ["-d", "@%d" % (_now() + 60), slot])
+	t.touch(slot, _now() + 60)
 	t.eq(KeptStart.to_start(WITH, g), "", "not when a slot is newer")
 	_age(slot, 600)
 	t.eq(KeptStart.to_start(WITH, g), KeptState.file(g), "an older slot does not matter")
@@ -182,6 +184,11 @@ func starting() -> void:
 	t.eq([KeptStart.lead(g, 2, KeptState.file(g)), _text(first + "2.entry"), _text(slot)], [true, "two", "newer"], "it is beside the slot, not in it")
 	t.eq([KeptStart.is_lead(first + "2.entry"), KeptStart.is_lead(slot), InGame._states(g).any(func(f: String) -> bool: return f.ends_with(".entry"))], [true, false, false], "saving in a slot does not see it")
 	t.eq(KeptStart.lead(g, 2, KeptState.file(g)), false, "nothing is replaced by it")
+	if WindowsEmulators.is_here():
+		FileAccess.set_read_only_attribute(first + "2.entry", true)
+		KeptStart.clear(g)
+		t.eq([FileAccess.file_exists(first + "2.entry"), KeptStart.is_lead(first + "2.entry")], [true, true], "one that cannot go yet is still known as ours")
+		FileAccess.set_read_only_attribute(first + "2.entry", false)
 	KeptState.begin(WITH, g, true)
 	t.eq([FileAccess.file_exists(first + "2.entry"), _text(KeptState.file(g))], [false, "two"], "it goes, what it leads to stays")
 	g.system = "dreamcast"
@@ -297,6 +304,7 @@ func panel() -> void:
 		t.eq(one.slot, 0, "without such a state there is no place for it")
 		one.free()
 	# Every row there can be, on the lowest screen: the hints are right below.
+	system.can_sleep = true
 	system.volume = 0.5
 	system.brightness = 0.5
 	var all := {"rows": ["slot", "save", "load", "fast", "restart", "menu"], "fast": false, "menu": "RetroArch", "slot": 0, "slots": [0, 9], "saved": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "closed": _now(), "closing": "yes", "hint": "Hold Right Legion button and press RT to fast forward"}
@@ -336,6 +344,7 @@ func news() -> void:
 
 ## A stand-in for RetroArch that ends in several ways.
 func player() -> void:
+	var here := WindowsEmulators.is_here()
 	var p := RomPlayer.new()
 	p.library = RomLibrary.new()
 	t.root.add_child(p)
@@ -355,7 +364,7 @@ func player() -> void:
 		p._started = _now() - 60
 		KeptState.begin(WITH, g, keeps)
 		# Not sh: that counts as something around an emulator.
-		p._pid = OS.create_process("bash", ["-c", script])
+		p._pid = OS.create_process("powershell", ["-NoProfile", "-Command", script]) if here else OS.create_process("bash", ["-c", script])
 		p._watch.start()
 	var until_over := func() -> void:
 		for i in 600:
@@ -365,19 +374,21 @@ func player() -> void:
 	_put(base + "/made", plain("made"))
 	var fresh := KeptState.fresh(g)
 	DirAccess.make_dir_recursive_absolute(fresh.get_base_dir())
-	play.call("trap 'cp \"%s/made\" \"%s\"; exit 0' TERM; while :; do sleep 0.05; done" % [base, ButtonMap.for_shell(fresh)], true)
-	await t.create_timer(0.3).timeout
-	p.quit_game()
-	p.quit_game()
-	await until_over.call()
-	t.eq([said, _text(KeptState.file(g))], [["closing", [WITH, "kept", false], "ended"], "made"], "closing twice saves once, and it is told before the end is")
-	play.call("cp \"%s/made\" \"%s\"" % [base, ButtonMap.for_shell(fresh)], true)
+	# A script cannot hear on Windows that it is asked to end.
+	if not here:
+		play.call("trap 'cp \"%s/made\" \"%s\"; exit 0' TERM; while :; do sleep 0.05; done" % [base, ButtonMap.for_shell(fresh)], true)
+		await t.create_timer(0.3).timeout
+		p.quit_game()
+		p.quit_game()
+		await until_over.call()
+		t.eq([said, _text(KeptState.file(g))], [["closing", [WITH, "kept", false], "ended"], "made"], "closing twice saves once, and it is told before the end is")
+	play.call("Copy-Item -LiteralPath '%s/made' -Destination '%s'" % [base.replace("'", "''"), fresh.replace("'", "''")] if here else "cp \"%s/made\" \"%s\"" % [base, ButtonMap.for_shell(fresh)], true)
 	await until_over.call()
 	t.eq(said, [[WITH, "kept", false], "ended"], "the player left inside the emulator")
 	play.call("exit 3", true)
 	await until_over.call()
 	t.eq(said, [[WITH, "", false], "ended"], "a crash is an end too")
-	play.call("trap '' TERM; while :; do sleep 0.05; done", true)
+	play.call("Start-Sleep 60" if here else "trap '' TERM; while :; do sleep 0.05; done", true)
 	await t.create_timer(0.3).timeout
 	var pid := p._pid
 	var start := Time.get_ticks_msec()

@@ -16,6 +16,8 @@ const WITH := ["view", "menu", "right"]
 const KNOWN_BY := ["retroarch", "pcsx2", "dolphin", "ppsspp", "melonds"]
 
 const RETROARCH := {"view": "6", "menu": "7", "lb": "4", "rb": "5", "a": "0", "b": "1", "x": "2", "y": "3"}
+## XInput, which it uses on Windows, counts these two the other way round.
+const RETROARCH_XINPUT := {"view": "7", "menu": "6"}
 const PCSX2 := {"view": "SDL-0/Back", "menu": "SDL-0/Start", "right": "Keyboard/Pause", "rt": "SDL-0/+RightTrigger", "rb": "SDL-0/RightShoulder", "lb": "SDL-0/LeftShoulder", "a": "SDL-0/FaceSouth", "b": "SDL-0/FaceEast", "x": "SDL-0/FaceWest", "y": "SDL-0/FaceNorth"}
 const PPSSPP := {"view": "10-196", "menu": "10-197", "right": "1-121", "rt": "10-4036", "rb": "10-195", "lb": "10-194", "a": "10-189", "b": "10-190", "x": "10-191", "y": "10-188"}
 const DOLPHIN := {"view": "Back", "menu": "Start", "rt": "Trigger R", "rb": "Shoulder R", "lb": "Shoulder L", "a": "Button S", "b": "Button E", "x": "Button W", "y": "Button N"}
@@ -116,14 +118,18 @@ static func retroarch(c: Dictionary, hold: String) -> Dictionary:
 		out.input_enable_hotkey = "pause"
 		out.input_hotkey_device_merge = "true"
 	elif hold != "":
-		out.input_enable_hotkey_btn = RETROARCH[hold]
+		out.input_enable_hotkey_btn = _retro(hold)
 	if c.is_empty():
 		return out
 	if c.button == "rt":
 		out["input_%s_fast_forward_axis" % c.how] = "+5"
 	else:
-		out["input_%s_fast_forward_btn" % c.how] = RETROARCH[c.button]
+		out["input_%s_fast_forward_btn" % c.how] = _retro(c.button)
 	return out
+
+
+static func _retro(button: String) -> String:
+	return RETROARCH_XINPUT.get(button, RETROARCH[button]) if WindowsEmulators.is_here() else RETROARCH[button]
 
 
 static func pcsx2(c: Dictionary) -> Dictionary:
@@ -147,25 +153,83 @@ static func ppsspp_limited(c: Dictionary) -> Dictionary:
 
 
 static func _ppsspp_both(c: Dictionary) -> String:
-	return "%s:%s" % [PPSSPP[c.with], PPSSPP[c.button]]
+	return ppsspp_here("%s:%s" % [PPSSPP[c.with], PPSSPP[c.button]])
+
+
+## On Windows an Xbox controller is another device there, with other numbers for
+## its buttons, and its sticks count up where SDL's count down. From
+## defaultXInputKeyMap in PPSSPP's Core/KeyMap.cpp.
+const PPSSPP_XINPUT := {
+	"189": "96", "190": "97", "191": "99", "188": "100", "194": "102", "195": "103", "197": "108", "196": "109", "104": "3", "109": "3",
+	"4002": "4003", "4003": "4002", "4028": "4029", "4029": "4028",
+}
+
+
+static func ppsspp_here(value: String) -> String:
+	if not WindowsEmulators.is_here():
+		return value
+	var out := PackedStringArray()
+	for one in value.split(","):
+		var now := ":".join(Array(one.split(":")).map(func(k: String) -> String:
+			var number := k.trim_prefix("10-")
+			return "20-" + PPSSPP_XINPUT.get(number, number) if k.begins_with("10-") else k))
+		if now not in out:
+			out.append(now)
+	return ",".join(out)
+
+
+static func ppsspp_first() -> Dictionary:
+	var out := {}
+	for key: String in PPSSPP_FIRST:
+		out[key] = ppsspp_here(PPSSPP_FIRST[key])
+	return out
+
+
+## What Windows calls Xbox controllers and all that act like one. Dolphin has a
+## way of its own for those, with names of its own.
+static func is_xinput(pad: String) -> bool:
+	return WindowsEmulators.is_here() and pad.begins_with("XInput")
+
+
+static func dolphin_pad(pad: String) -> String:
+	return "XInput/0/Gamepad" if is_xinput(pad) else "SDL/0/" + pad
+
+
+static func dolphin_here(value: String, pad: String) -> String:
+	return dolphin_names(value, true) if is_xinput(pad) else value
+
+
+## With the names of that way, or of SDL.
+static func dolphin_names(value: String, xinput: bool) -> String:
+	const BOTH := "`Motor L` | `Motor R`"
+	if value == ("Motor" if xinput else BOTH):
+		return BOTH if xinput else "Motor"
+	for pair: Array in [["Button S", "Button A"], ["Button E", "Button B"], ["Button W", "Button X"], ["Button N", "Button Y"]]:
+		value = value.replace(pair[0 if xinput else 1], pair[1 if xinput else 0])
+	return value
 
 
 ## `pad`: what Dolphin calls the controller.
 static func dolphin(c: Dictionary, pad: String) -> Dictionary:
-	var keys := "Tab"
+	var tab := "TAB" if WindowsEmulators.is_here() else "Tab"
+	var keys := tab
 	if not c.is_empty() and pad != "":
-		var on := func(button: String) -> String: return "`SDL/0/%s:%s`" % [pad, DOLPHIN[button]]
+		var on := func(button: String) -> String: return dolphin_here("`%s:%s`" % [dolphin_pad(pad), DOLPHIN[button]], pad)
 		var both := "(%s & %s)" % ["Pause" if c.with == "right" else on.call(c.with), on.call(c.button)]
-		keys = "Tab | " + (both if c.how == "hold" else "toggle%s" % both)
+		keys = tab + " | " + (both if c.how == "hold" else "toggle%s" % both)
 	return {"Emulation Speed/Disable Emulation Speed Limit": keys}
 
 
-## Has a key only for what the quick settings do.
+## What it calls the keyboard.
+const DOLPHIN_LINUX := "XInput2/0/Virtual core pointer"
+const DOLPHIN_WINDOWS := "DInput/0/Keyboard Mouse"
 const DOLPHIN_UNDO := "Other State Hotkeys/Undo Load State"
 
 
+## Has a key only for what the quick settings do.
 static func dolphin_first() -> Dictionary:
-	var out := {"Device": "XInput2/0/Virtual core pointer", "General/Toggle Pause": "F10", "General/Stop": "Escape", "General/Toggle Fullscreen": "@(Alt+Return)", "General/Take Screenshot": "F9", DOLPHIN_UNDO: "F12"}
+	var here := WindowsEmulators.is_here()
+	var out := {"Device": DOLPHIN_WINDOWS if here else DOLPHIN_LINUX, "General/Toggle Pause": "F10", "General/Stop": "ESCAPE" if here else "Escape", "General/Toggle Fullscreen": "@(Alt+RETURN)" if here else "@(Alt+Return)", "General/Take Screenshot": "F9", DOLPHIN_UNDO: "F12"}
 	for i in range(1, 9):
 		out["Load State/Load State Slot %d" % i] = "F%d" % i
 		out["Save State/Save State Slot %d" % i] = "@(Shift+F%d)" % i

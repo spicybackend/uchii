@@ -43,14 +43,24 @@ static func lead(game: Game, slot: int, to: String) -> bool:
 
 
 static func _link(at: String, to: String) -> bool:
+	if WindowsEmulators.is_here():
+		# Players may make no links to files there, so it is a copy, and a note
+		# says that it is ours.
+		return not FileAccess.file_exists(at) and SafeFile.write_text(_note_of(at), "") and DirAccess.copy_absolute(to, at) == OK
 	var d := DirAccess.open(at.get_base_dir())
 	return d != null and not d.file_exists(at) and not d.is_link(at) and d.create_link(to, at) == OK
 
 
 ## A link of ours, in the folder with the slots.
 static func is_lead(path: String) -> bool:
+	if WindowsEmulators.is_here():
+		return path.ends_with(".entry") and FileAccess.file_exists(_note_of(path))
 	var d := DirAccess.open(path.get_base_dir())
 	return d != null and d.is_link(path) and d.read_link(path).contains("/closed/")
+
+
+static func _note_of(at: String) -> String:
+	return at.get_base_dir().get_base_dir() + "/closed/" + at.get_file() + ".ours"
 
 
 static func clear(game: Game) -> void:
@@ -58,7 +68,9 @@ static func clear(game: Game) -> void:
 	for f in DirAccess.get_files_at(first.get_base_dir()) if DirAccess.dir_exists_absolute(first.get_base_dir()) else PackedStringArray():
 		var path := first.get_base_dir() + "/" + f
 		if f.begins_with(first.get_file()) and is_lead(path):
-			DirAccess.remove_absolute(path)
+			# While it is still there, the note has to say that it is ours.
+			if DirAccess.remove_absolute(path) == OK and WindowsEmulators.is_here():
+				DirAccess.remove_absolute(_note_of(path))
 
 
 ## Goes back to it in the game that runs. For a worker.

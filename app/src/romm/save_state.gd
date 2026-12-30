@@ -25,10 +25,13 @@ static func place(_choice: String, game: Game) -> Dictionary:
 ## It is there now, together with its save.
 static func took(choice: String, game: Game, _slot: int) -> void:
 	var newest := InGame.saved_at("retroarch", game, InGame.first_slot(choice, game))
-	if newest > FileAccess.get_modified_time(KeptState.file(game)) and OS.get_name() == "Linux":
+	if newest > FileAccess.get_modified_time(KeptState.file(game)):
 		# A game starts at its newest state. If the clock was ahead once, one in
 		# a slot would seem to be that.
-		OS.execute("touch", ["-d", "@%d" % (newest + 1), KeptState.file(game)])
+		if WindowsHelper.is_here():
+			WindowsHelper.run(["time", str(newest + 1), KeptState.file(game)])
+		elif not WindowsEmulators.is_here():
+			OS.execute("touch", ["-d", "@%d" % (newest + 1), KeptState.file(game)])
 	KeptState.took(choice, game)
 
 

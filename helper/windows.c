@@ -12,6 +12,10 @@
  *                                  of a handheld's extra buttons, until the
  *                                  process with that number ends
  * uchii-helper close 5678          ends the game with that window
+ * uchii-helper keys 1234 42 59     presses these keys together, by their place
+ *                                  on the keyboard, but only for that process
+ * uchii-helper front 1234          whether that process is in front
+ * uchii-helper time 1700000000 F   gives the file F that time
  *
  * Built by scripts/helper.sh.
  */
@@ -22,6 +26,8 @@
 #include <mmdeviceapi.h>
 #include <endpointvolume.h>
 #include <powrprof.h>
+#include <shellapi.h>
+#include <tlhelp32.h>
 #include <winioctl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -380,6 +386,99 @@ static int close_game(HWND w) {
 	return out;
 }
 
+/* ---- keys for an emulator */
+
+/* `id` or something it started. */
+static int is_part_of(DWORD one, DWORD id) {
+	HANDLE all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+	int steps, found = one == id;
+	for (steps = 0; !found && one && steps < 8; steps++) {
+		PROCESSENTRY32W p;
+		DWORD parent = 0;
+		p.dwSize = sizeof p;
+		if (Process32FirstW(all, &p))
+			do
+				if (p.th32ProcessID == one)
+					parent = p.th32ParentProcessID;
+			while (Process32NextW(all, &p));
+		one = parent;
+		found = one == id;
+	}
+	CloseHandle(all);
+	return found;
+}
+
+static int is_in_front(DWORD id) {
+	DWORD front = 0;
+	GetWindowThreadProcessId(GetForegroundWindow(), &front);
+	return front && is_part_of(front, id);
+}
+
+static BOOL CALLBACK bring(HWND w, LPARAM id) {
+	DWORD its = 0;
+	GetWindowThreadProcessId(w, &its);
+	if (!IsWindowVisible(w) || GetWindow(w, GW_OWNER) || !is_part_of(its, (DWORD)id))
+		return TRUE;
+	if (IsIconic(w))
+		ShowWindow(w, SW_RESTORE);
+	SetForegroundWindow(w);
+	return FALSE;
+}
+
+/* A key must never reach another program, so it has to be in front. Right
+ * after our panel closed that takes a moment. */
+static int press_keys(DWORD id, int count, char **codes) {
+	INPUT k = {0};
+	int i, down = 0, good = 1;
+	for (i = 0; i < 40 && !is_in_front(id); i++) {
+		if (i >= 10 && i % 10 == 0)
+			EnumWindows(bring, (LPARAM)id);
+		Sleep(50);
+	}
+	if (!is_in_front(id)) {
+		printf("not in front\n");
+		return 1;
+	}
+	if (i)
+		Sleep(150);
+	k.type = INPUT_KEYBOARD;
+	/* One after the other, and back in the other order, see XWindows.press. */
+	k.ki.dwFlags = KEYEVENTF_SCANCODE;
+	while (good && down < count) {
+		k.ki.wScan = (WORD)atoi(codes[down]);
+		/* Something else may have come to the front since the last one. */
+		good = is_in_front(id) && SendInput(1, &k, sizeof k) == 1;
+		if (good) {
+			down++;
+			Sleep(100);
+		}
+	}
+	/* What is down always comes up again. */
+	k.ki.dwFlags |= KEYEVENTF_KEYUP;
+	while (down > 0) {
+		k.ki.wScan = (WORD)atoi(codes[--down]);
+		good &= SendInput(1, &k, sizeof k) == 1;
+		Sleep(100);
+	}
+	printf(good ? "pressed\n" : "not pressed\n");
+	return !good;
+}
+
+/* ---- files */
+
+/* The name comes from the line as Windows has it: `said` loses letters. */
+static int set_time(const char *when) {
+	int n = 0;
+	LPWSTR *all = CommandLineToArgvW(GetCommandLineW(), &n);
+	ULONGLONG t = (strtoull(when, NULL, 10) + 11644473600ULL) * 10000000ULL;
+	FILETIME at = {(DWORD)t, (DWORD)(t >> 32)};
+	HANDLE f = all && n > 3 ? CreateFileW(all[3], FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL) : INVALID_HANDLE_VALUE;
+	int good = f != INVALID_HANDLE_VALUE && SetFileTime(f, NULL, NULL, &at);
+	if (f != INVALID_HANDLE_VALUE)
+		CloseHandle(f);
+	return !good;
+}
+
 int main(int count, char **said) {
 	const char *what = count > 1 ? said[1] : "";
 	if (!strcmp(what, "status")) {
@@ -399,6 +498,14 @@ int main(int count, char **said) {
 		return listen_for(strtoul(said[2], NULL, 10));
 	if (!strcmp(what, "close"))
 		return close_game((HWND)(UINT_PTR)strtoull(said[2], NULL, 10));
+	if (!strcmp(what, "front")) {
+		printf(is_in_front(strtoul(said[2], NULL, 10)) ? "yes\n" : "no\n");
+		return 0;
+	}
+	if (!strcmp(what, "keys") && count > 3)
+		return press_keys(strtoul(said[2], NULL, 10), count - 3, said + 3);
+	if (!strcmp(what, "time"))
+		return set_time(said[2]);
 	if (!strcmp(what, "volume"))
 		return set_volume((float)atof(said[2]));
 	if (!strcmp(what, "brightness"))

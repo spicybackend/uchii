@@ -32,7 +32,7 @@ func run() -> void:
 
 static func clean() -> void:
 	for dir: String in ["user://saves/snes", "user://saves/psx", "user://earlier", "user://romm/coming"]:
-		OS.execute("rm", ["-rf", ProjectSettings.globalize_path(dir)])
+		load("res://tests/run_tests.gd").wipe(ProjectSettings.globalize_path(dir))
 	for f: String in [SaveNotes.FILE, RomResume.NOTES]:
 		if FileAccess.file_exists(f):
 			DirAccess.remove_absolute(f)
@@ -357,7 +357,7 @@ func no_mix() -> void:
 	DirAccess.remove_absolute(DIR + "/Moon.srm")
 	SafeFile.write(DIR + "/Moon.srm/in the way", bytes("x"))
 	t.eq([SavePlace.finish(p[1]), FileAccess.file_exists(DIR + "/Moon.srm.coming")], [[], false], "if the save cannot get its place, the state does not either")
-	OS.execute("rm", ["-rf", ProjectSettings.globalize_path(DIR + "/Moon.srm")])
+	t.wipe(ProjectSettings.globalize_path(DIR + "/Moon.srm"))
 
 
 ## Uchii is ended at every point of the last step.
