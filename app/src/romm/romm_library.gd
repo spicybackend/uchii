@@ -114,6 +114,11 @@ func count() -> int:
 	return _list.games.size()
 
 
+## Nothing was read from this server before: the player has just connected it.
+func is_first() -> bool:
+	return _list.newest == ""
+
+
 func is_here(g: RommGame) -> bool:
 	return _here.has(g.number)
 

@@ -4,6 +4,8 @@ extends Layer
 
 ## A key was accepted, or removed.
 signal account_changed(service: String)
+## How a service took its key.
+signal checked(service: String, how: String)
 
 const SAYS := {
 	"": "Not set up", "checking": "Checking", "ok": "Connected",
@@ -22,8 +24,10 @@ var _notes: Array[Label] = []
 
 
 ## `check`: for each service, a function that calls back with how it went.
-func _init(check: Dictionary, romm: RommLibrary) -> void:
+## `on`: the service to begin at.
+func _init(check: Dictionary, romm: RommLibrary, on := "") -> void:
 	super()
+	_at = maxi(0, Accounts.SERVICES.keys().find(on))
 	_check = check
 	_romm = romm
 	_pair = RommPair.new(romm.api)
@@ -64,6 +68,7 @@ func _try(service: String) -> void:
 			return
 		_state[service] = how
 		refresh()
+		checked.emit(service, how)
 		if how == "ok":
 			account_changed.emit(service))
 
