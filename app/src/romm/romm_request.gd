@@ -10,12 +10,17 @@ extends RefCounted
 ## there is something, and sleeps a little when there is not. It never follows
 ## a redirect.
 
+## So much is sent at once.
+const SEND := 1 << 16
+
 ## Set before `start`.
 var method := HTTPClient.METHOD_GET
 var address := ""
 var path := ""
 var headers := PackedStringArray()
 var body := ""
+## Sent instead of `body`, a piece at a time.
+var raw := PackedByteArray()
 var with_key := false
 ## Seconds without a sign of life, and for all of it.
 var patience := 12.0
@@ -29,6 +34,9 @@ var done := Callable()
 
 ## What came of it.
 var how := ""
+## The number the server answered with, and its clock then, 0 when unknown.
+var code := 0
+var date := 0
 var what: Variant = null
 ## Somebody was there, whatever came of it then.
 var reached := false
@@ -90,11 +98,36 @@ func _ask(client: HTTPClient, with: PackedStringArray, end: int) -> String:
 		reached = true
 		return "unsafe"
 	reached = client.get_status() == HTTPClient.STATUS_CONNECTED
-	if not reached or client.request(method, parts[2] + path, with, body) != OK:
+	if not reached or client.request(method, parts[2] + path, with if raw.is_empty() else with + PackedStringArray(["Content-Length: %d" % raw.size()]), body) != OK or not _pour_out(client, end):
 		return "offline"
 	if not _wait(client, [HTTPClient.STATUS_REQUESTING], end) or not client.has_response():
 		return "offline"
 	return ""
+
+
+## Sends `raw`. Godot would send all of it before it looks at anything else, so
+## a server that stops reading could never be left.
+func _pour_out(client: HTTPClient, end: int) -> bool:
+	var at := 0
+	var last := Time.get_ticks_msec()
+	if not raw.is_empty():
+		# This sends what comes before it: a few lines, so in one go.
+		client.poll()
+	while at < raw.size():
+		var got := (client.connection as StreamPeer).put_partial_data(raw.slice(at, at + SEND))
+		var now := Time.get_ticks_msec()
+		if got[0] != OK or _stop or now > end or now - last > patience * 1000:
+			return false
+		at += got[1]
+		if got[1] > 0:
+			last = now
+		else:
+			OS.delay_msec(2)
+	return true
+
+
+func _outcome(answered: int) -> String:
+	return RommApi.outcome(answered, with_key)
 
 
 ## Fills `into`, and says how it went. "no" is an answer that says why not.
@@ -103,7 +136,8 @@ func _fetch(client: HTTPClient, into: PackedByteArray) -> String:
 	var problem := _ask(client, headers, end)
 	if problem != "":
 		return problem
-	var answer := RommApi.outcome(client.get_response_code(), with_key)
+	code = client.get_response_code()
+	var answer := _outcome(code)
 	if answer not in ["ok", "no"]:
 		return answer
 	var length := client.get_response_body_length()

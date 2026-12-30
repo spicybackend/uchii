@@ -19,6 +19,8 @@ extends Node
 ## The first with pairing by code.
 const OLDEST := 5
 const SCOPES: Array[String] = ["platforms.read", "roms.read"]
+## Only asked for when the player keeps saves there too, see RommSaves.
+const SAVE_SCOPES: Array[String] = ["assets.read", "assets.write"]
 ## So many games in one answer: about 800 KB with their files.
 const PAGE := 250
 const SMALL := 4 << 20
@@ -47,10 +49,10 @@ func hello(address: String, done: Callable) -> void:
 
 ## Starts pairing. `done` gets `{ secret, code, path, seconds, every }`, where
 ## `path` is the page to approve it.
-func pair(address: String, device: String, done: Callable) -> void:
+func pair(address: String, device: String, done: Callable, name_ := "Uchii", scopes := SCOPES) -> void:
 	_ask(HTTPClient.METHOD_POST, address, "/api/auth/device/init", "", {
-		"client_device_identifier": device, "name": "Uchii", "client": "uchii",
-		"client_version": str(ProjectSettings.get_setting("application/config/version")), "requested_scopes": SCOPES,
+		"client_device_identifier": device, "name": name_, "client": "uchii",
+		"client_version": str(ProjectSettings.get_setting("application/config/version")), "requested_scopes": scopes,
 	}, _pairing, done)
 
 
@@ -128,10 +130,10 @@ static func headers(token: String) -> PackedStringArray:
 ## Fetches one file of a game, `[number, path, bytes, md5]`, into the file
 ## `into`, or the rest of it, as `note` tells. `done` gets how it went, see
 ## RommFile.
-func file(f: Array, into: String, note: String, done: Callable) -> RommFile:
+func file(f: Array, into: String, note: String, done: Callable, path := "") -> RommFile:
 	var r := RommFile.new()
 	r.address = _real(Accounts.read("romm", "address"))
-	r.path = _file_path(f[0], String(f[1]).get_file())
+	r.path = path if path != "" else _file_path(f[0], String(f[1]).get_file())
 	r.headers = headers(Accounts.read("romm", "token"))
 	r.with_key = true
 	r.patience = patience
@@ -262,7 +264,7 @@ static func _key(json: Variant) -> Variant:
 	if not json is Dictionary or not _fits(StoreFiles.text(json, "access_token"), "[A-Za-z0-9._~+/=-]{8,200}"):
 		return null
 	var scopes: Variant = json.get("scopes")
-	return {"token": json.access_token, "id": str(whole(json.get("id"))) if whole(json.get("id")) > 0 else "", "scopes": scopes if scopes is Array else []}
+	return {"token": json.access_token, "id": str(whole(json.get("id"))) if whole(json.get("id")) > 0 else "", "scopes": scopes if scopes is Array else [], "device": StoreFiles.text(json, "device_id").left(64)}
 
 
 static func _fits(text: String, shape: String) -> bool:
