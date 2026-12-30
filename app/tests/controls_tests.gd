@@ -48,12 +48,12 @@ func removing() -> void:
 
 
 func resetting() -> void:
-	var all := Prefs.DEFAULTS.keys().filter(func(key: String) -> bool: return key.begins_with("controls/"))
+	var all := Prefs.DEFAULTS.keys().filter(func(key: String) -> bool: return key.begins_with("controls/") or key.begins_with("wii/"))
 	var covered := ControlsReset.ALL.duplicate()
 	all.sort()
 	covered.sort()
 	t.eq(covered, all, "every choice about the controls goes back")
-	var other := {"controls/icons": "nintendo", "controls/icons_colour": true, "controls/swap_confirm": true, "controls/own_menus": false, "controls/own_in_games": false, "controls/swap_legion": true, "controls/fast_how": "toggle", "controls/fast_with": "menu", "controls/fast_button": "a", "controls/save_button": "b", "controls/load_button": "off", "controls/fast_speed": 2.0}
+	var other := {"controls/icons": "nintendo", "controls/icons_colour": true, "controls/swap_confirm": true, "controls/own_menus": false, "controls/own_in_games": false, "controls/swap_legion": true, "controls/fast_how": "toggle", "controls/fast_with": "menu", "controls/fast_button": "a", "controls/save_button": "b", "controls/load_button": "off", "controls/fast_speed": 2.0, "wii/controller": "classic"}
 	for key: String in other:
 		Prefs.write(key, other[key])
 	Prefs.write("sound/on", false)
@@ -63,8 +63,8 @@ func resetting() -> void:
 	ControlsReset.run(ControlsReset.ALL)
 	t.eq([ControlsReset.is_needed(ControlsReset.ALL), Prefs.read("sound/on")], [false, false], "all of the controls, and nothing else")
 	Prefs.remove("sound/on")
-	t.eq(ControlsReset.words(Handheld.ALL["Lenovo Legion Go"], true), "These go back to how they were at first: the buttons on your Legion Go, the button that confirms, the button icons and their colours, and the shortcuts in emulated games.", "said before")
-	t.eq(ControlsReset.words({}, false), "These go back to how they were at first: the button that confirms, and the button icons and their colours.", "only what is there")
+	t.eq(ControlsReset.words(Handheld.ALL["Lenovo Legion Go"], true), "These go back to how they were at first: the buttons on your Legion Go, the button that confirms, the button icons and their colours, the shortcuts in emulated games, and the controllers for Wii games.", "said before")
+	t.eq(ControlsReset.words({}, false), "These go back to how they were at first: the button that confirms, the button icons and their colours, and the controllers for Wii games.", "only what is there")
 
 
 # ---- the handhelds
