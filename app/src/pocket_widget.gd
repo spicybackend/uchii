@@ -210,7 +210,7 @@ func _days_s() -> void:
 		_u = size.x / (UNIT.x * 2 + GAP)
 		_days("L")
 	else:
-		_days("S", "Play to\nfill this")
+		_days("S", "Fills up as\nyou play")
 
 
 func _days_m() -> void:
@@ -225,7 +225,7 @@ func _days_xl() -> void:
 	_days("XL")
 
 
-func _days(form: String, none := "Play something and your days fill up here") -> void:
+func _days(form: String, none := "Your days fill up here as you play") -> void:
 	if not _facts.days.any(func(m: int) -> bool: return m > 0):
 		_say(none)
 		return
