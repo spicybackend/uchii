@@ -184,6 +184,18 @@ func one_click() -> void:
 	await click(true)
 	t.eq([main.state, started()], [main.STARTING, ""], "a double click starts it once, and does not stop it again")
 	await back_home()
+	# A long frame just before a click is no holding.
+	await glide(tile(in_view()[4]))
+	press(true)
+	OS.delay_msec(100)
+	main._grid._press.timeout.emit()
+	t.eq(main._layers.size(), 0, "a short press opens no menu, however long the frame before it was")
+	await wait(Pad.HOLD + 0.1)
+	t.eq(main._layers.size(), 1, "holding the mouse button opens it")
+	press(false)
+	await t.process_frame
+	t.eq([main._layers.size(), started()], [1, ""], "and letting go does nothing more")
+	await back_home()
 	# Dragging is no click.
 	await glide(tile(in_view()[6]))
 	press(true)

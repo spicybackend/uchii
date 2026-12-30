@@ -56,7 +56,7 @@ var _down := false
 var _dragged := false
 var _from := Vector2.ZERO
 ## Counts how long a finger stays in one place.
-var _press := Timer.new()
+var _press := HoldTimer.new()
 
 
 ## `on`: the game to begin at, by its key.
@@ -75,9 +75,7 @@ func _init(id: String, library: RomLibrary, art: Art, on := "") -> void:
 	art.fetching.connect(_on_fetching)
 	resized.connect(refresh)
 	set_process(false)
-	_press.one_shot = true
-	_press.wait_time = Pad.HOLD
-	_press.timeout.connect(_on_hold)
+	_press.held.connect(_on_hold)
 	add_child(_press, false, INTERNAL_MODE_BACK)
 	refresh()
 
@@ -483,7 +481,7 @@ func _touch(e: InputEvent) -> void:
 			# Caught while it rolled: that was to stop it, not to choose.
 			_dragged = _glide.catch_at(e.position.y)
 			if not _dragged:
-				_press.start()
+				_press.begin()
 		else:
 			_press.stop()
 			if _down and not _dragged:

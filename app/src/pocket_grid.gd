@@ -58,7 +58,7 @@ var _down := false
 var _dragged := false
 var _from := Vector2.ZERO
 ## Counts how long a finger stays in one place.
-var _press := Timer.new()
+var _press := HoldTimer.new()
 ## Something hangs on the finger: where that is, and where it took hold of it.
 var _hangs := false
 var _finger := Vector2.ZERO
@@ -76,9 +76,7 @@ func _init(loader: Art) -> void:
 	_strip.add_child(_plus)
 	art.loaded.connect(_art_came)
 	art.fetching.connect(_on_fetching)
-	_press.one_shot = true
-	_press.wait_time = Pad.HOLD
-	_press.timeout.connect(_on_hold)
+	_press.held.connect(_on_hold)
 	add_child(_press)
 	set_process(false)
 	resized.connect(rebuild)
@@ -488,7 +486,8 @@ func refresh(g: Game) -> void:
 
 
 ## Touch: drag to scroll, tap to choose, tap again to play. Hold for the menu.
-## The mouse does the same, but it chooses where it goes, so one click plays. What is being moved can be dragged, or tap where it belongs.
+## The mouse does the same, but it chooses where it goes, so one click plays.
+## What is being moved can be dragged, or tap where it belongs.
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
@@ -500,7 +499,7 @@ func _gui_input(e: InputEvent) -> void:
 				# That was to stop it, not to choose what was under the finger.
 				_dragged = true
 			elif held == null:
-				_press.start()
+				_press.begin()
 			elif _is_on_held(e.position):
 				_hang()
 		elif e.button_index == MOUSE_BUTTON_LEFT:
