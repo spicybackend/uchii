@@ -72,7 +72,7 @@ Of Uchii's 26 systems 25 are found by RomM's names already. `sega32`, `sfam` and
 
 ## Saves
 
-Off at first. With it, a game that RomM knows can be left on one device and gone on with on another: its own save, and the state that belongs to it. **No step may lose progress**, so every rule below is about that. It needs RomM 5.5: from there on a server keeps a history, and a second version beside the first when two devices disagree. RomM 5.0 has neither for states (one with the same name takes the place of the other), so older servers are told to update.
+Off at first. Built on 30 December 2026, tried with RomM 5.5.2 and RetroArch. With it, a game that RomM knows can be left on one device and gone on with on another: its own save, and the state that belongs to it. **No step may lose progress**, so every rule below is about that. It needs RomM 5.5: from there on a server keeps a history, and a second version beside the first when two devices disagree. RomM 5.0 has neither for states (one with the same name takes the place of the other), so older servers are told to update.
 
 ### What is asked of the server
 
@@ -122,7 +122,9 @@ It asks before a game starts, with a few seconds of patience, and sends after it
 4. A state is taken only for the core that made it. The build of the core goes along as its version, but another build is fine: RetroArch refuses what does not fit.
 5. Answers can get lost. What we tried to send is noted before, so our own save coming back is not taken for somebody else's.
 6. Names, sizes and kinds from the server are not believed. The name here comes from the game here; from there only the ending is taken, if it is one we know.
-7. A file of nothing but zeros or FF is no save: RetroArch writes one for a game that was only opened. It never takes the place of a real one.
+7. A file of nothing but zeros or FF is no save: RetroArch writes one for a game that was only opened. The same goes for an empty memory card and for what Mupen64Plus-Next writes then. It never takes the place of a real one.
+8. A state that is too large for the server, or for what stands in front of it, stays here, and the save goes without it.
+9. What is wrong with one game never holds up the others: it is told once, and the round goes on.
 
 ### Which games
 
