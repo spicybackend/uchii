@@ -38,6 +38,7 @@ var _at := ""
 var _is_right := false
 ## The one whose buttons show.
 var _kind := ""
+var _rest := Timer.new()
 
 
 ## `title`: of the game. `dir`: Uchii's folder for Dolphin.
@@ -49,6 +50,10 @@ func _init(game := "", title := "", dir := WiiSetup.folder()) -> void:
 	_dir = dir
 	_at = _used()
 	_kind = _shown()
+	_rest.one_shot = true
+	_rest.wait_time = SettingsPage.RESTS
+	_rest.timeout.connect(func() -> void: get_tree().call_group(Pointer.GROUP, "look"))
+	add_child(_rest)
 	resized.connect(refresh)
 
 
@@ -188,6 +193,7 @@ func _leave() -> void:
 
 
 func _go(to: String, right: bool) -> void:
+	_rest.stop()
 	if to == _at and right == _is_right:
 		return
 	_at = to
@@ -196,6 +202,16 @@ func _go(to: String, right: bool) -> void:
 		_kind = _shown()
 	refresh()
 	ticked.emit()
+
+
+## The mouse passes over other kinds on its way to the buttons of this one, so
+## to the right that one stays until the mouse rests, as in the settings.
+func _over_kind(id: String) -> void:
+	if id != _left() and Mouse.heads_right():
+		_rest.start()
+		return
+	_rest.stop()
+	_go(id, false)
 
 
 func press(action: String) -> void:
@@ -242,7 +258,10 @@ func _tapped(id: String, right: bool) -> void:
 func refresh() -> void:
 	if not is_inside_tree() or size.x <= 0:
 		return
-	_empty()
+	for n in get_children():
+		if n != _rest:
+			remove_child(n)
+			n.queue_free()
 	_put(Look.label("Wii controller", 30, 900), Vector2(54, 24))
 	_put(_cut(Look.label("For %s" % (_title if _game != "" else "all Wii games"), 17, 700, Look.c.muted)), Vector2(54, 64), Vector2(size.x - 108, 24))
 	if not is_ours():
@@ -319,7 +338,7 @@ func _kind_row(id: String) -> Control:
 	p.add_child(row)
 	row.add_child(Look.icon("check-circle" if id == _used() else "circle", 26))
 	row.add_child(Look.label("Same as all Wii games" if id == SAME else WiiControls.NAMES[id], 20))
-	on_tap(p, _tapped.bind(id, false), _go.bind(id, false))
+	on_tap(p, _tapped.bind(id, false), _over_kind.bind(id))
 	return p
 
 

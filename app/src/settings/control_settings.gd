@@ -35,7 +35,7 @@ func rows() -> Array[SettingRow]:
 	out.append(SettingRow.page("icons", "circles-four", "Button icons", ButtonIcons.NAMES[ButtonIcons.chosen()], func() -> void: _tools.menu.call("Button icons", _icon_rows, _icon_picked), "The names and signs on screen, for the kind of controller you use."))
 	if OS.get_name() == "Linux":
 		out.append(in_games.row())
-	out.append(SettingRow.page("wii", "game-controller", "Wii controller", WiiPage.value(), _open_wii, "What Wii games in Dolphin think you hold, and what each of your buttons does. One game can have its own: look in its menu."))
+	out.append(SettingRow.page("wii", "disc", "Wii controller", WiiPage.value(), _open_wii, "What Wii games in Dolphin think you hold, and what each of your buttons does. One game can have its own: look in its menu."))
 	out.append(_tools.reset_row("Reset controls", "Everything on this page, and the pages in it", ControlsReset.ALL, ControlsReset.words(_buttons.device(), OS.get_name() == "Linux"), _changed))
 	return out
 

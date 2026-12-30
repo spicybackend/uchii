@@ -43,7 +43,7 @@ func _init(kind: String, id: String) -> void:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 22)
 	card.add_child(list)
-	list.add_child(_centred(Look.label("%s: %s" % [e[1], "move a stick or press the D-pad" if _is_way else "press the button you want"], 28, 900)))
+	list.add_child(_centred(Look.label("The Wii gets: " + e[1], 28, 900)))
 	_place = PanelContainer.new()
 	_place.custom_minimum_size = Vector2(250, 64)
 	_place.size_flags_horizontal = SIZE_SHRINK_CENTER
@@ -54,7 +54,7 @@ func _init(kind: String, id: String) -> void:
 	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_words.custom_minimum_size = Vector2(560, 54)
 	list.add_child(_words)
-	_words.text = "It is %s now.\nTo leave it like that, press %s." % [_now(), "any other button" if _is_way else "the D-pad"]
+	_words.text = "%s. It is %s now.\nTo leave it like that, press %s." % ["Move a stick or press the D-pad" if _is_way else "Press the button you want", _now(), "any other button" if _is_way else "the D-pad"]
 
 
 func _now() -> String:
@@ -95,7 +95,7 @@ func _input(e: InputEvent) -> void:
 	if _done:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_BACKSPACE]:
-		closed.emit()
+		_leave()
 		return
 	if e.is_pressed() and SpeedUp.held_by(e) in ["right", "steam"]:
 		_words.text = "That one opens a menu in games.\nPress another one."
@@ -106,9 +106,15 @@ func _input(e: InputEvent) -> void:
 	if WiiControls.WAYS.has(got) != _is_way:
 		# A stick is moved by accident too easily to mean "leave it".
 		if _is_way or got == "dpad":
-			closed.emit()
+			_leave()
 		return
 	_choose(WiiControls.place_of_way(_kind, got) if _is_way else got)
+
+
+## The press ends here, or it would also do something on the page below.
+func _leave() -> void:
+	get_viewport().set_input_as_handled()
+	closed.emit()
 
 
 ## The place `e` is pressed at, see WiiControls, or "".
