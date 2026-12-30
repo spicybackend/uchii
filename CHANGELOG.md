@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-30
+
 ### Added
 
 - See when you played: the new widget **Play calendar** has a square for each day, in your accent colour, and stronger the longer you played. **Time shown** in its menu goes from a month to a year. It starts with the days Uchii has noted since you first opened it, as Steam only keeps totals.
