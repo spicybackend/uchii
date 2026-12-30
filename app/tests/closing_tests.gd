@@ -390,5 +390,27 @@ func player() -> void:
 	play.call("exit 0", false)
 	await until_over.call()
 	t.eq([said, p.promise()], [[[WITH, "", false], "ended"], "no"], "turned off")
+	await _left_before_fetched(p, fresh)
 	p.library.free()
 	p.free()
+
+
+## RetroArch left a state that Uchii has not seen yet, and a server has a newer
+## one.
+func _left_before_fetched(p: RomPlayer, fresh: String) -> void:
+	_forget()
+	_put(fresh, plain("left here"))
+	var seen := []
+	p.game = g
+	p._choice = WITH
+	p.before = func(of: Game, choice: String) -> bool:
+		seen.append(_text(KeptState.file(of)) if FileAccess.file_exists(KeptState.file(of)) else "")
+		KeptState.step_back(of)
+		_put(KeptState.file(of), plain("from the server"))
+		KeptState.took(choice, of)
+		return false
+	await p._draw_border()
+	t.eq(seen, ["left here"], "what was left here is known before a server is asked")
+	KeptState.begin(WITH, g, true)
+	t.eq([_text(KeptState.file(g)), _text(KeptState.older(g))], ["from the server", "left here"], "and does not push the newer one aside")
+	KeptState.finish(WITH, g, _now(), true, false)

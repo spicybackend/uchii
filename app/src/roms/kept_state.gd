@@ -65,19 +65,26 @@ static func fresh(game: Game) -> String:
 # ---- before a start
 
 
-## Brings in what the last time left behind, if Uchii was not there to do it,
-## and notes that the game runs. Gives what there is to tell about that last
-## time, see RomPlayer.kept, or nothing.
+## Brings in what the last time left behind, if Uchii was not there to do it.
+## Has to come before a newer state is fetched from a server: taken in after
+## that, an old one would push the new one aside. Gives what there is to tell
+## about that last time, see RomPlayer.kept, or nothing.
+static func take_left(choice: String, game: Game, keeps: bool) -> Dictionary:
+	if not left_open(game).is_empty():
+		return finish_late(game)
+	if keeps and FileAccess.file_exists(fresh(game)):
+		# From a time when RetroArch did this for the player by itself.
+		finish(choice, game, 0, true, false)
+	return {}
+
+
+## Notes that the game runs. Gives the same as `take_left`, if that was not
+## done yet.
 static func begin(choice: String, game: Game, keeps: bool) -> Dictionary:
 	KeptStart.clear(game)
 	if keeps and AutoState.went_on_by_itself(_config(), ProjectSettings.globalize_path("user://emulators/retroarch")):
 		Prefs.write(RomResume.PREF, true)
-	var out := {}
-	if not left_open(game).is_empty():
-		out = finish_late(game)
-	elif keeps and FileAccess.file_exists(fresh(game)):
-		# From a time when RetroArch did this for the player by itself.
-		finish(choice, game, 0, true, false)
+	var out := take_left(choice, game, keeps)
 	_change(func(all: Dictionary) -> void:
 		var its := of(all, game)
 		its.open = {"with": choice, "since": str(int(Time.get_unix_time_from_system())), "pid": "0"}
