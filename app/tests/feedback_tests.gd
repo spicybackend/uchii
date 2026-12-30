@@ -145,7 +145,7 @@ func needs() -> void:
 	var asked := []
 	var does := {"ask": func(path: String) -> void: asked.append(path), "ask_all": func() -> void: asked.append("all"), "fix": func(s: String) -> void: asked.append(s), "downloads": Callable()}
 	var all := Needs.list(l, null, "", does)
-	t.eq(all.map(func(n: Activity.Need) -> Array: return [n.title, n.detail, n.does]), [["Which system is the folder Classics?", "2 games wait for your answer", "Answer"], ["Which system is the folder One?", "1 game waits for your answer", "Answer"]], "each folder asks")
+	t.eq(all.map(func(n: Activity.Need) -> Array: return [n.title, n.detail, n.does]), [["Which system is the folder “Classics” for?", "2 games wait for your answer", "Answer"], ["Which system is the folder “One” for?", "1 game waits for your answer", "Answer"]], "each folder asks")
 	all[1].act.call()
 	for i in 4:
 		l.unclear["/roms/%d" % i] = ["a.iso"]

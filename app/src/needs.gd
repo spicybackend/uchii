@@ -14,7 +14,7 @@ static func list(roms: RomLibrary, download: RommDownload, romm_state: String, d
 	else:
 		for path: String in roms.unclear:
 			var n: int = roms.unclear[path].size()
-			out.append(_need("folder/" + path, "question", "Which system is the folder %s?" % path.get_file(), "1 game waits for your answer" if n == 1 else "%d games wait for your answer" % n, "Answer", does.ask.bind(path)))
+			out.append(_need("folder/" + path, "question", "Which system is the folder “%s” for?" % path.get_file(), "1 game waits for your answer" if n == 1 else "%d games wait for your answer" % n, "Answer", does.ask.bind(path)))
 	for service: String in Trouble.REFUSED:
 		if Accounts.is_refused(service):
 			var text: Array = Trouble.REFUSED[service]
