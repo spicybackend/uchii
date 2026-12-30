@@ -29,6 +29,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Changed
 
+- Uchii has a new icon: the smiling house in blue on a white tile, with the blue ring of the home screen around it. Its cover and banner in Steam match too: start Uchii once after the update, then restart Steam.
 - **Activity** has three parts: what needs you, what goes on now, and what happened earlier and when. Each row names what you can do there: answer a question, fix a key, stop, try again, or go to the new games.
 - The status bar only uses words for what you started yourself. What Uchii does on its own shows as a small ring, and good news waits until you can see it.
 - Where Uchii's quick settings open over games, you now fast forward with that button and RT: the right Legion button, or Menu when they are swapped. A short press still opens the quick settings. Everywhere else it stays View and RT, and buttons you chose yourself stay as they are.

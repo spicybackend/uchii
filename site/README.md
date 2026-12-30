@@ -62,7 +62,8 @@ number, the download buttons and What's new follow.
 
 ## Pictures in `public/`
 
-- `favicon-32.png` and `apple-touch-icon.png` are `app/icon.svg` at 32 and 180 pixels (ImageMagick).
+- `favicon-32.png` and `apple-touch-icon.png` are `app/icon.svg` at 32 and 180 pixels; the second sits on paper with a margin, as iPhones
+  paint see-through parts black.
 
 ## Share pictures
 
