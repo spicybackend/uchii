@@ -1479,6 +1479,8 @@ func _open_game_menu(g: Game, at_home: bool) -> void:
 			rows.append(["pin", "push-pin-slash", "Take off the home screen", ""] if _roms.is_pinned(g) else ["pin", "push-pin", "Put on the home screen", ""])
 		if g.store == "rom":
 			rows.append(["emulator", "stack", "Start with", Emulators.name_of(RomPlayer.choice_for(g, _roms))])
+			if g.system == "wii" and RomPlayer.choice_for(g, _roms) == "dolphin":
+				rows.append(["wii", "sliders-horizontal", "Wii controller", WiiPage.value(g.key())])
 		rows.append(artwork)
 		var saves := _saves_menus.row(g)
 		if not saves.is_empty():
@@ -1499,6 +1501,7 @@ func _game_picked(id: String, g: Game) -> void:
 				_start(g)
 		"move": _start_move(g.key())
 		"emulator": _rom_menus.emulators.choose(g.system, g)
+		"wii": ControlSettings.open_wii(_open, _buttons, _sound, g.key(), g.plain_title())
 		"pin": _roms.pin(g, not _roms.is_pinned(g))
 		"remove_download": _romm_menus.remove(g)
 		"saves": _saves_menus.of(g)

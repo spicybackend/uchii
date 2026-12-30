@@ -5,6 +5,12 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Added
+
+- Choose the controller for Wii games in Dolphin: Wii Remote and Nunchuk, Wii Remote sideways, Classic Controller or GameCube controller. **Settings > Controls > Wii controller** is for all of them, and **Wii controller** in a game's menu for that one.
+- If a Wii game shows 1 and 2 on screen, try **Wii Remote sideways**: jump and run are under one thumb, and both the left stick and the D-pad steer.
+- The same page shows what each of your buttons does on the Wii. Choose one and press another button to change it. Changes to the GameCube controller count in GameCube games too.
+
 ## 0.4.0 - 2026-12-30
 
 ### Added
