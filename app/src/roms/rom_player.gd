@@ -7,6 +7,8 @@ extends Node
 signal says(text: String)
 ## It could not start. `text` is for the player.
 signal failed(text: String)
+## `before` said no.
+signal held
 ## The emulator has ended.
 signal ended
 ## Uchii ends it now, and it saves first.
@@ -44,6 +46,9 @@ var _drawing := 0
 var _border := ""
 ## Asked at each start, see SpeedUp.chosen.
 var fast_buttons := func() -> Dictionary: return SpeedUp.chosen(false)
+## Asked before each start, and may take a moment: see RommSaves.before. False
+## when the game must not start now.
+var before := func(_g: Game, _how: String) -> bool: return true
 ## Where RetroArch hears us, see InGame, or "".
 var _door := ""
 ## What it was when the game started: the emulator knows only that.
@@ -125,6 +130,16 @@ func _fetched(problem: String) -> void:
 
 ## The first time a border takes a moment: a big picture has to be made.
 func _draw_border() -> void:
+	_drawing += 1
+	var turn := _drawing
+	var may: bool = await before.call(game, _choice)
+	if turn != _drawing:
+		return
+	if not may:
+		_preparing = false
+		held.emit()
+		return
+	says.emit("Starting in " + emulator())
 	_border = ""
 	if not Borders.is_for(_choice) or Borders.chosen(game.system, game.key()) == Borders.NONE:
 		_launch()

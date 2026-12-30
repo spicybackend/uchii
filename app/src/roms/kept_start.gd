@@ -10,7 +10,12 @@ const SPARE := [999, 998, 997, 996, 995]
 ## The state to start `game` with, or "". Only one that belongs to what the
 ## game itself saved last, and not when a slot has a newer one.
 static func to_start(choice: String, game: Game) -> String:
-	if not RomResume.wants(choice, game) or not KeptState.is_possible(choice):
+	return newest(choice, game) if RomResume.wants(choice, game) else ""
+
+
+## The same, also when the player does not start with it.
+static func newest(choice: String, game: Game) -> String:
+	if not KeptState.is_possible(choice):
 		return ""
 	var noted := KeptState.of(KeptState.notes(), game)
 	var newest_slot := InGame.saved_at("retroarch", game, InGame.first_slot(choice, game))

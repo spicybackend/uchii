@@ -44,7 +44,7 @@ func every_preference() -> void:
 		t.eq(Prefs.DEFAULTS.has(key), true, key + " is a setting")
 	# Every setting that goes back is changed somewhere in these files.
 	var code := ""
-	for f: String in ["settings/look_settings", "settings/home_settings", "settings/game_settings", "settings/emulated_settings", "settings/control_settings", "settings/sound_settings", "settings/help_settings", "accent_layer", "buttons_page", "library", "new_version", "system_status", "themes", "reports", "roms/rom_resume", "roms/kept_state", "roms/fast_speed", "romm/romm_library", "roms/cover_shape", "extra_buttons"]:
+	for f: String in ["settings/look_settings", "settings/home_settings", "settings/game_settings", "settings/emulated_settings", "settings/control_settings", "settings/sound_settings", "settings/help_settings", "accent_layer", "buttons_page", "library", "new_version", "system_status", "themes", "reports", "roms/rom_resume", "roms/kept_state", "roms/fast_speed", "romm/romm_library", "romm/romm_saves", "roms/cover_shape", "extra_buttons"]:
 		code += FileAccess.get_file_as_string("res://src/%s.gd" % f)
 	for key: String in SettingsReset.ALL:
 		var last := key.get_slice("/", 1)

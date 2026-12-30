@@ -1,0 +1,257 @@
+class_name SaveUnit
+## What a game itself has saved on this device, and the state that belongs to
+## it. Only for games in RetroArch whose save is theirs alone.
+
+## How the files of a save end after the game's name. RetroArch writes `srm`
+## for nearly everything; `rtc` is a clock, which goes on by itself, so it never
+## says that something changed.
+const ENDS := {
+	"nes": ["srm"], "snes": ["srm", "rtc"], "n64": ["srm"], "gb": ["srm", "rtc"], "gbc": ["srm", "rtc"], "gba": ["srm", "rtc"],
+	"mastersystem": ["srm"], "megadrive": ["srm"], "sega32x": ["srm"], "gamegear": ["srm"], "psx": ["srm", "1.mcr"],
+}
+const CLOCK := "rtc"
+## Their cores write the same save in different ways.
+const PICKY: Array[String] = ["mastersystem", "megadrive", "sega32x", "gamegear"]
+## More than any of them has.
+const MOST := 16 << 20
+const MOST_STATE := 96 << 20
+## What Mupen64Plus-Next writes for a game that saved nothing: four empty
+## Controller Paks among other things, so it is not blank to look at.
+const EMPTY_N64 := "dc7ce62eb63b8f5d8736435e5638e301"
+## As much of an MD5 as fits in a name.
+const SHORT := 12
+
+
+## Everything is read in one go, so that what is sent is what was looked at.
+## `state` is the MD5 of the state that counts, and `slot` where it is.
+class Here:
+	## `{ ending: bytes }` of all files that hold something.
+	var files := {}
+	## What the save is, in one word. "" when there is none.
+	var save := ""
+	var state := ""
+	var state_file := ""
+	var slot := -1
+	## When the newest of it was written, by the clock of this device.
+	var at := 0
+	## "" or why it has to stay out of this: "card" when a memory card has the
+	## saves of other games too, "large".
+	var why := ""
+
+	func is_empty() -> bool:
+		return save == "" and state == ""
+
+	func is_like(o: Here) -> bool:
+		return save == o.save and state == o.state
+
+
+static func stem(path: String) -> String:
+	return path.get_file().get_basename()
+
+
+static func folder(system: String) -> String:
+	return "user://saves/%s/saves" % system
+
+
+static func file_of(system: String, stem_: String, end: String) -> String:
+	return "%s/%s.%s" % [folder(system), stem_, end]
+
+
+## Whether there is a file at all.
+static func is_any(system: String, path: String) -> bool:
+	return ENDS.get(system, []).any(func(end: String) -> bool: return FileAccess.file_exists(file_of(system, stem(path), end)))
+
+
+## For a worker. `with_state`: the state counts too, for this `choice`.
+static func read(system: String, path: String, key: String, choice: String, with_state: bool) -> Here:
+	var out := Here.new()
+	for end: String in ENDS.get(system, []):
+		var file := file_of(system, stem(path), end)
+		if not FileAccess.file_exists(file):
+			continue
+		if FileAccess.get_size(file) > MOST:
+			out.why = "large"
+			continue
+		var bytes := FileAccess.get_file_as_bytes(file)
+		if end != CLOCK and is_blank(system, bytes):
+			continue
+		if system == "psx" and makers(bytes).size() > 1:
+			out.why = "card"
+		out.files[end] = bytes
+		if end != CLOCK:
+			out.at = maxi(out.at, FileAccess.get_modified_time(file))
+	out.save = mark(out.files)
+	if out.save == "":
+		# A clock alone is no save.
+		out.files = {}
+	if with_state:
+		var g := _game(system, path, key)
+		var one := SaveState.find(choice, g)
+		var file: String = one.get("file", "")
+		if file != "" and FileAccess.file_exists(file) and FileAccess.get_size(file) <= MOST_STATE:
+			out.state = FileAccess.get_md5(file)
+			out.state_file = file
+			out.slot = one.slot
+			out.at = maxi(out.at, FileAccess.get_modified_time(file))
+	return out
+
+
+static func _game(system: String, path: String, key: String) -> Game:
+	var g := Game.new()
+	g.store = "rom"
+	g.system = system
+	g.path = path
+	g.id = key.trim_prefix("rom:")
+	return g
+
+
+## One word for the files of a save: the same for the same progress, whatever
+## the clock says.
+static func mark(files: Dictionary) -> String:
+	var ends := files.keys().filter(func(e: String) -> bool: return e != CLOCK)
+	ends.sort()
+	if ends.is_empty():
+		return ""
+	if ends.size() == 1:
+		return md5(files[ends[0]])
+	return "\n".join(ends.map(func(e: String) -> String: return e + ":" + md5(files[e]))).md5_text()
+
+
+static func md5(bytes: PackedByteArray) -> String:
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_MD5)
+	if not bytes.is_empty():
+		h.update(bytes)
+	return h.finish().hex_encode()
+
+
+## A game that was only opened leaves a file with nothing in it. That must
+## never count as progress, or it could take the place of a real save.
+static func is_blank(system: String, bytes: PackedByteArray) -> bool:
+	if bytes.is_empty():
+		return true
+	if system == "psx" and _is_card(bytes):
+		return makers(bytes).is_empty()
+	if system == "n64" and md5(bytes) == EMPTY_N64:
+		return true
+	return bytes[0] in [0, 255] and bytes.count(bytes[0]) == bytes.size()
+
+
+static func _is_card(bytes: PackedByteArray) -> bool:
+	return bytes.size() >= 128 << 10 and bytes[0] == 0x4D and bytes[1] == 0x43
+
+
+## The codes of the games with something on a PlayStation memory card. Its
+## first block says for each of the others whose it is.
+static func makers(bytes: PackedByteArray) -> Array:
+	var out := {}
+	if _is_card(bytes):
+		for i in range(1, 16):
+			if bytes[i * 128] == 0x51:
+				out[bytes.slice(i * 128 + 12, i * 128 + 22).get_string_from_ascii()] = true
+	return out.keys()
+
+
+# ---- as RomM stores it
+
+
+## `[name, bytes, hash, shape]` for sending, or empty when it could not be
+## packed. One file goes as it is, more as a zip.
+static func pack(files: Dictionary, name_: String, aside: String) -> Array:
+	var ends := files.keys()
+	ends.sort()
+	if ends.size() == 1:
+		return ["%s.%s" % [safe(name_), ends[0]], files[ends[0]], md5(files[ends[0]]), "SINGLE"]
+	DirAccess.make_dir_recursive_absolute(aside.get_base_dir())
+	var z := ZIPPacker.new()
+	if z.open(aside) != OK:
+		return []
+	# The names in it are the same on every device, whatever the game is
+	# called there: they are a part of the hash.
+	for end: String in ends:
+		z.start_file("save." + end)
+		z.write_file(files[end])
+		z.close_file()
+	z.close()
+	var bytes := FileAccess.get_file_as_bytes(aside)
+	DirAccess.remove_absolute(aside)
+	return ["%s%s.zip" % [safe(name_), tag(mark(files))], bytes, hash_of_several(files, "save."), "MULTI"] if not bytes.is_empty() else []
+
+
+## RomM's hash of a zip is made of its names and what is in each.
+static func hash_of_several(files: Dictionary, before := "") -> String:
+	var names := files.keys().map(func(e: String) -> String: return before + e)
+	names.sort()
+	return "\n".join(names.map(func(n: String) -> String: return n + ":" + md5(files[n.trim_prefix(before)]))).md5_text()
+
+
+## `{ ending: bytes }` of a save from the server, or empty when it is not one
+## for `system`. Its names are only used for how they end.
+static func unpack(file: String, name_: String, shape: String, hash_: String, system: String) -> Dictionary:
+	var out := {}
+	if shape == "SINGLE":
+		var bytes := FileAccess.get_file_as_bytes(file)
+		var end := end_of(name_, system)
+		return {end: bytes} if end not in ["", CLOCK] and md5(bytes) == hash_ and not is_blank(system, bytes) else {}
+	if expands_to(FileAccess.get_file_as_bytes(file)) > MOST:
+		return {}
+	var z := ZIPReader.new()
+	if z.open(file) != OK:
+		return {}
+	var named := {}
+	for one in z.get_files():
+		var end := end_of(one, system)
+		if end == "" or out.has(end) or one.contains("/") or one.contains("\\"):
+			out = {}
+			break
+		out[end] = z.read_file(one)
+		named[one] = out[end]
+	z.close()
+	return out if not out.is_empty() and hash_of_several(named) == hash_ and mark(out) != "" else {}
+
+
+## What a zip says it holds, all together. One of a few KB can hold more than
+## this device has memory.
+static func expands_to(bytes: PackedByteArray) -> int:
+	var all := 0
+	var at := bytes.size() - 22
+	while at >= 0 and at > bytes.size() - 1000 and bytes.decode_u32(at) != 0x06054b50:
+		at -= 1
+	if at < 0 or bytes.decode_u32(at) != 0x06054b50:
+		return MOST + 1
+	var count := bytes.decode_u16(at + 10)
+	at = bytes.decode_u32(at + 16)
+	if count > 8:
+		return MOST + 1
+	for i in count:
+		if at + 46 > bytes.size() or bytes.decode_u32(at) != 0x02014b50:
+			return MOST + 1
+		all += bytes.decode_u32(at + 24)
+		at += 46 + bytes.decode_u16(at + 28) + bytes.decode_u16(at + 30) + bytes.decode_u16(at + 32)
+	return all
+
+
+## The ending of a name if it is one of `system`, else "".
+static func end_of(name_: String, system: String) -> String:
+	var best := ""
+	for end: String in ENDS.get(system, []):
+		if name_.to_lower().ends_with("." + end) and end.length() > best.length():
+			best = end
+	return best
+
+
+## Says in a name which save something belongs to.
+static func tag(mark_: String) -> String:
+	return " (save %s)" % (mark_.left(SHORT) if mark_ != "" else "none")
+
+
+## What `tag` said, "none", or "" when it is not one of ours.
+static func tagged(name_: String) -> String:
+	var m := RegEx.create_from_string(" \\(save ([0-9a-f]{%d}|none)\\)" % SHORT).search(name_)
+	return m.get_string(1) if m else ""
+
+
+## A name that is good on every server.
+static func safe(name_: String) -> String:
+	var out := RegEx.create_from_string("[\\x00-\\x1f\\x7f/\\\\:*?\"<>|;%]").sub(name_, "_", true).left(80).strip_edges().lstrip(".")
+	return out if out != "" else "save"

@@ -16,12 +16,24 @@ const LEFT_OUT := ["dreamcast", "segacd", "saturn"]
 static func slot_for(choice: String, game: Game) -> int:
 	if not wants(choice, game):
 		return -1
-	var note: Variant = _notes().get(game.key())
-	if not note is Dictionary:
-		return -1
 	# A newer one, saved in RetroArch's own menu, is not known well enough.
 	var slot := InGame.first_slot(choice, game)
-	return slot if _now(choice, game, slot) == note else -1
+	return slot if counts(choice, game) == slot else -1
+
+
+## The slot of the state that was noted last, if it still belongs to what the
+## game itself has saved, or -1. Also when the player does not start with it.
+static func counts(choice: String, game: Game) -> int:
+	var note_: Variant = _notes().get(game.key())
+	var slot := int(StoreFiles.text(note_, "slot")) if note_ is Dictionary and StoreFiles.text(note_, "slot").is_valid_int() else -1
+	return slot if slot >= 0 and _now(choice, game, slot) == note_ else -1
+
+
+## The game did not start with its state, so that one is not tried again.
+static func forget(game: Game) -> void:
+	var all := _notes()
+	if all.erase(game.key()):
+		SafeFile.write_text(NOTES, JSON.stringify(all))
 
 
 ## The player wants it, and the game's own save can be compared.
@@ -33,9 +45,7 @@ static func wants(choice: String, game: Game) -> bool:
 static func note(choice: String, game: Game, slot: int) -> void:
 	var all := _notes()
 	all[game.key()] = _now(choice, game, slot)
-	var f := FileAccess.open(NOTES, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(all))
+	SafeFile.write_text(NOTES, JSON.stringify(all))
 
 
 ## As text, so that it is the same after it was in a file. The core is part of

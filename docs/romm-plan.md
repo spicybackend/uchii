@@ -2,7 +2,7 @@
 
 Built for the version after 0.3.0, except the try on a handheld. Written 30 December 2026 from RomM 5.5.2's source, documents and bug reports, then checked against real servers with 5.0.0 and 5.5.2.
 
-[RomM](https://github.com/rommapp/romm) is a server people run at home to keep their ROMs in order. With this, Uchii shows those games beside the ones on the device and fetches one when you want to play it. **Saves are not part of it.** They come later, because a mistake there costs somebody their progress.
+[RomM](https://github.com/rommapp/romm) is a server people run at home to keep their ROMs in order. With this, Uchii shows those games beside the ones on the device and fetches one when you want to play it. Saves came after that, off at first: see [Saves](#saves).
 
 ## What the player gets
 
@@ -70,8 +70,81 @@ Each can be reviewed and tested by itself. The files are in `app/src/romm/`. **1
 
 Of Uchii's 26 systems 25 are found by RomM's names already. `sega32`, `sfam` and `new-nintendo-3ds` have entries of their own (`RommSystems.MORE`). Switch games are left out and counted, as Uchii has nothing to start them with.
 
+## Saves
+
+Off at first. Built on 30 December 2026, tried with RomM 5.5.2 and RetroArch. With it, a game that RomM knows can be left on one device and gone on with on another: its own save, and the state that belongs to it. **No step may lose progress**, so every rule below is about that. It needs RomM 5.5: from there on a server keeps a history, and a second version beside the first when two devices disagree. RomM 5.0 has neither for states (one with the same name takes the place of the other), so older servers are told to update.
+
+### What is asked of the server
+
+Two more rights, `assets.read` and `assets.write`, and only when the player turns this on. Pairing gives the key a device of its own, so the rights for devices are not needed. A key from before goes on working for games.
+
+| What | How |
+|---|---|
+| What is there | `GET /api/channels?rom_file_id=` (repeats for many games), each with its current snapshot |
+| A first save | `POST /api/channels` with the label `default`, where RomM's own player and RetroArch's cloud put theirs too |
+| Send | `POST /api/snapshots`: a manifest with hashes, the save, the state and its picture. `expected_current_id` is the snapshot ours was built on. If the server is further by now it answers 409 and keeps ours as a branch |
+| Fetch | `GET /api/saves/{id}/content`, `/api/states/{id}/content`, `/api/screenshots/{id}/content` |
+| Keep the other one | `PATCH /api/snapshots/{id}` with `is_pinned`: RomM clears away branches after 30 days, and all but the last 10 others |
+
+`/api/sync/negotiate` is not used: it decides for us, and knows nothing of states.
+
+### What is noted here
+
+`user://romm/saves.json`, for each game (system and name of the file, as the save is called after that): the channel, the number of the snapshot we had last, and what the save and the state here were at that moment, as MD5. Also what was tried to send, whether something waits, and what is just getting its place. A clock is never asked: the times are only for the player to read, and each age is worked out with the clock that wrote it.
+
+### What happens
+
+"Here changed": the save or state is not what it was at the last time. "There changed": the channel has another current snapshot.
+
+| Here | There | What Uchii does |
+|---|---|---|
+| same | same | Nothing |
+| changed | same | Sends |
+| same | changed | Copies aside what is here, then fetches |
+| changed | changed | Asks. Whatever is chosen, the other one is kept, here and there |
+| whatever | the same content | Notes the number, nothing else |
+| nothing, or only an empty save | something | Fetches |
+| something | nothing yet | Sends |
+| something, first time | something else | Asks |
+| same | deleted | Leaves the one here alone, and does not send it again |
+| changed | deleted | Sends, as something new was played |
+| the same save, no state | the same save with a state | Fetches the state |
+| something | a save of another kind of emulator | Leaves that alone and keeps ours in a channel beside it, called `Uchii` |
+| something | only a state, without a save | Asks: ours would have to go |
+
+It asks before a game starts, with a few seconds of patience, and sends after it ended. Nothing is sent, fetched or asked while a game runs.
+
+### The rules
+
+1. Copy first, then write. What comes is checked (size, MD5) in a folder of its own, then written beside its place under another name, and only then renamed. What is just getting its place is noted, and finished at the next start if Uchii was ended in the middle.
+2. If the save here is not the one that was copied aside, something is writing to it: stop.
+3. A state is sent only while `RomResume` says that it counts, and carries the MD5 of its save in its name. RomM hands states on to the next snapshot, also under a newer save: without that name an old state would throw the newer save away.
+4. A state is taken only for the core that made it. The build of the core goes along as its version, but another build is fine: RetroArch refuses what does not fit.
+5. Answers can get lost. What we tried to send is noted before, so our own save coming back is not taken for somebody else's.
+6. Names, sizes and kinds from the server are not believed. The name here comes from the game here; from there only the ending is taken, if it is one we know.
+7. A file of nothing but zeros or FF is no save: RetroArch writes one for a game that was only opened. The same goes for an empty memory card and for what Mupen64Plus-Next writes then. It never takes the place of a real one.
+8. A state that is too large for the server, or for what stands in front of it, stays here, and the save goes without it.
+9. What is wrong with one game never holds up the others: it is told once, and the round goes on.
+
+### Which games
+
+Games on the device that RomM knows, by the same match as for the cloud mark (system, name, size), started in RetroArch with Uchii's settings.
+
+| In | Out, and why |
+|---|---|
+| NES, SNES, N64, Game Boy, Game Boy Color, Game Boy Advance, Master System, Mega Drive, 32X, Game Gear | Dreamcast, Mega CD, Saturn: memory shared by all games |
+| PlayStation, as each game has its own card. A card with saves of several games is left out | Neo Geo, arcade: saves in folders of the core |
+| | DS, 3DS, PSP, PS2, GameCube, Wii, Wii U: emulators of their own, mostly shared cards or folders |
+| | Two games here with the same name: they share one save |
+| | Disk games of the NES, and discs that are each a game of their own |
+
+Master System, Mega Drive, 32X and Game Gear need the same core on both devices: Genesis Plus GX and PicoDrive write them differently.
+
+### Earlier saves
+
+Before anything is replaced it goes to `user://earlier`, for each game the last 8, and never fewer than 5 to make room. They are numbered, not sorted by time. **Saves > Earlier saves** in the menu of a game puts one back, and what was there is kept in turn.
+
 ## Later
 
-1. **Earlier saves** on the device, useful without RomM too. Then keeping simple RetroArch saves on RomM, off at first. It needs RomM 5.5, which keeps both versions when two devices disagree. Uchii never decides by time alone, copies before it replaces, and asks when both changed.
-2. Collections, descriptions, play time, and BIOS files from the player's own server that match our list.
-3. Saves in folders, memory cards shared by all games, and save states.
+1. Collections, descriptions, play time, and BIOS files from the player's own server that match our list.
+2. Saves in folders, and memory cards shared by all games.

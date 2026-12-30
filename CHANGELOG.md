@@ -20,6 +20,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - The games on your RomM server stand among the others on the page of their system, with a small cloud on the cover, and search finds them. Hide them with **Games on your RomM server** in **Settings > Emulated games**.
 - Download a game from your RomM server and play it like any other. A download waits while you play, and goes on where it was after a lost connection, sleep or a restart. **Downloads go to** in **Settings > Emulated games** chooses the folder.
 - **Remove download** in a game's menu frees its space again. Your saves stay, and Uchii only ever removes files it downloaded itself and that have not changed since.
+- Go on with a game on another device: **Keep saves on RomM** in **Settings > Games and accounts** sends the save of a game in RetroArch to your own RomM server after you play, and fetches a newer one before you start. It is off at first, needs RomM 5.5, and asks you to connect your server once more.
+- Your save states go along if you want, so **Start at your last saved state** works on your other device too.
+- When you played on two devices without the server in between, Uchii asks which save you want, and keeps the other one, here and on your server.
+- **Saves** in a game's menu leads to **Earlier saves**: what was there before another save took its place. Go back to one whenever you like.
 - A game of several discs that you download shows once, and you can change the disc while you play.
 - A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. It hides when you go on with a finger, the controller or the keyboard.
 - The ring now follows the mouse or trackpad everywhere, so one click is enough to play, open or choose. The wheel scrolls the home screen, the page of a system and the settings.

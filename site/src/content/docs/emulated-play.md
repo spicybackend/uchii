@@ -51,6 +51,7 @@ Turn on **Settings > Emulated games > Start at your last saved state**. A game i
 
 - If the game itself has saved since then, it starts as usual, so nothing newer is lost. Your state is still there under **Load state**.
 - To begin from the start, choose **Restart game** in the quick settings.
+- To go on at that state on another device, [keep your saves on your RomM server](/docs/romm/#keep-your-saves-there).
 - It does not work for Dreamcast, Mega CD and Saturn, where games can share one save. There you can still load it by hand.
 - In the hardcore mode of RetroAchievements no state can be loaded, so every game starts as usual.
 

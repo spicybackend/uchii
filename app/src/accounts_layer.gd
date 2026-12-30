@@ -186,6 +186,11 @@ func _address(url: String) -> Label:
 	return l
 
 
+## The key is good for games, but the player wants to keep saves there too.
+func _wants_saves() -> bool:
+	return Accounts.has("romm") and Prefs.read(RommSaves.KEEP) and Accounts.read("romm", "saves") != "yes" and _state.romm in ["ok", "checking", ""]
+
+
 ## The two lines below the rows.
 func _about() -> Array[String]:
 	if _id() != "romm":
@@ -193,6 +198,8 @@ func _about() -> Array[String]:
 			"Keys stay on this device and are only sent to their own service. The page closes when you leave this screen."]
 	if _state.romm in ["left", "left_here"]:
 		return [RommWords.long(_state.romm), ""]
+	if _wants_saves():
+		return [RommWords.SAVES_AGAIN, RommWords.PLAIN if RommAddress.is_plain(Accounts.read("romm", "address")) else RommWords.PRIVATE]
 	var says: String = RommWords.found(_romm) if _state.romm in ["ok", "checking"] else RommWords.long(_state.romm)
 	var address := _pair.link if _pair.link != "" else Accounts.read("romm", "address")
 	return [says, RommWords.PLAIN if RommAddress.is_plain(address) else RommWords.PRIVATE]
@@ -220,7 +227,7 @@ func _row(i: int) -> Control:
 	col.add_child(Look.label(s.name, 21, 900))
 	col.add_child(Look.label(s["for"], 15, 700, Look.c.muted))
 	row.add_child(col)
-	var how: String = RommWords.short(_state[id]) if id == "romm" else SAYS[_state[id]]
+	var how: String = RommWords.short("rights" if _wants_saves() else _state[id]) if id == "romm" else SAYS[_state[id]]
 	row.add_child(Look.label(how, 17, 800, Look.c.text if _state[id] == "ok" else Look.c.muted))
 	var p := PanelContainer.new()
 	p.custom_minimum_size.y = 80

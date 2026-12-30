@@ -192,6 +192,34 @@ static func _take_in(choice: String, game: Game, since: int, well: bool) -> Stri
 	return "kept"
 
 
+## One from another device is in its place now, see SaveState.
+static func took(choice: String, game: Game) -> void:
+	_change(func(all: Dictionary) -> void:
+		var its := of(all, game)
+		its.now = {"with": choice, "at": str(FileAccess.get_modified_time(file(game))), "save": RomResume.save_of(game)}
+		all.games[game.key()] = its)
+
+
+## Makes room for it. Nothing is lost if that never comes.
+static func step_back(game: Game) -> void:
+	DirAccess.make_dir_recursive_absolute(older(game).get_base_dir())
+	if FileAccess.file_exists(file(game)) and _move(file(game), older(game)):
+		_change(func(all: Dictionary) -> void:
+			var its := of(all, game)
+			if its.get("now") is Dictionary:
+				its.before = its.now
+				its.erase("now")
+			all.games[game.key()] = its)
+
+
+## The game did not start with it.
+static func forget(game: Game) -> void:
+	_change(func(all: Dictionary) -> void:
+		var its := of(all, game)
+		its.erase("now")
+		all.games[game.key()] = its)
+
+
 ## With its picture, if it has one.
 static func _move(from: String, to: String) -> bool:
 	if DirAccess.rename_absolute(from, to) != OK:

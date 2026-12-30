@@ -262,6 +262,19 @@ The plan, its rules and what real servers do: [docs/romm-plan.md](docs/romm-plan
 - That list of discs does not disturb the comparison: the folder's name counts too.
 - The number of a game changes when it is deleted and added again in RomM, so downloads are remembered by system and file name.
 
+### Saves on it
+
+The table of what happens when, and why: [docs/romm-plan.md](docs/romm-plan.md#saves).
+
+- `romm_saves.gd` is what the rest of Uchii talks to: when to look and send, one round at a time. `save_trip.gd` does it for one game, and `save_judge.gd` decides, without a clock. `save_index.gd` finds the game on the server.
+- `save_unit.gd` reads what a game has here, and says which systems are in. `save_place.gd` puts another save in its place and can be ended at any moment. `save_shelf.gd` has the earlier ones, in `user://earlier`. `save_notes.gd` is what we remember, in `user://romm/saves.json`: losing it leads to a question, never to a loss.
+- `save_state.gd` alone knows which state goes along and where one from the server is put.
+- `romm_saves_api.gd` asks, `save_channel.gd` and `save_snap.gd` read the answers. `saves_menus.gd` and `saves_feed.gd` have the words.
+- RomM hands the states of a snapshot on to the next one, also under a newer save. So a state says in its file name which save it belongs to, and is only taken with that one.
+- An explicit `expected_current_id: null` makes a branch. Left out, RomM guesses, and could put ours on top.
+- `HTTPClient.request` sends its lines only with the next `poll`, so `RommRequest` polls once before it pours out a large body.
+- `scripts/demo_saves.py` is the stand-in's part for it, compared with RomM 5.5.2.
+
 ## Releases (29 December 2026)
 - Licence: GPL-3.0. Repository: github.com/spicybackend/uchii. Its history starts at 0.1.0.
 - A hand-written `CHANGELOG.md`, `scripts/release.sh` and a workflow that publishes a pushed `v*` tag. How: AGENTS.md. Changesets needs a `package.json`; release-please and git-cliff write notes from commit messages in a fixed form. For one app this is less to keep up.

@@ -5,6 +5,7 @@ extends Control
 signal cancelled
 
 var _line: Label
+var _back: Label
 
 
 func _init(g: Game, art: Art) -> void:
@@ -56,7 +57,8 @@ func _init(g: Game, art: Art) -> void:
 	hint.alignment = BoxContainer.ALIGNMENT_CENTER
 	hint.add_theme_constant_override("separation", 10)
 	hint.add_child(HintButton.new("back", Color.WHITE, Color("#120E14")))
-	hint.add_child(Look.label("Back to Uchii", 18, 700, Color(1, 1, 1, 0.85)))
+	_back = Look.label("Back to Uchii", 18, 700, Color(1, 1, 1, 0.85))
+	hint.add_child(_back)
 	column.add_child(hint)
 	modulate.a = 0.0
 	ready.connect(func() -> void:
@@ -65,6 +67,11 @@ func _init(g: Game, art: Art) -> void:
 		var t := create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 		t.tween_property(line, "modulate:a", 0.45, 0.8)
 		t.tween_property(line, "modulate:a", 1.0, 0.8))
+
+
+## What going back does now: "" for leaving.
+func offer(text := "") -> void:
+	_back.text = text if text != "" else "Back to Uchii"
 
 
 ## Another line than "Starting in ...".
