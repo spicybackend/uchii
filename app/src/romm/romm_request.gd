@@ -1,7 +1,7 @@
 class_name RommRequest
 extends RefCounted
-## One question to a RomM server, asked and read on a thread of its own. For a
-## file see RommFile.
+## One question to a RomM server, or another one that may fall silent, asked and
+## read on a thread of its own. For a file see RommFile.
 ##
 ## Godot's HTTPRequest is not used, for two reasons. On a thread it waits for
 ## the next byte and cannot be ended before that comes, so a server that falls
@@ -30,6 +30,8 @@ var done := Callable()
 ## What came of it.
 var how := ""
 var what: Variant = null
+## Somebody was there, whatever came of it then.
+var reached := false
 
 var _stop := false
 var _thread := Thread.new()
@@ -85,8 +87,10 @@ func _ask(client: HTTPClient, with: PackedStringArray, end: int) -> String:
 	if not _wait(client, [HTTPClient.STATUS_RESOLVING, HTTPClient.STATUS_CONNECTING], end):
 		return "offline"
 	if client.get_status() == HTTPClient.STATUS_TLS_HANDSHAKE_ERROR:
+		reached = true
 		return "unsafe"
-	if client.get_status() != HTTPClient.STATUS_CONNECTED or client.request(method, parts[2] + path, with, body) != OK:
+	reached = client.get_status() == HTTPClient.STATUS_CONNECTED
+	if not reached or client.request(method, parts[2] + path, with, body) != OK:
 		return "offline"
 	if not _wait(client, [HTTPClient.STATUS_REQUESTING], end) or not client.has_response():
 		return "offline"
