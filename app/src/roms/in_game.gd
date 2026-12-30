@@ -251,16 +251,20 @@ static func _load_in_place(load_it: Callable, game: Game, wanted: String, at: in
 			moved.append(f)
 	var from := wanted + ASIDE if wanted in all else wanted
 	var held: Array = all if here in all else all + [here]
+	if here not in all:
+		# An empty one says that there was none, see `_come_back`.
+		good = good and SafeFile.write_text(here + ASIDE, "")
 	for f: String in held:
 		good = good and DirAccess.copy_absolute(from, f) == OK
-	if good:
-		load_it.call()
+	if good and load_it.call():
 		OS.delay_msec(2000)
 	for f: String in held:
 		# Never one that is still the player's own.
 		if f in moved or f not in all:
 			DirAccess.remove_absolute(f)
 	_come_back(moved)
+	if here not in all:
+		DirAccess.remove_absolute(here + ASIDE)
 
 
 static func _go(door_: String, from: int, to: int) -> void:
@@ -291,10 +295,17 @@ static func _lock(files: Array, on: bool) -> void:
 static func _come_back(files: Array) -> void:
 	for f: String in files:
 		if FileAccess.file_exists(f + ASIDE):
-			DirAccess.rename_absolute(f + ASIDE, f)
+			if FileAccess.get_size(f + ASIDE) == 0:
+				DirAccess.remove_absolute(f)
+				DirAccess.remove_absolute(f + ASIDE)
+			else:
+				DirAccess.rename_absolute(f + ASIDE, f)
 	_lock(files, false)
 
 
-## In case Uchii ended in the middle of it.
+## In case Uchii ended in the middle of it. When only the game did, a worker is
+## still busy with these files, and has to finish first.
 static func tidy(game: Game) -> void:
+	_one_by_one.lock()
 	_come_back(_states(game).map(func(f: String) -> String: return f.trim_suffix(ASIDE)))
+	_one_by_one.unlock()

@@ -30,7 +30,7 @@ static func took(choice: String, game: Game, _slot: int) -> void:
 		# a slot would seem to be that.
 		if WindowsHelper.is_here():
 			WindowsHelper.run(["time", str(newest + 1), KeptState.file(game)])
-		else:
+		elif not WindowsEmulators.is_here():
 			OS.execute("touch", ["-d", "@%d" % (newest + 1), KeptState.file(game)])
 	KeptState.took(choice, game)
 

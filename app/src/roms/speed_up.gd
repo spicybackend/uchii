@@ -196,11 +196,16 @@ static func dolphin_pad(pad: String) -> String:
 
 
 static func dolphin_here(value: String, pad: String) -> String:
-	if is_xinput(pad):
-		for pair: Array in [["Button S", "Button A"], ["Button E", "Button B"], ["Button W", "Button X"], ["Button N", "Button Y"]]:
-			value = value.replace(pair[0], pair[1])
-		if value == "Motor":
-			return "`Motor L` | `Motor R`"
+	return dolphin_names(value, true) if is_xinput(pad) else value
+
+
+## With the names of that way, or of SDL.
+static func dolphin_names(value: String, xinput: bool) -> String:
+	const BOTH := "`Motor L` | `Motor R`"
+	if value == ("Motor" if xinput else BOTH):
+		return BOTH if xinput else "Motor"
+	for pair: Array in [["Button S", "Button A"], ["Button E", "Button B"], ["Button W", "Button X"], ["Button N", "Button Y"]]:
+		value = value.replace(pair[0 if xinput else 1], pair[1 if xinput else 0])
 	return value
 
 

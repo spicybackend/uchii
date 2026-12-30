@@ -131,6 +131,21 @@ static func _pcsx2(s: Start) -> PackedStringArray:
 	return PackedStringArray(["-datapath", s.dir + "/data", "-fullscreen", "-batch", "-nogui", "--", s.rom])
 
 
+## A controller of another kind than before has other names for its buttons, see
+## SpeedUp.dolphin_names. What the player chose stays. Uchii 0.4.0 wrote SDL's
+## names for all.
+static func _dolphin_moved(file: String, section: String, keys: Array, pad: String) -> Dictionary:
+	var out := {}
+	var before := str(EmulatorFiles.read(file, section, "Device"))
+	var now := SpeedUp.dolphin_pad(pad).begins_with("XInput/")
+	if pad != "" and before.begins_with("SDL/" if now else "XInput/"):
+		for key: String in keys:
+			var had: Variant = EmulatorFiles.read(file, section, key)
+			if had != null:
+				out[key] = SpeedUp.dolphin_names(had, now)
+	return out
+
+
 static func _dolphin(s: Start) -> PackedStringArray:
 	var user := s.dir + "/user"
 	EmulatorFiles.lead(user + "/GC", s.saves + "/gc/memory-cards")
@@ -169,10 +184,7 @@ static func _dolphin(s: Start) -> PackedStringArray:
 		for key: String in one[1]:
 			keys[key] = SpeedUp.dolphin_here(str(one[1][key]), s.pad)
 		var always := device.duplicate() if s.pad != "" else {}
-		if SpeedUp.is_xinput(s.pad) and str(EmulatorFiles.read(file, section, "Device")).begins_with("SDL/"):
-			# Its buttons have other names there. From Uchii 0.4.0, or from a
-			# controller of another kind.
-			always.merge(keys)
+		always.merge(_dolphin_moved(file, section, keys.keys(), s.pad))
 		EmulatorFiles.ini(file, {section: keys}, {section: always})
 	var hotkeys := user + "/Config/Hotkeys.ini"
 	if FileAccess.file_exists(hotkeys) and EmulatorFiles.read(hotkeys, "Hotkeys", SpeedUp.DOLPHIN_UNDO) == null:

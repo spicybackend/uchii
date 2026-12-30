@@ -349,7 +349,9 @@ func loading_by_keys(g: Game) -> void:
 	t.put(file.call(2), "two")
 	t.put(file.call(3), "three")
 	var seen := []
-	var look := func() -> void: seen.append([2, 3, 4].map(read))
+	var look := func() -> bool:
+		seen.append([2, 3, 4].map(read))
+		return false
 	InGame._load_in_place(look, g, file.call(2), 2)
 	t.eq(seen, [["two", "two", ""]], "it gets the right state from any slot that has one")
 	t.eq([2, 3, 4].map(read), ["two", "three", ""], "and then all are as they were")
@@ -357,6 +359,26 @@ func loading_by_keys(g: Game) -> void:
 	InGame._load_in_place(look, g, base + "/closed", 4)
 	t.eq([seen[1], [2, 3, 4].map(read)], [["closed", "closed", "closed"], ["two", "three", ""]], "also the one from closing, in a slot that was empty")
 	t.eq(DirAccess.get_files_at(file.call(2).get_base_dir()), PackedStringArray([file.call(2).get_file(), file.call(3).get_file()]), "nothing is left behind")
+	# Uchii ended while the slots held something else, and slot 4 was empty.
+	DirAccess.rename_absolute(file.call(2), file.call(2) + InGame.ASIDE)
+	SafeFile.write_text(file.call(4) + InGame.ASIDE, "")
+	for slot: int in [2, 4]:
+		t.put(file.call(slot), "closed")
+	InGame.tidy(g)
+	t.eq([[2, 3, 4].map(read), DirAccess.get_files_at(file.call(2).get_base_dir()).size()], [["two", "three", ""], 2], "all is put back at the next start, and no slot is left over")
+	# The game ends during it and starts again: that waits for the worker.
+	var slow := func() -> bool:
+		OS.delay_msec(400)
+		return false
+	var worker := Thread.new()
+	worker.start(func() -> void:
+		InGame._one_by_one.lock()
+		InGame._load_in_place(slow, g, file.call(2), 2)
+		InGame._one_by_one.unlock())
+	OS.delay_msec(150)
+	InGame.tidy(g)
+	worker.wait_to_finish()
+	t.eq([2, 3, 4].map(read), ["two", "three", ""], "a game that starts again meanwhile loses no state")
 	t.put(file.call(3) + InGame.ASIDE, "older")
 	InGame._load_in_place(look, g, file.call(2), 2)
 	t.eq([seen.size(), read.call(2), read.call(3)], [2, "two", "three"], "it loads nothing when it cannot be sure, and nothing is lost")
@@ -424,6 +446,11 @@ func speed_up() -> void:
 	t.eq(SpeedUp.dolphin(right, "Pad").values()[0], tab + " | toggle(Pause & `SDL/0/Pad:Button W`)", "Dolphin")
 	t.eq(SpeedUp.dolphin(view, "XInput Controller").values()[0].contains("XInput/0/Gamepad:Back"), WindowsEmulators.is_here(), "an Xbox controller on Windows")
 	t.eq(SpeedUp.dolphin_here("`Button S`", "XInput Controller"), "`Button A`" if WindowsEmulators.is_here() else "`Button S`", "and its buttons")
+	for pair: Array in [["`Button S` | `Shoulder L`", "`Button A` | `Shoulder L`"], ["Motor", "`Motor L` | `Motor R`"]]:
+		t.eq([SpeedUp.dolphin_names(pair[0], true), SpeedUp.dolphin_names(pair[1], false)], [pair[1], pair[0]], "names of buttons, both ways")
+	var pads := base + "/pads.ini"
+	EmulatorFiles.ini(pads, {}, {"GCPad1": {"Device": "XInput/0/Gamepad", "Buttons/A": "`Button Y`", "Main Stick/Up": "`Right Y+`"}})
+	t.eq(EmulatorSetup._dolphin_moved(pads, "GCPad1", ["Buttons/A", "Buttons/B", "Main Stick/Up"], "DualSense Wireless Controller"), {"Buttons/A": "`Button N`", "Main Stick/Up": "`Right Y+`"}, "another kind of controller keeps what the player chose")
 	t.eq(SpeedUp.dolphin(view, "").values()[0], tab, "without a controller only the keyboard")
 	var dir := base + "/fast"
 	t.eq([SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, view), SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, {})], [false, true, true, false], "off is written once, and only after it was on")
