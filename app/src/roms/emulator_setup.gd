@@ -28,6 +28,8 @@ class Start:
 	var border := ""
 	## The buttons for running fast, see SpeedUp.chosen.
 	var fast := {}
+	## The button all shortcuts are held with, "" when all are off.
+	var hold := ""
 	## And how fast, see FastSpeed.
 	var speed := FastSpeed.FASTEST
 	## The state to start with, see RomResume, or -1.
@@ -144,8 +146,12 @@ static func _dolphin(s: Start) -> PackedStringArray:
 		"Nunchuk/Stick/Up": "`Left Y+`", "Nunchuk/Stick/Down": "`Left Y-`", "Nunchuk/Stick/Left": "`Left X-`", "Nunchuk/Stick/Right": "`Left X+`", "Rumble/Motor": "Motor"}
 	EmulatorFiles.ini(user + "/Config/GCPadNew.ini", {"GCPad1": gc}, {"GCPad1": device} if s.pad != "" else {})
 	EmulatorFiles.ini(user + "/Config/WiimoteNew.ini", {"Wiimote1": wii}, {"Wiimote1": device} if s.pad != "" else {})
+	var hotkeys := user + "/Config/Hotkeys.ini"
+	if FileAccess.file_exists(hotkeys) and EmulatorFiles.read(hotkeys, "Hotkeys", SpeedUp.DOLPHIN_UNDO) == null:
+		# From before Uchii used it.
+		EmulatorFiles.ini(hotkeys, {}, {"Hotkeys": {SpeedUp.DOLPHIN_UNDO: "F12"}})
 	if SpeedUp.is_due(s.dir, s.fast):
-		EmulatorFiles.ini(user + "/Config/Hotkeys.ini", {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": SpeedUp.dolphin(s.fast, s.pad)})
+		EmulatorFiles.ini(hotkeys, {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": SpeedUp.dolphin(s.fast, s.pad)})
 	return PackedStringArray(["-u", user, "-b", "-e", s.rom])
 
 

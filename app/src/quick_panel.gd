@@ -99,7 +99,7 @@ func _pick() -> void:
 			_system.set_power(all[(all.find(_system.power) + 1) % all.size()])
 			ticked.emit()
 		"slot": _set_slot(slot + 1 if slot < int(_game.slots[1]) else int(_game.slots[0]))
-		"close_game", "load", "restart":
+		"close_game", "load", "restart", "undo":
 			# An empty slot has nothing to go back to.
 			if _ids[_at] == "load" and _saved() == 0:
 				return
@@ -179,6 +179,7 @@ func _game_rows() -> Array:
 				var at := _saved()
 				var when := "Empty" if at == 0 else InGame.ago(at, int(Time.get_unix_time_from_system())) if at > 0 else ""
 				out.append(["load", "clock-counter-clockwise", "Sure? Unsaved progress is lost" if _sure == "load" else "Load state", "" if _sure == "load" else when])
+			"undo": out.append(["undo", "arrow-elbow-left-up", "Sure? Unsaved progress is lost" if _sure == "undo" else "Undo load", ""])
 			"fast": out.append(["fast", "fast-forward", "Fast forward", "On" if _game.fast else "Off"])
 			"restart": out.append(["restart", "arrow-counter-clockwise", "Sure? Unsaved progress is lost" if _sure == "restart" else "Restart game", ""])
 			"menu": out.append(["menu", "list", "%s menu" % _game.menu, ""])

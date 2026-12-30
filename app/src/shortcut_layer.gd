@@ -1,9 +1,10 @@
 class_name ShortcutLayer
 extends Layer
-## Sets the two buttons to fast forward by pressing them: hold one, press the
-## other. While it is open every button belongs to it, so it reads the
+## Sets the two buttons of a shortcut by pressing them: hold one, press the
+## other. Or only the one to hold, which all shortcuts share. While it is open every button belongs to it, so it reads the
 ## controller itself and not what Pad makes of it.
 
+## `button` is "" when only the one to hold was asked for.
 signal chose(with: String, button: String)
 
 ## How long the new pair stays to be seen.
@@ -13,6 +14,9 @@ const SEEN := 0.9
 var _called: Dictionary
 ## The button that opens our quick settings in games can be one of them.
 var _right: bool
+## All shortcuts as they are, see Shortcuts.chosen, and the one to set.
+var _now: Dictionary
+var _what: String
 var _with := ""
 var _done := false
 var _first: PanelContainer
@@ -20,10 +24,12 @@ var _second: PanelContainer
 var _words: Label
 
 
-func _init(called: Dictionary, right: bool, now: Dictionary) -> void:
+func _init(called: Dictionary, right: bool, now: Dictionary, what: String) -> void:
 	super()
 	_called = called
 	_right = right
+	_now = now
+	_what = what
 	_dim(0.6)
 	var middle := CenterContainer.new()
 	middle.set_anchors_preset(PRESET_FULL_RECT)
@@ -37,7 +43,7 @@ func _init(called: Dictionary, right: bool, now: Dictionary) -> void:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 22)
 	card.add_child(list)
-	var title := Look.label("Press the buttons you want", 28, 900)
+	var title := Look.label("Press the buttons you want" if what != "" else "Press the button to hold", 28, 900)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	list.add_child(title)
 	var both := HBoxContainer.new()
@@ -45,14 +51,15 @@ func _init(called: Dictionary, right: bool, now: Dictionary) -> void:
 	both.add_theme_constant_override("separation", 16)
 	list.add_child(both)
 	_first = _place(both, 250)
-	both.add_child(Look.label("+", 30, 900, Look.c.muted))
-	_second = _place(both, 120)
+	if what != "":
+		both.add_child(Look.label("+", 30, 900, Look.c.muted))
+		_second = _place(both, 120)
 	_words = Look.label("", 18, 700, Look.c.muted)
 	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_words.custom_minimum_size = Vector2(560, 54)
 	list.add_child(_words)
-	_say("It is %s now.\nHold %s." % [SpeedUp.words(now, _called), _choices()])
+	_say("It is %s now.\n%s %s." % [Shortcuts.words(what, now, _called) if what != "" else _name(now.with), "Hold" if what != "" else "Press", _choices()])
 
 
 func hints() -> Array:
@@ -114,9 +121,9 @@ func _input(e: InputEvent) -> void:
 	if first != "":
 		_hold(first, e.is_pressed())
 		return
-	var second := SpeedUp.pressed_by(e)
+	var second := SpeedUp.pressed_by(e) if _what != "" else ""
 	if second != "" and _with != "":
-		_choose(second)
+		_try(second)
 	elif _is_back(e):
 		closed.emit()
 	elif _with != "" and _is_other(e):
@@ -139,14 +146,27 @@ func _hold(first: String, down: bool) -> void:
 	else:
 		_with = first
 		_fill(_first, _name(first), true)
+		if _what == "":
+			_choose("")
+			return
 		_say("Now press %s." % SpeedUp.all_buttons())
 		ticked.emit()
 
 
+## One button cannot do two things.
+func _try(second: String) -> void:
+	var other := Shortcuts.owner_of(second, _now)
+	if other not in ["", _what]:
+		_say("%s is %s already.\nPress another one." % [SpeedUp.button_name(second), Shortcuts.FOR[other]])
+		return
+	_choose(second)
+
+
 func _choose(second: String) -> void:
 	_done = true
-	_fill(_second, SpeedUp.button_name(second), true)
-	_say("Done. It works the next time you start a game.")
+	if second != "":
+		_fill(_second, SpeedUp.button_name(second), true)
+	_say("Done. It works the next time you start a game." + ("\nAll shortcuts use %s now." % _name(_with) if _with != _now.with else ""))
 	chose.emit(_with, second)
 	ticked.emit()
 	await get_tree().create_timer(SEEN).timeout

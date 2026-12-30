@@ -213,7 +213,7 @@ func in_game() -> void:
 	OS.execute("rm", ["-rf", ProjectSettings.globalize_path("user://saves/snes")])
 	t.eq([InGame.keys("dolphin", "save", 1), InGame.keys("dolphin", "save", 3), InGame.keys("melonds", "load", 8), InGame.keys("pcsx2", "load", 0)], [[50, 67], [50, 69], [74], [69]], "a key for each slot")
 	t.eq(InGame.about("pcsx2", g, false, 0).rows[0], "save", "PCSX2 chooses the slot in its own menu")
-	t.eq([InGame.about("dolphin", g, false, 1).rows, InGame.about("cemu", g, false, 0).rows, InGame.about("ppsspp", g, false, 0).rows], [["slot", "save", "load"], [], []], "others can do less, and nothing with the player's own settings")
+	t.eq([InGame.about("dolphin", g, false, 1).rows, InGame.about("cemu", g, false, 0).rows, InGame.about("ppsspp", g, false, 0).rows], [["slot", "save", "load", "undo"], [], []], "others can do less, and nothing with the player's own settings")
 	Prefs.write("emulators/settings", {})
 	t.eq([InGame.ago(100, 130), InGame.ago(0, 5 * 60), InGame.ago(0, 7300), InGame.ago(0, 90000), InGame.ago(0, 400000)], ["Just now", "5 min ago", "2 h ago", "Yesterday", "4 days ago"], "how long ago")
 
@@ -325,19 +325,19 @@ func resuming(g: Game) -> void:
 
 
 func speed_up() -> void:
-	t.eq([SpeedUp.chosen(true).with, SpeedUp.words(SpeedUp.chosen(true), SpeedUp.names(["Left Legion button", "Right Legion button"], true)), SpeedUp.words(SpeedUp.chosen(true), SpeedUp.names(["Left Legion button", "Right Legion button"], false))], ["right", "Menu + RT", "Right Legion button + RT"], "at first with the button for our quick settings")
+	t.eq([SpeedUp.chosen(true).with, _words(SpeedUp.chosen(true), SpeedUp.names(["Left Legion button", "Right Legion button"], true)), _words(SpeedUp.chosen(true), SpeedUp.names(["Left Legion button", "Right Legion button"], false))], ["right", "Menu + RT", "Right Legion + RT"], "at first with the button for our quick settings")
 	var view := SpeedUp.chosen(false)
-	t.eq([view, SpeedUp.words(view, SpeedUp.names([], false))], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first, where there is none")
+	t.eq([view, _words(view, SpeedUp.names([], false))], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first, where there is none")
 	Prefs.write("controls/fast_with", "right")
 	Prefs.write("controls/fast_how", "toggle")
 	Prefs.write("controls/fast_button", "x")
 	var right := SpeedUp.chosen(true)
-	t.eq([right.with, SpeedUp.chosen(false).with, SpeedUp.words(right, SpeedUp.names(["Left Legion button", "Right Legion button"], false))], ["right", "view", "Right Legion button + X"], "without that button it is View")
+	t.eq([right.with, SpeedUp.chosen(false).with, _words(right, SpeedUp.names(["Left Legion button", "Right Legion button"], false))], ["right", "view", "Right Legion + X"], "without that button it is View")
 	var swapped := SpeedUp.names(["Left Legion button", "Right Legion button"], true)
-	t.eq([SpeedUp.words(view, swapped), SpeedUp.words(right, swapped), swapped.menu], ["Left Legion button + RT", "Menu + X", "Right Legion button"], "swapped, it says which button to press")
-	var ra := SpeedUp.retroarch(view)
+	t.eq([_words(view, swapped), _words(right, swapped), swapped.menu], ["Left Legion + RT", "Menu + X", "Right Legion button"], "swapped, it says which button to press")
+	var ra := SpeedUp.retroarch(view, "view")
 	t.eq([ra.input_enable_hotkey_btn, ra.input_hold_fast_forward_axis, ra.input_toggle_fast_forward_axis], ["6", "+5", "nul"], "RetroArch")
-	ra = SpeedUp.retroarch(right)
+	ra = SpeedUp.retroarch(right, "right")
 	t.eq([ra.input_enable_hotkey, ra.input_enable_hotkey_btn, ra.input_toggle_fast_forward_btn, ra.input_hotkey_device_merge], ["pause", "nul", "2", "true"], "and with a key")
 	t.eq([SpeedUp.pcsx2(view).HoldTurbo, SpeedUp.pcsx2(right).ToggleTurbo, SpeedUp.pcsx2({}).HoldTurbo], ["SDL-0/Back & SDL-0/+RightTrigger", "Keyboard/Pause & SDL-0/FaceWest", "Keyboard/Period"], "PCSX2")
 	t.eq([SpeedUp.PCSX2_FIRST.SaveStateToSlot, SpeedUp.PCSX2_FIRST.LoadStateFromSlot, SpeedUp.PCSX2_FIRST.OpenPauseMenu], ["Keyboard/F1", "Keyboard/F3", "Keyboard/Escape"], "the keys the quick settings press are there")
@@ -355,3 +355,8 @@ func speed_up() -> void:
 	t.eq([SpeedUp.is_pressed(press, "rt"), SpeedUp.is_pressed(press, "x")], [true, false], "only the button that was chosen")
 	for id: String in ["with", "how", "button"]:
 		Prefs.write("controls/fast_" + id, Prefs.DEFAULTS["controls/fast_" + id])
+
+
+## The shortcut for fast forward in words.
+func _words(c: Dictionary, called: Dictionary) -> String:
+	return Shortcuts.words("fast", {"with": c.with, "fast": c}, called)

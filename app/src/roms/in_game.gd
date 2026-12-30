@@ -11,14 +11,15 @@ class_name InGame
 const SHIFT := 50
 const F1 := 67
 const F3 := 69
+const F12 := 96
 const ESCAPE := 9
 
 ## `{ emulator: { what: the command, or the keys } }`. Tried with each, see
 ## NOTES.md. Cemu has nothing of the kind.
 const ALL := {
 	"retroarch": {"save": "SAVE_STATE", "load": "LOAD_STATE_SLOT", "fast": "FAST_FORWARD", "restart": "RESET", "menu": "MENU_TOGGLE"},
-	"dolphin": {"save": [SHIFT, F1], "load": [F1]},
-	"melonds": {"save": [SHIFT, F1], "load": [F1]},
+	"dolphin": {"save": [SHIFT, F1], "load": [F1], "undo": [F12]},
+	"melonds": {"save": [SHIFT, F1], "load": [F1], "undo": [F12]},
 	"pcsx2": {"save": [F1], "load": [F3], "menu": [ESCAPE]},
 	"ppsspp": {"menu": [ESCAPE]},
 }
@@ -70,7 +71,7 @@ static func state_file(id: String, game: Game, slot: int) -> String:
 ## The keys for this, in that slot.
 static func keys(id: String, what: String, slot: int) -> Array:
 	var out: Array = ALL[id][what].duplicate()
-	if SLOTS.has(id):
+	if SLOTS.has(id) and what != "undo":
 		out[-1] += slot - 1
 	return out
 

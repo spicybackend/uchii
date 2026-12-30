@@ -26,12 +26,16 @@ var _preparing := false
 ## Counts, so that one that was called off starts nothing.
 var _drawing := 0
 var _border := ""
-## Asked at each start, see SpeedUp.chosen.
-var fast_buttons := func() -> Dictionary: return SpeedUp.chosen(false)
+## Asked at each start, see Shortcuts.chosen.
+var shortcuts := func() -> Dictionary: return Shortcuts.chosen(false)
 ## Where RetroArch hears us, see InGame, or "".
 var _door := ""
-## What it was when the game started: the emulator knows only that.
-var fast_now := {}
+## Those of the game that runs: the emulator knows only what it was then.
+var keys := {}
+## A state is being saved or loaded.
+var _busy := false
+## One was loaded, so there is something to undo.
+var _loaded := false
 ## The game runs faster than it should.
 var _fast := false
 ## The slot for states the player chose, and the one RetroArch is at.
@@ -145,8 +149,10 @@ func _launch() -> void:
 	s.known = library.known
 	s.bios = needed_bios(id)
 	s.border = _border
-	s.fast = fast_buttons.call()
-	fast_now = s.fast
+	keys = Shortcuts.here(shortcuts.call(), _choice)
+	s.hold = keys.with
+	s.fast = keys.fast
+	_loaded = false
 	s.speed = FastSpeed.chosen()
 	if _choice.begins_with("ra:"):
 		s.core = RetroArchSetup.find_core(_choice.trim_prefix("ra:"), library.installed.retroarch.kind == "flatpak")
@@ -212,11 +218,6 @@ func is_ours() -> bool:
 	return is_running() and Emulators.uses_ours(Emulators.program_of(_choice))
 
 
-## Whether the emulator knows the buttons of SpeedUp.
-func can_fast_forward() -> bool:
-	return is_ours() and Emulators.program_of(_choice) in SpeedUp.KNOWN_BY
-
-
 ## In this one RT does it without the other button.
 func fast_alone() -> bool:
 	return Emulators.program_of(_choice) == "melonds"
@@ -224,11 +225,39 @@ func fast_alone() -> bool:
 
 ## What the quick settings can do to the game now, see InGame.about.
 func about() -> Dictionary:
-	return InGame.about(_choice, game, _fast, _slot) if is_running() else {"rows": []}
+	if not is_running():
+		return {"rows": []}
+	var out := InGame.about(_choice, game, _fast, _slot)
+	if not _loaded:
+		out.rows.erase("undo")
+	return out
+
+
+## Saving or loading goes on: another one now could get mixed up with it.
+func is_busy() -> bool:
+	return _busy
+
+
+## RetroArch reads nothing we say as long as the first button is held.
+func hears_later() -> bool:
+	return Emulators.program_of(_choice) == "retroarch"
+
+
+## Saves or loads in the slot of the quick settings, without them.
+func by_button(what: String) -> void:
+	if is_ours() and not _busy:
+		do(what, -1, true)
+
+
+## In a window of its own the player may look at something else, and a key would
+## go there. In Game Mode there is only the game.
+func _is_in_front() -> bool:
+	var front := XWindows.front()
+	return front == -1 or EmulatorRun.is_part_of(front, _pid) or (front == 0 and ButtonMap.can_cover_games())
 
 
 ## One of those, in this slot.
-func do(what: String, slot: int) -> void:
+func do(what: String, slot: int, by_buttons := false) -> void:
 	var id := Emulators.program_of(_choice)
 	if slot >= 0:
 		_slot = slot
@@ -243,16 +272,30 @@ func do(what: String, slot: int) -> void:
 	var to := _slot
 	var of := game
 	var choice := _choice
-	if id == "retroarch" and what in ["save", "load"]:
+	var is_empty := id == "retroarch" and what == "load" and InGame.saved_at(id, game, to) == 0
+	if id == "retroarch" and what in ["save", "load"] and not is_empty:
 		_ra_slot = to
+	_busy = _busy or what in ["save", "load"]
+	var had := _loaded
+	_loaded = (had or (what == "load" and InGame.saved_at(id, game, to) != 0)) and what != "undo"
 	WorkerThreadPool.add_task(func() -> void:
+		if by_buttons and not _is_in_front():
+			print("the game is not in front")
+			set_deferred("_ra_slot", from)
+			set_deferred("_loaded", had)
+			set_deferred("_busy", false)
+			return
+		if what == "save":
+			StateBefore.keep(InGame.state_file(id, of, to))
 		if how is Array:
 			# The game is in front again only a moment after the panel has gone.
-			OS.delay_msec(250)
+			OS.delay_msec(0 if by_buttons else 250)
 			if not XWindows.press(InGame.keys(id, what, to)):
 				print("no key could be pressed")
 		elif door == "":
 			pass
+		elif is_empty:
+			InGame.tell(door, "SHOW_MSG Slot %d is empty" % to)
 		elif what == "save":
 			var at := InGame.save_in(door, of, from, to)
 			if at == -2:
@@ -263,7 +306,9 @@ func do(what: String, slot: int) -> void:
 		elif what == "load":
 			InGame.load_from(door, from, to)
 		elif not InGame.tell(door, how):
-			print("RetroArch did not hear it"))
+			print("RetroArch did not hear it")
+		if what in ["save", "load"]:
+			set_deferred("_busy", false))
 
 
 ## Ends the game that runs, gently, so that saves are written. Returns at

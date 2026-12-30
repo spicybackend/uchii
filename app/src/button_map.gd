@@ -91,8 +91,12 @@ var learning := false:
 	set(on):
 		learning = on
 		check()
-## The button that goes together with the right one, see SpeedUp.
-var goes_with := "rt"
+## The buttons that go together with the right one, see Shortcuts.
+var goes_with: Array = []
+## Uchii listens to the controller behind the game, see StateButtons.
+var hears := false
+## The right button is down now.
+var _is_down := false
 
 
 func _ready() -> void:
@@ -134,10 +138,19 @@ func device() -> Dictionary:
 func want(mode: String) -> void:
 	_want = mode
 	# Otherwise Uchii does not see the controller while a game is in front.
-	Input.ignore_joypad_on_unfocused_application = mode != "combo"
+	Input.ignore_joypad_on_unfocused_application = mode != "combo" and not (mode == "game" and hears)
 	if mode not in IN_GAME and _panel_open:
 		_end_panel()
 	_go()
+
+
+## When the right button went down in a game, -1 while it is up.
+func down_at() -> int:
+	return _down_at if _is_down else -1
+
+
+func is_panel_open() -> bool:
+	return _panel_open
 
 
 ## Looks again: other programs load maps too, and a controller that was away
@@ -252,6 +265,8 @@ func _work(mode: String) -> Dictionary:
 				ours = "away"
 			next = remapped(original, ours, Prefs.read("controls/swap_legion"))
 		if name_of(next) != name_of(now):
+			# With another map nobody may tell us that it was let go.
+			_is_down = false
 			if _call(d, ["LoadProfileFromYaml", "s", next]):
 				now = next
 			else:
@@ -368,14 +383,18 @@ func _listen() -> void:
 		match meaning(line):
 			"panel":
 				_down_at = Time.get_ticks_msec()
+				_is_down = true
 				if _want == "game":
 					_open_panel()
 			"let go":
+				_is_down = false
 				# The main thread knows of the other button, but it wakes up
 				# only now and then during a game: the time is taken here.
 				if _want == "combo" and Time.get_ticks_msec() - _down_at < SHORT:
 					_let_go.call_deferred(_down_at)
-			"map": _again.start.call_deferred()
+			"map":
+				_is_down = false
+				_again.start.call_deferred()
 
 
 func _let_go(down_at: int) -> void:
@@ -393,7 +412,7 @@ func _open_panel() -> void:
 
 ## In front of a game this is all Uchii does with the controller, see main.gd.
 func _input(e: InputEvent) -> void:
-	if _want == "combo" and SpeedUp.is_pressed(e, goes_with):
+	if _want == "combo" and goes_with.any(func(b: String) -> bool: return SpeedUp.is_pressed(e, b)):
 		_other_at = Time.get_ticks_msec()
 
 

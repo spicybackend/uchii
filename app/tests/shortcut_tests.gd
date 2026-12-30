@@ -61,10 +61,10 @@ func target(map: String, button: String) -> String:
 	return ""
 
 
-func layer(right := true) -> ShortcutLayer:
+func layer(right := true, what := "fast") -> ShortcutLayer:
 	chosen = []
 	ended = 0
-	var l := ShortcutLayer.new(SpeedUp.names(["Left Legion button", "Right Legion button"], true), right, SpeedUp.chosen(right))
+	var l := ShortcutLayer.new(SpeedUp.names(["Left Legion button", "Right Legion button"], true), right, Shortcuts.chosen(right), what)
 	l.chose.connect(func(with: String, button: String) -> void: chosen = [with, button])
 	l.closed.connect(func() -> void: ended += 1)
 	t.root.add_child(l)
@@ -109,6 +109,30 @@ func pressing() -> void:
 	l._input(key(KEY_ESCAPE))
 	t.eq(ended, 1, "the keyboard can go back")
 	l.queue_free()
+	Prefs.write("controls/fast_with", "right")
+	l = layer(true, "save")
+	t.eq(l._words.text.begins_with("It is Menu + X now."), true, "the page of another shortcut says its own")
+	l._input(key(KEY_F13))
+	l._input(pad(JOY_BUTTON_Y))
+	t.eq([chosen, l._done, l._words.text], [[], false, "Y is for loading already.\nPress another one."], "one button cannot do two things")
+	l._input(trigger(JOY_AXIS_TRIGGER_RIGHT))
+	t.eq([chosen, l._words.text.begins_with("RT is for fast forward already.")], [[], true], "not that of fast forward either")
+	l._input(pad(JOY_BUTTON_X))
+	t.eq([chosen, l._words.text.contains("All shortcuts")], [["right", "x"], false], "its own is fine")
+	l.queue_free()
+	l = layer(true, "save")
+	l._input(pad(JOY_BUTTON_BACK))
+	l._input(pad(JOY_BUTTON_A))
+	t.eq([chosen, l._words.text.ends_with("All shortcuts use Left Legion now.")], [["view", "a"], true], "another one to hold counts for all, and it says so")
+	l.queue_free()
+	l = layer(true, "")
+	t.eq(l._words.text, "It is Menu now.\nPress Left Legion, Right Legion or Menu.", "only the one to hold")
+	l._input(pad(JOY_BUTTON_X))
+	t.eq([chosen, ended], [[], 0], "nothing else counts there")
+	l._input(pad(JOY_BUTTON_START))
+	t.eq([chosen, l._done], [["menu", ""], true], "one press is enough")
+	l.queue_free()
+	Prefs.remove("controls/fast_with")
 
 
 func tables() -> void:

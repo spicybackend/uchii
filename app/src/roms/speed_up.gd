@@ -48,11 +48,6 @@ static func chosen(right: bool) -> Dictionary:
 	return {"how": how, "with": "view" if with == "right" and not right else with, "button": Prefs.read("controls/fast_button")}
 
 
-## What nobody changed.
-static func usual(right: bool) -> Dictionary:
-	return {"with": "right" if right else "view", "button": Prefs.DEFAULTS["controls/fast_button"]}
-
-
 static func is_pressed(e: InputEvent, button: String) -> bool:
 	if button == "rt":
 		return e is InputEventJoypadMotion and e.axis == JOY_AXIS_TRIGGER_RIGHT and e.axis_value > 0.3
@@ -100,19 +95,6 @@ static func button_name(button: String) -> String:
 	return ButtonIcons.word(BUTTONS[button])
 
 
-## In words, for the settings. `called`: see `names`.
-static func words(c: Dictionary, called: Dictionary) -> String:
-	return "Off" if c.is_empty() else "%s + %s" % [called[c.with], button_name(c.button)]
-
-
-## A sentence for the quick settings over a game. `alone`: RT does it by itself.
-static func reminder(c: Dictionary, called: Dictionary, alone: bool) -> String:
-	var both := "Hold %s and press %s" % [called[c.with], button_name(c.button)]
-	if alone:
-		both = ("Hold " if c.how == "hold" else "Press ") + ButtonIcons.word("rt")
-	return both + (" to fast forward" if c.how == "hold" else " to fast forward, and again to stop")
-
-
 ## Whether to write it. When the player turns it off, once more, to take it
 ## out; after that the emulator's own settings are left alone.
 static func is_due(dir: String, c: Dictionary) -> bool:
@@ -123,18 +105,20 @@ static func is_due(dir: String, c: Dictionary) -> bool:
 	return FileAccess.file_exists(mark) and DirAccess.remove_absolute(mark) == OK
 
 
-static func retroarch(c: Dictionary) -> Dictionary:
+## `hold`: the button to hold, also when only Uchii's own shortcuts use it.
+## While it is down RetroArch keeps all buttons from the game.
+static func retroarch(c: Dictionary, hold: String) -> Dictionary:
 	var out := {"input_enable_hotkey": "nul", "input_enable_hotkey_btn": "nul", "input_hotkey_device_merge": "false"}
 	for how: String in ["hold", "toggle"]:
 		for kind: String in ["btn", "axis"]:
 			out["input_%s_fast_forward_%s" % [how, kind]] = "nul"
-	if c.is_empty():
-		return out
-	if c.with == "right":
+	if hold == "right":
 		out.input_enable_hotkey = "pause"
 		out.input_hotkey_device_merge = "true"
-	else:
-		out.input_enable_hotkey_btn = RETROARCH[c.with]
+	elif hold != "":
+		out.input_enable_hotkey_btn = RETROARCH[hold]
+	if c.is_empty():
+		return out
 	if c.button == "rt":
 		out["input_%s_fast_forward_axis" % c.how] = "+5"
 	else:
@@ -176,8 +160,12 @@ static func dolphin(c: Dictionary, pad: String) -> Dictionary:
 	return {"Emulation Speed/Disable Emulation Speed Limit": keys}
 
 
+## Has a key only for what the quick settings do.
+const DOLPHIN_UNDO := "Other State Hotkeys/Undo Load State"
+
+
 static func dolphin_first() -> Dictionary:
-	var out := {"Device": "XInput2/0/Virtual core pointer", "General/Toggle Pause": "F10", "General/Stop": "Escape", "General/Toggle Fullscreen": "@(Alt+Return)", "General/Take Screenshot": "F9"}
+	var out := {"Device": "XInput2/0/Virtual core pointer", "General/Toggle Pause": "F10", "General/Stop": "Escape", "General/Toggle Fullscreen": "@(Alt+Return)", "General/Take Screenshot": "F9", DOLPHIN_UNDO: "F12"}
 	for i in range(1, 9):
 		out["Load State/Load State Slot %d" % i] = "F%d" % i
 		out["Save State/Save State Slot %d" % i] = "@(Shift+F%d)" % i

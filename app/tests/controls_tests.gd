@@ -53,7 +53,7 @@ func resetting() -> void:
 	all.sort()
 	covered.sort()
 	t.eq(covered, all, "every choice about the controls goes back")
-	var other := {"controls/icons": "nintendo", "controls/icons_colour": true, "controls/swap_confirm": true, "controls/own_menus": false, "controls/own_in_games": false, "controls/swap_legion": true, "controls/fast_how": "toggle", "controls/fast_with": "menu", "controls/fast_button": "a", "controls/fast_speed": 2.0}
+	var other := {"controls/icons": "nintendo", "controls/icons_colour": true, "controls/swap_confirm": true, "controls/own_menus": false, "controls/own_in_games": false, "controls/swap_legion": true, "controls/fast_how": "toggle", "controls/fast_with": "menu", "controls/fast_button": "a", "controls/save_button": "b", "controls/load_button": "off", "controls/fast_speed": 2.0}
 	for key: String in other:
 		Prefs.write(key, other[key])
 	Prefs.write("sound/on", false)
@@ -63,7 +63,7 @@ func resetting() -> void:
 	ControlsReset.run(ControlsReset.ALL)
 	t.eq([ControlsReset.is_needed(ControlsReset.ALL), Prefs.read("sound/on")], [false, false], "all of the controls, and nothing else")
 	Prefs.remove("sound/on")
-	t.eq(ControlsReset.words(Handheld.ALL["Lenovo Legion Go"], true), "These go back to how they were at first: the buttons on your Legion Go, the button that confirms, the button icons and their colours, and fast forward.", "said before")
+	t.eq(ControlsReset.words(Handheld.ALL["Lenovo Legion Go"], true), "These go back to how they were at first: the buttons on your Legion Go, the button that confirms, the button icons and their colours, and the shortcuts in emulated games.", "said before")
 	t.eq(ControlsReset.words({}, false), "These go back to how they were at first: the button that confirms, and the button icons and their colours.", "only what is there")
 
 
@@ -279,7 +279,7 @@ func page() -> void:
 	p.move(Vector2i.DOWN)
 	for one: Array in [["view", key(KEY_F14)], ["menu", key(KEY_F13)], ["left", pad(JOY_BUTTON_BACK)], ["right", pad(JOY_BUTTON_START)]]:
 		p._input(one[1])
-		t.eq([p._lit, p._tip().contains("fast forward")], [one[0], one[0] == "menu"], "lights up: " + one[0])
+		t.eq([p._lit, p._tip().contains("is for shortcuts")], [one[0], one[0] == "menu"], "lights up: " + one[0])
 	t.root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	await t.process_frame
 	t.eq(p._lit, "", "nothing stays down when another window comes")

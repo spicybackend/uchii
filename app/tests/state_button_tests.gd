@@ -1,0 +1,316 @@
+extends RefCounted
+## Saving and loading a state with two buttons in a game: which buttons, when
+## it counts, and what is kept.
+
+var t: SceneTree
+var base := OS.get_user_data_dir() + "/test-states"
+var did := []
+
+
+func _init(runner: SceneTree) -> void:
+	t = runner
+
+
+## Notes what it is asked for instead of doing it.
+class Player:
+	extends RomPlayer
+	var did: Array
+	var busy := false
+	var late := false
+
+	func is_busy() -> bool:
+		return busy
+
+	func hears_later() -> bool:
+		return late
+
+	func by_button(what: String) -> void:
+		did.append(what)
+
+
+func run() -> void:
+	OS.execute("rm", ["-rf", base])
+	_reset()
+	at_first()
+	from_before()
+	on_and_off()
+	holding_another()
+	page()
+	only_what_it_can()
+	settings_files()
+	replaced()
+	front()
+	await listening()
+	hold_ends()
+	_reset()
+	OS.execute("rm", ["-rf", base])
+
+
+func _reset() -> void:
+	ControlsReset.run(ControlsReset.ALL)
+
+
+func three(right := true) -> Array:
+	var c := Shortcuts.chosen(right)
+	return [c.with, c.fast.get("button", ""), c.save, c.load]
+
+
+# ---- which buttons
+
+
+func at_first() -> void:
+	t.eq(three(), ["right", "rt", "x", "y"], "with the handheld's own button all three are on")
+	t.eq(three(false), ["view", "rt", "", ""], "where the game sees the button too, states wait until they are wanted")
+	Prefs.write("controls/fast_with", "menu")
+	t.eq(three(), ["menu", "rt", "", ""], "also on a handheld")
+	_reset()
+
+
+## Choices from before there were buttons for states stay as they are.
+func from_before() -> void:
+	for button: String in ["x", "y"]:
+		Prefs.write("controls/fast_button", button)
+		t.eq(three(), ["right", button, "", ""], "fast forward with %s stays, and states start as off" % button)
+		Shortcuts.turn_on("save", true)
+		Shortcuts.turn_on("load", true)
+		var now := three()
+		t.eq([now[1], "" in now, now[2] != now[3], button in now.slice(2)], [button, false, true, false], "turned on they get free buttons")
+		_reset()
+	Prefs.write("controls/fast_button", "a")
+	t.eq(three(), ["right", "a", "x", "y"], "any other leaves them theirs")
+	_reset()
+
+
+func on_and_off() -> void:
+	Prefs.write("controls/fast_how", "off")
+	t.eq(three(), ["right", "", "x", "y"], "fast forward off leaves the others on")
+	Shortcuts.turn_off("save")
+	Shortcuts.next_fast(true)
+	t.eq(three(), ["right", "rt", "", "y"], "and saving off leaves the others on")
+	Shortcuts.turn_on("save", true)
+	t.eq([three(), ControlsReset.is_needed(ControlsReset.SHORTCUTS)], [["right", "rt", "x", "y"], false], "on again as at first")
+	# Its button is given away while it is off.
+	Prefs.write("controls/fast_how", "off")
+	Shortcuts.choose("save", "right", "rt", true)
+	Shortcuts.next_fast(true)
+	t.eq(three(), ["right", "rb", "rt", "y"], "coming back it takes a free one")
+	_reset()
+	Shortcuts.turn_on("load", false)
+	t.eq(three(false), ["view", "rt", "", "y"], "with View when the player wants it")
+	_reset()
+	# From a file that was changed by hand.
+	Prefs.write("controls/save_button", "rt")
+	Prefs.write("controls/load_button", "nonsense")
+	t.eq(three(), ["right", "rt", "", ""], "never two for one button")
+	Prefs.write("controls/save_button", "b")
+	Prefs.write("controls/load_button", "b")
+	t.eq(three(), ["right", "rt", "b", ""], "nor two for states")
+	_reset()
+	Prefs.write("controls/save_button", "y")
+	t.eq(three(), ["right", "rt", "y", ""], "what the player chose goes before what is usual")
+	_reset()
+
+
+func holding_another() -> void:
+	Shortcuts.hold("view", true)
+	t.eq(three(), ["view", "rt", "x", "y"], "what was on stays on with another button to hold")
+	Shortcuts.hold("right", true)
+	t.eq(three(), ["right", "rt", "x", "y"], "and back")
+	Shortcuts.turn_off("load")
+	Shortcuts.choose("fast", "menu", "b", true)
+	t.eq(three(), ["menu", "b", "x", ""], "and what was off stays off")
+	_reset()
+
+
+func page() -> void:
+	var buttons := ButtonMap.new()
+	var opened := []
+	var tools := SettingsTools.new()
+	tools.menu = func(title: String, rows: Callable, _pick: Callable, _bright: bool, note: Variant) -> void: opened.append([title, rows.call(), note.call() if note is Callable else note])
+	tools.open = func(l: Layer) -> void: opened.append(l)
+	var p := ShortcutSettings.new(tools, buttons)
+	t.eq([p.row().value, p.rows().map(func(r: Array) -> Array: return [r[0], r[3]])], ["With View", [["hold", "View"], ["fast", "View + RT"], ["save", "Off"], ["load", "Off"]]], "one page for all three")
+	t.eq(p.rows()[2][4].below, "In RetroArch, Dolphin, melonDS and PCSX2", "it says where states work")
+	p.picked("save")
+	t.eq([opened[-1][0], opened[-1][1].size()], ["Save state", 1], "off, there are no buttons to set")
+	p.state_picked("on", "save")
+	t.eq([p.rows()[2][3], p.state_rows("save").size(), p.rows()[-1][0]], ["View + X", 2, "usual"], "turned on")
+	t.eq(p._about_state("save").contains("Some games react"), true, "and a word about the game")
+	p.state_picked("on", "save")
+	t.eq(p.rows()[2][3], "Off", "and off")
+	p.fast_picked("how")
+	p.fast_picked("how")
+	t.eq([p.row().value, p.rows()[1][3], p.fast_rows().size()], ["Off", "Off", 2], "all of them off")
+	p.picked("usual")
+	p.fast_picked("how")
+	t.eq(three(false), ["view", "rt", "", ""], "the usual ones again")
+	for what: String in ["hold", "fast"]:
+		p.picked(what)
+	p.state_picked("buttons", "load")
+	var l: ShortcutLayer = opened[-1]
+	t.eq([opened[-3]._what, l._what, buttons.learning], ["", "load", true], "each is set by pressing")
+	l.chose.emit("menu", "b")
+	t.eq(three(false), ["menu", "rt", "", "b"], "and saved")
+	opened[-3].chose.emit("view", "")
+	t.eq(three(false), ["view", "rt", "", "b"], "the one to hold alone")
+	for one: Variant in opened:
+		if one is Layer:
+			one.free()
+	buttons.free()
+	_reset()
+
+
+func only_what_it_can() -> void:
+	var c := Shortcuts.chosen(true)
+	Prefs.write("emulators/settings", {"retroarch": "ours", "ppsspp": "ours", "cemu": "ours", "dolphin": "own"})
+	var got := func(choice: String) -> Array:
+		var h := Shortcuts.here(c, choice)
+		return [h.with, h.fast.get("button", ""), h.save, h.load]
+	t.eq([got.call("ra:snes9x"), got.call("ppsspp"), got.call("cemu"), got.call("dolphin")], [["right", "rt", "x", "y"], ["right", "rt", "", ""], ["", "", "", ""], ["", "", "", ""]], "each emulator only what it can, and nothing with the player's own settings")
+	c.fast = {}
+	t.eq([got.call("ra:snes9x"), got.call("ppsspp")], [["right", "", "x", "y"], ["", "", "", ""]], "without fast forward")
+	Prefs.write("emulators/settings", {})
+
+
+# ---- what the emulators are told
+
+
+func settings_files() -> void:
+	var off := SpeedUp.retroarch({}, "right")
+	t.eq([off.input_enable_hotkey, off.input_hold_fast_forward_axis], ["pause", "nul"], "RetroArch keeps the buttons from the game without fast forward too")
+	t.eq(SpeedUp.retroarch({}, "").input_enable_hotkey, "nul", "and leaves them alone when all are off")
+	t.eq([InGame.keys("dolphin", "undo", 4), InGame.keys("melonds", "undo", 1)], [[96], [96]], "undo has one key, whatever the slot")
+	t.eq(SpeedUp.dolphin_first()[SpeedUp.DOLPHIN_UNDO], "F12", "and Dolphin knows it")
+	var s := EmulatorSetup.Start.new()
+	s.game = Game.new()
+	s.rom = "/roms/x"
+	s.dir = base + "/dolphin"
+	s.saves = base + "/saves"
+	var file := s.dir + "/user/Config/Hotkeys.ini"
+	t.put(file, "[Hotkeys]\nGeneral/Stop = Escape\n")
+	EmulatorSetup.arguments("dolphin", s)
+	t.eq(EmulatorFiles.read(file, "Hotkeys", SpeedUp.DOLPHIN_UNDO), "F12", "one set up before gets it too")
+	EmulatorFiles.ini(file, {}, {"Hotkeys": {SpeedUp.DOLPHIN_UNDO: "F11"}})
+	EmulatorSetup.arguments("dolphin", s)
+	t.eq(EmulatorFiles.read(file, "Hotkeys", SpeedUp.DOLPHIN_UNDO), "F11", "but not over the player's own")
+
+
+## The state that is replaced stays, one step back.
+func replaced() -> void:
+	var state := base + "/saves/snes/states/Made-up (World) v1.2.state"
+	var kept := func(n: String) -> String: return FileAccess.get_file_as_string(StateBefore.file(state + n)) if FileAccess.file_exists(StateBefore.file(state + n)) else ""
+	StateBefore.keep("")
+	StateBefore.keep(state)
+	t.eq(DirAccess.dir_exists_absolute(base + "/saves/snes/replaced"), false, "a first save replaces nothing")
+	t.put(state, "one")
+	StateBefore.keep(state)
+	t.put(state, "two")
+	t.eq([kept.call(""), StateBefore.file(state).contains("/states/")], ["one", false], "kept, and in no slot")
+	t.put(base + "/saves/snes/replaced/Made-up (World).state", "another game")
+	t.put(state + "3", "three")
+	StateBefore.keep(state + "3")
+	t.eq([kept.call(""), kept.call("3")], ["", "three"], "one for a game")
+	t.eq([FileAccess.file_exists(base + "/saves/snes/replaced/Made-up (World).state"), DirAccess.get_files_at(base + "/saves/snes/replaced").size()], [true, 2], "others keep theirs")
+
+
+func front() -> void:
+	t.eq(XWindows.front(""), -1, "without an X server nobody can say who is in front")
+	t.put(base + "/proc/30/stat", "30 (a b) c) S 20 30")
+	t.put(base + "/proc/20/stat", "20 (bwrap) S 10 20")
+	t.put(base + "/proc/10/stat", "10 (uchii) S 1 10")
+	var part := func(pid: int, top: int) -> bool: return EmulatorRun.is_part_of(pid, top, base + "/proc")
+	t.eq([part.call(30, 20), part.call(20, 20), part.call(10, 20), part.call(99, 20), part.call(0, 0)], [true, true, false, false, false], "a window of the emulator, and not of another program")
+
+
+# ---- when it counts
+
+
+func pad(index: JoyButton, down := true) -> InputEventJoypadButton:
+	var e := InputEventJoypadButton.new()
+	e.button_index = index
+	e.pressed = down
+	return e
+
+
+func listening() -> void:
+	var buttons := ButtonMap.new()
+	var player := Player.new()
+	player.did = did
+	player.keys = Shortcuts.chosen(true)
+	var s := StateButtons.new(player, buttons)
+	var press := func(b: JoyButton) -> Array:
+		did.clear()
+		s._input(pad(b))
+		s._input(pad(b, false))
+		return did.duplicate()
+	var again := func() -> void: s._last = -StateButtons.AGAIN
+	# Only as if: nothing here is a real controller.
+	buttons._is_down = true
+	buttons._down_at = 0
+	t.eq(press.call(JOY_BUTTON_X), [], "nothing without a game of ours in front")
+	s.listens = true
+	t.eq(press.call(JOY_BUTTON_X), ["save"], "held, and the other pressed")
+	t.eq([press.call(JOY_BUTTON_X), press.call(JOY_BUTTON_Y)], [[], []], "presses within a second count once")
+	again.call()
+	t.eq([press.call(JOY_BUTTON_Y), press.call(JOY_BUTTON_B)], [["load"], []], "the other one loads, and the rest do nothing")
+	again.call()
+	player.busy = true
+	t.eq(press.call(JOY_BUTTON_Y), [], "not while the last one goes on")
+	player.busy = false
+	buttons._panel_open = true
+	t.eq(press.call(JOY_BUTTON_Y), [], "not under the quick settings")
+	buttons._panel_open = false
+	buttons._is_down = false
+	t.eq([press.call(JOY_BUTTON_X), press.call(JOY_BUTTON_Y)], [[], []], "alone they are the game's")
+	# Both came since Uchii last looked.
+	buttons._is_down = true
+	buttons._down_at = Time.get_ticks_msec() + 5
+	t.eq(press.call(JOY_BUTTON_Y), [], "loading needs to know which was first")
+	t.eq(press.call(JOY_BUTTON_X), ["save"], "saving does not")
+	buttons._down_at = 0
+	again.call()
+	player.late = true
+	t.eq([press.call(JOY_BUTTON_X), press.call(JOY_BUTTON_Y)], [[], []], "RetroArch hears us only later")
+	s._process(0.1)
+	t.eq(did, [], "so it waits as long as the button is held")
+	buttons._is_down = false
+	s._process(0.1)
+	s._process(0.1)
+	t.eq(did, ["save"], "and does the first of them, once")
+	again.call()
+	buttons._is_down = true
+	press.call(JOY_BUTTON_Y)
+	s.listens = false
+	buttons._is_down = false
+	s._process(0.1)
+	t.eq(did, [], "nothing is left over when the game is not in front any more")
+	player.keys = {}
+	s.listens = true
+	t.eq(press.call(JOY_BUTTON_X), [], "nor before a game started")
+	for one: Node in [s, player, buttons]:
+		one.free()
+	await t.process_frame
+
+
+## The button beside the screen, as InputPlumber tells it.
+func hold_ends() -> void:
+	var b := ButtonMap.new()
+	b._want = "combo"
+	b.goes_with = ["rt", "x", "y"]
+	b._down_at = 5
+	b._input(pad(JOY_BUTTON_Y))
+	t.eq(b._other_at > b._down_at, true, "after any of them the quick settings stay closed")
+	b._other_at = 0
+	b._input(pad(JOY_BUTTON_A))
+	t.eq([b._other_at, b.down_at()], [0, -1], "and others do not matter")
+	# The map of this computer is left alone.
+	b._busy = true
+	b.hears = true
+	b.want("game")
+	t.eq(Input.ignore_joypad_on_unfocused_application, false, "with View it listens behind the game")
+	b.want("away")
+	t.eq(Input.ignore_joypad_on_unfocused_application, true, "and nowhere else")
+	b.hears = false
+	b.want("game")
+	t.eq(Input.ignore_joypad_on_unfocused_application, true, "nor in a game without shortcuts")
+	b.free()

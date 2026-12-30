@@ -68,9 +68,9 @@ func words() -> void:
 		use(one[0])
 		var first := {"how": "hold", "with": "view", "button": "rt"}
 		var right := {"how": "hold", "with": "right", "button": "x"}
-		t.eq([Pad.word("accept"), Pad.word("options"), SpeedUp.words(first, SpeedUp.names([], false)), SpeedUp.words(right, SpeedUp.names(LEGION, true))], one.slice(1), "in words on " + one[0])
-		t.eq([SpeedUp.words(first, SpeedUp.names(LEGION, true)), SpeedUp.names(LEGION, false).right], ["Left Legion button + " + ButtonIcons.word("rt"), "Right Legion button"], "the buttons beside the screen keep their names")
-		t.eq([SpeedUp.retroarch(right).input_hold_fast_forward_btn, SpeedUp.pcsx2(first).HoldTurbo], ["2", "SDL-0/Back & SDL-0/+RightTrigger"], "the emulators keep their numbers")
+		t.eq([Pad.word("accept"), Pad.word("options"), _words(first, SpeedUp.names([], false)), _words(right, SpeedUp.names(LEGION, true))], one.slice(1), "in words on " + one[0])
+		t.eq([_words(first, SpeedUp.names(LEGION, true)), SpeedUp.names(LEGION, false).right], ["Left Legion + " + ButtonIcons.word("rt"), "Right Legion button"], "the buttons beside the screen keep their names")
+		t.eq([SpeedUp.retroarch(right, right.with).input_hold_fast_forward_btn, SpeedUp.pcsx2(first).HoldTurbo], ["2", "SDL-0/Back & SDL-0/+RightTrigger"], "the emulators keep their numbers")
 	use("nintendo", true)
 	t.eq([Pad.word("accept"), Pad.word("back")], ["A", "B"], "on Nintendo's the right button is A")
 	over()
@@ -165,3 +165,8 @@ func last_used() -> void:
 	t.eq(pad._device, 5, "presses meant for a game do not count")
 	pad.free()
 	over()
+
+
+## The shortcut for fast forward in words.
+func _words(c: Dictionary, called: Dictionary) -> String:
+	return Shortcuts.words("fast", {"with": c.with, "fast": c}, called)

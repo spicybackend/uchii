@@ -38,10 +38,15 @@ const DEFAULTS := {
 	"controls/own_in_games": true,
 	## Those two trade places with View and Menu, in games too.
 	"controls/swap_legion": false,
-	## The buttons that make an emulated game run fast, see SpeedUp.
+	## The buttons that make an emulated game run fast, see SpeedUp. The one to
+	## hold is that of all shortcuts.
 	"controls/fast_how": "hold",
 	"controls/fast_with": "right",
 	"controls/fast_button": "rt",
+	## The ones for saving and loading a state go with the same button, see
+	## Shortcuts. One of SpeedUp.BUTTONS, "off", or "usual".
+	"controls/save_button": "usual",
+	"controls/load_button": "usual",
 	## How fast that is, one of FastSpeed.ALL. 0 is as fast as it goes.
 	"controls/fast_speed": 0.0,
 	## Square covers from SteamGridDB, once there is a key for it.

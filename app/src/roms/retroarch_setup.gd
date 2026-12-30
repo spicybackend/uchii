@@ -60,8 +60,8 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 		# It would start with the slot of the game before.
 		"state_slot": str(maxi(0, s.slot)),
 	})
-	if SpeedUp.is_due(s.dir, s.fast):
-		set_now.merge(SpeedUp.retroarch(s.fast))
+	if SpeedUp.is_due(s.dir, s.fast if s.hold == "" else {"with": s.hold}):
+		set_now.merge(SpeedUp.retroarch(s.fast, s.hold))
 	EmulatorFiles.ini(now, {}, {"": _quoted(set_now)})
 	var at := PackedStringArray(["--entryslot=%d" % s.slot]) if s.slot >= 0 else PackedStringArray()
 	return PackedStringArray(["--config", config, "--appendconfig", now, "--fullscreen"]) + at + PackedStringArray(["-L", s.core, s.rom])

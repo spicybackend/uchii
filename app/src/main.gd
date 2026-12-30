@@ -8,8 +8,8 @@ enum { LOADING, HOME, MOVING, STARTING, PLAYING }
 const BUSY := 6900
 const RESTING := 33000
 const AWAY := 250000
-## The same while a game uses the right button together with others, which has
-## to be noticed at once.
+## The same while Uchii listens for buttons behind a game, which has to be
+## noticed at once.
 const AWAY_COMBO := 40000
 
 ## A look for a newer version by itself waits so many seconds after the start,
@@ -68,6 +68,7 @@ var _romm_menus: RommMenus
 var _is_stale := false
 var _rom_menus: RomMenus
 var _player := RomPlayer.new()
+var _state_buttons := StateButtons.new(_player, _buttons)
 var _installer := FlatpakInstall.new()
 var _covers := RomCovers.new()
 var _activity := Activity.new()
@@ -150,7 +151,7 @@ func _ready() -> void:
 		_roms.look()
 	_settings = SettingsDesk.new(_settings_tools(), _buttons, _roms, _rom_menus, _romm, _news, _reports)
 	_settings.help.after_reset = _all_reset
-	_player.fast_buttons = _settings.controls.fast_buttons
+	_player.shortcuts = _settings.controls.in_games.shortcuts
 	add_child(_covers)
 	add_child(_romm_covers)
 	add_child(_romm_download)
@@ -164,6 +165,7 @@ func _ready() -> void:
 	_installer.done.connect(func(_what: String, _problem: String) -> void: _roms.look())
 	_player.library = _roms
 	add_child(_player)
+	add_child(_state_buttons)
 	_player.says.connect(func(text: String) -> void:
 		if _starting:
 			_starting.say(text))
@@ -232,15 +234,19 @@ func _ready() -> void:
 
 ## The right button works together with others in the game that runs now.
 func _is_combo() -> bool:
-	return _started != null and _started.store == "rom" and _player.is_ours() and _player.fast_now.get("with") == "right"
+	return _started != null and _started.store == "rom" and _player.is_ours() and _player.keys.get("with") == "right"
 
 
-## How to fast forward the game that runs, said in the quick settings over it.
-func _fast_reminder() -> String:
-	var c := _player.fast_now
-	if c.is_empty() or not _player.can_fast_forward():
-		return ""
-	return SpeedUp.reminder(c, _settings.controls.hold_names(), _player.fast_alone())
+## Uchii itself listens for buttons in the game that runs.
+func _has_state_buttons() -> bool:
+	return _started != null and _started.store == "rom" and _player.is_ours() and (_player.keys.save != "" or _player.keys.load != "")
+
+
+## A window nobody sees may only draw once a second, and Uchii would wait for
+## that each time. So it does not draw while it has to hear buttons at once.
+func _listen_behind(on: bool) -> void:
+	RenderingServer.render_loop_enabled = not on
+	_state_buttons.listens = on and _has_state_buttons()
 
 
 ## Steam's menus only have something to say about games of its own. In others
@@ -250,7 +256,7 @@ func _game_under_panel() -> Dictionary:
 	var about := {"rows": []}
 	if store == "rom":
 		about = _player.about()
-		about.hint = _fast_reminder()
+		about.hint = Shortcuts.reminder(_player.keys, _settings.controls.in_games.hold_names(), _player.fast_alone()) if _player.is_running() else ""
 	return {"steam": store == "steam", "about": about}
 
 
@@ -269,13 +275,17 @@ func _notification(what: int) -> void:
 			elif state == HOME:
 				_start_watch.left()
 			_pad.keys_only = state == PLAYING
-			_buttons.goes_with = _player.fast_now.get("button", "rt")
+			_buttons.hears = state == PLAYING and _has_state_buttons()
+			_buttons.goes_with = Shortcuts.used(_player.keys) if _is_combo() else []
 			_buttons.want(("combo" if _is_combo() else "game") if state == PLAYING else "away")
-			OS.low_processor_usage_mode_sleep_usec = AWAY_COMBO if state == PLAYING and _is_combo() else AWAY
+			var listens := state == PLAYING and (_is_combo() or _buttons.hears)
+			_listen_behind(listens)
+			OS.low_processor_usage_mode_sleep_usec = AWAY_COMBO if listens else AWAY
 		NOTIFICATION_APPLICATION_FOCUS_IN:
 			_wake()
 			_activity.away = false
 			_pad.keys_only = false
+			_listen_behind(false)
 			_buttons.want("front")
 			if state == PLAYING and _player.is_running():
 				# Emulators change windows while they start.
@@ -1091,6 +1101,7 @@ func _go_home() -> void:
 	state = HOME
 	# Coming back can happen while the window is busy, and then nothing may move.
 	_place_pill.call_deferred()
+	_listen_behind(false)
 	_play_quietly(false)
 	_tick()
 	_banner.linger()

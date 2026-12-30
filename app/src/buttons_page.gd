@@ -103,14 +103,10 @@ static func layout_words(id: String, both: String, over: bool) -> Array:
 	return ["In games, View and Menu open %s." % opens, "%s are the game's View and Menu." % (both.left(1).to_upper() + both.substr(1))]
 
 
-## The button for quick settings also fast forwards, see SpeedUp.
-func _fast() -> Dictionary:
-	var c := SpeedUp.chosen(_opens_over_games())
-	return c if c.get("with") == "right" else {}
-
-
-func _fast_button() -> String:
-	return ButtonIcons.word(SpeedUp.BUTTONS[_fast().button], "xbox")
+## The button for quick settings is also held for shortcuts.
+func _is_held_too() -> bool:
+	var c := Shortcuts.chosen(_opens_over_games())
+	return c.with == "right" and not Shortcuts.used(c).is_empty()
 
 
 func _tip() -> String:
@@ -120,9 +116,9 @@ func _tip() -> String:
 		return "Press one of the four, and it lights up."
 	var what: Array = _does()[_lit]
 	var out := ExtraButtons.sentence(Handheld.in_words(_device, _lit), what)
-	if what[1] != "quick" or _fast().is_empty():
+	if what[1] != "quick" or not _is_held_too():
 		return out.replace(". ", ".\n")
-	return out + "\nIn emulated games, press it briefly. Hold it and press %s to fast forward." % _fast_button()
+	return out + "\nIn emulated games, press it briefly. Holding it is for shortcuts."
 
 
 ## On the screen of the drawing: what the player has to know before the rest.
@@ -395,7 +391,7 @@ func _draw_rows() -> void:
 	for id: String in _rows():
 		match id:
 			"menus": list.add_child(_row(id, "house-simple", "In Uchii", "Uchii's menus" if Prefs.read("controls/own_menus") else "Steam's menus"))
-			"games": list.add_child(_row(id, "sliders-horizontal", "Quick settings in games", "Uchii's" if Prefs.read("controls/own_in_games") else "Steam's", "" if _fast().is_empty() else "Emulated games: a short press. With %s: fast forward." % _fast_button()))
+			"games": list.add_child(_row(id, "sliders-horizontal", "Quick settings in games", "Uchii's" if Prefs.read("controls/own_in_games") else "Steam's", "Emulated games: a short press. Held: shortcuts." if _is_held_too() else ""))
 			"reset": list.add_child(_row(id, "arrow-counter-clockwise", "Reset these buttons", "" if ControlsReset.is_needed(ControlsReset.BUTTONS) else "Nothing to reset"))
 	_put(card, Vector2(EDGE + _half() + GAP, LOWER), Vector2(_half(), 266))
 
