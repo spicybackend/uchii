@@ -82,7 +82,11 @@ func counting() -> void:
 	now += 10000
 	l.begin("stores")
 	l.done("stores", more + ([_game("steam", "3", "Late")] as Array[Game]))
-	t.eq([said.call(), a.earlier[0].title], [["", ""], "One new game"], "found without being asked: in the list, without words")
+	t.eq(said.call(), ["One new game", "Late"], "found without being asked: that is news too")
+	a.see()
+	l.begin("stores")
+	l.done("stores", more + ([_game("steam", "3", "Late")] as Array[Game]))
+	t.eq(said.call(), ["", ""], "a look by itself that finds nothing says nothing")
 	l.ask(["roms"], func() -> Array: return ["12 games for Dreamcast", "Classics"])
 	l.done("roms", [] as Array[Game])
 	t.eq(said.call()[0], "12 games for Dreamcast", "other words for an answer")

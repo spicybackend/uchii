@@ -122,7 +122,7 @@ static func remove(key: String) -> void:
 	var at := key.split("/")
 	if _file.has_section_key(at[0], at[1]):
 		_file.erase_section_key(at[0], at[1])
-		_file.save(FILE)
+		SafeFile.write_text(FILE, _file.encode_to_text())
 	_lock.unlock()
 
 

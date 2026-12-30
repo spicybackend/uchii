@@ -79,7 +79,7 @@ func _end() -> void:
 		_activity.end(ID, "good", words[0], words[1])
 	elif not new.is_empty():
 		_activity.drop(ID)
-		_activity.add("new/%d" % Time.get_ticks_usec(), _found(new), asked)
+		_activity.add("new/%d" % Time.get_ticks_usec(), _found(new))
 	elif asked:
 		# An answer, but nothing to remember.
 		_activity.drop(ID)

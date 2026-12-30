@@ -1,7 +1,8 @@
 class_name ActivityFeed
 extends RefCounted
 ## Tells Activity what each part of Uchii is busy with and what came of it, in
-## words for the player. What Uchii starts by itself ends without a word.
+## words for the player. What Uchii starts by itself ends without a word, except
+## for new games, see GameLooks.
 
 var trouble: Trouble
 ## Opens the page of a system.

@@ -8,8 +8,8 @@ signal changed
 
 ## What needs the player then, and why it matters.
 const REFUSED := {
-	"steamgriddb": ["SteamGridDB key not accepted", "Covers cannot be fetched until then"],
-	"retro": ["RetroAchievements key not accepted", "Your points cannot be updated until then"],
+	"steamgriddb": ["SteamGridDB key not accepted", "Put in a new key to get covers again"],
+	"retro": ["RetroAchievements key not accepted", "Put in a new key to update your points"],
 	"romm": ["Your RomM server turned Uchii away", "Connect it again to see its games"],
 }
 
