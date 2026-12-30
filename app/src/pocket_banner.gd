@@ -63,11 +63,13 @@ func _init(loader: Art) -> void:
 
 func _add_play() -> void:
 	_play_text = Look.label("Open" if game and game.is_system() else "Play", 19, 900, Look.on_accent)
-	_play = Look.pill([Look.glyph(Pad.glyph("accept"), Look.on_accent, Color.WHITE if Look.on_accent == Look.INK else Look.INK), _play_text], 46, Look.c.accent, 10, 24)
+	_play = Look.pill([HintButton.new("accept", Look.on_accent, Color.WHITE if Look.on_accent == Look.INK else Look.INK), _play_text], 46, Look.c.accent, 10, 24)
 	_play.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
 			play.emit())
 	add_child(_play)
+	# A key can be wider than a button.
+	_play.minimum_size_changed.connect(_place)
 
 
 ## Takes on another accent colour.
@@ -76,6 +78,7 @@ func recolour() -> void:
 	_add_play()
 	_play.visible = was.visible
 	_play.modulate = was.modulate
+	_play.mouse_filter = was.mouse_filter
 	remove_child(was)
 	was.queue_free()
 	_place()
@@ -141,6 +144,7 @@ func _show_shape(g: Game) -> void:
 ## Play belongs to the game's own tile: hidden while on a widget or a slot.
 func offer_play(on: bool) -> void:
 	_play.modulate.a = 1.0 if on else 0.0
+	_play.mouse_filter = MOUSE_FILTER_STOP if on else MOUSE_FILTER_IGNORE
 
 
 ## Counts the moment again, after a menu or a game.

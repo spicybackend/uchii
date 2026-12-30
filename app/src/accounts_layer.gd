@@ -88,7 +88,10 @@ func _is_pairing() -> bool:
 
 
 func move(way: Vector2i) -> void:
-	var to := clampi(_at + way.y, 0, _rows.size() - 1)
+	_go(clampi(_at + way.y, 0, _rows.size() - 1))
+
+
+func _go(to: int) -> void:
 	if to != _at:
 		_at = to
 		_mark()
@@ -226,7 +229,10 @@ func _row(i: int) -> Control:
 		if clicked(e):
 			_at = i
 			_mark()
-			ticked.emit())
+			ticked.emit()
+			if Mouse.in_use:
+				press("accept"))
+	on_hover(p, _go.bind(i))
 	_rows.append(p)
 	return p
 

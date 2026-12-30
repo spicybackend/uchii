@@ -49,7 +49,8 @@ func _ready() -> void:
 func hints() -> Array:
 	if _at >= 0:
 		return [["back", "Back to letters"], ["accept", "Show its artwork"]]
-	return [["back", "Close"], ["options", "Delete"], ["page_left", "Clear"], ["accept", "Type"]]
+	# With a keyboard Enter is for the results: the letters are typed.
+	return [["back", "Close"], ["options", "Delete"], ["page_left", "Clear"], ["menu", "First result"] if KeyHints.on else ["accept", "Type"]]
 
 
 func _empty() -> void:
@@ -78,6 +79,7 @@ func refresh() -> void:
 	_pad.position = Vector2(36, 126)
 	_pad.typed.connect(_type)
 	_pad.erased.connect(_erase)
+	_pad.hovered.connect(_go.bind(-1))
 	add_child(_pad)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 8)
@@ -115,6 +117,9 @@ func press(action: String) -> void:
 				closed.emit()
 		"options": _erase()
 		"page_left": _set_text("")
+		"menu":
+			if not _rows.is_empty():
+				_go(0)
 		"search": closed.emit()
 
 
@@ -122,8 +127,8 @@ func typed(text: String) -> bool:
 	if text == "\b":
 		_erase()
 	elif text == "\n":
-		if not _rows.is_empty():
-			_go(0)
+		# Enter goes to the results, and there it chooses.
+		press("menu" if _at < 0 else "accept")
 	else:
 		_type(text)
 	return true
@@ -236,6 +241,7 @@ func _row(i: int) -> Control:
 	p.gui_input.connect(func(e: InputEvent) -> void:
 		if clicked(e):
 			chosen.emit(_rows[i][0], _rows[i][1]))
+	on_hover(p, _go.bind(i))
 	return p
 
 

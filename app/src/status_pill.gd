@@ -6,6 +6,8 @@ extends Control
 ## sight.
 
 signal tapped
+## The mouse is on it.
+signal hovered
 ## It starts to move: a good time for the full frame rate.
 signal moving
 
@@ -65,6 +67,7 @@ func _init() -> void:
 	gui_input.connect(func(e: InputEvent) -> void:
 		if Layer.clicked(e):
 			tapped.emit())
+	Layer.on_hover(self, hovered.emit)
 
 
 ## Takes on the colours of now.

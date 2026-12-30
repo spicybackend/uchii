@@ -4,6 +4,8 @@ extends Control
 
 signal typed(text: String)
 signal erased
+## The mouse is on one of the keys.
+signal hovered
 
 const COLS := 6
 const KEYS := "abcdefghijklmnopqrstuvwxyz0123456789"
@@ -86,6 +88,11 @@ func _add(cell: Vector2i, text: String, wide: int) -> void:
 	p.gui_input.connect(func(e: InputEvent) -> void:
 		if Layer.clicked(e):
 			_send(cell))
+	Layer.on_hover(p, func() -> void:
+		if not _active or _cell(_at) != cell:
+			_at = cell
+			_mark()
+		hovered.emit())
 	add_child(p)
 	_keys[cell] = p
 
