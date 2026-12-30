@@ -172,6 +172,20 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
   - Starting at a state (`rom_resume.gd`) uses `--entryslot`. A state holds the save memory of its moment, and RetroArch writes that over the file. So `save_in` first sends `SAVE_FILES`, then the state, and notes a hash of the save files. Only while they are the same does the state count. The time of the file says nothing: RetroArch writes it again at every end.
   - The others get keys through the X server's XTEST. Shift has to be down well before F1: Dolphin otherwise sees F1 alone, which loads the old state, and then saves that over the new one.
   - Tried on the PC with RetroArch, Dolphin, melonDS and PPSSPP. PCSX2's keys come from its settings file and were not tried, as that needs a BIOS. Not tried in Game Mode yet.
+- **Saving when a game closes** (`kept_state.gd` keeps it, `kept_start.gd` goes back to it, `auto_state.gd` has RetroArch's settings; `roms/keep`, on at first): RetroArch only. It does it itself, by `savestate_auto_save`, instead of being asked through the pipe.
+  - Why: it writes the state after the last picture and the game's save right after it, so both are from the same moment. It does so however it ends: closed by Uchii, left inside, or ended by Steam. Asked through the pipe, it would have to answer, it could write into a slot of the player, and the game would run on for a moment.
+  - `.state.auto` is written in place, twice, so a full drive or an end in the middle leaves half of one. So it never stays there: after the end it moves to `saves/<system>/closed/<game>.state`, and the one before that to `closed/before`. That happens only if `StateFile.is_whole`; a new name needs no room on the drive. If Uchii was gone by then, the next start of Uchii or of the game does it (`open` in `closed.json`).
+  - RetroArch loads it through a link `<game>.stateN.entry`. That is what `--entryslot=N` looks for before slot N, and it never writes there. To load it by hand, the link is slot 999 for two seconds. `savestate_auto_load` stays off.
+  - RetroArch keeps what it was started with, so the player's own two settings are in `before_closing.cfg` and come back when this is turned off. If theirs loaded by itself before, **Start at your last saved state** is turned on once.
+  - Less than ten seconds of playing does not replace what is there: it would be a title screen. Two saves in a row on one still push out the older ones, which is why the second copy is there.
+  - It counts for a start only while the game's own save is the same, like a slot. Where a core keeps saves in folders below (3DS), only right after the time it was made. By hand it can always be loaded, by the same core.
+  - While it is being written the emulator gets more than the usual six seconds, at most thirty more. One that hangs does not.
+  - Whether a core can do it shows only at the end. So the first time the question is "It saves first, if it can". One that cannot is told once and remembered for each game (`cannot`). In RetroAchievements' hardcore mode no state can be loaded, so nothing is promised.
+  - Not for the others. Dolphin and melonDS have only the player's eight slots, PPSSPP 2.0 has no saving at its end, Azahar and Cemu have nothing. PCSX2 has `EmuCore/SaveStateOnShutdown`, which writes a file of its own (`.resume.p2s`), and `-state -1` starts with it. That is only read in its source: trying it needs a BIOS.
+- **After a game** `RomPlayer.kept(game, choice, files)` tells that everything is written, before `ended` or `failed`, at every end of every emulator. This is where sending saves to a server can join.
+  - `choice` is what ran it, such as `ra:gambatte` or `dolphin`. `files.state` and `files.picture` are full paths, or "" when no new state was made. `files.saves` are the paths of the game's own saves (`game_saves.gd`): by name in RetroArch, for others what changed while it ran, and nothing with the player's own settings. `files.how` is "kept", "cannot", "full", "broken", "hung" or "".
+  - With `files.late` it is about a time whose end Uchii did not see. It comes after the first look for ROMs, or when that game starts again.
+  - The paths can change with the next start of the same game, so read them soon, or copy them.
 - **Fast forward by button** (`speed_up.gd`): each emulator watches for the two buttons itself, with Xbox 360 numbers.
   - InputPlumber maps one button at a time, so the right button beside the screen sends its D-Bus signal and also holds down Pause (map "Uchii combo"). The emulators combine that key with a controller button. Uchii opens its panel only after a short press without the other button.
   - For that it has to see the controller behind the game, which is off otherwise (`Input.ignore_joypad_on_unfocused_application`). `Pad.keys_only` keeps the menus still meanwhile.
@@ -191,7 +205,7 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 - A whole system's covers are fetched when its page opens, three at a time, the ones on screen first. Three failures in a row end it: that is the connection. Nothing is fetched during a game.
 - No Switch emulator is named, linked or looked for. The player can add one they installed.
 - Linux only: `Emulators.find`, `EmulatorRun`, `XWindows` and `FlatpakInstall` need a Windows side.
-- If Uchii is closed while a game runs, it no longer knows that game after a restart and cannot quit it.
+- If Uchii is closed while a game runs that it cannot save, the game goes on. After a restart Uchii no longer knows it and cannot quit it. One that it can save is closed first (`main._leave`).
 
 ### Tried with the Flatpaks, on Jordane's PC (29 December 2026)
 

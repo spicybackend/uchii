@@ -1,6 +1,6 @@
 ---
 title: Playing emulated games
-description: Save where you are, go straight back to it, speed a game up, and choose covers and borders.
+description: Save where you are, by yourself or when you close a game, go straight back to it, speed a game up, and choose covers and borders.
 order: 6
 ---
 
@@ -27,13 +27,32 @@ What each emulator can do from there:
 
 States are apart from the saves the game makes itself.
 
+### Saved when you close a game
+
+When you close a game in RetroArch, your place is saved by itself. It does not matter how: **Close game** in the quick settings, **Quit** in Uchii's menu, starting another game, closing Uchii, or leaving in RetroArch's own menu.
+
+- It has a place of its own. Your save slots stay as they are.
+- To go back to it, open the quick settings over the game and press left on **Save slot** until it says **When you closed it**. Then choose **Load state**.
+- If you play for less than ten seconds, the place from before stays.
+- **Settings > Emulated games > Save when you close a game** turns it off.
+
+| Emulator | Your place when you close a game |
+|---|---|
+| RetroArch | Saved, if the core can. Uchii tells you once if it cannot |
+| Dolphin, melonDS, PCSX2 | Not saved. Use **Save state** first |
+| PPSSPP | Not saved. Save in its own menu first |
+| Azahar, Cemu | Not saved. Save in the game first |
+
+**Close game** asks once more, and says there whether your place is saved.
+
 ### Go straight back to where you were
 
-Turn on **Settings > Emulated games > Start at your last saved state**. A game in RetroArch then starts at the state you saved last from the quick settings. It is off at first.
+Turn on **Settings > Emulated games > Start at your last saved state**. A game in RetroArch then starts at the state you saved last from the quick settings, or where you were when you closed it, whichever is newer. It is off at first.
 
 - If the game itself has saved since then, it starts as usual, so nothing newer is lost. Your state is still there under **Load state**.
 - To begin from the start, choose **Restart game** in the quick settings.
-- It does not work for Dreamcast, Mega CD and Saturn, where games can share one save.
+- It does not work for Dreamcast, Mega CD and Saturn, where games can share one save. There you can still load it by hand.
+- In the hardcore mode of RetroAchievements no state can be loaded, so every game starts as usual.
 
 ## Fast forward
 

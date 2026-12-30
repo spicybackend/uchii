@@ -114,10 +114,12 @@ Saves of one emulator may not work in another.
   | PPSSPP | In its menu | In its menu | | Yes |
 
   Press left or right on **Save slot** to choose where to save and load. Saving again in a slot replaces what was in it. A game starts with the slot you saved last, except in Dolphin, which starts with slot 1. The game's own saves are apart from all this.
-- **Go straight back to where you were:** turn on **Settings > Emulated games > Start at your last saved state**. A game in RetroArch then starts at the state you saved last from the quick settings.
+- **Your place is saved when you close a game** in RetroArch, whether you close it from Uchii or leave it in RetroArch itself. It is apart from your slots, and the one before it is kept too. The quick settings have it left of the first **Save slot**, as **When you closed it**. **Settings > Emulated games > Save when you close a game** turns it off. The other emulators do not do this: save in the game or in a slot before you close them.
+- **Go straight back to where you were:** turn on **Settings > Emulated games > Start at your last saved state**. A game in RetroArch then starts at the state you saved last from the quick settings, or where you were when you closed it, whichever is newer.
   - If the game itself has saved since then, it starts as usual, so that nothing newer is lost. The state is still there, in **Load state**.
   - To begin from the start, choose **Restart** in the quick settings.
-  - It does not work for Dreamcast, Mega CD and Saturn, where games can share one save.
+  - It does not work for Dreamcast, Mega CD and Saturn, where games can share one save. There you can load it by hand.
+  - RetroAchievements' hardcore mode allows no loading of states, so there every game starts as usual.
 - **Fast forward** with two buttons: hold **View** and **RT**, or, where Uchii's quick settings open over games, the button for those and **RT**. In **Settings > Controls > Fast forward in emulated games** you press the buttons you want instead, or choose that pressing them turns it on and off.
   - It works in RetroArch, PCSX2, Dolphin, PPSSPP and melonDS, with Uchii's settings for them.
   - A short press of the quick settings button still opens the quick settings. On a Legion Go it is the right Legion button, or Menu when they are swapped.

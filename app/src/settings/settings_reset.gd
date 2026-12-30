@@ -6,7 +6,7 @@ class_name SettingsReset
 
 const LOOK := ["look/theme", "look/clock_24", "theme_pocket/mode", "theme_pocket/accent", "theme_pocket/custom"]
 const OTHERS := [
-	"sound/on", "reports/auto", "art/covers", "art/trailers", "games/hidden", "roms/covers", "roms/resume", "roms/whole_covers",
+	"sound/on", "reports/auto", "art/covers", "art/trailers", "games/hidden", "roms/covers", "roms/resume", "roms/keep", "roms/whole_covers",
 	"romm/show", "updates/every",
 ]
 const ALL := LOOK + ControlsReset.ALL + OTHERS

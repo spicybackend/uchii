@@ -79,7 +79,7 @@ func _change(by: int) -> void:
 			if _system.powers[to] != _system.power:
 				_system.set_power(_system.powers[to])
 				ticked.emit()
-		"slot": _set_slot(clampi(slot + by, int(_game.slots[0]), int(_game.slots[1])))
+		"slot": _set_slot(_stops()[clampi(_stops().find(slot) + by, 0, _stops().size() - 1)])
 
 
 func _set_slot(to: int) -> void:
@@ -90,8 +90,15 @@ func _set_slot(to: int) -> void:
 		ticked.emit()
 
 
+## The slots, and before them the state from when the game was closed.
+func _stops() -> Array:
+	return ([InGame.CLOSED] if int(_game.get("closed", 0)) > 0 else []) + range(int(_game.slots[0]), int(_game.slots[1]) + 1)
+
+
 ## When the chosen slot was saved, see InGame.about.
 func _saved() -> int:
+	if slot == InGame.CLOSED:
+		return int(_game.closed)
 	return int(_game.saved[slot - int(_game.slots[0])]) if slot >= 0 else -1
 
 
@@ -102,7 +109,7 @@ func _pick() -> void:
 			var all := _system.powers
 			_system.set_power(all[(all.find(_system.power) + 1) % all.size()])
 			ticked.emit()
-		"slot": _set_slot(slot + 1 if slot < int(_game.slots[1]) else int(_game.slots[0]))
+		"slot": _set_slot(_stops()[(_stops().find(slot) + 1) % _stops().size()])
 		"close_game", "load", "restart":
 			# An empty slot has nothing to go back to.
 			if _ids[_at] == "load" and _saved() == 0:
@@ -114,6 +121,8 @@ func _pick() -> void:
 				_used = true
 				refresh()
 				ticked.emit()
+		# Only the slots are for the player to save in.
+		"save" when slot == InGame.CLOSED: pass
 		_: picked.emit(_ids[_at])
 
 
@@ -150,7 +159,7 @@ func refresh() -> void:
 		parts.append(game_end)
 	items.append(["sleep", "moon-stars", "Sleep", ""])
 	if _over_game:
-		items.append(["close_game", "x-circle", "Sure? Unsaved progress is lost" if _sure == "close_game" else "Close game", ""])
+		items.append(["close_game", "x-circle", _closing() if _sure == "close_game" else "Close game", ""])
 	# And what belongs to a store, at the end.
 	if _with_steam:
 		parts.append(items.size())
@@ -160,7 +169,7 @@ func refresh() -> void:
 	var was := _ids[_at] if _at < _ids.size() else ""
 	_ids.clear()
 	# On a low screen the rows move closer.
-	_tall = clampf((size.y - 108 - 52 - 48 - (14 + 8) * parts.size() - (54 if _hint() != "" else 0) - 8 * (items.size() + 1)) / items.size(), 48, 62) if size.y > 0 else 62.0
+	_tall = clampf((size.y - 108 - 52 - 48 - (14 + 8) * parts.size() - (54 if _hint() != "" else 0) - 8 * (items.size() + 1)) / items.size(), 36, 62) if size.y > 0 else 62.0
 	for i in items.size():
 		if i in parts:
 			# After the last row that belongs to the emulator.
@@ -177,8 +186,8 @@ func _game_rows() -> Array:
 	var out := []
 	for what: String in _game.rows:
 		match what:
-			"slot": out.append(["slot", "stack", "Save slot", "‹  %d  ›" % slot])
-			"save": out.append(["save", "floppy-disk", "Save state", ""])
+			"slot": out.append(["slot", "stack", "Save slot", "When you closed it  ›" if slot == InGame.CLOSED else "‹  %d  ›" % slot])
+			"save": out.append(["save", "floppy-disk", "Save state", "Choose a slot" if slot == InGame.CLOSED else ""])
 			"load":
 				var at := _saved()
 				var when := "Empty" if at == 0 else InGame.ago(at, int(Time.get_unix_time_from_system())) if at > 0 else ""
@@ -187,6 +196,11 @@ func _game_rows() -> Array:
 			"restart": out.append(["restart", "arrow-counter-clockwise", "Sure? Unsaved progress is lost" if _sure == "restart" else "Restart game", ""])
 			"menu": out.append(["menu", "list", "%s menu" % _game.menu, ""])
 	return out
+
+
+## What closing the game costs. It was never tried yet for "maybe".
+func _closing() -> String:
+	return {"yes": "Sure? It saves your place first", "maybe": "Sure? It saves first, if it can"}.get(_game.get("closing"), "Sure? Unsaved progress is lost")
 
 
 ## The buttons that do something in the game without this panel.

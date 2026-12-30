@@ -68,6 +68,9 @@ var _romm_menus: RommMenus
 var _is_stale := false
 var _rom_menus: RomMenus
 var _player := RomPlayer.new()
+var _closing_news: ClosingNews
+## Uchii ends as soon as the game has.
+var _is_leaving := false
 var _installer := FlatpakInstall.new()
 var _covers := RomCovers.new()
 var _activity := Activity.new()
@@ -120,6 +123,7 @@ func _ready() -> void:
 	_rows = clampi(Prefs.read("home/rows"), 1, 3)
 	_read_widgets()
 	_places = HomePlaces.read(Prefs.read("home/places"))
+	get_tree().auto_accept_quit = false
 	add_child(_art)
 	add_child(_download)
 	add_child(_pad)
@@ -171,6 +175,8 @@ func _ready() -> void:
 	_player.says.connect(func(text: String) -> void:
 		if _starting:
 			_starting.say(text))
+	_closing_news = ClosingNews.new(_activity, _player)
+	_roms.looked.connect(_player.catch_up.unbind(1))
 	_player.failed.connect(_rom_failed)
 	_player.ended.connect(func() -> void:
 		if state in [STARTING, PLAYING]:
@@ -266,6 +272,7 @@ func _game_under_panel() -> Dictionary:
 
 func _notification(what: int) -> void:
 	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST: _leave()
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
 			_pad.release()
 			if _grid:
@@ -1034,7 +1041,7 @@ func _ask_to_quit(next: Game) -> void:
 				_player.quit_game()
 			else:
 				_start_rom(next)
-	, false, "Save in the game first if you want to go on from there.")
+	, false, {"yes": "Uchii saves where you are first.", "maybe": "Uchii saves where you are first, if the emulator can."}.get(_player.promise(), "Save in the game first if you want to go on from there."))
 
 
 ## Back to Uchii before the game showed: it ends too.
@@ -1101,6 +1108,18 @@ func _close_game() -> void:
 	if _closer >= 0 and not WorkerThreadPool.is_task_completed(_closer):
 		return
 	_closer = WorkerThreadPool.add_task(GameCloser.close)
+
+
+## Closes Uchii. A game that would be saved is closed first. Any other goes on
+## without Uchii, as ending it would cost the player something.
+func _leave() -> void:
+	if _is_leaving or not _player.is_running() or _player.promise() == "no":
+		get_tree().quit()
+		return
+	_is_leaving = true
+	_player.ended.connect(get_tree().quit)
+	_player.failed.connect(get_tree().quit.unbind(1))
+	_player.quit_game()
 
 
 func _go_home() -> void:
@@ -1225,7 +1244,7 @@ func _open_menu() -> void:
 		["arrange", "sort-ascending", "Sort games", ""],
 		["quick", "sliders-horizontal", "Quick settings", ""],
 		["settings", "gear-six", "Settings", ""],
-		["quit", "sign-out", "Close Uchii", ""],
+		["quit", "sign-out", "Close Uchii", {"yes": "Saves your game first", "maybe": "Closes your game too"}.get(_player.promise(), "")],
 	], _menu_picked)
 
 
@@ -1247,7 +1266,9 @@ func _menu_picked(id: String) -> void:
 			_drop_all()
 			_open_quick()
 		"settings": _open_settings()
-		"quit": get_tree().quit()
+		"quit":
+			_drop_all()
+			_leave()
 
 
 # ---- settings
