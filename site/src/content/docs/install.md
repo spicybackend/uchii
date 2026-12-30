@@ -62,11 +62,10 @@ To start Uchii from Steam as well, see [Add it to Steam](/docs/steam/).
 
 These parts of Uchii work on Linux only:
 
-- quick settings over a running game
 - saving and fast forward from the quick settings in [emulated games](/docs/emulated/)
-- the extra buttons on a Legion Go
+- choosing what the extra buttons of a handheld do
 
-Not tried on Windows yet: brightness, battery and sleep, a controller, and games from Game Pass.
+Not tried on Windows yet: brightness, battery and sleep, a real handheld, and games from Game Pass.
 
 </div>
 
