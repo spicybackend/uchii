@@ -181,6 +181,11 @@ func starting() -> void:
 	t.eq([KeptStart.lead(g, 2, KeptState.file(g)), _text(first + "2.entry"), _text(slot)], [true, "two", "newer"], "it is beside the slot, not in it")
 	t.eq([KeptStart.is_lead(first + "2.entry"), KeptStart.is_lead(slot), InGame._states(g).any(func(f: String) -> bool: return f.ends_with(".entry"))], [true, false, false], "saving in a slot does not see it")
 	t.eq(KeptStart.lead(g, 2, KeptState.file(g)), false, "nothing is replaced by it")
+	if WindowsEmulators.is_here():
+		FileAccess.set_read_only_attribute(first + "2.entry", true)
+		KeptStart.clear(g)
+		t.eq([FileAccess.file_exists(first + "2.entry"), KeptStart.is_lead(first + "2.entry")], [true, true], "one that cannot go yet is still known as ours")
+		FileAccess.set_read_only_attribute(first + "2.entry", false)
 	KeptState.begin(WITH, g, true)
 	t.eq([FileAccess.file_exists(first + "2.entry"), _text(KeptState.file(g))], [false, "two"], "it goes, what it leads to stays")
 	g.system = "dreamcast"
@@ -459,7 +464,7 @@ func player() -> void:
 		p.quit_game()
 		await until_over.call()
 		t.eq([said, _text(KeptState.file(g))], [["closing", [WITH, "kept", false], "ended"], "made"], "closing twice saves once, and it is told before the end is")
-	play.call("Copy-Item '%s/made' '%s'" % [base, fresh] if here else "cp \"%s/made\" \"%s\"" % [base, ButtonMap.for_shell(fresh)], true)
+	play.call("Copy-Item -LiteralPath '%s/made' -Destination '%s'" % [base.replace("'", "''"), fresh.replace("'", "''")] if here else "cp \"%s/made\" \"%s\"" % [base, ButtonMap.for_shell(fresh)], true)
 	await until_over.call()
 	t.eq(said, [[WITH, "kept", false], "ended"], "the player left inside the emulator")
 	play.call("exit 3", true)

@@ -386,6 +386,23 @@ func loading_by_keys(g: Game) -> void:
 	InGame._load_in_place(look, g, file.call(2), 2)
 	t.eq([seen.size(), read.call(2), read.call(3)], [2, "two", "three"], "it loads nothing when it cannot be sure, and nothing is lost")
 	DirAccess.remove_absolute(file.call(3) + InGame.ASIDE)
+	# A state that could not come back is only in there.
+	t.put(file.call(4) + InGame.ASIDE, "four")
+	InGame._load_in_place(look, g, base + "/closed", 4)
+	t.eq([seen.size(), FileAccess.get_file_as_string(file.call(4) + InGame.ASIDE)], [2, "four"], "one that is still aside is never replaced")
+	InGame.tidy(g)
+	t.eq(read.call(4), "four", "and comes back later")
+	DirAccess.remove_absolute(file.call(4))
+	InGame._load_in_place(look, g, file.call(4), 4)
+	t.eq([seen[2], [2, 3, 4].map(read)], [["", "", ""], ["two", "three", ""]], "with an empty slot it can load no other")
+	var saves := func() -> bool:
+		t.put(file.call(2), "new two")
+		t.put(file.call(4), "new four")
+		return false
+	InGame._load_in_place(saves, g, base + "/closed", 4)
+	t.eq([[2, 3, 4].map(read), FileAccess.get_file_as_string(StateBefore.file(file.call(2)))], [["new two", "three", "new four"], "two"], "what the player saves meanwhile stays, and what it replaced is kept")
+	t.eq(DirAccess.get_files_at(file.call(2).get_base_dir()).size(), 3, "and nothing else is left")
+	DirAccess.remove_absolute(file.call(4))
 	for slot: int in [2, 3]:
 		DirAccess.remove_absolute(file.call(slot))
 	for f: String in before:
@@ -468,6 +485,15 @@ func speed_up() -> void:
 	t.put(pads, "[GCPad1]\r\nDevice = SDL/0/Pad\r\nButtons/A = `Button S`\r\n[GCPad1]\r\nDevice = XInput/0/Gamepad\r\nButtons/A = `Button Y`\r\n")
 	t.eq([EmulatorFiles.read(pads, "GCPad1", "Device"), EmulatorFiles.read(pads, "GCPad1", "Buttons/A")], ["XInput/0/Gamepad", "`Button Y`"], "of a section that 0.4.0 wrote twice, the last one")
 	t.eq(WiiSetup.section_in(pads, "GCPad1"), {"Device": "XInput/0/Gamepad", "Buttons/A": "`Button Y`"}, "also when all of it is read")
+	if WindowsEmulators.is_here():
+		var s := start_of("gc", "dolphin")
+		s.dir = base + "/no-pad"
+		for pad: String in ["", "XInput Controller"]:
+			s.pad = pad
+			EmulatorSetup.arguments("dolphin", s)
+		var made := func(name: String, section: String, key: String) -> Variant: return EmulatorFiles.read(s.dir + "/user/Config/" + name, section, key)
+		t.eq([made.call("GCPadNew.ini", "GCPad1", "Device"), made.call("GCPadNew.ini", "GCPad1", "Buttons/A")], ["XInput/0/Gamepad", "`Button A`"], "a controller that comes after the first start")
+		t.eq(made.call("GFX.ini", "Settings", "BorderlessFullscreen"), "True", "our panel can be over its picture")
 	t.eq(SpeedUp.dolphin(view, "").values()[0], tab, "without a controller only the keyboard")
 	var dir := base + "/fast"
 	t.eq([SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, view), SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, {})], [false, true, true, false], "off is written once, and only after it was on")
