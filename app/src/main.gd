@@ -117,6 +117,8 @@ func _ready() -> void:
 	_buttons.game = _game_under_panel
 	_buttons.found.connect(_buttons_changed)
 	_buttons.changed.connect(_buttons_changed)
+	if _buttons.windows:
+		_buttons.windows.pressed.connect(func(action: String) -> void: _pad.pressed.emit(action))
 	_player.fast_buttons = _fast_buttons
 	add_child(_system)
 	add_child(_web)

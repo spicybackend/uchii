@@ -132,6 +132,22 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 - The power mode uses two calls of `powrprof.dll` that Microsoft does not document. Without them the row is not there.
 - Handhelds have modern standby, where turning the screen off is what starts sleep.
 
+## The panel and the extra buttons on Windows (`windows_buttons.gd`, `helper/windows.c`)
+
+- `uchii-helper listen` stays while Uchii runs and ends with it. It has our shortcut (`RegisterHotKey`) and hears the handhelds' buttons as raw input, so it takes them from nobody: Armoury Crate or Legion Space may open as well.
+- The panel is a second Uchii, on top of all windows. The helper lets it come to the front, or Windows would refuse. It takes the focus; a game may pause, and one that reads the controller in the background still sees it.
+- Close game asks the window that was in front when the panel opened, and ends its process after six seconds. Stores and Windows itself are only asked.
+- Reports: ASUS 0x5A with 0xA6 left, 0x38 or 0x93 right. Legion Go and Go 2 number 4, byte 18. Legion Go S without a number, first byte. Facts from InputPlumber and Handheld Companion. The latter is not free for commercial use, so none of its code may come in here.
+- Tried in the virtual machine with a simulated ROG Ally and a simulated Xbox controller, over an app from Microsoft's store and a game of Epic's, both in a window. Not tried: exclusive full screen, Steam's games under it, any real handheld, the Legion ones even simulated.
+- The Xbox button opens Windows' Game Bar, so it is not ours to use.
+
+## Handhelds nobody here has
+
+- The Linux code was run against InputPlumber 0.86.1 in a virtual machine that says it is a ROG Ally, Ally X, Xbox Ally, Legion Go S or Steam Deck, with simulated USB devices. On all of them Uchii knew the handheld, its maps were taken, the buttons did the right thing, and the old map came back. On the Xbox Ally only the right button: its Xbox button comes from the controller, which was not simulated.
+- InputPlumber leaves a Steam Deck alone unless something asks it not to (`auto_manage: false`). Then Uchii finds no extra buttons there. What SteamOS does was not looked at.
+- InputPlumber asks polkit before it takes a map. Its own rule lets the groups `wheel` and `inputplumber` do it.
+- This says nothing about Game Mode, or about timing on the real thing.
+
 ## The Xbox app (`xbox_library.gd`, `xbox_art.gd`)
 
 - Its games are packages like all apps of Microsoft's store. Gaming Services lists just the games in `HKLM\SOFTWARE\Microsoft\GamingServices\PackageRepository\Package`, which needs no rights to read. The folder of each is in the player's own part of the registry.

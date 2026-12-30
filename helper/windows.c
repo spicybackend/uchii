@@ -1,12 +1,17 @@
 /* What Uchii asks Windows itself for, as Godot has no way to: volume,
  * brightness, power mode, battery and sleep. One call for each thing, and
- * nothing stays running. SystemControl and SystemStatus read what it prints.
+ * nothing stays running but `listen`. SystemControl, SystemStatus and
+ * WindowsButtons read what it prints.
  *
  * uchii-helper status              one line for each thing this computer has
  * uchii-helper volume 0.55         also ends a mute
  * uchii-helper brightness 40       in percent
  * uchii-helper power balanced      low-power, balanced or performance
  * uchii-helper sleep
+ * uchii-helper listen 1234         one line for each press of our shortcut or
+ *                                  of a handheld's extra buttons, until the
+ *                                  process with that number ends
+ * uchii-helper close 5678          ends the game with that window
  *
  * Built by scripts/helper.sh.
  */
@@ -195,6 +200,186 @@ static int go_to_sleep(void) {
 	return !SetSuspendState(FALSE, FALSE, FALSE);
 }
 
+/* ---- the shortcut, and the extra buttons of handhelds */
+
+/* What each handheld sends is known from InputPlumber's drivers and from
+ * Handheld Companion. Windows gives us a copy of it: whatever else listens,
+ * such as the maker's own software, gets it too. */
+#define ASUS 0x0b05
+#define LENOVO 0x17ef
+#define QIHENG 0x1a86 /* made the controls of the Legion Go S */
+#define SHORTCUT 1
+
+enum { NONE = 0, LEFT = 1, RIGHT = 2 };
+
+static int is_ours(DWORD vendor, DWORD product) {
+	switch (vendor) {
+	case ASUS: return product == 0x1abe || product == 0x1b4c;
+	case LENOVO: return (product >= 0x6182 && product <= 0x6185) || (product >= 0x61eb && product <= 0x61ee);
+	case QIHENG: return product == 0xe310 || product == 0xe311;
+	}
+	return 0;
+}
+
+/* `b`: a report, with its number first, which is 0 where it has none. */
+static int buttons_in(DWORD vendor, const BYTE *b, DWORD size) {
+	if (vendor == ASUS && size > 1 && b[0] == 0x5a)
+		return b[1] == 0xa6 ? LEFT : b[1] == 0x38 || b[1] == 0x93 ? RIGHT : NONE;
+	if (vendor == LENOVO && size > 18 && b[0] == 0x04)
+		return (b[18] & 0x80 ? LEFT : 0) | (b[18] & 0x40 ? RIGHT : 0);
+	if (vendor == QIHENG && size == 33 && b[0] == 0)
+		return (b[1] & 0x01 ? LEFT : 0) | (b[1] & 0x02 ? RIGHT : 0);
+	return -1;
+}
+
+static struct {
+	HANDLE device;
+	DWORD vendor;
+	int down;
+} known[16];
+static int known_count;
+
+/* Asks for the reports of what is plugged in now. */
+static void look_for_buttons(HWND window) {
+	RAWINPUTDEVICELIST all[128];
+	UINT n = 128, i;
+	int j;
+	n = GetRawInputDeviceList(all, &n, sizeof all[0]);
+	if (n == (UINT)-1)
+		return;
+	for (i = 0; i < n; i++) {
+		RID_DEVICE_INFO info;
+		RAWINPUTDEVICE ask;
+		UINT size = info.cbSize = sizeof info;
+		if (all[i].dwType != RIM_TYPEHID || GetRawInputDeviceInfoW(all[i].hDevice, RIDI_DEVICEINFO, &info, &size) == (UINT)-1)
+			continue;
+		if (!is_ours(info.hid.dwVendorId, info.hid.dwProductId) || info.hid.usUsagePage < 0xff00)
+			continue;
+		for (j = 0; j < known_count && known[j].device != all[i].hDevice; j++)
+			;
+		if (j < known_count)
+			continue;
+		if (known_count == 16)
+			known_count = 0;
+		known[known_count].device = all[i].hDevice;
+		known[known_count].vendor = info.hid.dwVendorId;
+		known[known_count++].down = 0;
+		ask.usUsagePage = info.hid.usUsagePage;
+		ask.usUsage = info.hid.usUsage;
+		ask.dwFlags = RIDEV_INPUTSINK;
+		ask.hwndTarget = window;
+		if (RegisterRawInputDevices(&ask, 1, sizeof ask))
+			printf("device %04lx:%04lx\n", info.hid.dwVendorId, info.hid.dwProductId);
+	}
+}
+
+/* With the window that is in front, so that it can be closed later. */
+static void pressed(const char *which) {
+	/* Or Windows does not let our panel come to the front. */
+	AllowSetForegroundWindow(ASFW_ANY);
+	printf("%s %llu\n", which, (unsigned long long)(UINT_PTR)GetForegroundWindow());
+}
+
+static void read_buttons(HRAWINPUT from) {
+	static union {
+		RAWINPUT in;
+		BYTE room[4096];
+	} r;
+	UINT size = sizeof r;
+	DWORD i;
+	int j;
+	if (GetRawInputData(from, RID_INPUT, &r, &size, sizeof(RAWINPUTHEADER)) == (UINT)-1 || r.in.header.dwType != RIM_TYPEHID)
+		return;
+	for (j = 0; j < known_count && known[j].device != r.in.header.hDevice; j++)
+		;
+	if (j == known_count)
+		return;
+	for (i = 0; i < r.in.data.hid.dwCount; i++) {
+		int now = buttons_in(known[j].vendor, r.in.data.hid.bRawData + i * r.in.data.hid.dwSizeHid, r.in.data.hid.dwSizeHid);
+		if (now < 0)
+			continue;
+		if (now & ~known[j].down & LEFT)
+			pressed("left");
+		if (now & ~known[j].down & RIGHT)
+			pressed("right");
+		known[j].down = now;
+	}
+}
+
+static LRESULT CALLBACK hear(HWND w, UINT what, WPARAM a, LPARAM b) {
+	if (what == WM_HOTKEY)
+		pressed("shortcut");
+	else if (what == WM_INPUT)
+		read_buttons((HRAWINPUT)b);
+	else if (what == WM_TIMER)
+		look_for_buttons(w);
+	return DefWindowProcW(w, what, a, b);
+}
+
+static int listen_for(DWORD parent) {
+	HANDLE uchii = OpenProcess(SYNCHRONIZE, FALSE, parent);
+	WNDCLASSW c = {0};
+	HWND w;
+	MSG m;
+	if (!uchii)
+		return 1;
+	setvbuf(stdout, NULL, _IONBF, 0);
+	c.lpfnWndProc = hear;
+	c.hInstance = GetModuleHandleW(NULL);
+	c.lpszClassName = L"UchiiButtons";
+	RegisterClassW(&c);
+	w = CreateWindowExW(0, c.lpszClassName, L"", 0, 0, 0, 0, 0, NULL, NULL, c.hInstance, NULL);
+	printf("shortcut %s\n", RegisterHotKey(w, SHORTCUT, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_F1) ? "ready" : "taken");
+	look_for_buttons(w);
+	SetTimer(w, 1, 3000, NULL);
+	while (MsgWaitForMultipleObjects(1, &uchii, FALSE, INFINITE, QS_ALLINPUT) != WAIT_OBJECT_0)
+		while (PeekMessageW(&m, NULL, 0, 0, PM_REMOVE))
+			DispatchMessageW(&m);
+	return 0;
+}
+
+/* ---- ending a game */
+
+/* Stores and Windows itself have to stay. */
+static int may_end(HANDLE process) {
+	static const char *const STAY[] = {"explorer.exe", "steam.exe", "steamwebhelper.exe", "epicgameslauncher.exe", "xboxpcapp.exe", "applicationframehost.exe", "uchii.exe"};
+	char path[MAX_PATH * 2];
+	DWORD size = sizeof path;
+	const char *name;
+	unsigned i;
+	if (!QueryFullProcessImageNameA(process, 0, path, &size))
+		return 0;
+	name = strrchr(path, '\\') ? strrchr(path, '\\') + 1 : path;
+	for (i = 0; i < sizeof STAY / sizeof STAY[0]; i++)
+		if (!_stricmp(name, STAY[i]))
+			return 0;
+	return 1;
+}
+
+/* Asks it first, so that it can save. */
+static int close_game(HWND w) {
+	DWORD id = 0;
+	HANDLE p;
+	int out = 1;
+	GetWindowThreadProcessId(w, &id);
+	p = OpenProcess(SYNCHRONIZE | PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, id);
+	if (!p) {
+		/* One with more rights than we have can still be asked. */
+		printf("asked only\n");
+		return !PostMessageW(w, WM_CLOSE, 0, 0);
+	}
+	/* A store's app sits in a window of Windows', which can be asked too. */
+	PostMessageW(w, WM_CLOSE, 0, 0);
+	if (!may_end(p))
+		printf("asked only\n"), out = 0;
+	else if (WaitForSingleObject(p, 6000) == WAIT_OBJECT_0)
+		printf("ended by itself\n"), out = 0;
+	else if (TerminateProcess(p, 1))
+		printf("was ended\n"), out = 0;
+	CloseHandle(p);
+	return out;
+}
+
 int main(int count, char **said) {
 	const char *what = count > 1 ? said[1] : "";
 	if (!strcmp(what, "status")) {
@@ -210,6 +395,10 @@ int main(int count, char **said) {
 		return go_to_sleep();
 	if (count < 3)
 		return 2;
+	if (!strcmp(what, "listen"))
+		return listen_for(strtoul(said[2], NULL, 10));
+	if (!strcmp(what, "close"))
+		return close_game((HWND)(UINT_PTR)strtoull(said[2], NULL, 10));
 	if (!strcmp(what, "volume"))
 		return set_volume((float)atof(said[2]));
 	if (!strcmp(what, "brightness"))

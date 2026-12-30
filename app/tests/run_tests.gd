@@ -132,6 +132,9 @@ func helper() -> void:
 	eq(WindowsHelper.read("battery 100 plugged -1").battery, [100, true, -1], "plugged in")
 	var none := WindowsHelper.read("")
 	eq([none.volume, none.brightness, none.powers, none.sleeps, none.battery], [-1.0, -1.0, [], false, [-1, false, -1]], "a computer without any of it")
+	eq([WindowsButtons.read("right 65552"), WindowsButtons.read("shortcut ready"), WindowsButtons.read("device 0b05:1abe"), WindowsButtons.read("")], [["right", "65552"], [], [], []], "presses among what the listener says")
+	var does := func(now: String) -> Array: return ["left", "right", "shortcut"].map(func(b: String) -> String: return WindowsButtons.meaning(b, now))
+	eq([does.call("front"), does.call("game"), does.call("combo"), does.call("away")], [["menu", "quick", "quick"], ["", "panel", "panel"], ["", "panel", "panel"], ["", "", ""]], "what they do on Windows")
 	eq(WindowsHelper.read("volume\nbattery x\nodd words here\npower").volume, -1.0, "nonsense")
 
 
