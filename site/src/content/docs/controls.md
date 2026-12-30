@@ -4,13 +4,13 @@ description: The buttons, the keys and touch, and how to change what the extra b
 order: 3
 ---
 
-Uchii is made for the controller, but a keyboard and touch work just as well. The hints at the bottom of the screen always show what the buttons do right now.
+Uchii is made for the controller, but a keyboard and touch work just as well. The hints at the bottom of the screen always show what the buttons do right now. While you use a keyboard, they show its keys instead, until you press something on the controller.
 
 ## Buttons and keys
 
 | Controller | Keyboard | What it does |
 |---|---|---|
-| <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="plus-bold"></i></kbd><kbd class="glyph wide">LS</kbd></span> D-pad, left stick | <kbd>Arrows</kbd> | Move |
+| <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="plus-bold"></i></kbd><kbd class="glyph wide">LS</kbd><kbd class="glyph wide">RS</kbd></span> D-pad, either stick | <kbd>Arrows</kbd> | Move |
 | <kbd class="glyph">A</kbd> | <kbd>Enter</kbd> | Play, or choose |
 | <span class="glyphs" aria-hidden="true"><kbd class="glyph">A</kbd></span> Hold A | Hold <kbd>Enter</kbd> | Open the menu of a game or widget |
 | <kbd class="glyph">B</kbd> | <kbd>Escape</kbd> | Back |
@@ -33,17 +33,23 @@ The groups are on the left, and the rows of the one you are on are on the right.
 - **Right** or **A** goes into the rows. **B** goes back to the groups, and from there closes the settings.
 - **Left** and **right** change a value that stands between two arrows. On every other row, **left** goes back to the groups.
 - **LB** and **RB** go to another group from anywhere.
+- With a mouse or trackpad, a group opens when you go to it, and stays open while you go right to its rows. One click turns a switch, or changes a value with its arrows.
 - An orange number or dot shows where something waits for you.
 
 ## Mouse and trackpad
 
-Move the mouse or trackpad, and a gloved hand appears in your accent colour. It also follows your finger while you drag, and goes when you let go. The controller and the keyboard hide it.
+Move the mouse or trackpad, and a gloved hand appears in your accent colour. A finger, the controller and the keyboard hide it.
+
+- The ring goes where the hand is, so one click plays, opens or chooses.
+- Hold the button on a game or widget for its menu.
+- Turn the wheel, or slide with two fingers, to scroll. You can also drag.
+- Go on with the controller at any time: it starts from where the ring is.
 
 ## Touch
 
 - Drag to scroll. Flick, and it rolls on for a moment; touch it to stop it.
 - Tap a tile to choose it, and tap it again to play.
-- Hold a finger on a game or widget to open its menu. With a mouse, hold the button down.
+- Hold a finger on a game or widget to open its menu.
 - After **Move** in that menu, drag the tile to its place, or tap where it belongs.
 - Tap a row in a menu to pick it.
 - Tap the dimmed space beside a menu to close it.
@@ -68,6 +74,8 @@ The buttons on screen look like those of the controller you use. If Uchii guesse
 | **PlayStation** | Cross, circle, square, triangle, L1, R2 |
 | **Nintendo** | The letters where Nintendo has them, L, ZR |
 | **Steam Deck** | A, B, X, Y, L1, R2 |
+
+Use a keyboard, and the hints show its keys, whatever you chose here. What is about the controller itself keeps its buttons.
 
 Tick **In colour** there to give them the colours of the real ones. These pages use the names of an Xbox controller.
 

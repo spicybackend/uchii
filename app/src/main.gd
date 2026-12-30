@@ -81,6 +81,10 @@ var _news := NewVersion.new()
 var _settings: SettingsDesk
 ## The player is on the status pill, not on a tile.
 var _on_pill := false
+## The banner and the hints wait until the mouse stays on something, as it
+## passes over many tiles on its way.
+var _calm := Timer.new()
+const CALM := 0.07
 var _widgets: Array[HomeWidget] = []
 var _log := PlayLog.new()
 var _hints_left: HBoxContainer
@@ -190,13 +194,19 @@ func _ready() -> void:
 	_pad.wrote.connect(_on_text)
 	_pad.can_hold = _can_hold
 	_pad.held.connect(_on_hold)
-	_pad.icons_changed.connect(_build)
+	_pad.icons_changed.connect(_show_buttons)
 	for s: String in ["move", "pick", "back"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://sounds/%s.wav" % s)
 		p.volume_db = -14.0
 		add_child(p)
 		_sounds[s] = p
+	_calm.one_shot = true
+	_calm.wait_time = CALM
+	_calm.timeout.connect(func() -> void:
+		_follow_focus()
+		_show_focus())
+	add_child(_calm)
 	var minute := Timer.new()
 	minute.wait_time = 10.0
 	minute.autostart = true
@@ -622,7 +632,7 @@ func _hints(list: Array) -> HBoxContainer:
 	for h: Array in list:
 		var one := HBoxContainer.new()
 		one.add_theme_constant_override("separation", 8)
-		one.add_child(Look.glyph(Pad.glyph(h[0])))
+		one.add_child(HintButton.new(h[0]))
 		if h[1] != "":
 			one.add_child(Look.label(h[1], 17, 800, Look.c.muted))
 		one.gui_input.connect(func(e: InputEvent) -> void:
@@ -703,6 +713,13 @@ func _show_focus() -> void:
 	_hints_right.add_child(row)
 
 
+## Another controller, or the keyboard: only what names a button changes. The
+## page, the banner with its trailer and what is held stay.
+func _show_buttons() -> void:
+	get_tree().call_group(HintButton.GROUP, "show_button")
+	_show_focus()
+
+
 ## The game that A starts here, or the system it opens, or null.
 func _game_here() -> Game:
 	var s := _grid.spot()
@@ -722,6 +739,9 @@ func _follow_focus() -> void:
 
 func _on_grid_moved() -> void:
 	_choose_pill(false)
+	if Mouse.hovering:
+		_calm.start()
+		return
 	_follow_focus()
 	_show_focus()
 	_sound("move")
@@ -1122,6 +1142,9 @@ func _open(l: Layer) -> void:
 	l.ticked.connect(func() -> void:
 		if l.has_pill:
 			_choose_pill(false)
+		if Mouse.hovering:
+			_calm.start()
+			return
 		_sound("move")
 		_show_focus())
 	add_child(l)
@@ -1153,6 +1176,7 @@ func _forget_try() -> void:
 
 
 func _layers_changed() -> void:
+	Mouse.page_changed()
 	# A menu leaves the page it was opened from in sight.
 	var covered := false
 	for i in range(_layers.size() - 1, -1, -1):
@@ -1515,6 +1539,9 @@ func _connect_activity() -> void:
 	_activity.shows.connect(_pill.show_news)
 	_pill.moving.connect(_wake)
 	_pill.resized.connect(_leave_room)
+	_pill.hovered.connect(func() -> void:
+		if state == HOME and not _on_pill:
+			_choose_pill(true))
 	_pill.tapped.connect(func() -> void:
 		if state == HOME:
 			_sound("pick")
