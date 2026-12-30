@@ -204,10 +204,7 @@ func _launch() -> void:
 	var last := KeptState.begin(_choice, game, _keeps)
 	if not last.is_empty():
 		kept.emit(game, last.with, last)
-	s.slot = RomResume.slot_for(_choice, game)
-	var closed := KeptStart.to_start(_choice, game)
-	if closed != "" and KeptStart.lead(game, InGame.first_slot(_choice, game), closed):
-		s.slot = InGame.first_slot(_choice, game)
+	s.slot = KeptStart.slot(_choice, game)
 	if s.slot >= 0:
 		says.emit("Going back to where you saved")
 		print("starting at slot %d" % s.slot)

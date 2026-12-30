@@ -26,7 +26,8 @@ static func keep(state: String) -> void:
 	_drop_others(to)
 
 
-## The same for one that was already out of the way, at `from`.
+## The same for one that was already out of the way, at `from`. It stays there
+## when it cannot be moved.
 static func take(from: String, state: String) -> void:
 	if _size(from) <= 0:
 		DirAccess.remove_absolute(from)

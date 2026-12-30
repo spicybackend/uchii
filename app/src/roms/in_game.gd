@@ -163,7 +163,7 @@ static func save_in(door_: String, game: Game, from: int, to: int) -> int:
 	# Not before: a load can still have something else in that slot.
 	StateBefore.keep(file)
 	_go(door_, from, to)
-	var others := _states(game).filter(func(f: String) -> bool: return f not in [file, file + ".png"])
+	var others := _states(game).filter(func(f: String) -> bool: return f not in [file, file + ".png"] and not f.ends_with(ASIDE))
 	var was := {file: _stamp(file)}
 	_lock(others, true)
 	# The game's own save first, so that both are from the same moment.
@@ -172,13 +172,15 @@ static func save_in(door_: String, game: Game, from: int, to: int) -> int:
 	var got := _wait(game, was, others)
 	if got == "":
 		for f: String in others:
-			DirAccess.rename_absolute(f, f + ASIDE)
+			# Never over one that could not come back.
+			if not FileAccess.file_exists(f + ASIDE):
+				DirAccess.rename_absolute(f, f + ASIDE)
 		got = _wait(game, was, [])
 	if got != "" and got != file:
 		for end: String in ["", ".png"]:
 			if FileAccess.file_exists(got + end):
 				DirAccess.rename_absolute(got + end, file + end)
-	_come_back(others)
+	_come_back(others, game)
 	if door_.begins_with(BY_KEYS):
 		# So that the game's own save on the drive is as new as the state.
 		OS.delay_msec(1500)
@@ -240,40 +242,61 @@ static func load_closed(door_: String, game: Game, at: int) -> void:
 ## For a moment all slots with a state, and the one where we think it is, hold
 ## the one that is wanted. `tidy` brings the others back if we end in between.
 ## When `wanted` is not there, none hold one, so RetroArch says so itself.
+##
+## The player can save in RetroArch at any moment of this. So it is noted what
+## we put in the slots, and anything else in them is the player's and stays.
 static func _load_in_place(load_it: Callable, game: Game, wanted: String, at: int) -> void:
 	var here := state_file("retroarch", game, at)
 	var all := _states(game).filter(func(f: String) -> bool: return not f.ends_with(".png") and not f.ends_with(ASIDE))
 	if all == [wanted] and wanted == here:
 		load_it.call()
 		return
-	var is_there := FileAccess.file_exists(wanted)
-	var needs_mark := is_there and here not in all
 	# One that could not come back last time is the only one there is.
-	var good := not (all + [here]).any(func(f: String) -> bool: return FileAccess.file_exists(f + ASIDE))
-	var moved := []
-	for f: String in all:
-		good = good and DirAccess.rename_absolute(f, f + ASIDE) == OK
-		if good:
-			moved.append(f)
-	if good and needs_mark:
-		# An empty one says that there was none, see `_come_back`.
-		good = SafeFile.write_text(here + ASIDE, "")
-		moved.append(here)
-	var from := wanted + ASIDE if wanted in all else wanted
-	var held := {}
-	for f: String in moved if is_there else []:
-		good = good and DirAccess.copy_absolute(from, f) == OK
-		if good:
-			held[f] = _stamp(f)
-	if good and load_it.call():
+	if (all + [here]).any(func(f: String) -> bool: return FileAccess.file_exists(f + ASIDE)):
+		print("a state is still out of the way, so none is loaded")
+		return
+	var is_there := FileAccess.file_exists(wanted)
+	var held: Array = all + ([here] if is_there and here not in all else [])
+	var ours := FileAccess.get_md5(wanted) if is_there else NOTHING
+	var ready := ours != "" and _note(game, ours)
+	# All copies first, so that a slot is without its state only for a moment.
+	for f: String in held if is_there else []:
+		DirAccess.make_dir_recursive_absolute(_copy_of(f).get_base_dir())
+		ready = ready and DirAccess.copy_absolute(wanted, _copy_of(f)) == OK and FileAccess.get_md5(_copy_of(f)) == ours
+	for f: String in held:
+		# An empty one says that there was none.
+		ready = ready and (DirAccess.rename_absolute(f, f + ASIDE) == OK if f in all else SafeFile.write_text(f + ASIDE, ""))
+		if ready and is_there:
+			ready = not FileAccess.file_exists(f) and DirAccess.rename_absolute(_copy_of(f), f) == OK
+	if ready and load_it.call():
 		OS.delay_msec(2000)
-	for f: String in moved:
-		if FileAccess.file_exists(f) and good and _stamp(f) != held.get(f, []):
-			# The player saved there meanwhile, in RetroArch itself.
-			StateBefore.take(f + ASIDE, f)
-			continue
-		DirAccess.remove_absolute(f)
-		_come_back([f])
+	for f: String in held:
+		DirAccess.remove_absolute(_copy_of(f))
+	_come_back(held, game)
+
+
+static func _copy_of(state: String) -> String:
+	return StateBefore.file(state) + ".loading"
+
+
+## The mark of what a load puts in the slots of a game, while it does.
+const LOADING := "user://loading.json"
+const NOTHING := "nothing"
+
+
+## `ours` as "" takes it out.
+static func _note(game: Game, ours: String) -> bool:
+	var all := _loading()
+	if ours == "" and not all.erase(game.key()):
+		return true
+	if ours != "":
+		all[game.key()] = ours
+	return SafeFile.write_text(LOADING, JSON.stringify(all))
+
+
+static func _loading() -> Dictionary:
+	var d: Variant = StoreFiles.parse(StoreFiles.whole(LOADING))
+	return d if d is Dictionary else {}
 
 
 static func _go(door_: String, from: int, to: int) -> void:
@@ -301,20 +324,33 @@ static func _lock(files: Array, on: bool) -> void:
 			FileAccess.set_unix_permissions(f, FileAccess.UNIX_READ_OWNER if on else FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
 
 
-static func _come_back(files: Array) -> void:
+## What is in a slot stays when a load did not put it there: then the player
+## saved it meanwhile, and the one before goes where replaced ones go.
+static func _come_back(files: Array, game: Game) -> void:
+	var ours := StoreFiles.text(_loading(), game.key())
 	for f: String in files:
-		if FileAccess.file_exists(f + ASIDE):
-			if FileAccess.get_size(f + ASIDE) == 0:
-				DirAccess.remove_absolute(f)
+		if not FileAccess.file_exists(f + ASIDE):
+			continue
+		if ours != "" and FileAccess.file_exists(f):
+			var is_now := FileAccess.get_md5(f)
+			if is_now != ours:
+				# One that cannot be read is left for the next time.
+				if is_now != "":
+					StateBefore.take(f + ASIDE, f)
+				continue
+		if FileAccess.get_size(f + ASIDE) == 0:
+			if not FileAccess.file_exists(f) or DirAccess.remove_absolute(f) == OK:
 				DirAccess.remove_absolute(f + ASIDE)
-			else:
-				DirAccess.rename_absolute(f + ASIDE, f)
+		else:
+			DirAccess.rename_absolute(f + ASIDE, f)
 	_lock(files, false)
+	if ours != "" and not _states(game).any(func(f: String) -> bool: return f.ends_with(ASIDE)):
+		_note(game, "")
 
 
 ## In case Uchii ended in the middle of it. When only the game did, a worker is
 ## still busy with these files, and has to finish first.
 static func tidy(game: Game) -> void:
 	_one_by_one.lock()
-	_come_back(_states(game).map(func(f: String) -> String: return f.trim_suffix(ASIDE)))
+	_come_back(_states(game).map(func(f: String) -> String: return f.trim_suffix(ASIDE)), game)
 	_one_by_one.unlock()
