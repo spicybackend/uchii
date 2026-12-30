@@ -4,6 +4,8 @@ extends DragList
 
 ## A tap on a row. `by` is -1 on the arrow to the left of a value.
 signal picked(by: int)
+## The mouse is on this row.
+signal entered(row: int)
 
 const GAP := 4.0
 const APART := 20.0
@@ -20,11 +22,15 @@ var is_here := false:
 
 var _views: Array[SettingRowView] = []
 var _tops: Array[float] = []
+## Where the mouse clicked an arrow to the left, for as long as it stays there.
+## The arrow itself moves when the next value is shorter or longer.
+var _held_left := Vector2.INF
 
 
 func _init() -> void:
 	super()
 	tapped.connect(_on_tap)
+	hovered.connect(_on_hover)
 	resized.connect(_place)
 
 
@@ -108,14 +114,28 @@ func place_of(i: int) -> Rect2:
 	return Rect2(0, _tops[i], size.x, SettingRowView.tall(rows[i]))
 
 
-func _on_tap(place: Vector2) -> void:
+func _row_at(place: Vector2) -> int:
 	for i in rows.size():
 		if rows[i].can_be_on() and place_of(i).has_point(place):
-			# The arrow only shows on the row the player is on.
-			var by := -1 if is_here and at == i and _is_left(i, place.x) else 1
-			at = i
-			picked.emit(by)
-			return
+			return i
+	return -1
+
+
+func _on_hover(place: Vector2) -> void:
+	_held_left = Vector2.INF
+	if _row_at(place) >= 0:
+		entered.emit(_row_at(place))
+
+
+func _on_tap(place: Vector2) -> void:
+	var i := _row_at(place)
+	if i < 0:
+		return
+	# The arrow only shows on the row the player is on.
+	var is_left := is_here and at == i and (_is_left(i, place.x) or (Mouse.in_use and place.distance_to(_held_left) < Mouse.STIR))
+	_held_left = place if is_left else Vector2.INF
+	at = i
+	picked.emit(-1 if is_left else 1)
 
 
 func _is_left(i: int, x: float) -> bool:

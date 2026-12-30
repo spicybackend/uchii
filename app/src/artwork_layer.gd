@@ -52,6 +52,7 @@ func _init(g: Game, grid: SteamGrid, art: Art, border := false) -> void:
 		_tabs.append(BORDER)
 		# Without a key it is the only page with something on it.
 		_tab = 0 if Accounts.has("steamgriddb") else _tabs.size() - 1
+	add_to_group(HintButton.GROUP)
 	_ask()
 	refresh()
 
@@ -112,11 +113,15 @@ func move(way: Vector2i) -> void:
 	var to := _at + way.x + way.y * int(SHAPE[_part()][0])
 	if way.y > 0:
 		to = mini(to, _cells.size() - 1)
-	if to < 0 or to >= _cells.size() or to == _at:
-		return
-	_at = to
-	_mark()
-	ticked.emit()
+	if to >= 0 and to < _cells.size():
+		_go(to)
+
+
+func _go(to: int) -> void:
+	if to != _at:
+		_at = to
+		_mark()
+		ticked.emit()
 
 
 func press(action: String) -> void:
@@ -199,10 +204,13 @@ func refresh() -> void:
 			if clicked(e) and i != _tab:
 				_tab = i - 1
 				press("page_right"))
+		if not on:
+			light(tab)
 		head.add_child(tab)
 	if _can_search():
 		var search := Look.pill([Look.icon("magnifying-glass", 22), Look.label("Search", 18, 900)], 46, Look.c.panel, 18, 22, 8)
 		on_tap(search, press.bind("search"))
+		light(search)
 		head.add_child(search)
 		head.move_child(search, 1)
 	_note = Look.label("", 17, 700, Look.c.muted)
@@ -339,9 +347,8 @@ func _cell(i: int, px: Vector2, found: Array) -> Control:
 			if i == _at:
 				_use()
 			else:
-				_at = i
-				_mark()
-				ticked.emit())
+				_go(i))
+	on_hover(p, _go.bind(i))
 	_cells.append(p)
 	return p
 
@@ -413,6 +420,18 @@ func _mark() -> void:
 			b.border_color = Look.c.line
 			b.set_border_width_all(6)
 		_cells[i].add_theme_stylebox_override("panel", b)
+	_say()
+	if _at < _cells.size() and is_inside_tree() and not Mouse.hovering:
+		_scroll.ensure_control_visible.call_deferred(_cells[_at])
+
+
+## The line above the pictures names a button too.
+func show_button() -> void:
+	if not _needs_key() and _found.get(_part()) is Array and _found[_part()].is_empty():
+		_say()
+
+
+func _say() -> void:
 	var found: Array = _found[_part()]
 	var with := SteamGrid.match_of(_game)
 	var other: String = "" if with.is_empty() else with[1]
@@ -427,5 +446,3 @@ func _mark() -> void:
 		_note.text = "%d to choose from" % found.size() + (", for “%s”" % other if other != "" else "")
 	else:
 		_note.text = "%d of %d, by %s" % [_at, found.size(), found[_at - 1].by] if found[_at - 1].by != "" else "%d of %d" % [_at, found.size()]
-	if _at < _cells.size() and is_inside_tree():
-		_scroll.ensure_control_visible.call_deferred(_cells[_at])

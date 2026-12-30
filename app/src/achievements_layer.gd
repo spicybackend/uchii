@@ -28,7 +28,10 @@ func hints() -> Array:
 
 
 func move(way: Vector2i) -> void:
-	var to := clampi(_at + way.y, 0, _rows.size() - 1)
+	_go(clampi(_at + way.y, 0, _rows.size() - 1))
+
+
+func _go(to: int) -> void:
 	if to != _at:
 		_at = to
 		_mark()
@@ -109,6 +112,7 @@ func _row(a: Dictionary) -> Control:
 	p.custom_minimum_size.y = 78
 	p.mouse_filter = MOUSE_FILTER_PASS
 	p.add_child(row)
+	on_hover(p, _go.bind(_rows.size()))
 	_rows.append(p)
 	return p
 
@@ -116,5 +120,5 @@ func _row(a: Dictionary) -> Control:
 func _mark() -> void:
 	for i in _rows.size():
 		_rows[i].add_theme_stylebox_override("panel", Look.row_box(i == _at))
-	if _at < _rows.size() and is_inside_tree():
+	if _at < _rows.size() and is_inside_tree() and not Mouse.hovering:
 		_scroll.ensure_control_visible.call_deferred(_rows[_at])

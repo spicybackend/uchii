@@ -16,6 +16,7 @@ const RING := 10.0
 ## This close to the side, something dragged there scrolls the grid.
 const SIDE := 90.0
 const SLIDE := 0.16
+const WHEEL := {MOUSE_BUTTON_WHEEL_UP: -1, MOUSE_BUTTON_WHEEL_DOWN: 1, MOUSE_BUTTON_WHEEL_LEFT: -1, MOUSE_BUTTON_WHEEL_RIGHT: 1}
 
 var art: Art
 var games: Array[Game] = []
@@ -39,6 +40,8 @@ var _tile := 122.0
 var _gap_x := GAP
 var _fit := 1
 var _scroll := 0.0
+## Where the wheel is taking it.
+var _goal := 0.0
 ## What is on screen, by its place in `layout.spots`.
 var _tiles := {}
 ## The player is on something outside the grid, so no tile has the ring.
@@ -55,7 +58,7 @@ var _down := false
 var _dragged := false
 var _from := Vector2.ZERO
 ## Counts how long a finger stays in one place.
-var _press := Timer.new()
+var _press := HoldTimer.new()
 ## Something hangs on the finger: where that is, and where it took hold of it.
 var _hangs := false
 var _finger := Vector2.ZERO
@@ -73,9 +76,7 @@ func _init(loader: Art) -> void:
 	_strip.add_child(_plus)
 	art.loaded.connect(_art_came)
 	art.fetching.connect(_on_fetching)
-	_press.one_shot = true
-	_press.wait_time = Pad.HOLD
-	_press.timeout.connect(_on_hold)
+	_press.held.connect(_on_hold)
 	add_child(_press)
 	set_process(false)
 	resized.connect(rebuild)
@@ -146,6 +147,7 @@ func settle_widgets() -> void:
 ## Lays everything out again and stays on the same thing.
 func rebuild() -> void:
 	var key: Variant = focus_key()
+	var was := _pitch()
 	_tile = maxf(8.0, floorf((size.y - GAP * (rows - 1) - RING * 2) / rows))
 	_fit = maxi(1, int((size.x - EDGE * 2 + GAP) / (_tile + GAP)))
 	var own := places.of(rows)
@@ -171,7 +173,8 @@ func rebuild() -> void:
 		_ring.position = r.position
 		_ring.size = r.size
 	_show_plus()
-	_scroll_to(_wanted_scroll(), false)
+	# Under the mouse it stays where it is, or it would run away.
+	_scroll_to(clampf(_scroll, 0.0, _max_scroll()) if Mouse.in_use and held == null and _pitch() == was and _is_in_sight() else _wanted_scroll(), false)
 
 
 ## Draws the ring in the accent colour of now.
@@ -194,7 +197,8 @@ func go(to: Vector2i) -> bool:
 	_hop.tween_property(_ring, "position", r.position, 0.16)
 	_hop.tween_property(_ring, "size", r.size, 0.16)
 	_show_plus()
-	_scroll_to(_wanted_scroll(), true)
+	if not Mouse.hovering:
+		_scroll_to(_wanted_scroll(), true)
 	moved.emit()
 	return true
 
@@ -350,6 +354,20 @@ func _wanted_scroll() -> float:
 	return clampf(clampf(_scroll, r.end.x + peek - size.x, r.position.x - peek), 0.0, _max_scroll())
 
 
+## At least a part of the chosen tile can be seen.
+func _is_in_sight() -> bool:
+	return spot() != null and Rect2(_scroll, 0, size.x, size.y).intersects(_box(spot()))
+
+
+## The wheel moves the tiles, a column at a time, and not the ring. That goes to
+## what is under the mouse then.
+func _roll(by: float) -> void:
+	var from := _goal if _slide and _slide.is_running() else _scroll
+	_goal = clampf(from + by * _pitch().x, 0.0, _max_scroll())
+	_scroll_to(_goal, true)
+	_slide.tween_callback(func() -> void: get_tree().call_group(Pointer.GROUP, "look"))
+
+
 func _scroll_to(x: float, smooth: bool) -> void:
 	_glide.speed = 0.0
 	if _slide:
@@ -467,8 +485,9 @@ func refresh(g: Game) -> void:
 			_tiles[i].get_node("Picture").texture = art.want("tile", g)
 
 
-## Touch and mouse: drag to scroll, tap to choose, tap again to play. Hold for
-## the menu. What is being moved can be dragged, or tap where it belongs.
+## Touch: drag to scroll, tap to choose, tap again to play. Hold for the menu.
+## The mouse does the same, but it chooses where it goes, so one click plays.
+## What is being moved can be dragged, or tap where it belongs.
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
@@ -480,13 +499,15 @@ func _gui_input(e: InputEvent) -> void:
 				# That was to stop it, not to choose what was under the finger.
 				_dragged = true
 			elif held == null:
-				_press.start()
+				_press.begin()
 			elif _is_on_held(e.position):
 				_hang()
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			let_go()
-		elif held == null and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			move(Vector2i.LEFT if e.button_index == MOUSE_BUTTON_WHEEL_UP else Vector2i.RIGHT)
+		elif held == null and e.pressed and WHEEL.has(e.button_index):
+			_roll(WHEEL[e.button_index] * e.factor)
+	elif Mouse.is_over(e):
+		_hover(e.position)
 	elif e is InputEventMouseMotion and _down:
 		_finger = e.position
 		_glide.follow(e.position.x)
@@ -605,6 +626,18 @@ func _follow_finger() -> void:
 	_ring.position = at - Vector2.ONE * RING
 
 
+func _hover(at: Vector2) -> void:
+	var cell := _cell_at(at)
+	var s := layout.at(cell)
+	if held != null or s == null or not _box(s).has_point(at + Vector2(_scroll, 0)):
+		return
+	if s != spot():
+		Mouse.hover(go.bind(cell))
+	elif resting:
+		# Back from the status pill to the same tile.
+		Mouse.hover(moved.emit)
+
+
 func _tap(at: Vector2) -> void:
 	var cell := _cell_at(at)
 	var s := layout.at(cell)
@@ -615,7 +648,9 @@ func _tap(at: Vector2) -> void:
 		return
 	if s == null or not _box(s).has_point(at + Vector2(_scroll, 0)):
 		return
-	if s == spot():
-		chosen.emit()
-	else:
-		go(cell)
+	if s != spot():
+		if not Mouse.in_use:
+			go(cell)
+			return
+		Mouse.hover(go.bind(cell))
+	chosen.emit()
