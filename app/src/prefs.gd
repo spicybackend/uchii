@@ -49,6 +49,11 @@ const DEFAULTS := {
 	"controls/load_button": "usual",
 	## How fast that is, one of FastSpeed.ALL. 0 is as fast as it goes.
 	"controls/fast_speed": 0.0,
+	## The controller a Wii game gets, for all, for one by its key, and the
+	## buttons the player changed, see WiiControls.
+	"wii/controller": "",
+	"wii/for_game": {},
+	"wii/buttons": {},
 	## Square covers from SteamGridDB, once there is a key for it.
 	"art/covers": true,
 	## `{ key of a game: [number, name] }`: its page on SteamGridDB, where the

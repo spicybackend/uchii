@@ -282,7 +282,7 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
   - Tried in a virtual machine without a graphics card, started and quit from Uchii: RetroArch (GBA, the save landed in our folder), PPSSPP, melonDS, PCSX2 (a homebrew disc, with the BIOS for its region), Dolphin, Azahar and Cemu. Azahar did not close when asked and was ended after six seconds. Cemu shows its own first setup once. RetroArch's 3DS core did not start there, for want of real Vulkan. Not tried: a controller, real hardware, real games.
   - RetroArch keeps what it writes beside its program there, so `own_folders` sends all of it to ours.
   - RetroArch for Windows is built without `stdin_cmd_enable`, and its network commands would be open to the whole Wi-Fi. So `InGame` has `uchii-helper keys` press its keys, only while the game is in front. Game.cfg sets those keys at each start.
-  - A key loads the slot RetroArch is at, and the player can change that in RetroArch. So while it loads, all slots with a state hold the one that is wanted (`InGame._load_in_place`). If it is at an empty slot it loads nothing. A slot that was empty gets a mark (`.empty`) for that moment, so that a copy left by a kill is known and removed. Closing a game waits until the slots are back.
+  - A key loads the slot RetroArch is at, and the player can change that in RetroArch. So while it loads, all slots with a state hold the one that is wanted (`InGame._load_in_place`). If it is at an empty slot it loads nothing. Closing a game waits until the slots are back.
   - RetroArch's log of play time (`content_runtime_log`) remembers a slot and wins over `--entryslot` and `state_slot`, on Linux too. It is off in our settings.
   - Players may make no links to files, so the state a game starts at is a copy there, with a note in `closed` that it is ours (`KeptStart`).
   - Emulators write `\r\n`. `EmulatorFiles` did not know that in 0.4.0 and wrote sections twice; `_join` puts such files right.
@@ -322,6 +322,25 @@ Installed from Flathub, with free programs and button presses sent through Input
 - Behind Steam Input, Godot gives a controller the name Steam has for the real one. SDL calls it "Steam Virtual Gamepad" as a gamepad, and Dolphin goes by that (`EmulatorSetup.pad_name`). Its number is the same everywhere.
 - PCSX2 gets one BIOS: that of the game's region, else the newest (`Bios.for_ps2`).
 - An emulator outlives Uchii when only Uchii is ended. Steam then says "Game already running" until the emulator is closed too.
+
+### The controller for Wii games (30 December 2026)
+
+`wii_controls.gd` has the kinds, their buttons and the player's choices, `wii_setup.gd` writes them for Dolphin, `wii_page.gd` and `wii_press_layer.gd` show and change them.
+
+- **Why:** Jordane played a game made for the Remote held sideways with Remote and Nunchuk. Its hints on screen stay those for sideways, so "2" was his A and "1" his RT. The buttons were right, the kind was not.
+- **Whose buttons count.** Until 0.4.0 Uchii wrote them once. Now it writes them at every start, so:
+  - `wii_controls.json` in Dolphin's folder notes what Uchii wrote last. A file that differs was changed by the player inside Dolphin. Files from before have no note and are compared with `FIRST_REMOTE` and `FIRST_PAD`, which stay as 0.4.0 wrote them.
+  - Nothing chosen in Uchii: a changed file is left alone, except for the controller's name.
+  - Something chosen: Uchii's counts. What the player had is first kept as a profile, `Before Uchii 1` and so on, which Dolphin can load too. The page offers it as **As set in Dolphin**, and games without a choice of their own go on with it.
+  - Changed in Dolphin while a choice of Uchii's was in use: kept the same way, but games without a choice do not get it.
+  - With the player's own settings for Dolphin nothing is written, and the page says so.
+- **Xbox controllers on Windows** have other names there. The tables and the note have the usual ones, and `_named` puts in those of the controller of now at each start, also in what the player set up in Dolphin. `_common` goes back before anything is compared, so neither a file of 0.4.0 with the wrong names nor one that was put right is taken for the player's.
+- **One controller at a time.** Dolphin starts with a GameCube pad in port 1 and a Remote, and both hear the same buttons. For a kind that was chosen, `-C` takes the other one out for that start only. A game that needs a Remote then says it has none. While nothing is chosen both stay, as before. A real adapter in port 1 is never touched.
+- **Sideways:** Dolphin turns the D-pad itself (`Options/Sideways Wiimote`), so Up on the pad is Right on the Remote. Shaking is on RB, for the finger that has nothing to do while a thumb holds X and A. Tilting is on the triggers, which do it by degrees. RetroBat has 2 and 1 in the same places; Batocera has them on the right and the bottom button. Shaking is not on RT, as RT with the held button fast forwards.
+- **Classic Controller by place, not by letter:** its a is on the right, as on a Switch, in RetroArch here, in Batocera and in RetroBat. EmuDeck does so for a and b only. The hints of a game then point to the right place. **Confirm in Uchii with** is not followed: it says that games stay as they are. Who wants the letters swaps two buttons.
+- **Which games take which kind** is not known to Uchii. GameTDB has it by game id (`<control type="nunchuk" required="false"/>`), for nearly every Wii game. Its file says "anyone to use in any Wii-related project" and "Do not use without permission if you wish to use this file on a website". That is no licence, so nothing of it is used. It does not say which games are held sideways either.
+- **Proved in Dolphin 2612 (Flatpak)** with a small Wii program of our own that says what it receives: all 24 presses with each kind, compared with the table by a script, with changed buttons, with rumble, with fast forward, and with several held at once. A state saved with one kind and loaded with another keeps the kind of this start. The same on Windows, started from its tile in Uchii, with Dolphin 2612 and a simulated Xbox controller in the virtual machine. Not tried: commercial games, the Legion Go, and a controller of another kind on Windows.
+- A Wii program from the newest libogc sees no Nunchuk in Dolphin, one from devkitPPC's image of February 2024 does.
 
 ## Games from a RomM server (`app/src/romm`)
 
@@ -373,4 +392,3 @@ The table of what happens when, and why: [docs/romm-plan.md](docs/romm-plan.md#s
 - Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel.
 - ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.
 - Not built: music, ScreenScraper (needs a developer id for the app).
-- Wanted after 0.4.0: a choice of controller for Wii games, for all and for one game: Wii Remote with Nunchuk (the only one now), Wii Remote held sideways, Classic Controller, GameCube controller. Each shown with a picture of what every button does, and buttons that can be changed. Which ones work depends on the game.

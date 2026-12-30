@@ -42,9 +42,11 @@ static func wants(choice: String, game: Game) -> bool:
 
 
 ## A state was saved in `slot`, right after the game's own save was written.
-static func note(choice: String, game: Game, slot: int) -> void:
+## `saved` is what that was. It is not read again here: if the game saves once
+## more meanwhile, the newer save would count as part of the older state.
+static func note(choice: String, game: Game, slot: int, saved := save_of(game)) -> void:
 	var all := _notes()
-	all[game.key()] = _now(choice, game, slot)
+	all[game.key()] = _now(choice, game, slot).merged({"save": saved}, true)
 	SafeFile.write_text(NOTES, JSON.stringify(all))
 
 

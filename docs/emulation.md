@@ -133,7 +133,8 @@ Saves of one emulator may not work in another.
   - Loading this way does not ask first. **Undo load** in the quick settings takes it back in Dolphin and melonDS, and RetroArch's menu has **Save States > Undo Load State**. PCSX2 has nothing for that.
   - The state you replace is kept once: in `saves/<system>/replaced` for RetroArch and melonDS. Dolphin calls it `lastState.sav`, PCSX2 adds `.backup`.
 - **RetroArch's own menu** opens when you press both sticks in.
-- What you change inside an emulator stays. Uchii only sets the folders and the controller again.
+- **Wii games** get a Wii Remote and Nunchuk. Choose a Wii Remote sideways, Classic Controller or GameCube controller in **Settings > Controls > Wii controller**, or for one game in its menu. The page shows what each of your buttons does and lets you change it.
+- What you change inside an emulator stays. Uchii only sets the folders and the controller again. If you choose a Wii controller in Uchii, that counts, and the one you set up in Dolphin is kept as a profile there.
 
 ## Saves
 

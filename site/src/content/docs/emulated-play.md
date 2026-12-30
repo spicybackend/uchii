@@ -123,6 +123,10 @@ Not every emulator lets you choose a speed:
 
 **Fastest** is the first choice. Uchii then sets no speed, so one you chose in the emulator itself counts. A heavy game may not reach the speed you choose. In PSP games, RT alone also speeds up, the more you press it: up to the speed you choose, or 4x on **Fastest**.
 
+## The right controller for a Wii game
+
+Does a Wii game show buttons you cannot find, such as **1** and **2**? Choose **More** on it, then **Wii controller**, and try **Wii Remote sideways**. The page shows what each of your buttons does: [The controller for Wii games](/docs/controls/#the-controller-for-wii-games).
+
 ## Whole or square covers
 
 On the page of a system, press **LT** or **RT** to switch between square covers and whole ones, in the shape of that system's boxes: wide for Nintendo 64, tall for PSP. Uchii remembers it for each system. The home screen stays square.

@@ -517,8 +517,12 @@ func clocks() -> void:
 	SafeFile.write(_state_file(1), Rules.bytes("from the future"))
 	t.touch(_state_file(1), int(Time.get_unix_time_from_datetime_string("2030-01-01")))
 	await _other_plays("four", "state four")
-	if WindowsEmulators.is_here():
-		WindowsHelper._path = "C:/uchii/uchii-helper.exe"
+	# On Windows it is beside uchii.exe, and these run in Godot.
+	WindowsHelper._path = OS.get_environment("UCHII_HELPER")
+	if WindowsEmulators.is_here() and not WindowsHelper.is_here():
+		WindowsHelper._path = ""
+		t.eq("missing", "there", "UCHII_HELPER has to say where uchii-helper.exe is")
+		return
 	await _begin()
 	WindowsHelper._path = ""
 	t.eq([FileAccess.get_file_as_bytes(Rules.starts_with(g)) == Rules.bytes("state four"), _is_here("four", "state four")], [true, true], "a state with a time in the future does not get in the way")

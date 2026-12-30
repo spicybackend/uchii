@@ -155,8 +155,6 @@ static func tell(file: String, word: String) -> bool:
 const STEP := 100
 ## What a state is called while it is out of the way.
 const ASIDE := ".kept"
-## Beside a slot that has nothing of the player's in it.
-const EMPTY := ".empty"
 static var _one_by_one := Mutex.new()
 
 
@@ -250,7 +248,7 @@ static func load_closed(door_: String, game: Game, at: int) -> void:
 ## the one that is wanted. `tidy` brings the others back if we end in between.
 static func _load_in_place(load_it: Callable, game: Game, wanted: String, at: int) -> void:
 	var here := state_file("retroarch", game, at)
-	var all := _states(game).filter(func(f: String) -> bool: return not f.ends_with(".png") and not f.ends_with(ASIDE) and not f.ends_with(EMPTY))
+	var all := _states(game).filter(func(f: String) -> bool: return not f.ends_with(".png") and not f.ends_with(ASIDE))
 	if all == [wanted] and wanted == here:
 		load_it.call()
 		return
@@ -263,19 +261,19 @@ static func _load_in_place(load_it: Callable, game: Game, wanted: String, at: in
 	var from := wanted + ASIDE if wanted in all else wanted
 	var held: Array = all if here in all else all + [here]
 	if here not in all:
-		good = good and SafeFile.write_text(here + EMPTY, "")
+		# An empty one says that there was none, see `_come_back`.
+		good = good and SafeFile.write_text(here + ASIDE, "")
 	for f: String in held:
 		good = good and DirAccess.copy_absolute(from, f) == OK
-	if good:
-		load_it.call()
+	if good and load_it.call():
 		OS.delay_msec(2000)
 	for f: String in held:
-		# Never one that is the player's own, also when the game was started
-		# again meanwhile and `tidy` brought them back.
-		if (f in moved and FileAccess.file_exists(f + ASIDE)) or (f not in all and FileAccess.file_exists(f + EMPTY)):
+		# Never one that is still the player's own.
+		if f in moved or f not in all:
 			DirAccess.remove_absolute(f)
-	DirAccess.remove_absolute(here + EMPTY)
 	_come_back(moved)
+	if here not in all:
+		DirAccess.remove_absolute(here + ASIDE)
 
 
 static func _go(door_: String, from: int, to: int) -> void:
@@ -306,15 +304,17 @@ static func _lock(files: Array, on: bool) -> void:
 static func _come_back(files: Array) -> void:
 	for f: String in files:
 		if FileAccess.file_exists(f + ASIDE):
-			DirAccess.rename_absolute(f + ASIDE, f)
+			if FileAccess.get_size(f + ASIDE) == 0:
+				DirAccess.remove_absolute(f)
+				DirAccess.remove_absolute(f + ASIDE)
+			else:
+				DirAccess.rename_absolute(f + ASIDE, f)
 	_lock(files, false)
 
 
-## In case Uchii ended in the middle of it.
+## In case Uchii ended in the middle of it. When only the game did, a worker is
+## still busy with these files, and has to finish first.
 static func tidy(game: Game) -> void:
-	for f: String in _states(game):
-		if f.ends_with(EMPTY):
-			# A copy there would look like the newest state of all.
-			DirAccess.remove_absolute(f.trim_suffix(EMPTY))
-			DirAccess.remove_absolute(f)
+	_one_by_one.lock()
 	_come_back(_states(game).map(func(f: String) -> String: return f.trim_suffix(ASIDE)))
+	_one_by_one.unlock()

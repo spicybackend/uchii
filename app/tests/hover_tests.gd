@@ -36,6 +36,7 @@ func run() -> void:
 	await accounts()
 	await folders()
 	await buttons()
+	await wii()
 	await achievements()
 	await system_page()
 	await settings()
@@ -334,6 +335,46 @@ func buttons() -> void:
 	Prefs.remove("controls/swap_legion")
 	done()
 	b.free()
+
+
+func label_of(text: String) -> Vector2:
+	for l: Label in _page.find_children("*", "Label", true, false):
+		if l.text == text:
+			return middle(l)
+	return Vector2.INF
+
+
+func wii() -> void:
+	var dir := OS.get_user_data_dir() + "/test-wii-page"
+	await show(WiiPage.new("", "", dir))
+	var asked := []
+	_page.opened.connect(func(l: Layer) -> void: asked.append(l))
+	await glide(label_of("Wii Remote sideways"))
+	await wait(0.25)
+	t.eq([_page._at, WiiControls.chosen()], ["sideways", ""], "wii: the ring is where the mouse is, and nothing is chosen yet")
+	await click()
+	t.eq(WiiControls.chosen(), "sideways", "wii: one click uses it")
+	# To its lowest button, which crosses the kinds below.
+	var seen := {}
+	var from := at
+	var to := label_of("Minus")
+	for i in 30:
+		move(from.lerp(to, (i + 1) / 30.0))
+		seen[_page._kind] = true
+		await t.process_frame
+	t.eq([seen.keys(), _page._at], [["sideways"], "minus"], "wii: the way to its buttons shows no other kind")
+	await glide(label_of("Shake"))
+	t.eq([_page._at, _page._is_right], ["shake", true], "wii: on a button")
+	await click()
+	t.eq(asked.size(), 1, "wii: one click asks for another button")
+	asked[0].free()
+	Mouse.stop()
+	await tap(label_of("Classic Controller"))
+	t.eq([_page._kind, WiiControls.chosen()], ["classic", "sideways"], "wii: a finger looks first")
+	await tap(label_of("Classic Controller"))
+	t.eq(WiiControls.chosen(), "classic", "wii: and the second tap uses it")
+	done()
+	ControlsReset.run(ControlsReset.WII)
 
 
 func achievements() -> void:

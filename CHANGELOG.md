@@ -9,6 +9,9 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 - When you close a game in RetroArch or PCSX2 you can choose: **Save and close** keeps your place, **Close without saving** leaves the one from before. Both are in the quick settings, in Uchii's menu, and where you start another game.
 - PlayStation 2 games in PCSX2 save your place when you close them, on Linux and Windows. With **Start at your last saved state** they go on there. If the game itself has saved since on its memory card, it starts as usual, so nothing is lost.
+- Choose the controller for Wii games in Dolphin: Wii Remote and Nunchuk, Wii Remote sideways, Classic Controller or GameCube controller. **Settings > Controls > Wii controller** is for all of them, and **Wii controller** in a game's menu for that one.
+- If a Wii game shows 1 and 2 on screen, try **Wii Remote sideways**: jump and run are under one thumb, and both the left stick and the D-pad steer.
+- The same page shows what each of your buttons does on the Wii. Choose one and press another button to change it. Changes to the GameCube controller count in GameCube games too.
 - On Windows, the quick settings over an emulated game now save and load states, fast forward and open the emulator's menu, as far as the emulator can.
 - On Windows, Uchii saves where you are when you close a game in RetroArch, and **Start at your last saved state** goes back there.
 - On Windows, holding one button and pressing another saves and loads in emulated games too. Turn it on in **Settings > Controls > Shortcuts in emulated games**.

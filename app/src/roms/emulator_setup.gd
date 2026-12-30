@@ -153,31 +153,7 @@ static func _dolphin(s: Start) -> PackedStringArray:
 	if WindowsEmulators.is_here():
 		# Otherwise its picture goes black when our panel opens over it.
 		EmulatorFiles.ini(user + "/Config/GFX.ini", {}, {"Settings": {"BorderlessFullscreen": "True"}})
-	# It keeps the controller by name, so that has to be the one of now.
-	var device := {"Device": SpeedUp.dolphin_pad(s.pad)}
-	var gc := {"Buttons/A": "`Button S`", "Buttons/B": "`Button W`", "Buttons/X": "`Button E`", "Buttons/Y": "`Button N`", "Buttons/Z": "`Shoulder R`", "Buttons/Start": "Start",
-		"Main Stick/Up": "`Left Y+`", "Main Stick/Down": "`Left Y-`", "Main Stick/Left": "`Left X-`", "Main Stick/Right": "`Left X+`",
-		"C-Stick/Up": "`Right Y+`", "C-Stick/Down": "`Right Y-`", "C-Stick/Left": "`Right X-`", "C-Stick/Right": "`Right X+`",
-		"Triggers/L": "`Trigger L`", "Triggers/R": "`Trigger R`", "Triggers/L-Analog": "`Trigger L`", "Triggers/R-Analog": "`Trigger R`",
-		"D-Pad/Up": "`Pad N`", "D-Pad/Down": "`Pad S`", "D-Pad/Left": "`Pad W`", "D-Pad/Right": "`Pad E`", "Rumble/Motor": "Motor"}
-	# A Wii Remote with a Nunchuk: the right stick points at the screen.
-	var wii := {"Source": 1, "Extension": "Nunchuk", "Buttons/A": "`Button S`", "Buttons/B": "`Trigger R`", "Buttons/1": "`Button W`", "Buttons/2": "`Button N`", "Buttons/-": "Back", "Buttons/+": "Start", "Buttons/Home": "`Thumb R`",
-		"D-Pad/Up": "`Pad N`", "D-Pad/Down": "`Pad S`", "D-Pad/Left": "`Pad W`", "D-Pad/Right": "`Pad E`",
-		"IR/Up": "`Right Y+`", "IR/Down": "`Right Y-`", "IR/Left": "`Right X-`", "IR/Right": "`Right X+`", "Shake/X": "`Button E`", "Shake/Y": "`Button E`", "Shake/Z": "`Button E`",
-		"Nunchuk/Buttons/C": "`Shoulder L`", "Nunchuk/Buttons/Z": "`Trigger L`",
-		"Nunchuk/Stick/Up": "`Left Y+`", "Nunchuk/Stick/Down": "`Left Y-`", "Nunchuk/Stick/Left": "`Left X-`", "Nunchuk/Stick/Right": "`Left X+`", "Rumble/Motor": "Motor"}
-	for one: Array in [["GCPad", gc], ["Wiimote", wii]]:
-		var file := user + "/Config/%sNew.ini" % one[0]
-		var section: String = one[0] + "1"
-		var keys := {}
-		for key: String in one[1]:
-			keys[key] = SpeedUp.dolphin_here(str(one[1][key]), s.pad)
-		var always := device.duplicate() if s.pad != "" else {}
-		if SpeedUp.is_xinput(s.pad) and str(EmulatorFiles.read(file, section, "Device")).begins_with("SDL/"):
-			# Its buttons have other names there. From Uchii 0.4.0, or from a
-			# controller of another kind.
-			always.merge(keys)
-		EmulatorFiles.ini(file, {section: keys}, {section: always})
+	var controller := WiiSetup.write(s.dir, s.game.system, s.game.key(), s.pad)
 	var hotkeys := user + "/Config/Hotkeys.ini"
 	if FileAccess.file_exists(hotkeys) and EmulatorFiles.read(hotkeys, "Hotkeys", SpeedUp.DOLPHIN_UNDO) == null:
 		# From before Uchii used it.
@@ -189,7 +165,7 @@ static func _dolphin(s: Start) -> PackedStringArray:
 		EmulatorFiles.ini(hotkeys, {}, {"Hotkeys": all})
 	if SpeedUp.is_due(s.dir, s.fast):
 		EmulatorFiles.ini(hotkeys, {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": SpeedUp.dolphin(s.fast, s.pad)})
-	return PackedStringArray(["-u", user, "-b", "-e", s.rom])
+	return PackedStringArray(["-u", user, "-b"]) + controller + PackedStringArray(["-e", s.rom])
 
 
 static func _azahar(s: Start) -> PackedStringArray:
