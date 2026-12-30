@@ -35,7 +35,7 @@ On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber), s
 
 - Steam's **Game Mode**
 - a game you started from Uchii
-- **Quick settings button in games** set to **Uchii**, in **Settings > Controls** (it is at first)
+- **Quick settings in games** set to **Uchii's**, in **Settings > Controls** on the page with the buttons of your handheld (it is at first)
 
 Press the right Legion button, or the matching button on other handhelds, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
 
@@ -77,4 +77,4 @@ Go up to the status bar from the top row and press **A**, or tap it, to open **A
 
 ## Steam's menus
 
-Uchii's quick settings do not replace Steam's. Choose **Steam menu** or **Steam quick access** to open them, whatever the buttons are set to. Over a game that is not from Steam they are left out, and the Steam button still opens them. To give the buttons back to Steam altogether, see [Controls](/docs/controls/#their-settings).
+Uchii's quick settings do not replace Steam's. Choose **Steam menu** or **Steam quick access** to open them, whatever the buttons are set to. Over a game that is not from Steam they are left out, and the Steam button still opens them. To give the buttons back to Steam altogether, see [Controls](/docs/controls/#see-and-change-what-they-do).

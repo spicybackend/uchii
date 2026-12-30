@@ -134,7 +134,7 @@ The table has the names of an Xbox controller. On screen you see those of the co
 <summary><b>The two extra buttons on a Legion Go</b></summary>
 <br>
 
-While Uchii shows, they open its menu and quick settings. In a game started from Uchii the left one opens Steam's menu, and the right one opens Uchii's quick settings over the game. **Settings > Controls** can give both back to Steam, or swap them with View and Menu. Your own button map returns when Uchii closes.
+While Uchii shows, they open its menu and quick settings. In a game started from Uchii the left one opens Steam's menu, and the right one opens Uchii's quick settings over the game. **Settings > Controls > Buttons on your Legion Go** shows where they are and what each opens, can give both back to Steam, and can swap them with View and Menu. Other handhelds have the same page with their own name. Your own button map returns when Uchii closes.
 
 </details>
 
