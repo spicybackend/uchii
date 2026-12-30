@@ -29,6 +29,8 @@ Your own [RomM server](/docs/romm/#connect-uchii) connects on the same screen. I
 | **Key not accepted** | The service said no. Check the key and send it again |
 | **Could not be reached** | Uchii could not get through. Check the Wi-Fi, then **Check again** |
 
+If a service stops accepting your key later, Uchii says so once, and **Activity** keeps it under **Needs you** until it is fixed.
+
 If Uchii is not on Wi-Fi, it says **Connect to Wi-Fi first, then open this screen again.**
 
 The page only works while the Accounts screen shows, and its address changes every time you open it. If your phone says **Nothing here**, scan the code on Uchii's screen again.

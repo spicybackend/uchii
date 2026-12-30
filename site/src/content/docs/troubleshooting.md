@@ -23,6 +23,18 @@ Uchii shows what is installed in Steam, and Epic games installed with the Epic G
 - **No games installed yet**: install one in any of them, then choose **Look for games again**.
 - **Emulated games are missing**: see [Where Uchii looks](/docs/emulated/#where-uchii-looks). A game may also wait under **Settings > Emulated games > Which system are these for?**
 
+New games show up when you come back to Uchii. **Look for games again** says how many it found.
+
+## A game did not start
+
+Uchii waits a minute for a game from Steam, Epic or Heroic, and longer while it can see that it is still working. Then it says **did not start**. The store may be asking you something, such as to sign in or to accept terms, so open it once and look. Then choose **Try again** in [Activity](/docs/quick-settings/#activity).
+
+If it says that the game **needs an update first**, the store downloads that before it starts the game.
+
+## This device is full
+
+Uchii could not save a picture or a setting. Free some space, then open [Activity](/docs/quick-settings/#activity) and choose **Try again** to fetch the covers that are missing.
+
 ## Windows warns about Uchii
 
 Uchii is not signed, so Windows may stop it the first time. Choose **More info**, then **Run anyway**.
@@ -37,7 +49,7 @@ Steam keeps only some of them on your device: the newest, and a few still to get
 
 ## A key is not accepted
 
-Check that you copied the whole key. For RetroAchievements you need both your user name and your Web API key. See [Accounts](/docs/accounts/).
+Uchii says this only when the service itself refused the key, not when you are offline. Open **Settings > Accounts** and check that you copied the whole key. For RetroAchievements you need both your user name and your Web API key. See [Accounts](/docs/accounts/).
 
 ## An emulated game does not start where I saved
 

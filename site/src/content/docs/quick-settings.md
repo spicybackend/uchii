@@ -71,9 +71,17 @@ If an emulated game still runs while you are in Uchii, the menu has a row to qui
 
 ## Activity
 
-When Uchii fetches covers or installs an emulator, the status bar at the top grows to say so, and how far it is. Tiles show which cover is on its way.
+When you start something that takes a while, such as installing an emulator, the status bar at the top grows to say so, and what came of it. What Uchii does by itself, such as fetching covers, only shows a small ring. An orange dot means that something needs you, or went wrong, and you have not looked yet.
 
-Go up to the status bar from the top row and press **A**, or tap it, to open **Activity**. It is in the quick settings too. It lists all of it, with what went wrong. Pick a row to **Stop** it, **Go on** with something you stopped, or **Try again**.
+Go up to the status bar from the top row and press **A**, or tap it, to open **Activity**. It is in the quick settings too. It has up to three parts:
+
+- **Needs you**: a folder of ROMs Uchii has a question about, a key that is not accepted, or downloads that wait for your server. Each stays until it is solved.
+- **Now**: what Uchii is doing, and how far it is.
+- **Earlier**: what happened, and when.
+
+The word at the end of a row says what **A** does there: **Answer**, **Fix**, **Stop**, **Go on** with something you stopped, **Try again**, or **Show**.
+
+Nothing is told while you play. It waits until you are back.
 
 ## Steam's menus
 
