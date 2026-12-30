@@ -42,6 +42,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
+- **Close Uchii** no longer leaves Uchii hanging on a handheld with extra buttons, and those buttons are Steam's again right away.
 - Fetching a RetroArch core for more than a minute no longer sends you back to the home screen, with the game opening by itself later.
 - A full device no longer leaves empty covers and pictures behind. Uchii fetches those from before again.
 - The RetroAchievements widget no longer asks you to add an account you have already added.
