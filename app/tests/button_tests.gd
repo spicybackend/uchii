@@ -84,7 +84,7 @@ func settings() -> void:
 	var samples := ButtonIcons.WORDS.keys().map(ButtonIcons.sample)
 	for i in samples.size():
 		t.eq(samples.count(samples[i]), 1, "the preview of %s is like no other" % ButtonIcons.WORDS.keys()[i])
-	var m := UchiiMenu.new("Button icons", func() -> Array: return [["auto", "circle", "Automatic", ""], ["xbox", "circle", "Xbox", "", "xbox"]])
+	var m := UchiiMenu.new("Button icons", func() -> Array: return [["auto", "circle", "Automatic", ""], ["xbox", "circle", "Xbox", "", {"buttons": "xbox"}]])
 	t.eq(m._rows.map(func(row: Control) -> int: return row.find_children("*", "PanelContainer", true, false).size()), [0, samples[0].size()], "a menu row draws the buttons it gets")
 	m.free()
 	over()

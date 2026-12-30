@@ -1267,7 +1267,7 @@ func _icon_rows() -> Array:
 		var name_: String = ButtonIcons.NAMES[kind]
 		if kind == ButtonIcons.AUTO:
 			return [kind, "check-circle" if on else "circle", name_, "Follows the controller you use"]
-		return [kind, "check-circle" if on else "circle", name_, "", kind])
+		return [kind, "check-circle" if on else "circle", name_, "", {"buttons": kind}])
 	return rows + [["colour", "check-square" if Prefs.read("controls/icons_colour") else "square", "In colour", ""]]
 
 
