@@ -8,6 +8,7 @@ const GAP := 20.0
 
 var _art: Art
 var _facts: WidgetFacts
+var _widget: HomeWidget
 ## How large to draw: 1 is a card of the size it was designed for.
 var _u := 1.0
 var _ink: Color
@@ -29,6 +30,7 @@ var _pictures := {}
 func _init(w: HomeWidget, rows: int, px: Vector2, radius: float, facts: WidgetFacts, art: Art, now: Dictionary) -> void:
 	_art = art
 	_facts = facts
+	_widget = w
 	size = px
 	_radius = radius
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -56,7 +58,7 @@ func tick(now: Dictionary) -> void:
 	if _time:
 		_time.text = SystemStatus.digits(now)
 	if _date:
-		_date.text = "%s %d %s" % [["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.weekday], now.day, ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"][now.month - 1]]
+		_date.text = "%s %d %s" % [["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.weekday], now.day, PlayDays.MONTHS[now.month - 1]]
 	if _face:
 		_face.show_time(now.hour, now.minute)
 	if _ring:
@@ -197,6 +199,38 @@ func _play_time_l() -> void:
 		col.add_child(row)
 		_text(row, line[0], 17, 800, _soft).size_flags_horizontal = SIZE_EXPAND_FILL
 		_text(row, WidgetFacts.hours(line[1]), 19, 900)
+
+
+# ---- play calendar
+
+
+func _days_s() -> void:
+	if _facts.days.any(func(m: int) -> bool: return m > 0) and size.x > UNIT.x * 2:
+		# The only row there is: as large as a large one, so with its words.
+		_u = size.x / (UNIT.x * 2 + GAP)
+		_days("L")
+	else:
+		_days("S", "Fills up as\nyou play")
+
+
+func _days_m() -> void:
+	_days("M")
+
+
+func _days_l() -> void:
+	_days("L")
+
+
+func _days_xl() -> void:
+	_days("XL")
+
+
+func _days(form: String, none := "Your days fill up here\nas you play") -> void:
+	if not _facts.days.any(func(m: int) -> bool: return m > 0):
+		_say(none)
+		return
+	var time := _widget.time_shown()
+	add_child(DayChart.new(PlayDays.new(_facts, time, WeekStart.here()), time, form, size, _u, Look.c.tints[_widget.tint]))
 
 
 # ---- most played

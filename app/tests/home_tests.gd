@@ -40,6 +40,7 @@ func run() -> void:
 		await wheel()
 		await menu_under_a_mouse()
 		await pill()
+		await calendar()
 	main.free()
 	Mouse.stop()
 	KeyHints.on = false
@@ -293,6 +294,29 @@ func menu_under_a_mouse() -> void:
 	t.eq([main._layers.size(), main._layers[-1]._at], [2, 0], "the second half of a double click does nothing in the next menu")
 	main._drop_all()
 	await t.process_frame
+
+
+## The widget Play calendar, from the menu.
+func calendar() -> void:
+	main._grid.facts.today = 5
+	main._tick()
+	t.eq(main._grid.facts.today, PlayLog.day_number(int(Time.get_unix_time_from_system()), main._utc_offset()), "past midnight the home screen shows the new day")
+	main._add_widget("days")
+	main._end_move(true)
+	var w: HomeWidget = main._widgets[-1]
+	main._open_widget_menu(w)
+	await t.process_frame
+	var m: UchiiMenu = main._layers[-1]
+	t.eq(m._items.map(func(row: Array) -> String: return row[2]), ["Size", "Time shown", "Colour", "Move", "Remove"], "its menu")
+	t.eq(m._rows[-1].get_global_rect().end.y < main._grid.position.y, true, "the menu ends above the tiles it changes")
+	m.picked.emit("time")
+	t.eq([w.time, m._items[1][3], Prefs.read("home/widgets")[-1].time], ["month", "Month", "month"], "another time, kept at once")
+	for size: String in ["L", "XL", "S"]:
+		m.picked.emit("size")
+	t.eq([w.size, m._items.size()], ["S", 4], "the small one has only a month, so there is nothing to choose")
+	m.picked.emit("remove")
+	await t.process_frame
+	t.eq([main._widgets.has(w), main._layers.size()], [false, 0], "and it can go")
 
 
 func pill() -> void:

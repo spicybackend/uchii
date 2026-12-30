@@ -30,7 +30,14 @@
 ## Widgets
 - Built: Most played (wide, large), Play time and Clock (small, wide, large). Five colours. A on an empty slot adds one; A on a widget changes, moves or removes it.
 - Three layers, so a theme can redraw everything: `home_widget.gd` is what the player chose, `widget_facts.gd` is what it says, `pocket_widget.gd` is how Pocket draws it. A theme brings its own drawing class and its own shade for each colour name.
-- `play_log.gd` notes minutes per day and game from now on: Steam and Heroic keep totals only, and Epic's launcher nothing.
+- `play_log.gd` notes minutes per day and game from now on: Steam and Heroic keep totals only, and Epic's launcher nothing. It also notes the day it began (`since`), so that a day without playing is not taken for one nobody knows about. Days are counted by the calendar, as with summer time some have 23 or 25 hours. The newest 400 are kept by number and not by age, or a clock that jumps ahead would clear them all.
+- **Play calendar** (`days`): `play_days.gd` counts (which day is where, how strong, which times fit a size), `day_plan.gd` finds the place of everything, `day_shades.gd` the colours, `day_chart.gd` draws. A theme can use the first one with a drawing of its own.
+  - Squares are placed in whole pixels of the screen. `DayPlan` tries the words above and beside, one to three strips, and with or without the smaller words, and takes the largest squares, at least about 9 points. A new size or time needs only a line in `PlayDays`.
+  - It is drawn once: `PocketGrid` scrolls by whole pixels, so only another colour, screen or place between two pixels draws it again. Hundreds of small rounded boxes would be one draw call each; pictures of one square go in one.
+  - The four strengths have the same contrast from one to the next (at least 1.25), whatever the accent and the card. A pale accent gets a deeper last step for that.
+  - The time chosen stays when a size cannot show it, and comes back with the size. Never chosen, each size shows what suits it.
+  - `week_start.gd` goes by the country of the system's language, since Godot does not know. On a handheld that is often "en_US", so Sunday.
+- **Extra wide** (`XL`) is four cells, and six in three rows. It can be wider than a narrow screen; that scrolls then.
 - Ideas and the look in all three themes: design/concepts.pen, "Widgets / ...".
 
 ## Stack: Godot 4.8 (chosen 29 December 2026)
@@ -339,3 +346,4 @@ The table of what happens when, and why: [docs/romm-plan.md](docs/romm-plan.md#s
 - Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel.
 - ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.
 - Not built: music, ScreenScraper (needs a developer id for the app).
+- Wanted after 0.4.0: a choice of controller for Wii games, for all and for one game: Wii Remote with Nunchuk (the only one now), Wii Remote held sideways, Classic Controller, GameCube controller. Each shown with a picture of what every button does, and buttons that can be changed. Which ones work depends on the game.

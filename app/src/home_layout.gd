@@ -8,10 +8,11 @@ enum { GAME, WIDGET, SLOT }
 
 ## Cells a widget covers, by the number of rows. Tiles change size with the
 ## rows; widgets stay about as large as they were, so they stay readable.
+## The widest one can be wider than a narrow screen, which then scrolls.
 const CELLS := {
-	1: {"S": Vector2i(1, 1), "M": Vector2i(1, 1), "L": Vector2i(1, 1)},
-	2: {"S": Vector2i(1, 1), "M": Vector2i(2, 1), "L": Vector2i(2, 2)},
-	3: {"S": Vector2i(2, 2), "M": Vector2i(3, 2), "L": Vector2i(3, 3)},
+	1: {"S": Vector2i(1, 1), "M": Vector2i(1, 1), "L": Vector2i(1, 1), "XL": Vector2i(2, 1)},
+	2: {"S": Vector2i(1, 1), "M": Vector2i(2, 1), "L": Vector2i(2, 2), "XL": Vector2i(4, 1)},
+	3: {"S": Vector2i(2, 2), "M": Vector2i(3, 2), "L": Vector2i(3, 3), "XL": Vector2i(6, 2)},
 }
 
 
@@ -160,7 +161,8 @@ func into(s: Spot, to: Vector2i) -> Dictionary:
 ## out of that.
 func _trade(s: Spot, way: Vector2i) -> Dictionary:
 	var deep := absi(s.rect.size.x * way.x + s.rect.size.y * way.y)
-	for k in range(1, 5):
+	# As far as the widest widget goes.
+	for k in range(1, 7):
 		var block := _beside(s.rect, way, k)
 		if not _is_inside(block):
 			return {}
@@ -287,7 +289,7 @@ func _nearest(to: Vector2i, size: Vector2i, screen: int) -> Vector2i:
 		return to
 	var best := Vector2i(-1, 0)
 	var best_away := 0
-	for x in range(screen - size.x, -1, -1):
+	for x in range(maxi(0, screen - size.x), -1, -1):
 		for y in rows - size.y + 1:
 			var away := (absi(x - to.x) + absi(y - to.y)) * 2 + (1 if y != to.y else 0)
 			if (best.x < 0 or away < best_away) and _is_free(Rect2i(Vector2i(x, y), size)):

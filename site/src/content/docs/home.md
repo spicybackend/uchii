@@ -40,6 +40,7 @@ Press **A** on an empty slot, or choose **Add a widget** in the menu. The new wi
 | Continue playing | Small, Wide, Large | The game you played last. **A** starts it |
 | Most played | Wide, Large | Your games with the most play time |
 | Play time | Small, Wide, Large | Your last 7 days, and all time |
+| Play calendar | Small, Wide, Large, Extra wide | A square for each day, stronger the longer you played |
 | Clock | Small, Wide, Large | The time and the date |
 | Achievements | Wide, Large | Games where you have some achievements, the closest to all first |
 | RetroAchievements | Wide, Large | Your points and recent games. Needs your [key](/docs/accounts/) |
@@ -50,6 +51,33 @@ Press **A** on an empty slot, or choose **Add a widget** in the menu. The new wi
 A new home starts with Continue playing, Most played and Clock, and Uchii opens on Continue playing.
 
 To change a widget, press **A** on it. On Continue playing and Surprise me, **A** plays, so press **X** or hold **A** there. You can change its **Size**, its **Colour** (Plain, Peach, Butter, Mint or Sky), **Move** it or **Remove** it.
+
+### Play calendar
+
+Each square is a day and each column a week, with today in the last column. The squares are in your accent colour:
+
+| Square | You played |
+|---|---|
+| Only an edge | Nobody knows: this was before you had Uchii |
+| Grey | Not at all |
+| Lightest | Up to 30 minutes |
+| Second | Up to 1 hour |
+| Third | Up to 2 hours |
+| Strongest | More than 2 hours |
+
+**Time shown** in its menu chooses how far back it goes. Each size offers what stays easy to read:
+
+| Size | Time shown |
+|---|---|
+| Small | Month |
+| Wide | Month, 3 months |
+| Large | Month, 3 months, 6 months, Year |
+| Extra wide | 6 months, Year |
+
+- It always shows whole weeks: 5 for a month, 14 for 3 months, 28 for 6 months and 54 for a year.
+- Steam, Heroic and Epic only keep totals, so the calendar starts on the day you first opened Uchii and fills up from there.
+- Time in a game counts for the day its launcher says you last played it. So an evening past midnight is all on one day.
+- The week starts on Sunday, Monday or Saturday, by the country in the language setting of your system.
 
 ## Bigger or smaller
 

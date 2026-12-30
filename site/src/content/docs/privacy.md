@@ -17,7 +17,7 @@ It also reads your ROM and BIOS folders, to find your [emulated games](/docs/emu
 - **In Steam's folders**: only Uchii's own cover, banner and logo for its shortcut, and never over art you chose yourself.
 - **In Heroic's and the Epic Games Launcher's folders**: nothing.
 - **In your ROM folders**: only games you download from [your own RomM server](/docs/romm/), in the folder of their system, with a list of the discs if a game has several. While one is on its way, its parts are in a hidden folder called `.uchii` there. Uchii never writes over a file that is there.
-- **Its own folder**: settings, keys, saved art, trailers, logs, the saves of emulated games with copies of earlier ones, and its own settings for each emulator, and a note of how long you play each game per day. Steam and Heroic only keep totals, and the Epic Games Launcher and the Xbox app nothing, so Uchii keeps this itself for the Play time widget.
+- **Its own folder**: settings, keys, saved art, trailers, logs, the saves of emulated games with copies of earlier ones, and its own settings for each emulator, and a note of how long you play each game per day. Steam and Heroic only keep totals, and the Epic Games Launcher and the Xbox app nothing, so Uchii keeps this itself for the widgets Play time and Play calendar. It never leaves your device.
 
 **What it deletes in your ROM folders**: only a game it downloaded itself, only when you choose **Remove download**, and only if the file has not changed since. Saves stay.
 

@@ -7,6 +7,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Added
 
+- See when you played: the new widget **Play calendar** has a square for each day, in your accent colour, and stronger the longer you played. **Time shown** in its menu goes from a month to a year. It starts with the days Uchii has noted since you first opened it, as Steam only keeps totals.
+- Widgets can be **Extra wide** now, four tiles in a row. Play calendar uses it to show a whole year in one strip.
 - Uchii saves where you are when you close a game in RetroArch: from the quick settings, from Uchii's menu, by starting another game or in RetroArch itself. It has a place of its own, so your save slots stay as they are. **Settings > Emulated games > Save when you close a game** turns it off.
 - **Start at your last saved state** now also goes back to where you were when you closed the game, if that is newer. If the game itself has saved since, it still starts as usual, so nothing is lost.
 - Load it by hand too: over a game in RetroArch, go left from the first **Save slot** in the quick settings to **When you closed it**.
@@ -64,6 +66,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
+- The Play time widget goes on to the new day at midnight, also when nothing else changes.
+- A clock that is wrong for a moment no longer makes Uchii forget on which days you played.
 - A quick press right after Uchii was busy no longer counts as holding the button, or moves two tiles.
 - The orange dot beside the clock sits level with it again.
 - With all rows shown over an emulated game, the quick settings no longer reach into the button hints below.

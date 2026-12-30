@@ -9,6 +9,10 @@ const GAP := 8
 const TIGHT := 3
 ## A row with a second line, and the space above one that stands apart.
 const TALL := 74
+## Where the first tiles begin on the lowest screen. A menu that shows them gets
+## lower rows if it can end above them that way.
+const TILES := 408
+const LOW := 52
 const APART := 12
 
 var _title: String
@@ -45,7 +49,7 @@ func _init(title: String, fill: Callable, show_tiles := false, note: Variant = "
 func _fit() -> void:
 	if is_inside_tree():
 		var rows := _scroll.get_child(0) as Control
-		var room := size.y - 84 - 16 - 56 - 60 - (40 if _words() != "" else 0)
+		var room: float = (TILES if _is_low() else size.y - 84) - 16 - 56 - 60 - (40 if _words() != "" else 0)
 		var need := 0.0
 		for one: Control in rows.get_children():
 			need += one.custom_minimum_size.y
@@ -53,8 +57,18 @@ func _fit() -> void:
 		gap = mini(gap, GAP) if gap >= TIGHT else GAP
 		if gap != rows.get_theme_constant("separation"):
 			rows.add_theme_constant_override("separation", gap)
+		if rows.get_combined_minimum_size().y > room:
+			# Half of a row at the end says that there is more.
+			room = floorf((room - ROW * 0.5) / (ROW + GAP)) * (ROW + GAP) + ROW * 0.5
 		_scroll.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, room)
 		_show.call_deferred()
+
+
+## Only when the usual rows would reach into the tiles, and low ones do not.
+func _is_low() -> bool:
+	var room := TILES - 16 - 56 - 60
+	var n := _items.size()
+	return _show_tiles and _words() == "" and n * ROW + (n - 1) * TIGHT > room and n * LOW + (n - 1) * TIGHT <= room
 
 
 func _words() -> String:
@@ -138,7 +152,7 @@ func refresh() -> void:
 			none.mouse_filter = MOUSE_FILTER_IGNORE
 			row.add_child(none)
 		var p := PanelContainer.new()
-		p.custom_minimum_size.y = TALL if more.has("below") else ROW
+		p.custom_minimum_size.y = TALL if more.has("below") else LOW if _is_low() else ROW
 		p.add_child(row)
 		on_tap(p, func() -> void:
 			_at = i
