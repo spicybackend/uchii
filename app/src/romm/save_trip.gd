@@ -1,0 +1,390 @@
+class_name SaveTrip
+extends RefCounted
+## What is done about the save of one game: looks at both sides, asks SaveJudge,
+## and sends, fetches or puts the question down. RommSaves decides when.
+
+## For the starting screen.
+signal says(text: String)
+
+const COMING := "user://romm/coming"
+
+var api: RommSavesApi
+var notes: SaveNotes
+var library: RomLibrary
+## Goes up when what goes on is not wanted any more.
+var turn := 0
+## Something is getting its place, which is done to the end.
+var is_placing := false
+
+
+class Later:
+	signal done
+	var got := []
+
+	func tell(what: Variant) -> void:
+		got = [what]
+		done.emit()
+
+
+class Job:
+	var id := ""
+	var game: Game
+	var twin: RommGame
+	var file := 0
+	var choice := ""
+	var core := ""
+	var states := false
+	var note := {}
+	var here: SaveUnit.Here
+	## Its state was too large and stays here.
+	var is_cut := false
+
+
+func _init(api_: RommSavesApi, notes_: SaveNotes) -> void:
+	api = api_
+	notes = notes_
+
+
+## Whatever goes on ends soon.
+func stop() -> void:
+	turn += 1
+	api.stop()
+
+
+func job_for(g: Game, twin: RommGame, choice: String) -> Job:
+	var j := Job.new()
+	j.id = SaveNotes.id_of(g)
+	j.game = g
+	j.twin = twin
+	j.file = main_file(j.twin)
+	j.choice = choice
+	j.core = choice.trim_prefix("ra:")
+	j.states = Prefs.read(RommSaves.STATES)
+	j.note = notes.of(j.id)
+	j.note.key = g.key()
+	j.note.name = j.twin.name_there
+	return j
+
+
+## The one of its files that its saves belong to, as RomM chooses it too: what
+## an emulator opens, else the first by name.
+static func main_file(g: RommGame) -> int:
+	var all := g.files.duplicate()
+	all.sort_custom(func(a: Array, b: Array) -> bool: return String(a[1]).get_file().to_lower() < String(b[1]).get_file().to_lower())
+	for f: Array in all:
+		if String(f[1]).get_extension().to_lower() in ["m3u", "cue", "gdi", "ccd", "toc"]:
+			return f[0]
+	return all[0][0]
+
+
+# ---- one game
+
+
+## Does what there is to do. `mode`: "start" before a game, "end" after one,
+## "look" at all of them, "choose" with the player's `answer`. Gives "same",
+## "sent", "fetched", "later" when it is sent after the game, "newer" when it is
+## fetched before the next start, "ask", or what went wrong.
+func settle(job: Job, mode: String, answer: String) -> String:
+	var from := turn
+	var note := job.note
+	job.here = await on_worker(SaveUnit.read.bind(job.game.system, job.game.path, job.game.key(), job.choice, job.states))
+	if job.here.why != "":
+		return job.here.why
+	var got := await hear(api.channels.bind([job.file]))
+	if from != turn:
+		return "stopped"
+	if got[0] != "ok":
+		return got[0]
+	var chosen := SaveChannel.pick(got[1], note.channel, job.game.system, job.core)
+	var c: SaveChannel = chosen.channel
+	var there := c.now if c else null
+	var there_is := marks(there, job) if there else []
+	if there and not note.tried.is_empty() and SaveJudge.are_same(note.tried, there_is):
+		# Ours had arrived, only its answer had not.
+		_agree(job, c.id, there.id, note.tried)
+	var here := [job.here.save, job.here.state]
+	# Another channel, or states that were not looked at before: as if it was
+	# the first time.
+	var was: Array = note.was if c == null or note.channel == c.id else []
+	if job.states and not note.states and there and there_is[1] != "":
+		was = []
+	elif not was.is_empty() and not (job.states and note.states):
+		was = [was[0], ""]
+	match SaveJudge.judge(here, was, there_is, there != null and there.id != note.id):
+		SaveJudge.NOTHING:
+			note.waits = false
+			note.ask = {}
+			notes.keep(job.id, note)
+			return "same"
+		SaveJudge.SAME:
+			_agree(job, c.id, there.id, here)
+			return "same"
+		SaveJudge.SEND:
+			note.ask = {}
+			if mode == "start":
+				notes.keep(job.id, note)
+				return "later"
+			return await _send(job, c, chosen.is_beside, there, there.id if there else 0)
+		SaveJudge.FETCH:
+			note.ask = {}
+			if mode == "end":
+				note.waits = false
+				notes.keep(job.id, note)
+				return "newer"
+			return await _fetch(job, c, there)
+	return await _both(job, c, there, mode, answer)
+
+
+## Both went on. Without an answer the one here goes beside the other, so that
+## it is safe there too, and the player is asked later.
+func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: String) -> String:
+	var note := job.note
+	var before: int = note.id if note.channel == c.id else 0
+	var is_there: bool = not note.branch.is_empty() and [note.branch[1], note.branch[2]] == [job.here.save, job.here.state]
+	if answer == "here":
+		var got := await _stage(job, there)
+		if got[0] != "ok":
+			return got[0]
+		if not await on_worker(SaveShelf.keep.bind(job.game.system, SaveUnit.stem(job.game.path), got[1], got[2], _by(there), there.at)):
+			return "full"
+		var pinned := await hear(api.pin.bind(there.id))
+		if pinned[0] != "ok":
+			return pinned[0]
+		return await _send(job, c, false, there, there.id)
+	_ask_about(note, there, job.here)
+	if answer == "there":
+		if not is_there:
+			var how := await _send(job, c, false, null, before)
+			if how != "ask":
+				# Not safe there yet, so nothing here is touched.
+				return how if how != "sent" else "ask"
+		return await _fetch(job, c, there)
+	notes.keep(job.id, note)
+	if mode == "start" or is_there:
+		note.waits = note.waits and not is_there
+		notes.keep(job.id, note)
+		# Who was asked already is not told again after every game.
+		return "ask" if mode != "end" else "same"
+	return await _send(job, c, false, null, before)
+
+
+func _ask_about(note: Dictionary, there: SaveSnap, here: SaveUnit.Here) -> void:
+	note.ask = {"id": there.id, "by": _by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": here.at}
+
+
+## Both sides are the same now.
+func _agree(job: Job, channel: String, id: int, was: Array) -> void:
+	job.note.merge({"channel": channel, "id": id, "was": was, "tried": [], "branch": [], "waits": false, "ask": {}, "states": job.states}, true)
+	notes.keep(job.id, job.note)
+
+
+static func marks(s: SaveSnap, job: Job) -> Array:
+	var state_ := s.state_for(job.core) if job.states else []
+	return [s.save() if s.save_id > 0 else "", state_[3] if not state_.is_empty() else ""]
+
+
+## `expected`: the snapshot ours was built on, 0 for none. If the server has
+## another by now it puts ours beside that. `on` is that snapshot itself when
+## it is known: then its other states are taken along.
+func _send(job: Job, c: SaveChannel, is_beside: bool, on: SaveSnap, expected: int) -> String:
+	var from := turn
+	var note := job.note
+	if c == null:
+		var made := await hear(api.new_channel.bind(job.file, SaveChannel.OURS if is_beside else SaveChannel.USUAL))
+		if made[0] != "ok":
+			return made[0]
+		# Another device may have made one in the same moment.
+		var all := await hear(api.channels.bind([job.file]))
+		if from != turn or all[0] != "ok":
+			return all[0] if from == turn else "stopped"
+		c = SaveChannel.pick(all[1], made[1].id, job.game.system, job.core).channel
+		if c == null or c.now != null:
+			# It has something already. The next look decides about that.
+			return "offline"
+	var stem := SaveUnit.stem(job.game.path)
+	var parts: Array = await on_worker(SaveTrip._pack.bind(job.here, SavePlace.state_of(job.here, job.game, job.choice), stem, job.core))
+	if parts.is_empty():
+		return "stopped"
+	var build: String = await on_worker(SaveTrip._build_of.bind(RetroArchSetup.find_core(job.core, library.installed.retroarch.kind == "flatpak")))
+	if from != turn:
+		return "stopped"
+	var manifest := {"rom_file_id": job.file, "channel_id": c.id, "expected_current_id": expected if expected > 0 else null, "save": null, "emulator": "retroarch", "core": job.core, "core_version": build}
+	if parts[0][0] == "save":
+		manifest.save = {"hash": parts[0][3], "shape": parts[0][4], "format": "native"}
+	if job.here.state != "":
+		var slots := {}
+		for slot: String in on.states.get(job.core, {}) if on else {}:
+			slots[slot] = on.states[job.core][slot][3]
+		slots[SaveSnap.SLOT] = job.here.state
+		manifest.states = {job.core: slots}
+	var what := [job.here.save, job.here.state]
+	note.tried = what
+	note.waits = true
+	if not notes.keep(job.id, note):
+		return "full"
+	var edge := "uchii" + Crypto.new().generate_random_bytes(16).hex_encode()
+	var form: PackedByteArray = await on_worker(RommSavesApi.form.bind(manifest, parts, edge))
+	var got := await hear(api.push.bind(form, edge))
+	if got[0] == "large" and job.here.state != "":
+		# Often it is a server in front of RomM that takes only a little. Then
+		# at least the save itself has to be safe.
+		job.here.state = ""
+		job.is_cut = true
+		return await _send(job, c, false, on, expected)
+	match got[0]:
+		"ok":
+			_agree(job, c.id, got[1][0].id, what)
+			return "sent"
+		"clash":
+			if got[1][1] == null:
+				return "hardcore"
+			note.merge({"tried": [], "waits": false, "branch": [got[1][1].id] + what, "pins": note.pins + [got[1][1].id]}, true)
+			if got[1][0]:
+				_ask_about(note, got[1][0], job.here)
+			notes.keep(job.id, note)
+			await pin(job)
+			return "ask"
+		"missing", "other":
+			# About this one, so the others still go.
+			got[0] = "denied"
+	return got[0] if from == turn else "stopped"
+
+
+## For a worker: `[name in the form, file name, bytes, hash, shape]` each. Empty
+## when something is not what it was when it was looked at.
+static func _pack(here: SaveUnit.Here, state_: Dictionary, stem: String, core: String) -> Array:
+	var out := []
+	if not here.files.is_empty():
+		var p := SaveUnit.pack(here.files, stem, COMING + "/pack.zip")
+		if p.is_empty():
+			return []
+		out.append(["save"] + p)
+	if not state_.is_empty():
+		var bytes := FileAccess.get_file_as_bytes(state_.file)
+		if SaveUnit.md5(bytes) != state_.md5:
+			return []
+		var name_ := "state:%s:%s" % [core, SaveSnap.SLOT]
+		out.append([name_, SaveUnit.safe(stem) + SaveUnit.tag(here.save) + ".state", bytes])
+		if SafeFile.is_there(state_.file + ".png"):
+			out.append([name_ + ":screenshot", "state.png", FileAccess.get_file_as_bytes(state_.file + ".png")])
+	return out
+
+
+## Cores have no number we could ask for, so this says which file it is.
+static func _build_of(file: String) -> String:
+	return "build " + FileAccess.get_md5(file).left(12) if file != "" else ""
+
+
+## Fetches what `there` has into a folder of its own: `[how, files, state]`, as
+## SavePlace wants them.
+func _stage(job: Job, there: SaveSnap) -> Array:
+	var from := turn
+	var files := {}
+	var state_ := there.state_for(job.core) if job.states else []
+	if there.save_id > 0:
+		var into := COMING + "/save"
+		var got := await hear(api.content.bind("saves", there.save_id, there.save_size, there.save_hash if there.shape == "SINGLE" else "", into))
+		if got[0] == "ok":
+			files = await on_worker(SaveUnit.unpack.bind(into, there.save_name, there.shape, there.save_hash, job.game.system))
+		if from != turn or got[0] != "ok":
+			return [_how(got[0]) if from == turn else "stopped"]
+		if files.is_empty() or not SaveJudge.same(SaveUnit.mark(files), there.save()):
+			return ["damaged"]
+	if state_.is_empty():
+		return ["ok", files, {}]
+	var at := COMING + "/state"
+	var state_got := await hear(api.content.bind("states", state_[0], state_[2], state_[3], at))
+	if from != turn or state_got[0] != "ok":
+		return [_how(state_got[0]) if from == turn else "stopped"]
+	DirAccess.remove_absolute(at + ".png")
+	if state_[4] > 0:
+		var shot := await hear(api.shot.bind(state_[4]))
+		if shot[0] == "ok" and shot[1].slice(0, 8).hex_encode() == "89504e470d0a1a0a":
+			SafeFile.write(at + ".png", shot[1])
+	if from != turn:
+		return ["stopped"]
+	if await on_worker(func() -> String: return FileAccess.get_md5(at)) != state_[3]:
+		return ["damaged"]
+	return ["ok", files, {"file": at, "md5": state_[3], "slot": -1, "choice": job.choice}]
+
+
+## RommFile has words of its own.
+static func _how(how: String) -> String:
+	return {"stopped": "offline", "changed": "damaged", "wrong": "damaged", "unwritable": "full"}.get(how, how)
+
+
+func _fetch(job: Job, c: SaveChannel, there: SaveSnap) -> String:
+	says.emit("Getting your save from %s" % _by(there))
+	var got := await _stage(job, there)
+	if got[0] != "ok":
+		return got[0]
+	return await put(job, got[1], got[2], {"channel": c.id, "id": there.id, "by": _by(there)})
+
+
+## From here on it is done to the end. `from` says whose it is, or is empty for
+## an earlier save, which counts as something new here.
+func put(job: Job, files: Dictionary, state_: Dictionary, from: Dictionary) -> String:
+	is_placing = true
+	var how: Array = await on_worker(SavePlace.prepare.bind({"system": job.game.system, "path": job.game.path, "key": job.game.key(), "choice": job.choice, "states": job.states or from.is_empty(), "here": [job.here.save, job.here.state], "files": files, "state": state_}))
+	if how[0] == "ok":
+		job.note.placing = how[1].merged(from)
+		if notes.keep(job.id, job.note):
+			how[0] = "ok" if await finish(job.id) else "full"
+			job.note = notes.of(job.id)
+			job.note.by = from.get("by", "")
+		else:
+			SavePlace.drop(how[1].moves)
+			job.note.placing = {}
+			how[0] = "full"
+	is_placing = false
+	return "fetched" if how[0] == "ok" else how[0]
+
+
+## Also at the start of Uchii, when it was ended before that.
+func finish(id: String) -> bool:
+	var note := notes.of(id)
+	var p: Dictionary = note.placing
+	var now: Array = await on_worker(SavePlace.finish.bind(p))
+	note.placing = {}
+	if p.get("channel") is String and now.size() == 2:
+		note.merge({"channel": p.channel, "id": RommApi.whole(p.get("id")), "was": now, "tried": [], "branch": [], "waits": false, "ask": {}, "states": p.states}, true)
+	else:
+		note.waits = true
+	notes.keep(id, note)
+	return now.size() == 2
+
+
+## Asks the server to keep what must not be cleared away.
+func pin(job: Job) -> void:
+	for id: int in job.note.pins.duplicate():
+		var got := await hear(api.pin.bind(id))
+		if got[0] in ["ok", "gone"]:
+			job.note.pins.erase(id)
+			notes.keep(job.id, job.note)
+
+
+## The name of a device, for the player. All that nobody named are "Uchii".
+func _by(s: SaveSnap) -> String:
+	if s.device != "" and s.device == Accounts.read("romm", "device_id"):
+		return "this device"
+	var name_ := s.by.trim_prefix("Uchii on ").left(24)
+	return name_ if name_ not in ["", "Uchii"] else "another device"
+
+
+# ---- waiting for something
+
+
+static func on_worker(what: Callable) -> Variant:
+	var l := Later.new()
+	WorkerThreadPool.add_task(func() -> void: l.tell.call_deferred(what.call()))
+	await l.done
+	return l.got[0]
+
+
+## Asks with `ask`, a function and its first arguments: `[how, what]`.
+func hear(ask: Callable) -> Array:
+	var l := Later.new()
+	Callable(ask.get_object(), ask.get_method()).callv(ask.get_bound_arguments() + [func(how: String, what: Variant) -> void: l.tell([how, what])])
+	if l.got.is_empty():
+		await l.done
+	return l.got[0]

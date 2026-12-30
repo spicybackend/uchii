@@ -68,6 +68,11 @@ const DEFAULTS := {
 	"romm/show": true,
 	## Where its games go, one of the ROM folders. "" for the first there is.
 	"romm/folder": "",
+	## Keep saves on the RomM server, and save states with them, see RommSaves.
+	## And the games it leaves out, by SaveNotes.id_of.
+	"romm/saves": false,
+	"romm/states": true,
+	"romm/saves_left_out": [],
 	## What waits for the player in Activity and was looked at there, by id.
 	"activity/seen": [],
 	## Emulators the player added, see OwnEmulators.

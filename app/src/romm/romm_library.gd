@@ -109,6 +109,25 @@ func find(system: String, name_: String) -> RommGame:
 	return null
 
 
+## `{ number: key of the same game on this device }`
+func all_here() -> Dictionary:
+	return _here
+
+
+func numbered(number: int) -> RommGame:
+	return RommGame.from(_list.games[number]) if _list.games.has(number) else null
+
+
+## The games here were looked for in the list.
+func is_settled() -> bool:
+	return _knows and not _owes
+
+
+## The ROM games here, `[system, path, key]` each.
+func local() -> Array:
+	return _local
+
+
 ## All games Uchii could show, here or not.
 func count() -> int:
 	return _list.games.size()

@@ -1,0 +1,441 @@
+class_name RommSaves
+extends Node
+## Keeps the saves of emulated games on the player's RomM server. After a game
+## it sends what changed, and before one it looks for something newer. What is
+## done in which case is in docs/romm-plan.md; SaveJudge decides it.
+##
+## One thing at a time, and nothing while a game runs.
+
+## Something the settings or Activity show is another now.
+signal changed
+## For the starting screen.
+signal says(text: String)
+## `what` happened to the save of a game: "sent" or "fetched". `by`: the device
+## it is from.
+signal went(what: String, title: String, by: String)
+## It is busy with this game, the `n`th of `of`, or no longer when `of` is 0.
+## `asked`: the player wants to see it.
+signal going(title: String, n: int, of: int, asked: bool)
+## A round is over. `how` is "ok" or what stopped it, see RommAsk. `count` has
+## how many were sent and fetched.
+signal ended(how: String, count: Dictionary, asked: bool)
+## The save of one game cannot be kept there, and why.
+signal refused(title: String, why: String)
+
+const KEEP := "romm/saves"
+const STATES := "romm/states"
+const LEFT_OUT := "romm/saves_left_out"
+## Seconds the start of a game waits for the server, and when it did not answer
+## a moment ago.
+const PATIENCE := 4.0
+const LITTLE_PATIENCE := 1.5
+const MOMENT := 10 * 60 * 1000
+## What is wrong with the server or the way there. The rest can only be about
+## one game.
+const TROUBLE: Array[String] = ["offline", "unsafe", "moved", "gate", "busy", "refused", "rights", "old", "other", "broken"]
+## What stops one game only, see SavesMenus.WHY.
+const ONE: Array[String] = ["large", "card", "hardcore", "damaged", "denied", "full"]
+## So many games are asked about at once.
+const MANY := 50
+
+var api := RommSavesApi.new()
+var library: RomLibrary
+var notes: SaveNotes
+## How the last round went, see RommWords, or "".
+var state := ""
+## Set while a game runs. What is on its way then waits for the end of it.
+var paused := false:
+	set(on):
+		paused = on
+		if on:
+			_stop()
+		else:
+			send_waiting.call_deferred()
+## Whether an emulator runs, also behind Uchii: then its save is not ours to
+## touch.
+var is_playing := func() -> bool: return false
+
+var _romm: RommLibrary
+var _index: SaveIndex
+var _trip: SaveTrip
+var _busy := false
+var _is_starting := false
+var _failed_at := -MOMENT
+var _answers := {}
+## The game that got its state from the server for this start.
+var _fresh := ""
+var _knows_version := false
+var _again := false
+
+
+func _init(romm: RommLibrary, notes_ := SaveNotes.new()) -> void:
+	_romm = romm
+	notes = notes_
+	_index = SaveIndex.new(romm)
+	_trip = SaveTrip.new(api, notes)
+	_trip.says.connect(func(text: String) -> void: says.emit(text))
+	add_child(api)
+	romm.ended.connect(func(how: String) -> void:
+		if how == "ok":
+			send_waiting())
+
+
+func _ready() -> void:
+	_trip.library = library
+	# A save that was getting its place when Uchii ended.
+	_busy = true
+	if Accounts.has("romm") and notes.server != Accounts.read("romm", "address"):
+		notes.start_over(Accounts.read("romm", "address"))
+	for id: String in notes.all().keys():
+		if not notes.of(id).placing.is_empty():
+			await _trip.finish(id)
+	_busy = false
+
+
+# ---- what the rest of Uchii asks
+
+
+func is_on() -> bool:
+	return Accounts.has("romm") and bool(Prefs.read(KEEP))
+
+
+## The key may read and write saves.
+func has_right() -> bool:
+	return Accounts.read("romm", "saves") == "yes"
+
+
+func is_ready() -> bool:
+	return is_on() and has_right() and not Accounts.is_refused("romm") and state != "old"
+
+
+## `[id, title, what the note says]` of the games whose save the player has to
+## choose.
+func choices() -> Array:
+	var out := []
+	for id: String in notes.all() if is_on() else {}:
+		var ask: Dictionary = notes.all()[id].ask
+		var g := _find(id)
+		if not ask.is_empty() and g:
+			out.append([id, g, ask])
+	return out
+
+
+func waiting() -> int:
+	return notes.all().keys().filter(func(id: String) -> bool: return notes.all()[id].waits and _find(id) != null).size()
+
+
+## Why the save of `g` is not kept there, or "": "system", "emulator", "own",
+## "server", "name", "discs" or "left".
+func why_not(g: Game) -> String:
+	if not SaveUnit.ENDS.has(g.system) or g.path.get_extension().to_lower() == "fds":
+		return "system"
+	var choice := RomPlayer.choice_for(g, library)
+	if not choice.begins_with("ra:"):
+		return "emulator"
+	if not Emulators.uses_ours("retroarch"):
+		return "own"
+	var there := _index.twin(g)
+	if there == null:
+		return "server"
+	if not RommDiscs.list_for(there).is_empty() and g.path.get_extension().to_lower() != "m3u":
+		return "discs"
+	if _index.shares_name(g):
+		return "name"
+	return "left" if SaveNotes.id_of(g) in Prefs.read(LEFT_OUT) else ""
+
+
+func leave_out(g: Game, on: bool) -> void:
+	var all: Array = Prefs.read(LEFT_OUT).filter(func(k: Variant) -> bool: return k != SaveNotes.id_of(g))
+	if on:
+		all.append(SaveNotes.id_of(g))
+	Prefs.write(LEFT_OUT, all)
+	changed.emit()
+
+
+func _find(id: String) -> Game:
+	for g in library.of(id.get_slice("/", 0)):
+		if SaveNotes.id_of(g) == id:
+			return g
+	return null
+
+
+## Another server, or none, or the same with another key.
+func server_changed() -> void:
+	_stop()
+	state = ""
+	_knows_version = false
+	_failed_at = -MOMENT
+	if notes.server != Accounts.read("romm", "address"):
+		notes.start_over(Accounts.read("romm", "address"))
+	changed.emit()
+
+
+## `done` gets "ok", "again" when the server has to be connected once more for
+## this, or what is wrong.
+func turn_on(done: Callable) -> void:
+	api.hello(Accounts.read("romm", "address"), func(how: String, version: Variant) -> void:
+		if how == "ok" and not RommSavesApi.is_enough(version):
+			how = "old"
+		state = how if how != "ok" else ""
+		if how == "ok":
+			_knows_version = true
+			Prefs.write(KEEP, true)
+			if has_right():
+				look_at_all.call_deferred(false)
+			else:
+				how = "again"
+		changed.emit()
+		done.call(how))
+
+
+func turn_off() -> void:
+	_stop()
+	state = ""
+	Prefs.write(KEEP, false)
+	changed.emit()
+
+
+# ---- before and after a game
+
+
+## Before `g` starts with `choice`. False when it must not start now, as the
+## player has to choose first: `choices` has it then.
+func before(g: Game, choice: String) -> bool:
+	_fresh = ""
+	var id := SaveNotes.id_of(g)
+	var answer: String = _answers.get(id, "")
+	_answers.erase(id)
+	if not is_on() and notes.of(id).placing.is_empty():
+		return true
+	_stop()
+	var until := Time.get_ticks_msec() + int(PATIENCE * 1000)
+	# Right after Uchii started nobody knows yet what the server has.
+	while _busy or (is_ready() and not _romm.is_settled() and Time.get_ticks_msec() < until):
+		await get_tree().process_frame
+	if not is_ready() or why_not(g) != "":
+		return true
+	_busy = true
+	_is_starting = true
+	var turn := _trip.turn
+	says.emit("Looking for a newer save")
+	var is_away := Time.get_ticks_msec() - _failed_at < MOMENT
+	api.patience = LITTLE_PATIENCE if is_away and answer == "" else PATIENCE
+	api.patience_all = 60.0
+	var job := _trip.job_for(g, _index.twin(g), choice)
+	# Whatever comes now: if Uchii ends before the game does, this one is still
+	# known to need a look.
+	job.note.waits = true
+	notes.keep(id, job.note)
+	var how := "same"
+	if answer != "later":
+		how = await _trip.settle(job, "start", answer)
+	_heard(how)
+	_is_starting = false
+	_busy = false
+	if how in ONE:
+		refused.emit(g.plain_title(), how)
+	if how == "fetched":
+		_fresh = id
+		went.emit("fetched", g.plain_title(), job.note.get("by", ""))
+	changed.emit()
+	return how != "ask" or turn != _trip.turn
+
+
+## The player does not want to wait for that. False when nothing can be skipped
+## now.
+func skip() -> bool:
+	if not _is_starting:
+		return false
+	if not _trip.is_placing:
+		_stop()
+	return true
+
+
+## What the player chose about two saves, for the next start: "here", "there"
+## or "later".
+func answer_with(id: String, answer: String) -> void:
+	_answers[id] = answer
+
+
+## The same without a start.
+func choose(id: String, answer: String) -> void:
+	var g := _find(id)
+	if g and answer != "later":
+		_round([g], "choose", true, answer)
+
+
+## `g` has ended, and everything it wrote is on the drive.
+func closed(g: Game) -> void:
+	if is_on() and why_not(g) == "":
+		var note := notes.of(SaveNotes.id_of(g))
+		note.waits = true
+		note.key = g.key()
+		notes.keep(SaveNotes.id_of(g), note)
+		send_waiting()
+
+
+## It closed again at once. If that was with a state from another device, the
+## next start does without it.
+func did_not_start(g: Game) -> void:
+	if _fresh == SaveNotes.id_of(g):
+		RomResume.forget(g)
+	_fresh = ""
+
+
+## What could not be sent before. Asks the server once and no more when that
+## fails.
+func send_waiting(asked := false) -> void:
+	var games := []
+	for id: String in notes.all():
+		var g := _find(id) if notes.all()[id].waits or not notes.all()[id].pins.is_empty() else null
+		if g and why_not(g) == "":
+			games.append(g)
+	if not games.is_empty():
+		_round(games, "end", asked)
+
+
+## Every game here: sends and fetches what is newer.
+func look_at_all(asked := true) -> void:
+	var games := []
+	for system: String in SaveUnit.ENDS:
+		games.append_array(library.of(system).filter(func(g: Game) -> bool: return why_not(g) == ""))
+	_round(games, "look", asked)
+
+
+func _stop() -> void:
+	_trip.stop()
+
+
+## Without the games that have nothing here and nothing there: most of a large
+## library. What is not sure stays in.
+func _worth_it(games: Array) -> Array:
+	var out := []
+	for i in range(0, games.size(), MANY):
+		var some := games.slice(i, i + MANY)
+		var files := some.map(func(g: Game) -> int: return SaveTrip.main_file(_index.twin(g)) if _index.twin(g) else 0)
+		var turn := _trip.turn
+		var got := await _trip.hear(api.channels.bind(files))
+		if turn != _trip.turn:
+			return []
+		var has := {}
+		for c: SaveChannel in got[1] if got[0] == "ok" else []:
+			has[c.file] = true
+		var here: Array = await SaveTrip.on_worker(func() -> Array: return some.map(func(g: Game) -> bool: return SaveUnit.is_any(g.system, g.path)))
+		for k in some.size():
+			if got[0] != "ok" or here[k] or has.has(files[k]) or notes.has(SaveNotes.id_of(some[k])):
+				out.append(some[k])
+	return out
+
+
+func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
+	if _busy and not asked:
+		# What it was asked for now comes after that.
+		_again = _again or mode == "end"
+		return
+	while _busy:
+		await get_tree().process_frame
+	if not is_ready() or paused or is_playing.call():
+		if asked:
+			ended.emit(state if state != "" else "playing", {}, true)
+		return
+	_busy = true
+	var turn := _trip.turn
+	api.patience = 12.0
+	api.patience_all = 300.0
+	var count := {"sent": 0, "fetched": 0, "ask": 0}
+	var how := await _check_version()
+	if mode == "look" and how == "ok":
+		games = await _worth_it(games)
+	var n := 0
+	for g: Game in games:
+		if how in TROUBLE or turn != _trip.turn or paused:
+			break
+		n += 1
+		if why_not(g) != "":
+			continue
+		going.emit(g.plain_title(), n, games.size(), asked)
+		var job := _trip.job_for(g, _index.twin(g), RomPlayer.choice_for(g, library))
+		how = await _trip.settle(job, mode, answer)
+		if how in ["sent", "fetched"]:
+			went.emit(how, g.plain_title(), job.note.get("by", ""))
+		elif how in ONE:
+			# Some of these may be over the next time.
+			job.note.waits = how not in ["large", "card", "hardcore"]
+			notes.keep(job.id, job.note)
+			refused.emit(g.plain_title(), how)
+		if job.is_cut and how in ["sent", "ask"]:
+			refused.emit(g.plain_title(), "large_state")
+		if count.has(how):
+			count[how] += 1
+		if how not in TROUBLE and turn == _trip.turn:
+			await _trip.pin(job)
+	how = "stopped" if turn != _trip.turn else how if how in TROUBLE else "ok"
+	_heard(how)
+	_busy = false
+	going.emit("", 0, 0, asked)
+	if how == "ok":
+		notes.last = int(Time.get_unix_time_from_system())
+		notes.save()
+	ended.emit(how, count, asked)
+	changed.emit()
+	var again := _again and how == "ok"
+	_again = false
+	if again:
+		send_waiting()
+
+
+## Remembers how the server is.
+func _heard(how: String) -> void:
+	if how in TROUBLE:
+		state = how
+		if how == "offline":
+			_failed_at = Time.get_ticks_msec()
+		if how == "rights":
+			Accounts.note("romm", "saves", "")
+	elif how != "stopped":
+		state = ""
+		_failed_at = -MOMENT
+
+
+func _check_version() -> String:
+	if _knows_version:
+		return "ok"
+	var got := await _trip.hear(api.hello.bind(Accounts.read("romm", "address")))
+	if got[0] == "ok":
+		_knows_version = RommSavesApi.is_enough(got[1])
+		return "ok" if _knows_version else "old"
+	return got[0]
+
+
+# ---- earlier saves
+
+
+func earlier(g: Game) -> Array:
+	return SaveShelf.all(g.system, SaveUnit.stem(g.path)) if SaveUnit.ENDS.has(g.system) and g.path != "" else []
+
+
+## Puts one of `earlier` back. `done` gets "ok" or what went wrong.
+func bring_back(g: Game, e: Dictionary, done: Callable) -> void:
+	if is_playing.call():
+		done.call("busy")
+		return
+	_stop()
+	while _busy:
+		await get_tree().process_frame
+	_busy = true
+	var j := SaveTrip.Job.new()
+	j.id = SaveNotes.id_of(g)
+	j.game = g
+	j.choice = RomPlayer.choice_for(g, library)
+	j.note = notes.of(j.id)
+	j.note.key = g.key()
+	j.here = await SaveTrip.on_worker(SaveUnit.read.bind(g.system, g.path, g.key(), j.choice, true))
+	var files: Dictionary = await SaveTrip.on_worker(SaveShelf.files_of.bind(e))
+	var how := "broken"
+	if not (files.is_empty() and e.save != ""):
+		how = await _trip.put(j, files, {"file": e.dir + "/state", "md5": e.state} if e.state != "" and e.choice == j.choice else {}, {})
+	_busy = false
+	changed.emit()
+	done.call("ok" if how == "fetched" else how)
+	if how == "fetched":
+		send_waiting()

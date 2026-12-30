@@ -190,6 +190,8 @@ func _about() -> Array[String]:
 			"Keys stay on this device and are only sent to their own service. The page closes when you leave this screen."]
 	if _state.romm in ["left", "left_here"]:
 		return [RommWords.long(_state.romm), ""]
+	if Accounts.has("romm") and Prefs.read(RommSaves.KEEP) and Accounts.read("romm", "saves") != "yes" and _state.romm in ["ok", "checking", ""]:
+		return [RommWords.SAVES_AGAIN, RommWords.PLAIN if RommAddress.is_plain(Accounts.read("romm", "address")) else RommWords.PRIVATE]
 	var says: String = RommWords.found(_romm) if _state.romm in ["ok", "checking"] else RommWords.long(_state.romm)
 	var address := _pair.link if _pair.link != "" else Accounts.read("romm", "address")
 	return [says, RommWords.PLAIN if RommAddress.is_plain(address) else RommWords.PRIVATE]

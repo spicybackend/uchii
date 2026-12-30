@@ -7,7 +7,7 @@ var help: HelpSettings
 var groups: Array[SettingsGroup] = []
 
 
-func _init(tools: SettingsTools, buttons: ButtonMap, roms: RomLibrary, rom_menus: RomMenus, romm: RommLibrary, news: NewVersion, reports: Reports) -> void:
+func _init(tools: SettingsTools, buttons: ButtonMap, roms: RomLibrary, rom_menus: RomMenus, romm: RommLibrary, news: NewVersion, reports: Reports, saves: SavesMenus = null) -> void:
 	controls = ControlSettings.new(tools, buttons)
 	help = HelpSettings.new(tools, news, reports)
-	groups = [LookSettings.new(tools), HomeSettings.new(tools), GameSettings.new(tools, romm), EmulatedSettings.new(tools, roms, rom_menus), controls, SoundSettings.new(tools), help]
+	groups = [LookSettings.new(tools), HomeSettings.new(tools), GameSettings.new(tools, romm, saves), EmulatedSettings.new(tools, roms, rom_menus), controls, SoundSettings.new(tools), help]
