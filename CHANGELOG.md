@@ -12,7 +12,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Download a game from your RomM server and play it like any other. A download waits while you play, and goes on where it was after a lost connection, sleep or a restart. **Downloads go to** in **Settings > Emulated games** chooses the folder.
 - **Remove download** in a game's menu frees its space again. Your saves stay, and Uchii only ever removes files it downloaded itself and that have not changed since.
 - A game of several discs that you download shows once, and you can change the disc while you play.
-- A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. Drag with a finger, and the hand comes along until you let go. It hides when you go on with the controller or the keyboard.
+- A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. It hides when you go on with a finger, the controller or the keyboard.
 - The right stick moves too, just like the left one, so one hand is enough to browse and choose.
 - Use a keyboard, and the hints show its keys instead of the controller's buttons: **Enter**, **Esc**, **F2** and so on. The next press on the controller brings the buttons back.
 - Go straight to Uchii: turn on **Settings > Open Uchii when Game Mode starts**, and Steam opens it for you each time. It is off at first.

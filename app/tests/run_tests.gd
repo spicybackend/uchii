@@ -48,6 +48,7 @@ func _init() -> void:
 	load("res://tests/button_tests.gd").new(self).run()
 	await load("res://tests/input_tests.gd").new(self).run()
 	load("res://tests/pointer_tests.gd").new(self).run()
+	load("res://tests/mouse_tests.gd").new(self).run()
 	load("res://tests/game_mode_tests.gd").new(self).run()
 	await load("res://tests/shortcut_tests.gd").new(self).run()
 	await load("res://tests/controls_tests.gd").new(self).run()
