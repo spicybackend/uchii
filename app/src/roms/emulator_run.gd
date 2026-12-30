@@ -92,26 +92,40 @@ static func _plain(id: String, s: EmulatorSetup.Start) -> PackedStringArray:
 static func end(pid: int, seconds := 6.0, writes := Callable()) -> String:
 	if WindowsEmulators.is_here():
 		WindowsEmulators.close(pid)
-		if _ends_within(pid, seconds, writes):
+		if ends_within(pid, seconds, writes):
 			return "closed"
 		WindowsEmulators.close(pid, true)
 		return "stopped"
-	var all := family(pid)
-	# The process we started may be Flatpak's sandbox. Ending that would leave
-	# the emulator behind, so only what runs inside is asked.
-	var inside := all.keys().filter(func(p: int) -> bool: return all[p] not in AROUND)
-	if inside.is_empty():
-		inside = all.keys()
-	if XWindows.close(inside) > 0 and _ends_within(pid, seconds, writes):
+	if XWindows.close(inside(pid)) > 0 and ends_within(pid, seconds, writes):
 		return "closed"
-	_signal("TERM", inside)
-	if _ends_within(pid, seconds, writes):
+	ask(pid)
+	if ends_within(pid, seconds, writes):
 		return "asked"
-	_signal("KILL", family(pid).keys())
+	stop(pid)
 	return "stopped"
 
 
-static func _ends_within(pid: int, seconds: float, writes: Callable) -> bool:
+## The process we started may be Flatpak's sandbox. Ending that would leave
+## the emulator behind, so only what runs inside is asked.
+static func inside(pid: int) -> Array:
+	var all := family(pid)
+	var out := all.keys().filter(func(p: int) -> bool: return all[p] not in AROUND)
+	return out if not out.is_empty() else all.keys()
+
+
+static func ask(pid: int) -> void:
+	_signal("TERM", inside(pid))
+
+
+## At once, whatever it does.
+static func stop(pid: int) -> void:
+	if WindowsEmulators.is_here():
+		WindowsEmulators.close(pid, true)
+	else:
+		_signal("KILL", family(pid).keys())
+
+
+static func ends_within(pid: int, seconds: float, writes: Callable) -> bool:
 	var start := Time.get_ticks_msec()
 	var until := start + int(seconds * 1000)
 	while OS.is_process_running(pid):

@@ -34,8 +34,10 @@ class Start:
 	var speed := FastSpeed.FASTEST
 	## The state to start with, see RomResume, or -1.
 	var slot := -1
-	## RetroArch saves the game when it ends, see KeptState.
+	## The emulator saves the game when it ends, see KeptState.
 	var keeps := false
+	## The file PCSX2 starts with, see Pcsx2State, or "".
+	var state := ""
 
 
 const SYSTEMS := {"ppsspp": ["psp"], "pcsx2": ["ps2"], "dolphin": ["gc", "wii"], "azahar": ["n3ds"], "cemu": ["wiiu"], "melonds": ["nds"]}
@@ -106,6 +108,8 @@ static func _pcsx2(s: Start) -> PackedStringArray:
 	var always := {"Folders": {"Bios": bios, "MemoryCards": s.saves + "/ps2/memcards", "Savestates": s.saves + "/ps2/states"}}
 	if file != "":
 		always["Filenames"] = {"BIOS": file}
+	if s.keeps:
+		always["EmuCore"] = {"SaveStateOnShutdown": "true"}
 	if SpeedUp.is_due(s.dir, s.fast):
 		always["Hotkeys"] = SpeedUp.pcsx2(s.fast)
 	# It makes a folder PCSX2 in the one it is given.
@@ -115,7 +119,7 @@ static func _pcsx2(s: Start) -> PackedStringArray:
 		"InputSources": {"SDL": "true", "SDLControllerEnhancedMode": "false"},
 		"Pad1": pad, "Hotkeys": SpeedUp.PCSX2_FIRST,
 	}, always)
-	return PackedStringArray(["-datapath", s.dir + "/data", "-fullscreen", "-batch", "-nogui", "--", s.rom])
+	return PackedStringArray(["-datapath", s.dir + "/data", "-fullscreen", "-batch", "-nogui"] + (["-statefile", s.state] if s.state != "" else []) + ["--", s.rom])
 
 
 static func _dolphin(s: Start) -> PackedStringArray:

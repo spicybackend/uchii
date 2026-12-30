@@ -103,3 +103,5 @@ func _show() -> void:
 	_opening = false
 	if pick == "close_game":
 		_map.close_wanted.emit.call_deferred()
+	elif pick != "":
+		_map.game_wanted.emit.call_deferred(pick, -1)

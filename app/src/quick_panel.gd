@@ -110,7 +110,8 @@ func _pick() -> void:
 			_system.set_power(all[(all.find(_system.power) + 1) % all.size()])
 			ticked.emit()
 		"slot": _set_slot(_stops()[(_stops().find(slot) + 1) % _stops().size()])
-		"close_game", "load", "restart", "undo":
+		"save_close" when _game.get("closing") == "yes": picked.emit("save_close")
+		"save_close", "close_game", "load", "restart", "undo":
 			# An empty slot has nothing to go back to.
 			if _ids[_at] == "load" and _saved() == 0:
 				return
@@ -160,7 +161,7 @@ func refresh() -> void:
 	if _system.can_sleep:
 		items.append(["sleep", "moon-stars", "Sleep", ""])
 	if _over_game:
-		items.append(["close_game", "x-circle", _closing() if _sure == "close_game" else "Close game", ""])
+		items.append_array(_closing_rows())
 	# And what belongs to a store, at the end.
 	if _with_steam:
 		parts.append(items.size())
@@ -200,9 +201,14 @@ func _game_rows() -> Array:
 	return out
 
 
-## What closing the game costs. It was never tried yet for "maybe".
-func _closing() -> String:
-	return {"yes": "Sure? It saves your place first", "maybe": "Sure? It saves first, if it can"}.get(_game.get("closing"), "Sure? Unsaved progress is lost")
+## Two ways where the emulator can save the player's place, else one.
+func _closing_rows() -> Array:
+	if _game.get("closing") in ["yes", "maybe"]:
+		return [
+			["save_close", "floppy-disk", ClosingRows.maybe() if _sure == "save_close" else "Save and close", ""],
+			["close_game", "x-circle", ClosingRows.lost() if _sure == "close_game" else "Close without saving", ""],
+		]
+	return [["close_game", "x-circle", str(_game.get("advice", ClosingRows.lost())) if _sure == "close_game" else "Close game", ""]]
 
 
 ## The buttons that do something in the game without this panel.

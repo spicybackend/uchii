@@ -46,6 +46,15 @@ static func about(choice: String, game: Game, fast: bool, slot: int) -> Dictiona
 	return out
 
 
+## What the player can do so that closing loses nothing, where the emulator
+## cannot save by itself. It has to fit in a row of the panel.
+static func advice(choice: String, by_state: bool) -> String:
+	var can: Dictionary = ALL.get(Emulators.program_of(choice), {}) if Emulators.uses_ours(Emulators.program_of(choice)) else {}
+	if by_state and can.has("save"):
+		return "Sure? Use Save state first"
+	return "Sure? Save in its menu first" if by_state and can.has("menu") else "Sure? Save in the game first"
+
+
 ## The slot a game starts with: the one saved last, else the first.
 static func first_slot(choice: String, game: Game) -> int:
 	var id := Emulators.program_of(choice)

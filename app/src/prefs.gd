@@ -69,8 +69,6 @@ const DEFAULTS := {
 	"roms/whole_covers": [],
 	## Start a game at the state saved last, see RomResume.
 	"roms/resume": false,
-	## Save a game when it closes, see KeptState.
-	"roms/keep": true,
 	## Keys of ROM games with a tile of their own.
 	"roms/pinned": [],
 	## Show the games of the RomM server that are not on this device.

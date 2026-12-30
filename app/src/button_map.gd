@@ -447,8 +447,13 @@ static func meaning(line: String) -> String:
 func _tell_panel() -> void:
 	var f := FileAccess.open(GAME, FileAccess.WRITE)
 	if f:
-		# On Windows only the panel itself: Steam's menus and the emulators are not in reach.
-		f.store_string(JSON.stringify({"steam": false, "about": {"rows": []}} if windows else game.call()))
+		var its: Dictionary = game.call()
+		if windows:
+			# Steam's menus and what emulators do are not in reach there, only
+			# the ways to close the game.
+			its.steam = false
+			its.about.rows = []
+		f.store_string(JSON.stringify(its))
 
 
 ## What `_tell_panel` wrote. Steam's menus are offered when that is unclear.

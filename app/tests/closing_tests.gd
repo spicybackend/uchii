@@ -20,7 +20,8 @@ func run() -> void:
 	g.system = "gb"
 	g.path = "/roms/gb/Made-up game (World).gb"
 	Prefs.write("emulators/settings", {"retroarch": "ours", "dolphin": "ours", "pcsx2": "own"})
-	Prefs.remove(KeptState.PREF)
+	# From 0.4.0, which had a setting for this.
+	Prefs._file.set_value("roms", "keep", false)
 	whole()
 	settings_of_retroarch()
 	_forget()
@@ -31,6 +32,8 @@ func run() -> void:
 	unseen_saves()
 	_forget()
 	left_behind()
+	_forget()
+	dropping()
 	_forget()
 	failing()
 	_forget()
@@ -118,17 +121,10 @@ func whole() -> void:
 func settings_of_retroarch() -> void:
 	var config := base + "/ra.cfg"
 	t.put(config, "savestate_auto_load = \"true\"\nother = \"1\"\n")
-	t.eq(AutoState.change(config, base, false), {}, "off changes nothing")
-	t.eq(AutoState.went_on_by_itself(config, base), true, "RetroArch went on by itself before")
-	t.eq(AutoState.change(config, base, true), {"savestate_auto_save": "true", "savestate_auto_load": "false"}, "it saves at its end and loads nothing by itself")
-	# It keeps what it was started with.
+	t.eq(AutoState.goes_on_by_itself(config), true, "RetroArch went on by itself before")
 	t.put(config, "savestate_auto_load = \"false\"\nsavestate_auto_save = \"true\"\n")
-	AutoState.change(config, base, true)
-	t.eq(AutoState.went_on_by_itself(config, base), false, "that is asked only once")
-	t.eq(AutoState.change(config, base, false), {"savestate_auto_save": "false", "savestate_auto_load": "true"}, "turned off, the player's own comes back")
-	t.eq(AutoState.change(config, base, false).size(), 2, "until RetroArch has taken it")
-	t.put(config, "savestate_auto_load = \"true\"\nsavestate_auto_save = \"false\"\n")
-	t.eq([AutoState.change(config, base, false), FileAccess.file_exists(base + "/before_closing.cfg")], [{}, false], "and then all is as it was")
+	t.eq([AutoState.goes_on_by_itself(config), AutoState.goes_on_by_itself(base + "/none")], [false, false], "ours does not")
+	t.eq(AutoState.OURS, {"savestate_auto_save": "true", "savestate_auto_load": "false"}, "it saves at its end and loads nothing by itself")
 
 
 func taking_in() -> void:
@@ -231,6 +227,39 @@ func left_behind() -> void:
 	t.eq([_text(KeptState.file(g)), _text(KeptState.older(g))], ["from RetroArch", "alone"], "one RetroArch made for the player before is not lost")
 
 
+## The player closes the game without saving their place.
+func dropping() -> void:
+	var save := RomResume.folder(g) + "/Made-up game (World).srm"
+	Prefs.write(RomResume.PREF, true)
+	t.put(save, "level 1")
+	_ends_with("one")
+	var closes := func(what: String, text: String, ago: int) -> Dictionary:
+		KeptState.begin(WITH, g, true)
+		KeptState.choose(g, what)
+		var all := KeptState.notes()
+		all.games[g.key()].open.since = str(_now() - 5000)
+		all.games[g.key()].open.chosen = str(_now() - ago)
+		t.put(KeptState.NOTES, JSON.stringify(all))
+		_put(KeptState.fresh(g), plain(text))
+		return KeptState.finish_late(g)
+	var files: Dictionary = closes.call(KeptState.DROP, "not wanted", 0)
+	t.eq([files.how, files.state, files.dropped, _text(KeptState.file(g)), FileAccess.file_exists(KeptState.fresh(g))], ["", "", true, "one", false], "what RetroArch wrote is thrown away, also when Uchii was ended in between")
+	t.eq([KeptStart.to_start(WITH, g), KeptState.promise(WITH, g)], [KeptState.file(g), "yes"], "the place from before is still where it starts")
+	t.put(save, "level 2")
+	closes.call(KeptState.DROP, "not wanted", 0)
+	t.eq([KeptStart.to_start(WITH, g), SaveState.find(WITH, g)], ["", {}], "not if the game has saved since, and RomM gets no state with that save")
+	t.eq([closes.call(KeptState.DROP, "much later", 3000).how, _text(KeptState.file(g))], ["kept", "much later"], "a choice that never got to the game does not count for its end hours later")
+	KeptState.begin(WITH, g, true)
+	KeptState.choose(g, KeptState.DROP)
+	KeptState.finish(WITH, g, _now() - 60, true, true)
+	t.eq(KeptState.promise(WITH, g), "yes", "without a state nobody is told that the core cannot")
+	t.eq([_ends_with("title", 3), _text(KeptState.file(g))], ["", "much later"], "a few seconds are not worth it by themselves")
+	KeptState.begin(WITH, g, true)
+	KeptState.choose(g, KeptState.SAVE)
+	_put(KeptState.fresh(g), plain("asked for"))
+	t.eq([KeptState.finish(WITH, g, _now() - 3, true, true).how, _text(KeptState.file(g))], ["kept", "asked for"], "but they are when the player says so")
+
+
 func failing() -> void:
 	t.eq([_ends_with(""), _ends_with("")], ["cannot", ""], "a core without states is told once")
 	t.eq(KeptState.promise(WITH, g), "no", "and nothing is promised")
@@ -242,10 +271,8 @@ func failing() -> void:
 
 
 func what_is_said() -> void:
-	t.eq([KeptState.is_on(WITH), KeptState.is_on("dolphin"), KeptState.is_on("ppsspp"), KeptState.promise("dolphin", g)], [true, false, false, "no"], "on at first, in RetroArch only")
-	Prefs.write(KeptState.PREF, false)
-	t.eq(KeptState.is_on(WITH), false, "the player can turn it off")
-	Prefs.remove(KeptState.PREF)
+	t.eq([KeptState.is_possible(WITH), KeptState.is_possible("dolphin"), KeptState.is_possible("ppsspp"), KeptState.is_possible("pcsx2"), KeptState.promise("dolphin", g)], [true, false, false, false, "no"], "where it is possible, whatever 0.4.0 had set, and not with the player's own settings")
+	t.eq(Prefs.DEFAULTS.has("roms/keep"), false, "that setting is gone")
 	t.eq(KeptState.promise(WITH, g), "maybe", "never tried")
 	var config := KeptState._config()
 	t.put(config, "cheevos_enable = \"true\"\ncheevos_hardcore_mode_enable = \"true\"\n")
@@ -290,24 +317,59 @@ func panel() -> void:
 	t.eq(p._game_rows()[2][3], "2 h ago", "when that was")
 	p.free()
 	var words := []
+	var asked := []
 	for closing: String in ["yes", "maybe", "no"]:
 		var one: QuickPanel = open.call(0, closing)
-		words.append(one._closing())
+		words.append(one._closing_rows().map(func(r: Array) -> String: return r[2]))
+		got.clear()
+		for id: String in ["save_close", "close_game"] if closing != "no" else ["close_game"]:
+			one._go(one._ids.find(id))
+			one.press("accept")
+			asked.append([closing, id, not got.is_empty(), one._closing_rows()[1 if id == "close_game" and closing != "no" else 0][2]])
+			# Changing one's mind.
+			one.move(Vector2i.UP)
+			one.move(Vector2i.DOWN)
+			t.eq(one._sure, "", "another row takes the question back")
+			got.clear()
 		one.move(Vector2i.LEFT)
 		t.eq(one.slot, 0, "without such a state there is no place for it")
 		one.free()
 	# Every row there can be, on the lowest screen: the hints are right below.
 	system.volume = 0.5
 	system.brightness = 0.5
-	var all := {"rows": ["slot", "save", "load", "fast", "restart", "menu"], "fast": false, "menu": "RetroArch", "slot": 0, "slots": [0, 9], "saved": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "closed": _now(), "closing": "yes", "hint": "Hold Right Legion button and press RT to fast forward"}
+	var all := {"rows": ["slot", "save", "load", "fast", "restart", "menu"], "fast": false, "menu": "RetroArch", "slot": 0, "slots": [0, 9], "saved": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "closed": _now(), "closing": "maybe", "hint": "Hold Right Legion button and press RT to fast forward"}
 	var full := QuickPanel.new(system, [80, false], false, true, null, all)
 	full.size = Vector2(1280, 800)
 	full.refresh()
 	var card: Control = full._rows[0].get_parent().get_parent()
-	t.eq([full._ids.size(), card.get_combined_minimum_size().y <= full.size.y + card.offset_bottom - card.offset_top], [10, true], "all rows fit above the hints")
+	# On 1280 by 720 there are 800 of our points too.
+	t.eq([full._ids.size(), card.get_combined_minimum_size().y <= full.size.y + card.offset_bottom - card.offset_top], [11, true], "all rows fit above the hints")
 	full.free()
-	t.eq(words, ["Sure? It saves your place first", "Sure? It saves first, if it can", "Sure? Unsaved progress is lost"], "the question tells the truth")
+	t.eq(words, [["Save and close", "Close without saving"], ["Save and close", "Close without saving"], ["Close game"]], "two ways where the place can be saved")
+	t.eq(asked, [["yes", "save_close", true, "Save and close"], ["yes", "close_game", false, "Sure? Unsaved progress is lost"], ["maybe", "save_close", false, "Sure? It saves first, if it can"], ["maybe", "close_game", false, "Sure? Unsaved progress is lost"], ["no", "close_game", false, "Sure? Unsaved progress is lost"]], "it asks only where something can be lost")
+	asked_in_menus()
 	system.free()
+
+
+## The same in Uchii's own menus.
+func asked_in_menus() -> void:
+	var p := RomPlayer.new()
+	p.game = g
+	p._choice = WITH
+	p._keeps = true
+	var c := ClosingRows.new(p)
+	t.eq(c.rows("x"), [], "nothing runs")
+	# This process stands for the game. It is never ended here.
+	p._pid = OS.get_process_id()
+	p._stopping = true
+	KeptState.begin(WITH, g, true)
+	t.eq([c.rows("x").map(func(r: Array) -> String: return r[2]), c.pick("save_game"), c.rows("x")[0][2]], [["Save and close", "Close without saving"], false, "Sure? It saves first, if it can"], "never tried, so it asks")
+	t.eq([c.leave(), c.leave(), c.rows("x")[0][2]], [true, false, "Save and close"], "going on takes the question back")
+	t.eq([c.pick("drop_game"), c.rows("x")[1][2], c.pick("settings"), c.pick("drop_game"), c.pick("drop_game")], [false, "Sure? Unsaved progress is lost", false, false, true], "and only twice the same row closes")
+	KeptState.finish(WITH, g, _now(), false, true)
+	_ends_with("one")
+	t.eq(c.pick("save_game"), true, "saving asks nothing once it is known to work")
+	p.free()
 
 
 func saves() -> void:

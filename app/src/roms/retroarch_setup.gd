@@ -63,7 +63,8 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 		# It would start with the slot of the game before.
 		"state_slot": str(maxi(0, s.slot)),
 	})
-	set_now.merge(AutoState.change(config, s.dir, s.keeps))
+	if s.keeps:
+		set_now.merge(AutoState.OURS)
 	if SpeedUp.is_due(s.dir, s.fast if s.hold == "" else {"with": s.hold}):
 		set_now.merge(SpeedUp.retroarch(s.fast, s.hold))
 	EmulatorFiles.ini(now, {}, {"": _quoted(set_now)})

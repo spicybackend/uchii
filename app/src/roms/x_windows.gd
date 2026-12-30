@@ -22,7 +22,13 @@ static func close(pids: Array, display := OS.get_environment("DISPLAY")) -> int:
 	return x._close(pids, display)
 
 
-func _close(pids: Array, display: String) -> int:
+## How many windows of these processes are on screen.
+static func count(pids: Array, display := OS.get_environment("DISPLAY")) -> int:
+	var x := XWindows.new()
+	return x._close(pids, display, false)
+
+
+func _close(pids: Array, display: String, ask := true) -> int:
 	if not _connect(display):
 		return 0
 	var protocols := _atom("WM_PROTOCOLS")
@@ -33,7 +39,8 @@ func _close(pids: Array, display: String) -> int:
 	var asked := 0
 	for w in _windows(_root, 0):
 		if _is_shown(w) and _pid(res[9], w) in pids and delete in _numbers(w, protocols, ATOM):
-			_send(25, 0, _u32([w, 0]) + message(w, protocols, delete))
+			if ask:
+				_send(25, 0, _u32([w, 0]) + message(w, protocols, delete))
 			asked += 1
 	if asked > 0:
 		# An answer means the server has read all before it.

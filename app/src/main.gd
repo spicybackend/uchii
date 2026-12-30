@@ -190,6 +190,7 @@ func _ready() -> void:
 	_closing_news = ClosingNews.new(_activity, _player)
 	_roms.looked.connect(_player.catch_up.unbind(1))
 	_player.failed.connect(_rom_failed)
+	_player.still_saves.connect(_still_saves)
 	_player.ended.connect(func() -> void:
 		if state in [STARTING, PLAYING]:
 			_go_home()
@@ -1054,19 +1055,42 @@ func _start_rom(g: Game, anyway := false) -> void:
 
 ## Another game still runs, and what was not saved in it would be lost.
 func _ask_to_quit(next: Game) -> void:
-	var same := next.key() == _player.game.key()
-	_open_menu_of(_player.game.plain_title() + " is still running", func() -> Array: return [
-		["keep", "check-circle", "Keep it running", ""],
-		["quit", "x", "Quit it and start again" if same else "Quit it and start " + next.plain_title(), ""],
-	], func(id: String) -> void:
+	var then := "start again" if next.key() == _player.game.key() else "start " + next.plain_title()
+	var closing := ClosingRows.new(_player)
+	_open_menu_of(_player.game.plain_title() + " is still running", func() -> Array:
+		var two := closing.rows("Then " + then)
+		return [["keep", "check-circle", "Keep it running", ""]] + (two if not two.is_empty() else [["quit", "x", "Quit it and " + then, ""]])
+	, func(id: String) -> void:
+		if not closing.pick(id) and id in [ClosingRows.SAVE, ClosingRows.DROP]:
+			return
 		_drop(_layers[-1])
-		if id == "quit":
-			if _player.is_running():
-				_player.ended.connect(_start_rom.bind(next), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
-				_player.quit_game()
-			else:
-				_start_rom(next)
-	, false, {"yes": "Uchii saves where you are first.", "maybe": "Uchii saves where you are first, if the emulator can."}.get(_player.promise(), "Save in the game first if you want to go on from there."))
+		if id == "keep":
+			return
+		if _player.is_running():
+			_player.ended.connect(_start_rom.bind(next), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+			_player.quit_game()
+		else:
+			_start_rom(next)
+	, false, "Save in the game first if you want to go on from there." if _player.promise() == "no" else "")
+	_ask_again_after_moving(closing)
+
+
+## Going to another row takes the question back.
+func _ask_again_after_moving(closing: ClosingRows) -> void:
+	var m := _layers[-1] as UchiiMenu
+	m.ticked.connect(func() -> void:
+		if closing.leave():
+			m.refresh.call_deferred())
+
+
+## PCSX2 writes on a memory card for longer than anyone waits, and goes on. So
+## what was to come after its end does not come either.
+func _still_saves() -> void:
+	_is_leaving = false
+	for c: Dictionary in _player.ended.get_connections() + _player.failed.get_connections():
+		if c.flags & CONNECT_ONE_SHOT:
+			c.signal.disconnect(c.callable)
+	_closing_news.still_saves(_player.game)
 
 
 ## Back to Uchii before the game showed: it ends too.
@@ -1131,7 +1155,8 @@ func _note_epic_play() -> void:
 func _close_game() -> void:
 	if _player.is_running():
 		# It knows its emulator, and how to end it so that saves are written.
-		_player.quit_game()
+		# The other row, which saves the place too, comes through RomPlayer.do.
+		_player.quit_game(KeptState.DROP if _player.promise() != "no" else "")
 		return
 	if _closer >= 0 and not WorkerThreadPool.is_task_completed(_closer):
 		return
@@ -1145,8 +1170,8 @@ func _leave() -> void:
 		get_tree().quit()
 		return
 	_is_leaving = true
-	_player.ended.connect(get_tree().quit)
-	_player.failed.connect(get_tree().quit.unbind(1))
+	_player.ended.connect(get_tree().quit, CONNECT_ONE_SHOT)
+	_player.failed.connect(get_tree().quit.unbind(1), CONNECT_ONE_SHOT)
 	_player.quit_game()
 
 
@@ -1267,14 +1292,20 @@ func _refresh_settings() -> void:
 
 
 func _open_menu() -> void:
-	_open_menu_of("Uchii", func() -> Array: return ([["quit_game", "x", "Quit " + _player.game.plain_title(), "Still running"]] if _player.is_running() else []) + [
+	var closing := ClosingRows.new(_player)
+	_open_menu_of("Uchii", func() -> Array: return (closing.rows(_player.game.plain_title()) if _player.promise() != "no" else [["quit_game", "x", "Quit " + _player.game.plain_title(), "Still running"]] if _player.is_running() else []) + [
 		["search", "magnifying-glass", "Search", ""],
 		["add", "squares-four", "Add a widget", ""],
 		["arrange", "sort-ascending", "Sort games", ""],
 		["quick", "sliders-horizontal", "Quick settings", ""],
 		["settings", "gear-six", "Settings", ""],
 		["quit", "sign-out", "Close Uchii", {"yes": "Saves your game first", "maybe": "Closes your game too"}.get(_player.promise(), "")],
-	], _menu_picked)
+	], func(id: String) -> void:
+		if closing.pick(id):
+			_drop_all()
+		else:
+			_menu_picked(id))
+	_ask_again_after_moving(closing)
 
 
 func _menu_picked(id: String) -> void:

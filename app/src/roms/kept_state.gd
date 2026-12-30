@@ -2,11 +2,15 @@ class_name KeptState
 ## The state a game is left with when it closes, and the one before that. They
 ## have a folder of their own, so none of the player's slots is ever touched.
 ##
-## RetroArch writes the state itself when it ends, see AutoState. After that,
-## or at the next start if Uchii was gone by then, it moves here. So while a
-## game runs, nothing RetroArch does can reach the last one.
+## The emulator writes the state itself when it ends, see AutoState and
+## Pcsx2State. After that, or at the next start if Uchii was gone by then, it
+## moves here. So while a game runs, nothing the emulator does can reach the
+## last one.
+##
+## It always writes one. If the player chose to close without saving, that one
+## is thrown away instead. The choice is noted before the emulator hears of it,
+## so that it counts also when Uchii is ended in between.
 
-const PREF := "roms/keep"
 const NOTES := "user://closed.json"
 ## Seconds. Whoever leaves sooner has not got anywhere: that must not take the
 ## place of a state from a real game.
@@ -14,23 +18,25 @@ const SHORT := 10
 ## The game's own save is written right after the state. One that is later than
 ## this by so many seconds is from another time.
 const TOGETHER := 10
+## A choice is about the close that follows it. If Uchii was ended before it
+## could ask, the game went on, and what it writes much later is another matter.
+const HOLDS := 150
+const SAVE := "save"
+const DROP := "drop"
 static var _lock := Mutex.new()
 
 
 static func is_possible(choice: String) -> bool:
+	if choice == Pcsx2State.ID:
+		return Pcsx2State.is_possible()
 	return choice.begins_with("ra:") and Emulators.uses_ours("retroarch") and OS.get_name() == "Linux"
-
-
-## Whether a game that starts now is saved when it closes.
-static func is_on(choice: String) -> bool:
-	return is_possible(choice) and Prefs.read(PREF)
 
 
 ## What can be said about closing this game: "yes", "maybe" when it was never
 ## tried, or "no".
 static func promise(choice: String, game: Game) -> String:
 	var all := notes()
-	if not is_possible(choice) or _is_hardcore() or _cannot(all, choice).has(game.key()):
+	if not is_possible(choice) or (Pcsx2State.is_hardcore() if choice == Pcsx2State.ID else _is_hardcore()) or _cannot(all, choice).has(game.key()):
 		return "no"
 	return "yes" if of(all, game).get("now", {}).get("with") == choice else "maybe"
 
@@ -72,7 +78,7 @@ static func fresh(game: Game) -> String:
 static func take_left(choice: String, game: Game, keeps: bool) -> Dictionary:
 	if not left_open(game).is_empty():
 		return finish_late(game)
-	if keeps and FileAccess.file_exists(fresh(game)):
+	if keeps and choice.begins_with("ra:") and FileAccess.file_exists(fresh(game)):
 		# From a time when RetroArch did this for the player by itself.
 		finish(choice, game, 0, true, false)
 	return {}
@@ -82,12 +88,24 @@ static func take_left(choice: String, game: Game, keeps: bool) -> Dictionary:
 ## done yet.
 static func begin(choice: String, game: Game, keeps: bool) -> Dictionary:
 	KeptStart.clear(game)
-	if keeps and AutoState.went_on_by_itself(_config(), ProjectSettings.globalize_path("user://emulators/retroarch")):
+	if keeps and choice.begins_with("ra:") and AutoState.goes_on_by_itself(_config()):
 		Prefs.write(RomResume.PREF, true)
 	var out := take_left(choice, game, keeps)
-	_change(func(all: Dictionary) -> void:
+	var now := str(int(Time.get_unix_time_from_system()))
+	var cards := {}
+	if keeps and choice == Pcsx2State.ID:
+		Pcsx2State.tidy()
+		cards = Ps2Card.marks(Pcsx2State.cards())
+	change(func(all: Dictionary) -> void:
 		var its := of(all, game)
-		its.open = {"with": choice, "since": str(int(Time.get_unix_time_from_system())), "pid": "0"}
+		its.open = {"with": choice, "since": now, "pid": "0"}
+		if keeps and choice == Pcsx2State.ID:
+			its.open.cards = cards
+			# What it writes from now on is not from a game that ran before.
+			for key: String in all.games:
+				var other: Variant = all.games[key].get("open") if all.games[key] is Dictionary else null
+				if key != game.key() and other is Dictionary and not other.has("until"):
+					other.until = now
 		if keeps:
 			its.open.keeps = "yes"
 		all.games[game.key()] = its)
@@ -102,9 +120,23 @@ static func finish_late(game: Game) -> Dictionary:
 	return out
 
 
+## What the player wants to happen with the place of the game that closes now.
+static func choose(game: Game, what: String) -> void:
+	change(func(all: Dictionary) -> void:
+		var its := of(all, game)
+		if its.get("open") is Dictionary:
+			its.open.choice = what
+			its.open.chosen = str(int(Time.get_unix_time_from_system()))
+			all.games[game.key()] = its)
+
+
+static func _chosen(open: Dictionary, at: int) -> String:
+	return str(open.get("choice", "")) if at <= int(open.get("chosen", "0")) + HOLDS else ""
+
+
 ## Which process it is, to find it again after Uchii was gone.
 static func is_run_by(game: Game, pid: int) -> void:
-	_change(func(all: Dictionary) -> void:
+	change(func(all: Dictionary) -> void:
 		if of(all, game).has("open"):
 			all.games[game.key()].open.pid = str(pid))
 
@@ -139,6 +171,8 @@ static func made_at(choice: String, game: Game) -> int:
 ## RetroArch writes one now. A large state can take longer than an emulator
 ## usually gets to end.
 static func is_written(game: Game) -> bool:
+	if game.system == "ps2":
+		return Pcsx2State.is_written()
 	var path := fresh(game)
 	return FileAccess.file_exists(path) and Time.get_unix_time_from_system() - FileAccess.get_modified_time(path) < 3.0
 
@@ -146,17 +180,23 @@ static func is_written(game: Game) -> bool:
 # ---- after the end
 
 
-## Takes in what RetroArch wrote. `since`: when the game started, in Unix time.
-## `keeps`: RetroArch was told to save. `well`: it ended without a fault. Gives
-## `{ how, state, picture, saves }`; how is
+## Takes in what the emulator wrote. `since`: when the game started, in Unix time.
+## `keeps`: the emulator was told to save. `well`: it ended without a fault. Gives
+## `{ how, state, picture, saves, dropped }`; how is
 ##   "kept"    a new state is here
 ##   "cannot"  this core has none, and the player was not told yet
 ##   "full", "broken"  only half of it was written
 ##   ""        nothing to say
+## `dropped`: the player did not want this place.
 static func finish(choice: String, game: Game, since: int, keeps: bool, well: bool) -> Dictionary:
-	var how := _take_in(choice, game, since, well) if keeps else ""
-	_change(func(all: Dictionary) -> void:
+	var open := left_open(game)
+	var cards := Ps2Card.marks(Pcsx2State.cards()) if keeps and choice == Pcsx2State.ID else {}
+	var how := _take_in(choice, game, since, well, open, cards) if keeps else ""
+	change(func(all: Dictionary) -> void:
 		var its := of(all, game)
+		if keeps and choice == Pcsx2State.ID:
+			# Another game may have written since, if one ran in between.
+			Pcsx2State.add_own(its, open.get("cards") if not open.has("until") else null, cards)
 		its.erase("open")
 		if how != "kept" and its.get("now") is Dictionary:
 			its.now.later = "yes"
@@ -165,35 +205,41 @@ static func finish(choice: String, game: Game, since: int, keeps: bool, well: bo
 	var picture := file(game) + ".png"
 	return {
 		"how": how, "state": file(game) if is_new else "", "picture": picture if is_new and FileAccess.file_exists(picture) else "",
-		"saves": GameSaves.of(choice, game, since),
+		"saves": GameSaves.of(choice, game, since), "dropped": open.get("choice") == DROP,
 	}
 
 
-static func _take_in(choice: String, game: Game, since: int, well: bool) -> String:
+static func _take_in(choice: String, game: Game, since: int, well: bool, open: Dictionary, cards: Dictionary) -> String:
 	KeptStart.clear(game)
-	var new := fresh(game)
+	var new := Pcsx2State.fresh(since, int(open.get("until", "0"))) if choice == Pcsx2State.ID else fresh(game)
 	if not FileAccess.file_exists(new):
-		return _note_cannot(choice, game) if well and Time.get_unix_time_from_system() - since >= SHORT else ""
-	if not StateFile.is_whole(new):
+		return "" if _chosen(open, 0) == DROP else _note_cannot(choice, game) if well and Time.get_unix_time_from_system() - since >= SHORT else ""
+	var at := FileAccess.get_modified_time(new)
+	var chosen := _chosen(open, at)
+	if chosen == DROP:
+		_remove(new)
+		return ""
+	if not (Pcsx2State.is_whole(new) if choice == Pcsx2State.ID else StateFile.is_whole(new)):
 		var how := "full" if SafeFile.is_full(new.get_base_dir(), 0) else "broken"
 		_remove(new)
 		return how
-	var at := FileAccess.get_modified_time(new)
-	if at - since < SHORT and made_at(choice, game) > 0:
+	if at - since < SHORT and chosen != SAVE and made_at(choice, game) > 0:
 		_remove(new)
 		return ""
 	DirAccess.make_dir_recursive_absolute(older(game).get_base_dir())
 	# A new name needs no room, and each step leaves both states somewhere.
 	if FileAccess.file_exists(file(game)):
 		_move(file(game), older(game))
+	var about := Pcsx2State.about(new, since, cards, open.has("until")) if choice == Pcsx2State.ID else {"save": _mark(game, at)}
+	about.merge({"with": choice, "at": str(at)})
 	if not _move(new, file(game)):
 		return "broken"
-	_change(func(all: Dictionary) -> void:
+	change(func(all: Dictionary) -> void:
 		var its := of(all, game)
 		if its.get("now") is Dictionary:
 			its.before = its.now
 			its.before.later = "yes"
-		its.now = {"with": choice, "at": str(at), "save": _mark(game, at)}
+		its.now = about
 		_cannot(all, choice).erase(game.key())
 		all.games[game.key()] = its)
 	return "kept"
@@ -201,7 +247,7 @@ static func _take_in(choice: String, game: Game, since: int, well: bool) -> Stri
 
 ## One from another device is in its place now, see SaveState.
 static func took(choice: String, game: Game) -> void:
-	_change(func(all: Dictionary) -> void:
+	change(func(all: Dictionary) -> void:
 		var its := of(all, game)
 		its.now = {"with": choice, "at": str(FileAccess.get_modified_time(file(game))), "save": RomResume.save_of(game)}
 		all.games[game.key()] = its)
@@ -211,7 +257,7 @@ static func took(choice: String, game: Game) -> void:
 static func step_back(game: Game) -> void:
 	DirAccess.make_dir_recursive_absolute(older(game).get_base_dir())
 	if FileAccess.file_exists(file(game)) and _move(file(game), older(game)):
-		_change(func(all: Dictionary) -> void:
+		change(func(all: Dictionary) -> void:
 			var its := of(all, game)
 			if its.get("now") is Dictionary:
 				its.before = its.now
@@ -219,11 +265,14 @@ static func step_back(game: Game) -> void:
 			all.games[game.key()] = its)
 
 
-## The game did not start with it.
-static func forget(game: Game) -> void:
-	_change(func(all: Dictionary) -> void:
+## The game did not start with it. The files stay.
+static func forget(game: Game, all_of_them := false) -> void:
+	change(func(all: Dictionary) -> void:
 		var its := of(all, game)
 		its.erase("now")
+		if all_of_them:
+			its.erase("before")
+			its.erase("slot")
 		all.games[game.key()] = its)
 
 
@@ -257,7 +306,7 @@ static func _mark(game: Game, at: int) -> String:
 ## The player is told only once for each core.
 static func _note_cannot(choice: String, game: Game) -> String:
 	var is_first := [false]
-	_change(func(all: Dictionary) -> void:
+	change(func(all: Dictionary) -> void:
 		var list := _cannot(all, choice)
 		is_first[0] = list.is_empty()
 		if game.key() not in list:
@@ -288,7 +337,7 @@ static func _cannot(all: Dictionary, choice: String) -> Array:
 	return a if a is Array else []
 
 
-static func _change(how: Callable) -> void:
+static func change(how: Callable) -> void:
 	_lock.lock()
 	var all := notes()
 	how.call(all)

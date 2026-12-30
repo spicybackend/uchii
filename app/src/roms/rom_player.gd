@@ -9,6 +9,8 @@ signal says(text: String)
 signal failed(text: String)
 ## `before` said no.
 signal held
+## It still writes on a memory card and goes on running.
+signal still_saves
 ## The emulator has ended.
 signal ended
 ## Uchii ends it now, and it saves first.
@@ -35,6 +37,8 @@ var _stopping := false
 var _how := ""
 ## It was told to save when it ends.
 var _keeps := false
+## The state PCSX2 was started with, or "".
+var _with := ""
 ## Its files are looked at. That happens on a worker, and once.
 var _settling := false
 var _started := 0
@@ -138,7 +142,7 @@ func _draw_border() -> void:
 	var turn := _drawing
 	# First what is still here from the last time, so that it is compared with
 	# what a server has and does not replace it afterwards.
-	var last := KeptState.take_left(_choice, game, KeptState.is_on(_choice))
+	var last := KeptState.take_left(_choice, game, KeptState.is_possible(_choice))
 	if not last.is_empty():
 		kept.emit(game, last.with, last)
 	var may: bool = await before.call(game, _choice)
@@ -168,7 +172,7 @@ func _have_border(at: int, file: String) -> void:
 		_launch()
 
 
-func _launch() -> void:
+func _launch(with_state := true) -> void:
 	_preparing = false
 	var id := Emulators.program_of(_choice)
 	if Emulators.ALL.has(id) and not Prefs.read("emulators/settings").has(id):
@@ -197,7 +201,7 @@ func _launch() -> void:
 		s.pad_guid = Input.get_joy_guid(pads[0])
 		s.pad = EmulatorSetup.pad_name(Input.get_joy_name(pads[0]), s.pad_guid)
 	InGame.tidy(game)
-	_keeps = KeptState.is_on(_choice)
+	_keeps = KeptState.is_possible(_choice)
 	_how = ""
 	_started = int(Time.get_unix_time_from_system())
 	s.keeps = _keeps
@@ -205,8 +209,13 @@ func _launch() -> void:
 	if not last.is_empty():
 		kept.emit(game, last.with, last)
 	s.slot = RomResume.slot_for(_choice, game)
-	var closed := KeptStart.to_start(_choice, game)
-	if closed != "" and KeptStart.lead(game, InGame.first_slot(_choice, game), closed):
+	var closed := KeptStart.to_start(_choice, game) if with_state else ""
+	_with = closed if _choice == Pcsx2State.ID else ""
+	s.state = _with
+	if _with != "":
+		says.emit("Going back to where you saved")
+		print("starting at a state")
+	elif closed != "" and KeptStart.lead(game, InGame.first_slot(_choice, game), closed):
 		s.slot = InGame.first_slot(_choice, game)
 	if s.slot >= 0:
 		says.emit("Going back to where you saved")
@@ -250,14 +259,29 @@ func _look() -> void:
 		return
 	_watch.stop()
 	_settling = true
-	var well := OS.get_process_exit_code(_pid) == 0 and _how != "stopped"
+	var code := OS.get_process_exit_code(_pid)
+	var well := code == 0 and _how != "stopped"
+	if _with != "" and not _stopping and Pcsx2State.did_not_load(Time.get_ticks_msec() - _since, code):
+		_without_state()
+		return
 	WorkerThreadPool.add_task(_settle.bind(get_instance_id(), game, _choice, _started, _keeps, well, _how == "stopped"))
+
+
+## PCSX2 could not go on at that state, most likely as it is a newer version
+## now. The player gets into the game all the same.
+func _without_state() -> void:
+	print("PCSX2 did not take the state")
+	KeptState.forget(game, true)
+	_pid = 0
+	_settling = false
+	kept.emit(game, _choice, {"how": "refused", "state": "", "picture": "", "saves": PackedStringArray(), "dropped": false})
+	_launch(false)
 
 
 ## Not with the player itself: Uchii may be gone when it is done.
 static func _settle(id: int, g: Game, choice: String, started: int, keeps: bool, well: bool, hung: bool) -> void:
 	var files := KeptState.finish(choice, g, started, keeps, well)
-	if hung and keeps and files.how == "":
+	if hung and keeps and files.how == "" and not files.dropped:
 		files.how = "hung"
 	_hand_over.call_deferred(id, files)
 
@@ -303,6 +327,7 @@ func about() -> Dictionary:
 	if not _loaded:
 		out.rows.erase("undo")
 	out.closing = promise()
+	out.advice = InGame.advice(_choice, not KeptState.is_possible(_choice))
 	return out
 
 
@@ -349,6 +374,9 @@ func catch_up() -> void:
 
 ## One of those, in this slot.
 func do(what: String, slot: int, by_buttons := false) -> void:
+	if what == "save_close":
+		quit_game(KeptState.SAVE)
+		return
 	var id := Emulators.program_of(_choice)
 	var is_closed := slot == InGame.CLOSED
 	if slot >= 0 and not is_closed:
@@ -371,6 +399,7 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 	if id == "retroarch" and what in ["save", "load"] and not is_empty and not is_closed:
 		_ra_slot = to
 	_busy = _busy or what in ["save", "load"]
+	var since := _started
 	var had := _loaded
 	_loaded = (had or (what == "load" and InGame.saved_at(id, game, to) != 0)) and what != "undo"
 	WorkerThreadPool.add_task(func() -> void:
@@ -385,8 +414,11 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 		if how is Array:
 			# The game is in front again only a moment after the panel has gone.
 			OS.delay_msec(0 if by_buttons else 250)
+			var last := Pcsx2State.last_slot() if id == Pcsx2State.ID else []
 			if not XWindows.press(InGame.keys(id, what, to)):
 				print("no key could be pressed")
+			elif id == Pcsx2State.ID and what == "save" and not Pcsx2State.note_slot(of, last, since):
+				print("PCSX2 did not save")
 		elif door == "":
 			pass
 		elif is_empty:
@@ -411,7 +443,10 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 ## Ends the game that runs, gently, so that saves are written. Returns at
 ## once; `ended` follows when it is gone. Does nothing when nothing runs, and
 ## stops a download for a game that has not started.
-func quit_game() -> void:
+##
+## `choice` is what the player wants done with their place: KeptState.SAVE, DROP
+## or "" when there was nobody to ask. Then it is saved as well.
+func quit_game(choice := "") -> void:
 	_drawing += 1
 	_preparing = false
 	if _fetch:
@@ -420,20 +455,26 @@ func quit_game() -> void:
 	if is_running() and not _stopping:
 		_stopping = true
 		var pid := _pid
-		if promise() != "no":
+		if choice != "" and _keeps:
+			KeptState.choose(game, choice)
+		if promise() != "no" and choice != KeptState.DROP:
 			closing.emit(game)
 		var writes := KeptState.is_written.bind(game) if _keeps else Callable()
-		WorkerThreadPool.add_task(_end.bind(get_instance_id(), pid, writes))
+		WorkerThreadPool.add_task(_end.bind(get_instance_id(), pid, writes, _keeps and _choice == Pcsx2State.ID))
 
 
-static func _end(id: int, pid: int, writes: Callable) -> void:
-	var how := EmulatorRun.end(pid, 6.0, writes)
+static func _end(id: int, pid: int, writes: Callable, is_pcsx2 := false) -> void:
+	var how := Pcsx2End.end(pid) if is_pcsx2 else EmulatorRun.end(pid, 6.0, writes)
 	print("the emulator was ", how)
 	_note_end.call_deferred(id, how)
 
 
 static func _note_end(id: int, how: String) -> void:
 	var p := instance_from_id(id) as RomPlayer
-	if p:
+	if p and how == "busy":
+		p._stopping = false
+		KeptState.choose(p.game, "")
+		p.still_saves.emit()
+	elif p:
 		p._how = how
 		p._look()
