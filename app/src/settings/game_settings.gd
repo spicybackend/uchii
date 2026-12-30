@@ -3,14 +3,16 @@ extends SettingsGroup
 ## Where games come from, each store on or off, and the accounts. A new source
 ## or service is one more row in here.
 
-const ICONS := {"steam": "steam-logo", "epic": "rocket-launch", "heroic": "shield"}
+const ICONS := {"steam": "steam-logo", "epic": "rocket-launch", "heroic": "shield", "xbox": "game-controller"}
 
 var _romm: RommLibrary
+var _saves: SavesMenus
 
 
-func _init(tools: SettingsTools, romm: RommLibrary) -> void:
+func _init(tools: SettingsTools, romm: RommLibrary, saves: SavesMenus = null) -> void:
 	super(tools)
 	_romm = romm
+	_saves = saves
 	id = "games"
 	name = "Games and accounts"
 	icon = "storefront"
@@ -18,7 +20,11 @@ func _init(tools: SettingsTools, romm: RommLibrary) -> void:
 
 
 func needs() -> int:
-	return Trouble.REFUSED.keys().filter(Accounts.is_refused).size()
+	return Trouble.REFUSED.keys().filter(Accounts.is_refused).size() + (_saves_rows().filter(func(r: SettingRow) -> bool: return r.needs > 0).size())
+
+
+func _saves_rows() -> Array[SettingRow]:
+	return _saves.rows() if _saves else ([] as Array[SettingRow])
 
 
 func rows() -> Array[SettingRow]:
@@ -29,8 +35,12 @@ func rows() -> Array[SettingRow]:
 	var out: Array[SettingRow] = [SettingRow.head("Your games"), scan]
 	var found: Dictionary = _tools.sources.call()
 	for source: String in GameLibrary.SOURCES:
+		# The Xbox app is on Windows only: no use to tell others to open it.
+		if source == "xbox" and not found.has(source) and OS.get_name() != "Windows":
+			continue
 		out.append(_source(source, found.get(source, -1)))
 	out.append(_romm_row())
+	out.append_array(_saves_rows())
 	out.append(SettingRow.head("Accounts"))
 	for service: String in ["steamgriddb", "retro"]:
 		out.append(_account(service, AccountsLayer.SAYS["ok" if Accounts.has(service) else ""]))

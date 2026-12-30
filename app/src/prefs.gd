@@ -69,12 +69,19 @@ const DEFAULTS := {
 	"roms/whole_covers": [],
 	## Start a game at the state saved last, see RomResume.
 	"roms/resume": false,
+	## Save a game when it closes, see KeptState.
+	"roms/keep": true,
 	## Keys of ROM games with a tile of their own.
 	"roms/pinned": [],
 	## Show the games of the RomM server that are not on this device.
 	"romm/show": true,
 	## Where its games go, one of the ROM folders. "" for the first there is.
 	"romm/folder": "",
+	## Keep saves on the RomM server, and save states with them, see RommSaves.
+	## And the games it leaves out, by SaveNotes.id_of.
+	"romm/saves": false,
+	"romm/states": true,
+	"romm/saves_left_out": [],
 	## What waits for the player in Activity and was looked at there, by id.
 	"activity/seen": [],
 	## Emulators the player added, see OwnEmulators.

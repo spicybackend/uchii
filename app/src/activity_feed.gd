@@ -93,9 +93,9 @@ func follow_installs(installer: FlatpakInstall) -> void:
 			_activity.drop(_installs)
 			return
 		_installs = "install/" + installer.id
-		_activity.go(_installs, "Installing " + Emulators.of_flatpak(installer.id), "", "%d%%" % int(installer.progress * 100), installer.progress, installer.cancel, installer.install.bind(installer.id)))
+		_activity.go(_installs, "Installing " + Emulators.of_package(installer.id), "", "%d%%" % int(installer.progress * 100), installer.progress, installer.cancel, installer.install.bind(installer.id)))
 	installer.done.connect(func(what: String, problem: String) -> void:
-		var name_ := Emulators.of_flatpak(what)
+		var name_ := Emulators.of_package(what)
 		if problem == "":
 			_activity.end("install/" + what, "good", name_ + " is ready")
 			return

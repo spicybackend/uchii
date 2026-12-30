@@ -34,6 +34,8 @@ class Start:
 	var speed := FastSpeed.FASTEST
 	## The state to start with, see RomResume, or -1.
 	var slot := -1
+	## RetroArch saves the game when it ends, see KeptState.
+	var keeps := false
 
 
 const SYSTEMS := {"ppsspp": ["psp"], "pcsx2": ["ps2"], "dolphin": ["gc", "wii"], "azahar": ["n3ds"], "cemu": ["wiiu"], "melonds": ["nds"]}

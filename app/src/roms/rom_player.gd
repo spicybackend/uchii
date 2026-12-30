@@ -7,8 +7,18 @@ extends Node
 signal says(text: String)
 ## It could not start. `text` is for the player.
 signal failed(text: String)
+## `before` said no.
+signal held
 ## The emulator has ended.
 signal ended
+## Uchii ends it now, and it saves first.
+signal closing(g: Game)
+## An emulator has ended, in whatever way, and all is written. Comes before
+## `ended` or `failed`. `choice` is what ran it, as in Emulators. `files`:
+## `{ how, state, picture, saves }`, see KeptState.finish; `how` can be "hung"
+## too. `state` is only there when it is new, `saves` whenever the game has some.
+## With `late` in it that was an earlier time, which Uchii did not see end.
+signal kept(g: Game, choice: String, files: Dictionary)
 
 ## Shorter than this and it never got to the game.
 const TOO_SHORT := 4000
@@ -21,6 +31,14 @@ var _pid := 0
 var _since := 0
 var _fetch: CoreDownload
 var _stopping := false
+## How it was ended, see EmulatorRun.end, or "" while that goes on.
+var _how := ""
+## It was told to save when it ends.
+var _keeps := false
+## Its files are looked at. That happens on a worker, and once.
+var _settling := false
+var _started := 0
+var _caught_up := false
 ## It fetches or draws something first. There is no emulator yet.
 var _preparing := false
 ## Counts, so that one that was called off starts nothing.
@@ -28,6 +46,9 @@ var _drawing := 0
 var _border := ""
 ## Asked at each start, see Shortcuts.chosen.
 var shortcuts := func() -> Dictionary: return Shortcuts.chosen(false)
+## Asked before each start, and may take a moment: see RommSaves.before. False
+## when the game must not start now.
+var before := func(_g: Game, _how: String) -> bool: return true
 ## Where RetroArch hears us, see InGame, or "".
 var _door := ""
 ## Those of the game that runs: the emulator knows only what it was then.
@@ -113,6 +134,21 @@ func _fetched(problem: String) -> void:
 
 ## The first time a border takes a moment: a big picture has to be made.
 func _draw_border() -> void:
+	_drawing += 1
+	var turn := _drawing
+	# First what is still here from the last time, so that it is compared with
+	# what a server has and does not replace it afterwards.
+	var last := KeptState.take_left(_choice, game, KeptState.is_on(_choice))
+	if not last.is_empty():
+		kept.emit(game, last.with, last)
+	var may: bool = await before.call(game, _choice)
+	if turn != _drawing:
+		return
+	if not may:
+		_preparing = false
+		held.emit()
+		return
+	says.emit("Starting in " + emulator())
 	_border = ""
 	if not Borders.is_for(_choice) or Borders.chosen(game.system, game.key()) == Borders.NONE:
 		_launch()
@@ -161,7 +197,17 @@ func _launch() -> void:
 		s.pad_guid = Input.get_joy_guid(pads[0])
 		s.pad = EmulatorSetup.pad_name(Input.get_joy_name(pads[0]), s.pad_guid)
 	InGame.tidy(game)
+	_keeps = KeptState.is_on(_choice)
+	_how = ""
+	_started = int(Time.get_unix_time_from_system())
+	s.keeps = _keeps
+	var last := KeptState.begin(_choice, game, _keeps)
+	if not last.is_empty():
+		kept.emit(game, last.with, last)
 	s.slot = RomResume.slot_for(_choice, game)
+	var closed := KeptStart.to_start(_choice, game)
+	if closed != "" and KeptStart.lead(game, InGame.first_slot(_choice, game), closed):
+		s.slot = InGame.first_slot(_choice, game)
 	if s.slot >= 0:
 		says.emit("Going back to where you saved")
 		print("starting at slot %d" % s.slot)
@@ -177,6 +223,7 @@ func _launch() -> void:
 	if _pid == 0:
 		_fail("%s could not be started." % emulator())
 	else:
+		KeptState.is_run_by(game, _pid)
 		_watch.start()
 
 
@@ -197,11 +244,36 @@ func _fail(text: String) -> void:
 
 
 func _look() -> void:
-	if _pid <= 0 or OS.is_process_running(_pid):
+	# Until its files are in place it counts as running, or the same game could
+	# start again without them.
+	if _pid <= 0 or _settling or OS.is_process_running(_pid) or (_stopping and _how == ""):
 		return
 	_watch.stop()
+	_settling = true
+	var well := OS.get_process_exit_code(_pid) == 0 and _how != "stopped"
+	WorkerThreadPool.add_task(_settle.bind(get_instance_id(), game, _choice, _started, _keeps, well, _how == "stopped"))
+
+
+## Not with the player itself: Uchii may be gone when it is done.
+static func _settle(id: int, g: Game, choice: String, started: int, keeps: bool, well: bool, hung: bool) -> void:
+	var files := KeptState.finish(choice, g, started, keeps, well)
+	if hung and keeps and files.how == "":
+		files.how = "hung"
+	_hand_over.call_deferred(id, files)
+
+
+static func _hand_over(id: int, files: Dictionary) -> void:
+	var p := instance_from_id(id) as RomPlayer
+	if p:
+		p._over(files)
+
+
+func _over(files: Dictionary) -> void:
+	_settling = false
 	_pid = 0
 	var took := Time.get_ticks_msec() - _since
+	print("kept: %s" % (files.how if files.how != "" else "nothing new"))
+	kept.emit(game, _choice, files)
 	print("%s has ended after %d s" % [emulator(), took / 1000])
 	@warning_ignore("integer_division")
 	library.plays.add(game, took / 1000, int(Time.get_unix_time_from_system()))
@@ -230,6 +302,7 @@ func about() -> Dictionary:
 	var out := InGame.about(_choice, game, _fast, _slot)
 	if not _loaded:
 		out.rows.erase("undo")
+	out.closing = promise()
 	return out
 
 
@@ -245,7 +318,7 @@ func hears_later() -> bool:
 
 ## Saves or loads in the slot of the quick settings, without them.
 func by_button(what: String) -> void:
-	if is_ours() and not _busy:
+	if is_ours() and not _busy and not _stopping:
 		do(what, -1, true)
 
 
@@ -256,10 +329,29 @@ func _is_in_front() -> bool:
 	return front == -1 or EmulatorRun.is_part_of(front, _pid) or (front == 0 and ButtonMap.can_cover_games())
 
 
+## What closing the game now does for it, see KeptState.promise.
+func promise() -> String:
+	return KeptState.promise(_choice, game) if is_running() and _keeps else "no"
+
+
+## Looks after games that ended while Uchii was gone, as when Steam ended both.
+## Once, when it is known which games there are.
+func catch_up() -> void:
+	if _caught_up:
+		return
+	_caught_up = true
+	var open := KeptState.all_left_open()
+	for g in library.roms if not open.is_empty() else ([] as Array[Game]):
+		if g.key() in open and not (is_running() and g.key() == game.key()) and not KeptState.still_runs(g):
+			var last := KeptState.finish_late(g)
+			kept.emit(g, last.with, last)
+
+
 ## One of those, in this slot.
 func do(what: String, slot: int, by_buttons := false) -> void:
 	var id := Emulators.program_of(_choice)
-	if slot >= 0:
+	var is_closed := slot == InGame.CLOSED
+	if slot >= 0 and not is_closed:
 		_slot = slot
 	var how: Variant = InGame.ALL.get(id, {}).get(what)
 	if how == null or not is_running():
@@ -275,8 +367,8 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 	var to := _slot
 	var of := game
 	var choice := _choice
-	var is_empty := id == "retroarch" and what == "load" and InGame.saved_at(id, game, to) == 0
-	if id == "retroarch" and what in ["save", "load"] and not is_empty:
+	var is_empty := not is_closed and id == "retroarch" and what == "load" and InGame.saved_at(id, game, to) == 0
+	if id == "retroarch" and what in ["save", "load"] and not is_empty and not is_closed:
 		_ra_slot = to
 	_busy = _busy or what in ["save", "load"]
 	var had := _loaded
@@ -306,6 +398,8 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 			else:
 				RomResume.note(choice, of, to)
 				set_deferred("_ra_slot", at)
+		elif what == "load" and is_closed:
+			InGame.load_closed(door, of)
 		elif what == "load":
 			InGame.load_from(door, from, to)
 		elif not InGame.tell(door, how):
@@ -326,4 +420,20 @@ func quit_game() -> void:
 	if is_running() and not _stopping:
 		_stopping = true
 		var pid := _pid
-		WorkerThreadPool.add_task(func() -> void: print("the emulator was ", EmulatorRun.end(pid)))
+		if promise() != "no":
+			closing.emit(game)
+		var writes := KeptState.is_written.bind(game) if _keeps else Callable()
+		WorkerThreadPool.add_task(_end.bind(get_instance_id(), pid, writes))
+
+
+static func _end(id: int, pid: int, writes: Callable) -> void:
+	var how := EmulatorRun.end(pid, 6.0, writes)
+	print("the emulator was ", how)
+	_note_end.call_deferred(id, how)
+
+
+static func _note_end(id: int, how: String) -> void:
+	var p := instance_from_id(id) as RomPlayer
+	if p:
+		p._how = how
+		p._look()

@@ -1,0 +1,681 @@
+extends "res://tests/romm_tests.gd"
+## Checks for keeping saves on the player's server, against the stand-in, with
+## a second device and with everything that can go wrong on the way.
+
+const Rules := preload("res://tests/save_rule_tests.gd")
+
+var l: RommLibrary
+var roms: RomLibrary
+var s: RommSaves
+var g: Game
+var number := 0
+## The second device has a key of its own.
+var other := {}
+var mine := {}
+var told := []
+var running := false
+
+
+func run() -> void:
+	if not _start("60"):
+		t.eq(false, true, "the stand-in starts")
+		return
+	Rules.clean()
+	Prefs.write("emulators/settings", {"retroarch": "ours"})
+	Prefs.write(RommSaves.KEEP, true)
+	Prefs.write(RommSaves.STATES, true)
+	api = RommApi.new()
+	t.root.add_child(api)
+	other = await _with_rights("another-device", "Uchii on Legion Go")
+	mine = await _with_rights("this-device", "Uchii")
+	_use(mine)
+	DirAccess.remove_absolute(LIST)
+	l = _start_library()
+	await _over(l)
+	roms = RomLibrary.new()
+	roms.installed = {"retroarch": {"kind": "program", "at": "/bin/true"}}
+	await _put_game()
+	s = _new_saves()
+	await first_time()
+	await there_and_back()
+	await with_states()
+	await both_changed()
+	await nobody_there()
+	await lost_answer()
+	await wrong_answers()
+	await no_rights()
+	await while_it_happens()
+	await deleted()
+	await clocks()
+	await two_of_a_name()
+	await earlier_again()
+	await all_at_once()
+	await not_ours()
+	await words()
+	await forms()
+	s.free()
+	roms.free()
+	l.forget()
+	l.free()
+	api.free()
+	Accounts.forget("romm")
+	for key: String in [RommSaves.KEEP, RommSaves.STATES, RommSaves.LEFT_OUT, "emulators/settings"]:
+		Prefs.remove(key)
+	Rules.clean()
+	OS.kill(server.pid)
+
+
+func _with_rights(device: String, name_: String) -> Dictionary:
+	await _demo("interval=1")
+	var p: Array = await _wait_long(api.pair, [base, device], [name_, RommApi.SCOPES + RommApi.SAVE_SCOPES])
+	await _demo("approve=last")
+	return (await _wait(api.approved.bind(base, p[1].secret)))[1]
+
+
+func _wait_long(call_: Callable, first: Array, last: Array) -> Array:
+	var got := []
+	call_.callv(first + [func(how: String, what: Variant) -> void: got.append_array([how, what])] + last)
+	await _until(func() -> bool: return not got.is_empty(), "an answer comes")
+	return got
+
+
+func _use(k: Dictionary) -> void:
+	Accounts.write("romm", {"address": base, "token": k.token, "token_id": k.id, "saves": "yes" if RommSavesApi.may(k.scopes) else "", "device_id": k.device})
+
+
+func _new_saves() -> RommSaves:
+	var out := RommSaves.new(l, SaveNotes.new())
+	out.library = roms
+	out.is_playing = func() -> bool: return running
+	out.went.connect(func(what: String, _title: String, by: String) -> void: told.append([what, by]))
+	out.refused.connect(func(_title: String, why: String) -> void: told.append(["refused", why]))
+	out.ended.connect(func(how: String, _count: Dictionary, _asked: bool) -> void: told.append(["ended", how]))
+	t.root.add_child(out)
+	return out
+
+
+## One of the server's SNES games, here under the same name.
+func _put_game() -> void:
+	for r: Dictionary in l._list.games.values():
+		if r.system == "snes" and not r.folder:
+			number = r.id
+			break
+	var r: Dictionary = l._list.games[number]
+	var path: String = OS.get_user_data_dir() + "/test-saves/snes/" + r.name
+	var bytes := PackedByteArray()
+	bytes.resize(r.files[0][2])
+	SafeFile.write(path, bytes)
+	g = Rules.game(path)
+	roms._by_system = {"snes": [g] as Array[Game]}
+	roms.roms = [g] as Array[Game]
+	l.use_local(roms.roms)
+	await _until(func() -> bool: return SaveIndex.new(l).twin(g) != null, "the server's game is found here")
+
+
+func _save_file() -> String:
+	return "user://saves/snes/saves/%s.srm" % SaveUnit.stem(g.path)
+
+
+func _state_file(slot := 0) -> String:
+	return InGame.state_file("retroarch", g, slot)
+
+
+## What a game of the player leaves behind.
+func _play(save: String, state := "", slot := 0) -> void:
+	SafeFile.write(_save_file(), Rules.bytes(save))
+	if state != "":
+		SafeFile.write(_state_file(slot), Rules.bytes(state))
+		SafeFile.write(_state_file(slot) + ".png", _png())
+		RomResume.note("ra:snes9x", g, slot)
+
+
+func _png() -> PackedByteArray:
+	return Image.create(4, 4, false, Image.FORMAT_RGB8).save_png_to_buffer()
+
+
+func _is_here(save: String, state := "") -> bool:
+	var h := Rules.read(g)
+	return h.save == SaveUnit.md5(Rules.bytes(save)) and h.state == (SaveUnit.md5(Rules.bytes(state)) if state != "" else "")
+
+
+## The end of a game, until everything about it is done.
+func _close() -> void:
+	told.clear()
+	s.closed(g)
+	await _until(func() -> bool: return not s._busy, "a round ends")
+
+
+func _begin() -> bool:
+	told.clear()
+	return await s.before(g, "ra:snes9x")
+
+
+func _saves() -> Dictionary:
+	return (await _demo("saves=1")).saves
+
+
+func _current() -> Dictionary:
+	var all: Array = (await _saves()).channels
+	return all[0].current if not all.is_empty() and all[0].current != null else {}
+
+
+func _hashes() -> Array:
+	return (await _saves()).snapshots.map(func(one: Dictionary) -> String: return one.save.content_hash if one.save != null else "")
+
+
+## The other device goes on from what the server has, and sends that.
+func _other_plays(save: String, state := "", core := "snes9x", more := {}) -> void:
+	_use(other)
+	var a := RommSavesApi.new()
+	t.root.add_child(a)
+	var file := SaveIndex.new(l).twin(g).files[0][0] as int
+	var c: Array = await _wait(a.channels.bind([file]))
+	if c[1].is_empty():
+		await _wait(a.new_channel.bind(file, "default"))
+		c = await _wait(a.channels.bind([file]))
+	var last: SaveChannel = c[1][0]
+	var bytes := Rules.bytes(save)
+	var manifest := {"rom_file_id": file, "channel_id": last.id, "expected_current_id": last.now.id if last.now else null, "save": {"hash": SaveUnit.md5(bytes), "shape": "SINGLE", "format": "native"}.merged(more), "emulator": "retroarch", "core": core}
+	var parts := [["save", "x.srm", bytes]]
+	if state != "":
+		manifest.states = {core: {"uchii": SaveUnit.md5(Rules.bytes(state))}}
+		parts.append(["state:%s:uchii" % core, "x%s.state" % SaveUnit.tag(SaveUnit.md5(bytes)), Rules.bytes(state)])
+	t.eq((await _wait(a.push.bind(RommSavesApi.form(manifest, parts, "edge"), "edge")))[0], "ok", "the other device sends " + save)
+	a.free()
+	_use(mine)
+
+
+## Everything as at first, here and there.
+func _anew() -> void:
+	await _until(func() -> bool: return not s._busy, "it is still")
+	s.free()
+	Rules.clean()
+	await _demo("wipe=1&forget=1")
+	s = _new_saves()
+
+
+# ---- how it should go
+
+
+func first_time() -> void:
+	t.eq([s.why_not(g), await _begin(), told], ["", true, []], "nothing here and nothing there: the game just starts")
+	_play("one")
+	await _close()
+	t.eq(told, [["sent", ""], ["ended", "ok"]], "after the game its save is sent")
+	var c := await _current()
+	t.eq([c.save.content_hash, c.save.core, c.kind, s.waiting()], [SaveUnit.md5(Rules.bytes("one")), "snes9x", "channel", 0], "and the server has it")
+	await _demo("forget=1")
+	await _close()
+	t.eq([told, (await _demo()).asked.filter(func(a: Dictionary) -> bool: return a.method != "GET").size()], [[["ended", "ok"]], 0], "a game that saved nothing new sends nothing")
+	t.eq((await _demo()).asked.all(func(a: Dictionary) -> bool: return a.token), true, "every question has the key")
+	await _anew()
+	# A new device: only opened once, so with an empty save.
+	await _other_plays("theirs")
+	var blank := PackedByteArray()
+	blank.resize(64)
+	SafeFile.write(_save_file(), blank)
+	t.eq([await _begin(), _is_here("theirs"), told], [true, true, [["fetched", "Legion Go"]]], "a new device gets the save, and an empty one is no reason to ask")
+
+
+func there_and_back() -> void:
+	await _anew()
+	for i in 3:
+		_play("here %d" % i)
+		await _close()
+		await _other_plays("there %d" % i)
+		t.eq([await _begin(), _is_here("there %d" % i)], [true, true], "round %d: the newer one is fetched before the start" % i)
+	t.eq((await _hashes()).size(), 6, "and the server has all six")
+	t.eq(s.earlier(g).map(func(e: Dictionary) -> bool: return not SaveShelf.files_of(e).is_empty()), [true, true, true], "three were put aside here")
+
+
+func with_states() -> void:
+	await _anew()
+	_play("one", "state one", 2)
+	await _close()
+	var c := await _current()
+	t.eq([c.states.snes9x.uchii.content_hash, c.states.snes9x.uchii.file_name.contains("(save %s)" % c.save.content_hash.left(12)), c.states.snes9x.uchii.screenshot != null], [SaveUnit.md5(Rules.bytes("state one")), true, true], "the state goes along, says which save it belongs to, and has its picture")
+	# The same save, only a newer state.
+	_play("one", "state two", 2)
+	await _close()
+	t.eq((await _current()).states.snes9x.uchii.content_hash, SaveUnit.md5(Rules.bytes("state two")), "a new state alone is sent too")
+	await _other_plays("three", "state three")
+	SafeFile.write(_state_file(5), Rules.bytes("my own"))
+	t.eq([await _begin(), _is_here("three", "state three")], [true, true], "both come back together")
+	var with := Rules.starts_with(g)
+	t.eq(FileAccess.get_file_as_bytes(with) == Rules.bytes("state three"), true, "and the game starts there")
+	t.eq([FileAccess.file_exists(with + ".png"), FileAccess.get_file_as_bytes(_state_file(5)) == Rules.bytes("my own")], [false, true], "without the picture of the state before, and with the player's own states")
+	t.eq(SaveShelf.files_of(s.earlier(g)[0]).size() == 1 and FileAccess.get_md5(s.earlier(g)[0].dir + "/state") == SaveUnit.md5(Rules.bytes("state two")), true, "the state from before is among the earlier ones")
+	# The game saved in between, so the state is of no use any more.
+	_play("four")
+	await _close()
+	c = await _current()
+	t.eq([c.save.content_hash, SaveSnap.from(c).state_for("snes9x")], [SaveUnit.md5(Rules.bytes("four")), []], "a newer save does not make the old state count")
+	await _other_plays("five", "state five", "bsnes")
+	t.eq([await _begin(), _is_here("five")], [true, true], "a state of another core stays there, the save comes")
+	Prefs.write(RommSaves.STATES, false)
+	_play("six", "state six")
+	await _close()
+	t.eq(SaveSnap.from(await _current()).state_for("snes9x"), [], "without states only the save is sent")
+	Prefs.write(RommSaves.STATES, true)
+	await _close()
+	t.eq(SaveSnap.from(await _current()).state_for("snes9x").size(), 5, "and the state once that is on again")
+	s._fresh = SaveNotes.id_of(g)
+	s.did_not_start(g)
+	t.eq(Rules.read(g).state, "", "a state the game did not start with is not tried again")
+
+
+func both_changed() -> void:
+	for pick: String in ["here", "there"]:
+		await _anew()
+		_play("base")
+		await _close()
+		await _other_plays("theirs", "their state")
+		_play("mine", "my state")
+		var channel: String = (await _saves()).channels[0].id
+		t.eq([await _begin(), _is_here("mine", "my state"), s.choices().size()], [false, true, 1], "both changed: the game waits for the player")
+		t.eq(s.choices()[0][2].by, "Legion Go", "who is told where the other one is from")
+		s.answer_with(SaveNotes.id_of(g), "later")
+		t.eq([await _begin(), _is_here("mine", "my state")], [true, true], "later: it starts with what is here")
+		await _close()
+		var all := await _saves()
+		t.eq([all.snapshots.size(), all.snapshots[-1].kind, all.snapshots[-1].is_pinned, s.choices().size(), s.waiting()], [3, "branch", true, 1, 0], "after the game ours is safe there too, beside theirs")
+		await _close()
+		t.eq((await _saves()).snapshots.size(), 3, "but only once")
+		s.answer_with(SaveNotes.id_of(g), pick)
+		t.eq([await _begin(), s.choices().size()], [true, 0], "the choice is made: " + pick)
+		if pick == "here":
+			t.eq([_is_here("mine", "my state"), s.waiting()], [true, 0], "ours stays")
+			t.eq([(await _current()).save.content_hash, s.earlier(g).map(func(e: Dictionary) -> String: return e.save), s.earlier(g)[0].from], [SaveUnit.md5(Rules.bytes("mine")), [SaveUnit.md5(Rules.bytes("theirs"))], "Legion Go"], "it is the one there now, and theirs is kept here")
+		else:
+			t.eq([_is_here("theirs", "their state"), s.earlier(g).map(func(e: Dictionary) -> String: return e.save)], [true, [SaveUnit.md5(Rules.bytes("mine"))]], "theirs is here, and ours is kept")
+		var kept: Array = (await _saves()).snapshots.filter(func(one: Dictionary) -> bool: return one.is_pinned or one.kind == "channel").map(func(one: Dictionary) -> String: return one.save.content_hash)
+		t.eq([SaveUnit.md5(Rules.bytes("mine")) in kept, SaveUnit.md5(Rules.bytes("theirs")) in kept, channel == (await _saves()).channels[0].id], [true, true, true], "and the server keeps both")
+		t.eq([await _begin(), s.choices().size()], [true, 0], "nobody is asked twice")
+	await _anew()
+	_play("mine")
+	await _other_plays("theirs")
+	t.eq([await _begin(), s.choices().size()], [false, 1], "two saves at the first time are a question too")
+	s.choose(SaveNotes.id_of(g), "there")
+	await _until(func() -> bool: return not s._busy, "it is chosen from Activity")
+	t.eq([_is_here("theirs"), (await _hashes()).has(SaveUnit.md5(Rules.bytes("mine")))], [true, true], "without a start as well")
+	await _anew()
+	_play("same")
+	await _other_plays("same")
+	t.eq([await _begin(), s.choices().size(), s.earlier(g).size()], [true, 0, 0], "the same save on both is no question")
+
+
+# ---- what can go wrong
+
+
+func nobody_there() -> void:
+	await _anew()
+	_play("one")
+	await _close()
+	await _demo("silent=1")
+	_play("two")
+	s.api.patience = 0.5
+	var from := Time.get_ticks_msec()
+	t.eq(await _begin(), true, "a silent server does not keep the game from starting")
+	t.eq([Time.get_ticks_msec() - from < 4600, s.state], [true, "offline"], "after a few seconds")
+	from = Time.get_ticks_msec()
+	await _begin()
+	t.eq(Time.get_ticks_msec() - from < 2000, true, "and sooner the next time")
+	# The player presses B.
+	s._failed_at = -RommSaves.MOMENT
+	from = Time.get_ticks_msec()
+	t.create_timer(0.3).timeout.connect(func() -> void: s.skip())
+	t.eq([await _begin(), Time.get_ticks_msec() - from < 800], [true, true], "it can be skipped")
+	t.eq([s.skip(), s.waiting()], [false, 1], "then nothing can be, and the save waits")
+	OS.set_environment("UCHII_ROMM", "http://127.0.0.1:1")
+	await _close()
+	t.eq([told, s.waiting()], [[["ended", "offline"]], 1], "nobody there after the game")
+	await t.create_timer(0.3).timeout
+	t.eq(told.size(), 1, "it does not try again and again")
+	s.free()
+	OS.set_environment("UCHII_ROMM", "")
+	await _demo("silent=0")
+	s = _new_saves()
+	t.eq(s.waiting(), 1, "it still waits after Uchii was closed")
+	told.clear()
+	l.ended.emit("ok")
+	await _until(func() -> bool: return told.has(["ended", "ok"]), "the server is back")
+	t.eq([told[0], s.waiting(), (await _current()).save.content_hash], [["sent", ""], 0, SaveUnit.md5(Rules.bytes("two"))], "and it goes by itself")
+
+
+func lost_answer() -> void:
+	await _anew()
+	_play("one")
+	await _close()
+	_play("two")
+	await _demo("lost=1")
+	await _close()
+	t.eq([told, s.waiting(), (await _current()).save.content_hash], [[["ended", "offline"]], 1, SaveUnit.md5(Rules.bytes("two"))], "it arrived, but nobody said so")
+	_play("three")
+	t.eq([await _begin(), s.choices().size()], [true, 0], "our own save coming back is no question")
+	await _close()
+	var all := await _saves()
+	t.eq([told[0], all.snapshots.size(), all.snapshots.all(func(one: Dictionary) -> bool: return one.kind == "channel")], [["sent", ""], 3, true], "and what came after goes on from there")
+	_play("four")
+	await _demo("lost=1")
+	await _close()
+	await _close()
+	t.eq([s.waiting(), (await _saves()).snapshots.size()], [0, 4], "sent twice, it is there once")
+	# The same with somebody else's in between.
+	_play("five")
+	await _demo("lost=1")
+	await _close()
+	await _other_plays("six")
+	t.eq([await _begin(), s.choices().size(), _is_here("five")], [false, 1, true], "if another device went on from it, that is told by asking at worst")
+
+
+func wrong_answers() -> void:
+	await _anew()
+	_play("one", "state")
+	await _close()
+	await _other_plays("two", "state two")
+	for how: String in ["other=1", "short=1", "odd=1", "html=1", "broken=1", "busy=1", "redirect=http://localhost:1"]:
+		await _demo(how)
+		s._failed_at = -RommSaves.MOMENT
+		t.eq([await _begin(), _is_here("one", "state"), s.earlier(g).size()], [true, true, 0], "a server with %s changes nothing here" % how)
+		_play("one", "state")
+		await _demo(how.get_slice("=", 0) + ("=" if how.begins_with("redirect") else "=0"))
+	t.eq([await _begin(), _is_here("two", "state two")], [true, true], "and once it is well it goes on")
+	_play("three", "large state".repeat(100))
+	await _demo("small=1000")
+	await _close()
+	t.eq([told[0], told[1], (await _current()).save.content_hash], [["sent", ""], ["refused", "large_state"], SaveUnit.md5(Rules.bytes("three"))], "a state that is too large does not keep the save from being sent")
+	_play("three and more")
+	await _demo("small=10")
+	await _close()
+	t.eq([told[0], s.waiting()], [["refused", "large"], 0], "too large for the server: told, and not tried again")
+	await _demo("small=1000000&hardcore=1")
+	await _close()
+	t.eq([told[0], s.waiting()], [["refused", "hardcore"], 0], "a hardcore save there is left alone")
+	await _demo("hardcore=0")
+	# What came is good, but there is no room to put it.
+	await _other_plays("four")
+	await _anew_here("three")
+	SafeFile.failed = Callable()
+	OS.execute("mkdir", ["-p", ProjectSettings.globalize_path(_save_file() + ".coming.new")])
+	s.answer_with(SaveNotes.id_of(g), "there")
+	t.eq([await _begin(), _is_here("three")], [true, true], "if it cannot be written, ours stays")
+	t.eq(told, [["refused", "full"]], "and that is told")
+	OS.execute("rm", ["-rf", ProjectSettings.globalize_path(_save_file() + ".coming.new")])
+
+
+## This device forgets what it knew, but has a save.
+func _anew_here(save: String) -> void:
+	s.free()
+	Rules.clean()
+	s = _new_saves()
+	_play(save)
+
+
+func no_rights() -> void:
+	await _anew()
+	_play("one")
+	await _demo("nosaves=1")
+	await _close()
+	t.eq([told, s.has_right(), s.is_ready(), s.waiting()], [[["ended", "rights"]], false, false, 1], "a key without the right is noticed")
+	t.eq((await _wait(api.platforms.bind(func(j: Variant) -> Variant: return j)))[0], "ok", "and still good for the games")
+	await _demo("forget=1")
+	await _close()
+	await _begin()
+	t.eq((await _demo()).asked.size(), 0, "nothing more is asked with it")
+	await _demo("nosaves=0")
+	_use(mine)
+	s.server_changed()
+	await _close()
+	t.eq([told[0], s.waiting()], [["sent", ""], 0], "with a new key it goes on")
+	await _demo("version=5.4.1")
+	var how := []
+	s._knows_version = false
+	s.turn_on(func(h: String) -> void: how.append(h))
+	await _until(func() -> bool: return not how.is_empty(), "it looks which version")
+	t.eq([how, s.is_ready()], [["old"], false], "an older RomM is told apart")
+	await _demo("version=5.5.2")
+	how.clear()
+	s.turn_on(func(h: String) -> void: how.append(h))
+	await _until(func() -> bool: return not how.is_empty() and not s._busy, "it looks again")
+	t.eq([how, s.is_ready()], [["ok"], true], "after the update it works")
+	t.eq(["5.5.0", "v5.6.0-beta", "6.0", "5.4.9", "4.9", "dev"].map(RommSavesApi.is_enough), [true, true, true, false, false, true], "which versions are enough")
+
+
+func while_it_happens() -> void:
+	await _anew()
+	_play("one")
+	await _close()
+	await _demo("slow=1")
+	_play("two")
+	told.clear()
+	s.closed(g)
+	await t.create_timer(0.3).timeout
+	_play("three")
+	await _until(func() -> bool: return not s._busy, "it was sent")
+	await _demo("slow=0")
+	t.eq((await _current()).save.content_hash, SaveUnit.md5(Rules.bytes("two")), "what is sent is what was looked at")
+	await _close()
+	t.eq((await _current()).save.content_hash, SaveUnit.md5(Rules.bytes("three")), "and what came meanwhile follows")
+	await _demo("slow=1")
+	_play("four")
+	s.closed(g)
+	await t.create_timer(0.2).timeout
+	var from := Time.get_ticks_msec()
+	await _demo("slow=0")
+	t.eq([await _begin(), Time.get_ticks_msec() - from < 2500], [true, true], "the next start does not wait for a save on its way")
+	await _close()
+	t.eq((await _current()).save.content_hash, SaveUnit.md5(Rules.bytes("four")), "which is sent after it")
+	s.paused = true
+	_play("five")
+	await _close()
+	t.eq([told, s.waiting()], [[], 1], "nothing is sent while a game runs")
+	s.paused = false
+	running = true
+	s.look_at_all()
+	await t.process_frame
+	t.eq(told, [["ended", "offline" if s.state == "offline" else "playing"]], "nor with one behind Uchii")
+	running = false
+
+
+func deleted() -> void:
+	await _anew()
+	_play("one")
+	await _close()
+	await _demo("wipe=1")
+	t.eq([await _begin(), _is_here("one")], [true, true], "deleted there: the one here stays")
+	await _close()
+	t.eq((await _saves()).channels, [], "and is not sent again by itself")
+	_play("two")
+	await _close()
+	t.eq((await _current()).save.content_hash, SaveUnit.md5(Rules.bytes("two")), "until something new was played")
+	DirAccess.remove_absolute(_save_file())
+	t.eq([await _begin(), _is_here("two")], [true, true], "a save that is lost here comes back")
+	SafeFile.write_text(SaveNotes.FILE, "broken")
+	s.free()
+	s = _new_saves()
+	t.eq([await _begin(), s.choices().size()], [true, 0], "without our notes the same save is no question")
+	SafeFile.write_text(SaveNotes.FILE, "broken")
+	s.free()
+	s = _new_saves()
+	_play("three")
+	t.eq(await _begin(), false, "and another one is asked about, never replaced")
+
+
+func clocks() -> void:
+	await _anew()
+	_play("one")
+	await _close()
+	# The other device is a year behind, and this one a year ahead.
+	await _demo("at=2025-12-30T05:00:00.0%2B00:00")
+	await _other_plays("two")
+	OS.execute("touch", ["-d", "2028-01-01", ProjectSettings.globalize_path(_save_file())])
+	t.eq([await _begin(), _is_here("two")], [true, true], "whatever the clocks say, what changed there is fetched")
+	_play("three")
+	OS.execute("touch", ["-d", "2020-01-01", ProjectSettings.globalize_path(_save_file())])
+	await _close()
+	t.eq((await _current()).save.content_hash, SaveUnit.md5(Rules.bytes("three")), "and what changed here is sent")
+	SafeFile.write(_state_file(1), Rules.bytes("from the future"))
+	OS.execute("touch", ["-d", "2030-01-01", _state_file(1)])
+	await _other_plays("four", "state four")
+	await _begin()
+	t.eq([FileAccess.get_file_as_bytes(Rules.starts_with(g)) == Rules.bytes("state four"), _is_here("four", "state four")], [true, true], "a state with a time in the future does not get in the way")
+	var ago := SavesMenus.choices({"by": "Legion Go", "ago": 7200, "asked": int(Time.get_unix_time_from_system()), "here": 0})
+	t.eq([ago[0][3], ago[1][2], ago[1][3]], ["", "Legion Go on RomM", "2 h ago"], "each age by the clock it was written with")
+
+
+func two_of_a_name() -> void:
+	await _anew()
+	l._local = [["snes", g.path, g.key()], ["snes", g.path.get_basename() + ".smc", "rom:x"]]
+	t.eq(s.why_not(g), "name", "two games with one save stay out")
+	l._local = [["snes", g.path, g.key()], ["snes", "/card/" + g.path.get_file(), "rom:x"]]
+	t.eq(s.why_not(g), "", "the same file twice does not")
+	s.leave_out(g, true)
+	_play("one")
+	await _close()
+	t.eq([s.why_not(g), told, (await _saves()).channels], ["left", [], []], "a game the player left out")
+	s.leave_out(g, false)
+	var some := Rules.game("/roms/x.chd")
+	some.system = "dreamcast"
+	t.eq([s.why_not(some), s.why_not(Rules.game("/roms/snes/unknown.sfc"))], ["system", "server"], "others that stay out")
+	Prefs.write("emulators/settings", {"retroarch": "own"})
+	t.eq(s.why_not(g), "own", "with the player's own settings nobody knows where saves are")
+	Prefs.write("emulators/settings", {"retroarch": "ours"})
+	t.eq([SavesMenus.WHY.has("system"), SaveTrip.main_file(RommGame.from({"id": 1, "title": "", "system": "psx", "name": "M", "folder": true, "files": [[1, "a.bin", 1, ""], [2, "b.cue", 1, ""]], "cover": ""}))], [true, 2], "a disc's sheet stands for it")
+
+
+func earlier_again() -> void:
+	await _anew()
+	_play("one", "state one")
+	await _close()
+	await _other_plays("two", "state two")
+	await _begin()
+	var how := []
+	running = true
+	s.bring_back(g, s.earlier(g)[0], func(h: String) -> void: how.append(h))
+	t.eq([how, _is_here("two", "state two")], [["busy"], true], "not while the game runs")
+	running = false
+	how.clear()
+	s.bring_back(g, s.earlier(g)[0], func(h: String) -> void: how.append(h))
+	await _until(func() -> bool: return not how.is_empty() and not s._busy, "an earlier one comes back")
+	t.eq([how, _is_here("one", "state one"), s.earlier(g)[0].save], [["ok"], true, SaveUnit.md5(Rules.bytes("two"))], "with its state, and the one before is kept in turn")
+	t.eq([(await _current()).save.content_hash, (await _hashes()).size()], [SaveUnit.md5(Rules.bytes("one")), 3], "it goes to the server as something new")
+
+
+## A whole library, of which nearly nothing has a save.
+func all_at_once() -> void:
+	await _anew()
+	await _other_plays("theirs")
+	var games: Array[Game] = [g]
+	var local := [["snes", g.path, g.key()]]
+	var is_here := {number: g.key()}
+	for r: Dictionary in l._list.games.values():
+		if r.system == "snes" and not r.folder and r.id != number:
+			var o := Rules.game("/roms/snes/" + r.name)
+			games.append(o)
+			local.append(["snes", o.path, o.key()])
+			is_here[r.id] = o.key()
+	for i in 3000:
+		var o := Rules.game("/roms/snes/Another %d.sfc" % i)
+		games.append(o)
+		local.append(["snes", o.path, o.key()])
+	roms._by_system.snes = games
+	l._local = local
+	l._here = is_here
+	await _demo("forget=1")
+	told.clear()
+	var from := Time.get_ticks_msec()
+	s.look_at_all()
+	t.eq(Time.get_ticks_msec() - from < 200, true, "3000 games do not stop the picture, %d ms" % (Time.get_ticks_msec() - from))
+	slowest = 0
+	await _until(func() -> bool: return not s._busy, "all were looked at")
+	t.eq([told, _is_here("theirs"), slowest < 200], [[["fetched", "Legion Go"], ["ended", "ok"]], true, true], "the one with something newer is fetched, the longest frame %d ms" % slowest)
+	t.eq((await _demo()).asked.filter(func(a: Dictionary) -> bool: return a.path.begins_with("/api/channels")).size() <= 3, true, "and the others are asked about together")
+	l._knows = false
+	t.create_timer(0.3).timeout.connect(func() -> void: l._knows = true)
+	await _other_plays("newer")
+	t.eq([await _begin(), _is_here("newer")], [true, true], "a start right after Uchii's own waits until the list is there")
+	roms._by_system.snes = [g] as Array[Game]
+	l.use_local(roms.roms)
+	await _until(func() -> bool: return l.is_settled(), "as before")
+
+
+func not_ours() -> void:
+	await _anew()
+	_play("one")
+	await _other_plays("of another program", "", "mgba")
+	await _close()
+	var all: Array = (await _saves()).channels
+	t.eq([all.map(func(c: Dictionary) -> String: return c.label), all[0].current.save.core, _is_here("one")], [["default", "Uchii"], "mgba", true], "a save of another program stays, and ours goes beside it")
+	t.eq([await _begin(), s.choices().size()], [true, 0], "without a question")
+	# Uchii was ended while a save was getting its place.
+	await _anew()
+	_play("old")
+	SafeFile.write(_save_file() + SavePlace.PART, Rules.bytes("new"))
+	var note := s.notes.of(SaveNotes.id_of(g))
+	note.placing = {"moves": [[_save_file() + SavePlace.PART, _save_file()]], "slot": -1, "system": "snes", "path": g.path, "key": g.key(), "choice": "ra:snes9x", "states": true, "channel": "c", "id": 9}
+	s.notes.keep(SaveNotes.id_of(g), note)
+	s.free()
+	s = _new_saves()
+	await _until(func() -> bool: return not s._busy, "the start finishes it")
+	t.eq([_is_here("new"), s.notes.of(SaveNotes.id_of(g)).id, s.notes.of(SaveNotes.id_of(g)).placing], [true, 9, {}], "what was getting its place has it now")
+	s.server_changed()
+	t.eq(s.notes.of(SaveNotes.id_of(g)).id, 9, "the same server again keeps the notes")
+	Accounts.note("romm", "address", "http://other:1")
+	s.server_changed()
+	t.eq(s.notes.of(SaveNotes.id_of(g)).id, 0, "another one does not")
+	_use(mine)
+
+
+# ---- what the player reads
+
+
+func words() -> void:
+	await _anew()
+	var a := Activity.new()
+	t.root.add_child(a)
+	var opened := []
+	var m := SavesMenus.new(s, func(title: String, fill: Callable, pick: Callable, _bright := false, note: Variant = "") -> void: opened.append([title, fill, pick, note]), func() -> void: pass, func() -> void: pass)
+	var feed := SavesFeed.new(a, Trouble.new(a), s, m)
+	t.eq(m.rows().map(func(r: SettingRow) -> String: return r.id), ["", "saves", "states", "saves_now"], "the rows in the settings")
+	_play("one")
+	await _close()
+	t.eq([a.running.size(), a.earlier[0].title, a.look().text], [0, "Save of Moon sent", ""], "what went is in Activity, and the pill keeps still")
+	OS.set_environment("UCHII_ROMM", "http://127.0.0.1:1")
+	_play("two")
+	await _close()
+	t.eq([a.earlier[0].title, Activity.word(a.earlier[0]), a.look().text], ["1 save waits for your server", "Try again", "1 save waits for your server"], "a server that is away is told")
+	a.see()
+	await _close()
+	t.eq([a.earlier[0].title, a.look().text], ["1 save waits for your server", ""], "once")
+	OS.set_environment("UCHII_ROMM", "")
+	Activity.word(a.earlier[0])
+	a.act(a.earlier[0])
+	await _until(func() -> bool: return not s._busy and s.waiting() == 0, "Try again")
+	t.eq(a.earlier.any(func(p: Activity.Past) -> bool: return p.id == "saves/waits"), false, "then that is gone")
+	await _other_plays("theirs")
+	_play("mine")
+	await _begin()
+	var need := m.needs()
+	t.eq([need.size(), need[0].title, need[0].detail, need[0].does], [1, "Which save of Moon?", "You played on this device and on Legion Go", "Choose"], "two saves need the player")
+	need[0].act.call()
+	t.eq([opened[-1][0], opened[-1][1].call().map(func(r: Array) -> String: return r[2])], ["Which save of Moon?", ["This device", "Legion Go on RomM", "Decide later"]], "who gets to choose")
+	opened[-1][2].call("there")
+	await _until(func() -> bool: return not s._busy and _is_here("theirs"), "and it is done")
+	t.eq([m.needs().size(), m.row(g)[3]], [0, "On RomM"], "after that nothing is needed")
+	m.of(g)
+	t.eq([opened[-1][1].call().map(func(r: Array) -> String: return r[0]), opened[-1][3].call()], [["keep", "earlier"], "Your server has it."], "the menu of the game")
+	Accounts.note("romm", "saves", "")
+	t.eq([m.rows()[-1].id, m.needs()[0].does], ["saves_right", "Connect"], "a key without the right leads to connecting again")
+	_use(mine)
+	for how: String in SavesMenus.WHY:
+		t.eq(SavesMenus.WHY[how].ends_with("."), true, "words for " + how)
+	a.free()
+	t.eq(feed != null, true, "the feed lives as long")
+
+
+## What was sent, in the form the server reads.
+func forms() -> void:
+	var f := RommSavesApi.form({"a": "é"}, [["save", "x\".srm", PackedByteArray([0, 13, 10, 255])]], "edge")
+	t.eq(f.get_string_from_ascii().begins_with("--edge\r\nContent-Disposition: form-data; name=\"manifest\"\r\n\r\n{"), true, "a form")
+	t.eq(RommAsk._date(PackedStringArray(["Server: x", "date: Wed, 30 Dec 2026 05:56:30 GMT"])), 1798610190, "the clock of the server")
+	t.eq(RommAsk._date(PackedStringArray(["date: tomorrow"])), 0, "or none")

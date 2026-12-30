@@ -12,7 +12,7 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	by_itself()
 	hidden()
 	entries()
@@ -25,7 +25,7 @@ func run() -> void:
 	await full_covers()
 	await steam_grid()
 	installs()
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func _activity() -> Activity:
@@ -321,7 +321,7 @@ func files() -> void:
 	t.put(dir + "/auto.jpg", "whole")
 	SteamGrid.dress(s, true)
 	t.eq(s.square.get_file(), "auto.jpg", "a whole one is")
-	OS.execute("rm", ["-rf", dir])
+	t.wipe(dir)
 
 
 class Answers:
@@ -413,7 +413,7 @@ func steam_grid() -> void:
 		s.queue_free()
 		web.queue_free()
 	t.eq(out, [[["offline"], false], [["refused"], false], [["server"], false], [[], true]], "a game counts as unknown only when SteamGridDB said so")
-	OS.execute("rm", ["-rf", ProjectSettings.globalize_path(SteamGrid.folder(g))])
+	t.wipe(ProjectSettings.globalize_path(SteamGrid.folder(g)))
 
 
 ## "Try again" while another one is installed.

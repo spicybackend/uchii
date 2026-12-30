@@ -7,10 +7,10 @@ var main: Control
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	for n in 30:
 		t.app(base + "/steam", 100 + n, "Game %02d" % n, 4, 1000000 - n)
-	var here := {"UCHII_STEAM_DIR": base + "/steam", "UCHII_HEROIC_DIR": base + "/none", "UCHII_EPIC_DIR": base + "/none", "UCHII_ROM_BASES": base + "/none", "UCHII_REPORTS": "off", "PATH": base + "/none"}
+	var here := {"UCHII_STEAM_DIR": base + "/steam", "UCHII_HEROIC_DIR": base + "/none", "UCHII_EPIC_DIR": base + "/none", "UCHII_XBOX": "off", "UCHII_ROM_BASES": base + "/none", "UCHII_REPORTS": "off", "PATH": base + "/none"}
 	var before := {}
 	for name_: String in here:
 		before[name_] = OS.get_environment(name_)
@@ -50,7 +50,7 @@ func run() -> void:
 			OS.unset_environment(name_)
 		else:
 			OS.set_environment(name_, before[name_])
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 # ---- what there is

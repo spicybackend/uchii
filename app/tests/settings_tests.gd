@@ -44,7 +44,7 @@ func every_preference() -> void:
 		t.eq(Prefs.DEFAULTS.has(key), true, key + " is a setting")
 	# Every setting that goes back is changed somewhere in these files.
 	var code := ""
-	for f: String in ["settings/look_settings", "settings/home_settings", "settings/game_settings", "settings/emulated_settings", "settings/control_settings", "settings/sound_settings", "settings/help_settings", "accent_layer", "buttons_page", "library", "new_version", "system_status", "themes", "reports", "roms/rom_resume", "roms/fast_speed", "roms/shortcuts", "roms/speed_up", "romm/romm_library", "roms/cover_shape", "extra_buttons"]:
+	for f: String in ["settings/look_settings", "settings/home_settings", "settings/game_settings", "settings/emulated_settings", "settings/control_settings", "settings/sound_settings", "settings/help_settings", "accent_layer", "buttons_page", "library", "new_version", "system_status", "themes", "reports", "roms/rom_resume", "roms/kept_state", "roms/fast_speed", "roms/shortcuts", "roms/speed_up", "romm/romm_library", "romm/romm_saves", "roms/cover_shape", "extra_buttons"]:
 		code += FileAccess.get_file_as_string("res://src/%s.gd" % f)
 	for key: String in SettingsReset.ALL:
 		var last := key.get_slice("/", 1)
@@ -102,6 +102,10 @@ func sources() -> void:
 	t.eq(titles.call(["steam", "heroic", "epic"]), [], "the last one can be hidden too")
 	t.eq([titles.call([]), all.steam.size()], [["Fern", "Quail", "Moss", "Lark"], 2], "nothing was lost by looking")
 	t.eq(GameLibrary.shown({}, []).size(), 0, "no stores")
+	var xbox: Array[Game] = [_game("xbox", "Made.Up_1", "Heron", 8)]
+	all.xbox = xbox
+	t.eq([titles.call([]), titles.call(["xbox"])], [["Fern", "Heron", "Quail", "Moss", "Lark"], ["Fern", "Quail", "Moss", "Lark"]], "the Xbox app is a store like the others")
+	t.eq(GameLibrary.SOURCES.keys().filter(func(s: String) -> bool: return not GameSettings.ICONS.has(s)), [], "each store has its icon in the settings")
 	# Most players have only some of the stores. A plain [] would stop Uchii
 	# at the start here, as what takes the games wants a list of games.
 	for source: String in GameLibrary.SOURCES:

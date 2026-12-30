@@ -23,7 +23,7 @@ On a device with a battery, its level sits at the top. Below it:
 
 A row only shows when your device offers it. The two Steam rows need a handheld whose extra buttons Uchii found, such as the Legion Go. They sit at the bottom, apart from the rest. Over a game, they show only if it is one from Steam.
 
-On Windows, volume, brightness, power and sleep do not work yet.
+On Windows, these rows are new. Volume and power were tried there, brightness and sleep not yet.
 
 ### Power mode is missing
 
@@ -31,7 +31,7 @@ When Steam started Uchii, as it does in Game Mode, the **Power** row does not sh
 
 ## Over a game
 
-On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber), such as one with Bazzite or SteamOS, quick settings can open over a game too. This needs:
+On a Linux handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber), such as one with Bazzite or SteamOS, quick settings can open over a game too. This needs:
 
 - Steam's **Game Mode**
 - a game you started from Uchii
@@ -41,13 +41,21 @@ Press the right Legion button, or the matching button on other handhelds, and th
 
 Over a game it holds **Volume**, **Brightness**, **Sleep** and **Close game**, and Steam's two menus if the game is from Steam. While it is open, use the D-pad or either stick to move, **A** to choose and **B** to close. The game gets none of those presses.
 
+### On Windows
+
+Press **Ctrl + Alt + F1** in a game you started from Uchii, and again to close the panel. It holds **Volume**, **Brightness**, **Sleep** and **Close game**, as far as your device has them.
+
+On a ROG Ally or Legion Go, the right extra button does the same. The software of its maker may open too, as Windows tells both. This is new, and was only tried with simulated buttons.
+
+The panel shows over games in a window or in borderless full screen. In exclusive full screen the game may minimise.
+
 ### Emulated games
 
 Over an emulated game there are rows for what the emulator can do. RetroArch has nearly all of them, and the others some:
 
 | Row | What it does |
 |---|---|
-| **Save slot** | Left and right choose where to save and load |
+| **Save slot** | Left and right choose where to save and load. Left of the first slot is **When you closed it** |
 | **Save state** | Keeps the game exactly as it is now |
 | **Load state** | Goes back to it, after asking once more |
 | **Undo load** | Goes back to where you were before you loaded, in Dolphin and melonDS. Shows after you loaded a state |
@@ -64,13 +72,13 @@ More in [Playing emulated games](/docs/emulated-play/).
 Over a game, the panel has a **Close game** row. It works for any game, from Steam, Epic, an emulator or elsewhere.
 
 1. Choose **Close game**.
-2. The row asks **Sure? Unsaved progress is lost**. Choose it again to go on, or move away to keep playing.
+2. The row asks **Sure? Unsaved progress is lost**, or for a game in RetroArch **Sure? It saves your place first**. Choose it again to go on, or move away to keep playing.
 3. Uchii asks the game to close, as if you had closed its window, so it can save first if it can.
 4. If the game is still there after six seconds, Uchii ends it.
 
 Steam, Heroic and the Epic Games Launcher themselves stay open, as they may still have saves to sync.
 
-If an emulated game still runs while you are in Uchii, the menu has a row to quit it too.
+If an emulated game still runs while you are in Uchii, the menu has a row to quit it too. More about [what is saved then](/docs/emulated-play/#saved-when-you-close-a-game).
 
 ## Activity
 

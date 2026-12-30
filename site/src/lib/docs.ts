@@ -1,27 +1,27 @@
 import { Marked, type Tokens } from 'marked';
 import { iconSvg } from './icons';
 
-// The docs menu: three groups, each page with its icon and badge tint.
-export type Tint = 'peach' | 'butter' | 'mint' | 'sky';
+// The docs menu: three groups, each page with its icon and the accent of its badge.
+import type { Accent } from './accents';
 export const groups: { label: string; slugs: string[] }[] = [
   { label: 'Get started', slugs: ['install', 'steam', 'controls'] },
   { label: 'Using Uchii', slugs: ['home', 'emulated', 'emulated-play', 'look', 'quick-settings', 'accounts', 'romm'] },
   { label: 'More', slugs: ['update-remove', 'troubleshooting', 'privacy'] },
 ];
-export const looks: Record<string, { icon: string; tint: Tint }> = {
-  install: { icon: 'download-simple-bold', tint: 'sky' },
-  steam: { icon: 'books-bold', tint: 'butter' },
-  controls: { icon: 'game-controller-bold', tint: 'mint' },
-  home: { icon: 'house-bold', tint: 'peach' },
-  emulated: { icon: 'joystick-bold', tint: 'mint' },
-  'emulated-play': { icon: 'floppy-disk-bold', tint: 'butter' },
-  look: { icon: 'palette-bold', tint: 'sky' },
-  'quick-settings': { icon: 'sliders-horizontal-bold', tint: 'butter' },
-  accounts: { icon: 'key-bold', tint: 'mint' },
-  romm: { icon: 'hard-drives-bold', tint: 'sky' },
-  'update-remove': { icon: 'arrows-clockwise-bold', tint: 'sky' },
-  troubleshooting: { icon: 'lifebuoy-bold', tint: 'peach' },
-  privacy: { icon: 'shield-check-bold', tint: 'mint' },
+export const looks: Record<string, { icon: string; tint: Accent }> = {
+  install: { icon: 'download-simple-bold', tint: 'pool' },
+  steam: { icon: 'books-bold', tint: 'amber' },
+  controls: { icon: 'game-controller-bold', tint: 'lime' },
+  home: { icon: 'house-bold', tint: 'red' },
+  emulated: { icon: 'joystick-bold', tint: 'purple' },
+  'emulated-play': { icon: 'floppy-disk-bold', tint: 'lime' },
+  look: { icon: 'palette-bold', tint: 'pink' },
+  'quick-settings': { icon: 'sliders-horizontal-bold', tint: 'orange' },
+  accounts: { icon: 'key-bold', tint: 'amber' },
+  romm: { icon: 'hard-drives-bold', tint: 'pool' },
+  'update-remove': { icon: 'arrows-clockwise-bold', tint: 'pool' },
+  troubleshooting: { icon: 'lifebuoy-bold', tint: 'red' },
+  privacy: { icon: 'shield-check-bold', tint: 'lime' },
 };
 /** The line under "Docs", on the docs index and its link preview. */
 export const docsIntro = 'Short guides to put Uchii on your device, find your way round and fix what goes wrong.';

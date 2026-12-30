@@ -29,7 +29,7 @@ class Player:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	_reset()
 	at_first()
 	from_before()
@@ -43,7 +43,7 @@ func run() -> void:
 	await listening()
 	hold_ends()
 	_reset()
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func _reset() -> void:

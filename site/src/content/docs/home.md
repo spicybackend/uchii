@@ -12,7 +12,7 @@ Uchii shows Epic games you installed with the **Epic Games Launcher** or with **
 
 - Epic's launcher does not say how long you played, so Uchii counts the time for games you start from it.
 - While such a game updates, it keeps its tile.
-- On Windows, games from the Epic Games Launcher have not been tried yet. Please [say how it goes](https://github.com/spicybackend/uchii/issues).
+- On Windows, both the older Epic Games Launcher and the new one work.
 
 ## Tiles stay put
 
@@ -80,7 +80,7 @@ Press **Y**, or just type on a keyboard. Pick letters with the controller or a f
 
 ## Hide the games of a store
 
-Steam, Epic Games and Heroic each have a switch in **Settings > Games and accounts**, with the number of games Uchii found there. Turned off, the games of that store are not on the home screen or in search. They keep their places, so they are back where they were when you turn it on again. A game that is in both Heroic and the Epic Games Launcher only goes when both are off.
+Steam, Epic Games, Heroic and, on Windows, Xbox each have a switch in **Settings > Games and accounts**, with the number of games Uchii found there. Turned off, the games of that store are not on the home screen or in search. They keep their places, so they are back where they were when you turn it on again. A game that is in both Heroic and the Epic Games Launcher only goes when both are off.
 
 ## Trailers
 

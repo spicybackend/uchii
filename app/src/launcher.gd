@@ -13,6 +13,8 @@ static func command(g: Game, has: Callable) -> PackedStringArray:
 
 
 static func link(g: Game) -> String:
+	if g.store == "xbox":
+		return "shell:AppsFolder\\%s!%s" % [g.id, g.xbox_app]
 	if g.by_epic:
 		var parts := [g.epic_space, g.epic_item, g.id] if Game.safe_id(g.epic_space) and Game.safe_id(g.epic_item) else [g.id]
 		return "com.epicgames.launcher://apps/%s?action=launch&silent=true" % "%3A".join(parts)
@@ -23,7 +25,7 @@ static func link(g: Game) -> String:
 
 ## The process started, or 0 when nothing could be.
 static func launch(g: Game) -> int:
-	if not Game.safe_id(g.id):
+	if not Game.safe_id(g.id) or (g.store == "xbox" and not Game.safe_id(g.xbox_app)):
 		return 0
 	if OS.get_name() == "Windows":
 		return -1 if OS.shell_open(link(g)) == OK else 0

@@ -12,6 +12,8 @@ const KEEP := 90
 var web: Web
 var _have := {}
 var _busy := {}
+## `[kind, game]` by id: their files changed while they were being loaded.
+var _again := {}
 var _fetching := {}
 
 
@@ -105,11 +107,20 @@ func show_loader(tile: Control, g: Game, tall: float) -> void:
 ## Drops what was kept for `g`, after its files changed.
 func forget(g: Game) -> void:
 	for kind: String in ["tile", "whole", "hero", "logo"]:
-		_have.erase(kind + "/" + g.key())
+		var id := kind + "/" + g.key()
+		_have.erase(id)
+		if _busy.has(id):
+			_again[id] = [kind, g]
 
 
 func _done(id: String, image: Image) -> void:
 	_busy.erase(id)
+	if _again.has(id):
+		# Made from the files of before.
+		var one: Array = _again[id]
+		_again.erase(id)
+		want(one[0], one[1])
+		return
 	var t: Texture2D = ImageTexture.create_from_image(image) if image else null
 	_have[id] = t
 	while _have.size() > KEEP:

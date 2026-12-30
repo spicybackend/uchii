@@ -18,7 +18,7 @@ const SERVICES := {
 	# No key to paste: RommPair gets one from the player's own server.
 	"romm": {
 		"name": "RomM", "icon": "cloud", "for": "Games from your own server", "where": "",
-		"fields": [["address", "Address"], ["token", "Key"]], "asks": [["address", "Address of your server"]], "more": ["token_id"],
+		"fields": [["address", "Address"], ["token", "Key"]], "asks": [["address", "Address of your server"]], "more": ["token_id", "saves", "device_id"],
 	},
 }
 
@@ -57,6 +57,13 @@ static func forget(service: String) -> void:
 	_load()
 	if _file.has_section(service):
 		_file.erase_section(service)
+	_save()
+
+
+## Changes one of `more`, and leaves the rest.
+static func note(service: String, field: String, value: String) -> void:
+	_load()
+	_file.set_value(service, field, value.left(200))
 	_save()
 
 

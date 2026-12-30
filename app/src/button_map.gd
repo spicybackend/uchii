@@ -86,6 +86,8 @@ var _other_at := -SHORT
 ## so its menus have something to say about it.
 var game := func() -> Dictionary: return {"steam": true, "about": {"rows": []}}
 var _again := Timer.new()
+## Does all of this on Windows, where there is no InputPlumber.
+var windows: WindowsButtons
 ## ShortcutLayer or ButtonsPage is open: it needs the buttons also where they are Steam's.
 var learning := false:
 	set(on):
@@ -101,6 +103,9 @@ var _up_at := -1
 
 
 func _ready() -> void:
+	if WindowsHelper.is_here():
+		windows = WindowsButtons.new(self)
+		add_child(windows)
 	_again.one_shot = true
 	_again.wait_time = 0.3
 	_again.timeout.connect(check)
@@ -138,6 +143,8 @@ func device() -> Dictionary:
 ## see SpeedUp: then a short press opens our quick settings.
 func want(mode: String) -> void:
 	_want = mode
+	if windows:
+		windows.mode = mode
 	# Otherwise Uchii does not see the controller while a game is in front.
 	Input.ignore_joypad_on_unfocused_application = mode != "combo" and not (mode == "game" and hears)
 	if mode not in IN_GAME and _panel_open:
@@ -190,7 +197,7 @@ func _exit_tree() -> void:
 	if _panel_open:
 		_end_panel()
 	if _listener_id > 0:
-		OS.kill(_listener_id)
+		stop_listening(_listener_id)
 	if _listener:
 		_listener.wait_to_finish()
 	_over = true
@@ -370,6 +377,13 @@ static func is_swapped(profile: String) -> bool:
 	return is_ours(profile) and name_of(profile).ends_with(SWAPPED)
 
 
+## Asks LISTEN_SCRIPT to end, so that it takes along what it started. OS.kill
+## leaves it no time for that: what is left holds the pipe open, and Uchii
+## would wait for it for ever.
+static func stop_listening(pid: int) -> void:
+	OS.execute("kill", ["-TERM", str(pid)])
+
+
 ## Hears the signal, and when another program loads its own map: Bazzite's
 ## overlay does that each time a Steam button is pressed.
 func _listen() -> void:
@@ -433,7 +447,8 @@ static func meaning(line: String) -> String:
 func _tell_panel() -> void:
 	var f := FileAccess.open(GAME, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify(game.call()))
+		# On Windows only the panel itself: Steam's menus and the emulators are not in reach.
+		f.store_string(JSON.stringify({"steam": false, "about": {"rows": []}} if windows else game.call()))
 
 
 ## What `_tell_panel` wrote. Steam's menus are offered when that is unclear.

@@ -1,12 +1,13 @@
 ---
 // Eyebrow pill, big title and a lead line, used over each part of the home page.
+import type { Accent } from '../lib/accents';
 import Pill from './Pill.astro';
 
 interface Props {
   id: string;
   eyebrow: string;
   icon: string;
-  tint: 'peach' | 'butter' | 'mint' | 'sky';
+  tint: Accent;
   title: string;
   lead: string;
   /** On a white card the eyebrow sits on the paper colour instead. */

@@ -23,6 +23,7 @@ const SPARE := 64 << 20
 
 const THERE := "Another file with its name is there. Uchii leaves that one alone."
 const FOLDER := "Uchii cannot write there. Choose another folder in Settings, under Emulated games."
+const NAME := "Windows does not allow its name. Rename it on your server, then scan your library in RomM."
 const NO_FOLDER := "The folder for it is not here now. Is the card or drive plugged in?"
 const FULL := "The drive is full. What had come of it was removed again."
 const TOO_LARGE := "The drive does not take a file this large."
@@ -164,7 +165,15 @@ func problem_with(g: RommGame) -> String:
 	var dir := RommPlaces.folder()
 	if not DirAccess.dir_exists_absolute(dir) and dir != RommPlaces.usual():
 		return NO_FOLDER
+	if OS.get_name() == "Windows" and not fits_windows(g):
+		return NAME
 	return _room_for(g.size, dir)
+
+
+## Whether Windows can have files with the names of this game.
+static func fits_windows(g: RommGame) -> bool:
+	return ([g.name_there] + g.files.map(func(f: Array) -> String: return f[1])).all(func(path: String) -> bool:
+		return Array(path.split("/")).all(func(n: String) -> bool: return RegEx.create_from_string("[<>:\"|?*]|[. ]$").search(n) == null))
 
 
 func _room_for(bytes: int, dir: String) -> String:
@@ -279,6 +288,8 @@ func _begin(job: Job) -> String:
 		_keep()
 	elif not DirAccess.dir_exists_absolute(job.dir):
 		return NO_FOLDER
+	if OS.get_name() == "Windows" and not fits_windows(job.game):
+		return NAME
 	if job.placing:
 		_find_placed(job)
 	elif _is_taken(job):

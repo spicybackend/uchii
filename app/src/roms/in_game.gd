@@ -26,16 +26,20 @@ const ALL := {
 ## The first and the last slot, with the numbers the emulator itself shows.
 ## These two have a key for each, F1 to F8. The others choose in their menu.
 const SLOTS := {"retroarch": [0, 9], "dolphin": [1, 8], "melonds": [1, 8]}
+## Stands for the state from when the game was closed, which is in no slot.
+const CLOSED := 1000
 
 
 ## What the panel has to know about the game under it: `{ rows, fast, menu,
 ## slot, slots, saved }`. `slots` are the first and last, or empty. `saved` is
 ## when each was saved: 0 for never, and -1 for all when that is unknown.
+## `closed`: when the game was last saved as it closed, or 0.
 static func about(choice: String, game: Game, fast: bool, slot: int) -> Dictionary:
 	var id := Emulators.program_of(choice)
 	if not ALL.has(id) or not Emulators.uses_ours(id):
 		return {"rows": []}
 	var out := {"rows": ALL[id].keys(), "fast": fast, "menu": Emulators.ALL[id].name, "slot": slot, "slots": SLOTS.get(id, []), "saved": [-1]}
+	out.closed = KeptState.made_at(choice, game)
 	if SLOTS.has(id):
 		out.rows.push_front("slot")
 		out.saved = range(SLOTS[id][0], SLOTS[id][1] + 1).map(func(n: int) -> int: return saved_at(id, game, n))
@@ -189,6 +193,13 @@ static func go_to(door_: String, from: int, to: int) -> void:
 	_one_by_one.unlock()
 
 
+## The state from when the game was closed.
+static func load_closed(door_: String, game: Game) -> void:
+	_one_by_one.lock()
+	KeptStart.load_in(door_, game)
+	_one_by_one.unlock()
+
+
 static func _go(door_: String, from: int, to: int) -> void:
 	for i in absi(to - from):
 		tell(door_, "STATE_SLOT_PLUS" if to > from else "STATE_SLOT_MINUS")
@@ -199,7 +210,7 @@ static func _go(door_: String, from: int, to: int) -> void:
 static func _states(game: Game) -> Array:
 	var first := state_file("retroarch", game, 0)
 	var dir := first.get_base_dir()
-	return Array(DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray()).filter(func(f: String) -> bool: return f.begins_with(first.get_file())).map(func(f: String) -> String: return dir + "/" + f)
+	return Array(DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray()).filter(func(f: String) -> bool: return f.begins_with(first.get_file()) and not KeptStart.is_lead(dir + "/" + f)).map(func(f: String) -> String: return dir + "/" + f)
 
 
 static func _stamp(file: String) -> Array:
