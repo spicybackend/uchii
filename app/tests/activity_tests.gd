@@ -99,6 +99,9 @@ func pill() -> void:
 	t.eq(p.size.x, wide, "counting does not move it")
 	p.show_news({"mark": "ring", "value": 0.8, "text": "", "more": ""})
 	t.eq(p.size.x < wide and p.size.x > small, true, "only the ring")
+	var at := p._mark.position
+	p.show_news({"mark": "dot", "value": 0.0, "text": "", "more": ""})
+	t.eq([at.y, p._mark.position], [(StatusPill.TALL - StatusPill.MARK) / 2, at], "what comes after the ring is in its place, level with the time")
 	p.show_news({"mark": "", "value": 0.0, "text": "", "more": ""})
 	t.eq(p.size.x, small, "and as it was")
 	t.eq(p._focus.visible, false, "no ring around it")

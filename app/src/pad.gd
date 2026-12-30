@@ -21,6 +21,8 @@ const FIRST := 0.36
 const AGAIN := 0.085
 ## How long until a press counts as holding.
 const HOLD := 0.45
+## The most that the frame of a press can add to how long it is held.
+const FRAME := 0.02
 ## Seconds without the controller until a key can be one of a keyboard: Steam
 ## can send keys for the buttons too, at the same moment.
 const APART := 0.25
@@ -69,6 +71,8 @@ var can_hold := Callable()
 var _maybe := ""
 var _maybe_for := ""
 var _down_for := 0.0
+## Something was pressed since the last frame.
+var _is_fresh := false
 ## Set while there is a text to type into: letters win over shortcuts.
 var writing := false
 ## Set where ButtonMap turns the whole controller into keys.
@@ -198,6 +202,11 @@ func _input(e: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	# The frame a press came in began before it. After a long one, as while
+	# pictures load, a tap would otherwise count as holding, or move twice.
+	if _is_fresh:
+		delta = minf(delta, FRAME)
+		_is_fresh = false
 	if _maybe != "":
 		_down_for += delta
 		if _down_for >= HOLD:
@@ -235,6 +244,7 @@ func _button(from: String, action: String, down: bool) -> void:
 		_maybe = from
 		_maybe_for = action
 		_down_for = 0.0
+		_is_fresh = true
 		used.emit()
 		meant.emit()
 	else:
@@ -284,6 +294,7 @@ func _hold(from: String, way: Vector2i) -> void:
 	_held.erase(from)
 	_held[from] = way
 	_wait = FIRST
+	_is_fresh = true
 	_maybe = ""
 	used.emit()
 	meant.emit()

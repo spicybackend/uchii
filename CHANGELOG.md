@@ -46,6 +46,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
+- A quick press right after Uchii was busy no longer counts as holding the button, or moves two tiles.
+- The orange dot beside the clock sits level with it again.
 - A quick tap or click no longer opens the menu of a game while Uchii is busy loading pictures, or when it brings its window to the front.
 - Turning the wheel while a game starts no longer sends you back to the home screen.
 - Changing to another kind of controller no longer starts the trailer on the home screen again.
