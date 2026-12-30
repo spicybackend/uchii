@@ -57,6 +57,9 @@ func _fit() -> void:
 		gap = mini(gap, GAP) if gap >= TIGHT else GAP
 		if gap != rows.get_theme_constant("separation"):
 			rows.add_theme_constant_override("separation", gap)
+		if rows.get_combined_minimum_size().y > room:
+			# Half of a row at the end says that there is more.
+			room = floorf((room - ROW * 0.5) / (ROW + GAP)) * (ROW + GAP) + ROW * 0.5
 		_scroll.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, room)
 		_show.call_deferred()
 
