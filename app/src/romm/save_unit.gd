@@ -27,6 +27,7 @@ class Here:
 	## What the save is, in one word. "" when there is none.
 	var save := ""
 	var state := ""
+	var state_file := ""
 	var slot := -1
 	## When the newest of it was written, by the clock of this device.
 	var at := 0
@@ -82,11 +83,12 @@ static func read(system: String, path: String, key: String, choice: String, with
 		out.files = {}
 	if with_state:
 		var g := _game(system, path, key)
-		var slot := RomResume.counts(choice, g)
-		var file := InGame.state_file("retroarch", g, slot) if slot >= 0 else ""
+		var one := SaveState.find(choice, g)
+		var file: String = one.get("file", "")
 		if file != "" and FileAccess.file_exists(file) and FileAccess.get_size(file) <= MOST_STATE:
 			out.state = FileAccess.get_md5(file)
-			out.slot = slot
+			out.state_file = file
+			out.slot = one.slot
 			out.at = maxi(out.at, FileAccess.get_modified_time(file))
 	return out
 

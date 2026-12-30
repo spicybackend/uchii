@@ -18,8 +18,10 @@ static func prepare(to: Dictionary) -> Array:
 	if [now.save, now.state] != to.here or now.why != "":
 		return ["inuse", {}]
 	var g := SaveUnit._game(to.system, to.path, to.key)
-	if not SaveShelf.keep(to.system, stem, now.files, state_of(now, g, to.choice), "", now.at):
+	if not SaveShelf.keep(to.system, stem, now.files, state_of(now, to.choice), "", now.at):
 		return ["full", {}]
+	# Asked before anything new lies beside the save.
+	var place := SaveState.place(to.choice, g) if not to.state.is_empty() else {}
 	var moves := []
 	var good := true
 	for end: String in to.files:
@@ -32,10 +34,9 @@ static func prepare(to: Dictionary) -> Array:
 		if not to.files.has(end) and (end != SaveUnit.CLOCK or to.files.is_empty()):
 			moves.append(["", SaveUnit.file_of(to.system, stem, end)])
 	var slot := -1
-	if not to.state.is_empty():
-		slot = now.slot if now.slot >= 0 else free_slot(g)
-	if slot >= 0:
-		var at := InGame.state_file("retroarch", g, slot)
+	if not place.is_empty():
+		slot = place.slot
+		var at: String = place.file
 		moves.append([at + PART, at])
 		good = good and SaveShelf.copy(to.state.file, at + PART, to.state.md5)
 		var has_shot := FileAccess.file_exists(to.state.file + ".png")
@@ -55,17 +56,8 @@ static func drop(moves: Array) -> void:
 			DirAccess.remove_absolute(m[0])
 
 
-static func state_of(now: SaveUnit.Here, g: Game, choice: String) -> Dictionary:
-	return {"file": InGame.state_file("retroarch", g, now.slot), "slot": now.slot, "choice": choice, "md5": now.state} if now.state != "" else {}
-
-
-## One the player has nothing in, or -1. States of their own are never written
-## over.
-static func free_slot(g: Game) -> int:
-	for n in range(InGame.SLOTS.retroarch[0], InGame.SLOTS.retroarch[1] + 1):
-		if not FileAccess.file_exists(InGame.state_file("retroarch", g, n)):
-			return n
-	return -1
+static func state_of(now: SaveUnit.Here, choice: String) -> Dictionary:
+	return {"file": now.state_file, "slot": now.slot, "choice": choice, "md5": now.state} if now.state != "" else {}
 
 
 ## The last step, as noted by `prepare`. It can run twice. Gives `[save,
@@ -84,19 +76,10 @@ static func finish(p: Dictionary) -> Array:
 				return []
 	if int(p.slot) >= 0:
 		var g := SaveUnit._game(p.system, p.path, p.key)
-		_make_newest(g, p.choice, int(p.slot))
-		RomResume.note(p.choice, g, int(p.slot))
+		SaveState.took(p.choice, g, int(p.slot))
 	_reach_disk()
 	var now := SaveUnit.read(p.system, p.path, p.key, p.choice, p.states)
 	return [now.save, now.state]
-
-
-## A game starts at its newest state. If the clock was ahead once, another one
-## would seem to be that.
-static func _make_newest(g: Game, choice: String, slot: int) -> void:
-	var newest := InGame.first_slot(choice, g)
-	if newest != slot and OS.get_name() == "Linux":
-		OS.execute("touch", ["-d", "@%d" % (InGame.saved_at("retroarch", g, newest) + 1), InGame.state_file("retroarch", g, slot)])
 
 
 static func is_note(p: Dictionary) -> bool:

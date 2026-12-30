@@ -278,7 +278,7 @@ func closed(g: Game) -> void:
 ## next start does without it.
 func did_not_start(g: Game) -> void:
 	if _fresh == SaveNotes.id_of(g):
-		RomResume.forget(g)
+		SaveState.forget(g)
 	_fresh = ""
 
 
@@ -336,7 +336,7 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 		await get_tree().process_frame
 	if not is_ready() or paused or is_playing.call():
 		if asked:
-			ended.emit(state if state != "" else "playing", {}, true)
+			ended.emit(state if state != "" else "rights" if not has_right() else "playing", {}, true)
 		return
 	_busy = true
 	var turn := _trip.turn

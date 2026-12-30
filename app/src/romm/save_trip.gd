@@ -202,7 +202,7 @@ func _send(job: Job, c: SaveChannel, is_beside: bool, on: SaveSnap, expected: in
 			# It has something already. The next look decides about that.
 			return "offline"
 	var stem := SaveUnit.stem(job.game.path)
-	var parts: Array = await on_worker(SaveTrip._pack.bind(job.here, SavePlace.state_of(job.here, job.game, job.choice), stem, job.core))
+	var parts: Array = await on_worker(SaveTrip._pack.bind(job.here, SavePlace.state_of(job.here, job.choice), stem, job.core))
 	if parts.is_empty():
 		return "stopped"
 	var build: String = await on_worker(SaveTrip._build_of.bind(RetroArchSetup.find_core(job.core, library.installed.retroarch.kind == "flatpak")))

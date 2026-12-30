@@ -23,9 +23,9 @@ fi
 UNITS=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 rm -f "$UNITS/uchii-game-mode.service" "$UNITS/graphical-session.target.wants/uchii-game-mode.service"
 rm -rf "$HOME/.local/lib/uchii" "$HOME/.local/share/applications/uchii.desktop"
-$SAVES && rm -rf "$DATA/saves"
+$SAVES && rm -rf "$DATA/saves" "$DATA/earlier"
 if $ALL && [[ -d $DATA ]]; then
-  find "$DATA" -mindepth 1 -maxdepth 1 ! -name saves -exec rm -rf {} +
+  find "$DATA" -mindepth 1 -maxdepth 1 ! -name saves ! -name earlier -exec rm -rf {} +
   rmdir --ignore-fail-on-non-empty "$DATA"
 fi
 [[ -d $DATA/saves ]] && echo "The saves of your ROM games are still in $DATA/saves"
