@@ -38,13 +38,18 @@ static func scan(covers := false) -> Dictionary:
 static func shown(by_source: Dictionary, without: Array) -> Array[Game]:
 	var of := {}
 	for source: String in SOURCES:
-		var some: Array[Game] = []
-		if source not in without:
-			some.assign(by_source.get(source, []))
-		of[source] = some
+		of[source] = games_of({} if source in without else by_source, source)
 	var out: Array[Game] = of.steam
 	out.append_array(joined(of.heroic, of.epic))
 	return sorted(out)
+
+
+## The games of one source, a list of their own. One that is not on this
+## computer has none.
+static func games_of(by_source: Dictionary, source: String) -> Array[Game]:
+	var out: Array[Game] = []
+	out.assign(by_source.get(source, []))
+	return out
 
 
 static func hidden() -> Array:

@@ -102,6 +102,11 @@ func sources() -> void:
 	t.eq(titles.call(["steam", "heroic", "epic"]), [], "the last one can be hidden too")
 	t.eq([titles.call([]), all.steam.size()], [["Fern", "Quail", "Moss", "Lark"], 2], "nothing was lost by looking")
 	t.eq(GameLibrary.shown({}, []).size(), 0, "no stores")
+	# Most players have only some of the stores. A plain [] would stop Uchii
+	# at the start here, as what takes the games wants a list of games.
+	for source: String in GameLibrary.SOURCES:
+		var none := GameLibrary.games_of({}, source)
+		t.eq([none.size(), none.get_typed_script() == Game], [0, true], "without %s it is still a list of games" % source)
 	GameLibrary.hide("steam", true)
 	GameLibrary.hide("steam", true)
 	GameLibrary.hide("epic", true)
