@@ -42,6 +42,8 @@ var resting := false:
 		_ring.visible = not _games.is_empty() and not on
 var _ring := Panel.new()
 var _scroll := 0.0
+## Where the wheel is taking it.
+var _goal := 0.0
 var _glide := Glide.new()
 var _slide: Tween
 var _hop: Tween
@@ -54,7 +56,7 @@ var _down := false
 var _dragged := false
 var _from := Vector2.ZERO
 ## Counts how long a finger stays in one place.
-var _press := Timer.new()
+var _press := HoldTimer.new()
 
 
 ## `on`: the game to begin at, by its key.
@@ -73,9 +75,7 @@ func _init(id: String, library: RomLibrary, art: Art, on := "") -> void:
 	art.fetching.connect(_on_fetching)
 	resized.connect(refresh)
 	set_process(false)
-	_press.one_shot = true
-	_press.wait_time = Pad.HOLD
-	_press.timeout.connect(_on_hold)
+	_press.held.connect(_on_hold)
 	add_child(_press, false, INTERNAL_MODE_BACK)
 	refresh()
 
@@ -181,7 +181,8 @@ func _go(to: int) -> void:
 	var round_ := _pic_box(_at).grow(RING)
 	_hop.tween_property(_ring, "position", round_.position, 0.14)
 	_hop.tween_property(_ring, "size", round_.size, 0.14)
-	_scroll_to(_wanted(), true)
+	if not Mouse.hovering:
+		_scroll_to(_wanted(), true)
 	_mark_names()
 	ticked.emit()
 
@@ -220,7 +221,7 @@ func refresh() -> void:
 	head.add_child(title)
 	var state := _library.state_of(system)
 	if state[0] not in ["ready", "some"]:
-		var b := Look.pill([Look.glyph(Pad.glyph("search"), Look.on_accent, Look.c.accent), Look.label(state[1], 18, 900, Look.on_accent)], 46, Look.c.accent, 14, 22)
+		var b := Look.pill([HintButton.new("search", Look.on_accent, Look.c.accent), Look.label(state[1], 18, 900, Look.on_accent)], 46, Look.c.accent, 14, 22)
 		b.size_flags_vertical = SIZE_SHRINK_CENTER
 		on_tap(b, func() -> void: fix.emit(system))
 		head.add_child(b)
@@ -249,6 +250,7 @@ func refresh() -> void:
 		_shape = CoverShape.of(system, _games) if _whole else 1.0
 	# Each shape gets about as much room as a square.
 	_cols = maxi(2, int((size.x - EDGE * 2 + GAP) / (178 * sqrt(_shape) + GAP)))
+	var before := _tile
 	_tile.x = floorf((size.x - EDGE * 2 - GAP * (_cols - 1)) / _cols)
 	_tile.y = floorf(_tile.x / _shape)
 	_ring.mouse_filter = MOUSE_FILTER_IGNORE
@@ -261,7 +263,13 @@ func refresh() -> void:
 		none.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_view.add_child(none)
-	_scroll_to(_wanted(), false)
+	# Under the mouse it stays where it is, or it would run away.
+	_scroll_to(clampf(_scroll, 0.0, _max_scroll()) if Mouse.in_use and _tile == before and _is_in_sight() else _wanted(), false)
+
+
+## At least a part of the chosen game can be seen.
+func _is_in_sight() -> bool:
+	return not _games.is_empty() and Rect2(0, _scroll, size.x, _view.size.y).intersects(_box(_at))
 
 
 func _radius() -> float:
@@ -318,6 +326,15 @@ func _wanted() -> float:
 	var b := _box(_at)
 	var peek := _pitch().y * 0.3
 	return clampf(clampf(_scroll, b.end.y + NAME_TALL + peek - _view.size.y, b.position.y - ROOM - peek), 0.0, _max_scroll())
+
+
+## The wheel moves the page, half a row at a time, and not the ring. That goes to
+## what is under the mouse then.
+func _roll(way: float) -> void:
+	var from := _goal if _slide and _slide.is_running() else _scroll
+	_goal = clampf(from + way * _pitch().y / 2, 0.0, _max_scroll())
+	_scroll_to(_goal, true)
+	_slide.tween_callback(func() -> void: get_tree().call_group(Pointer.GROUP, "look"))
 
 
 func _scroll_to(y: float, smooth: bool) -> void:
@@ -452,7 +469,8 @@ func _on_fetching(key: String, _on: bool) -> void:
 			_art.show_loader(_cells[i], _games[i], _tile.y)
 
 
-# ---- touch: drag to scroll, tap to choose, tap again to play, hold for more
+# ---- touch: drag to scroll, tap to choose, tap again to play, hold for more.
+# The mouse chooses where it goes, so one click plays.
 
 
 func _touch(e: InputEvent) -> void:
@@ -463,7 +481,7 @@ func _touch(e: InputEvent) -> void:
 			# Caught while it rolled: that was to stop it, not to choose.
 			_dragged = _glide.catch_at(e.position.y)
 			if not _dragged:
-				_press.start()
+				_press.begin()
 		else:
 			_press.stop()
 			if _down and not _dragged:
@@ -471,7 +489,9 @@ func _touch(e: InputEvent) -> void:
 			_down = false
 			set_process(_glide.let_go() and _dragged)
 	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		move(Vector2i.UP if e.button_index == MOUSE_BUTTON_WHEEL_UP else Vector2i.DOWN)
+		_roll(-e.factor if e.button_index == MOUSE_BUTTON_WHEEL_UP else e.factor)
+	elif Mouse.is_over(e):
+		_hover(_game_at(e.position))
 	elif e is InputEventMouseMotion and _down:
 		_glide.follow(e.position.y)
 		if not _dragged and e.position.distance_to(_from) <= 14.0:
@@ -500,8 +520,18 @@ func _game_at(at: Vector2) -> int:
 	return -1
 
 
+func _hover(i: int) -> void:
+	if i >= 0 and i != _at:
+		Mouse.hover(_go.bind(i))
+	elif i >= 0 and resting:
+		# Back from the status pill to the same game.
+		Mouse.hover(ticked.emit)
+
+
 func _tap(at: Vector2) -> void:
 	var i := _game_at(at)
+	if i >= 0 and Mouse.in_use:
+		_hover(i)
 	if i >= 0 and i == _at:
 		chosen.emit(_games[i])
 	elif i >= 0:

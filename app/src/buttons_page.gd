@@ -195,9 +195,10 @@ func _choose() -> void:
 	chose.emit()
 
 
-## A finger looks first too: the second tap uses the layout.
+## A finger looks first too: the second tap uses the layout. The mouse looked
+## when it came there.
 func _tapped(id: String) -> void:
-	if id in LAYOUTS and id != _at:
+	if id in LAYOUTS and id != _at and not Mouse.in_use:
 		_go(id)
 		return
 	_go(id)
@@ -360,7 +361,7 @@ func _draw_layouts() -> void:
 			var l := Look.label(line, 17, 700, Look.c.muted)
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			words.add_child(l)
-		on_tap(p, _tapped.bind(id))
+		on_tap(p, _tapped.bind(id), _go.bind(id))
 		_put(p, Vector2(EDGE, LOWER + i * 138), Vector2(_half(), 128))
 
 
@@ -419,5 +420,5 @@ func _row(id: String, icon: String, text: String, now: String, below := "") -> C
 		words.add_child(Look.label(below, 15, 700, Look.c.muted))
 	row.add_child(words)
 	row.add_child(Look.label(now, 19, 700, Look.c.muted))
-	on_tap(p, _tapped.bind(id))
+	on_tap(p, _tapped.bind(id), _go.bind(id))
 	return p

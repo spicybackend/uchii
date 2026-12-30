@@ -18,7 +18,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Download a game from your RomM server and play it like any other. A download waits while you play, and goes on where it was after a lost connection, sleep or a restart. **Downloads go to** in **Settings > Emulated games** chooses the folder.
 - **Remove download** in a game's menu frees its space again. Your saves stay, and Uchii only ever removes files it downloaded itself and that have not changed since.
 - A game of several discs that you download shows once, and you can change the disc while you play.
-- A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. Drag with a finger, and the hand comes along until you let go. It hides when you go on with the controller or the keyboard.
+- A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. It hides when you go on with a finger, the controller or the keyboard.
+- The ring now follows the mouse or trackpad everywhere, so one click is enough to play, open or choose. The wheel scrolls the home screen, the page of a system and the settings.
+- The right stick moves too, just like the left one, so one hand is enough to browse and choose.
+- Use a keyboard, and the hints show its keys instead of the controller's buttons: **Enter**, **Esc**, **F2** and so on. The next press on the controller brings the buttons back.
 - On Windows, **Ctrl + Alt + F1** opens Uchii's quick settings over a game you started from Uchii. Change the volume or close the game there, with the controller or the keyboard.
 - On a Windows handheld, its extra buttons open Uchii's menu and quick settings, and the right one opens the quick settings over a game too. This is new and only tried with simulated buttons of a ROG Ally: tell us how it goes on yours.
 - On Windows, the quick settings now change the volume, the brightness of a built-in screen and the power mode, and put the computer to sleep. The battery shows there too.
@@ -49,6 +52,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
+- A quick tap or click no longer opens the menu of a game while Uchii is busy loading pictures, or when it brings its window to the front.
+- Turning the wheel while a game starts no longer sends you back to the home screen.
+- Changing to another kind of controller no longer starts the trailer on the home screen again.
+- With a keyboard, **Enter** now chooses the result you are on when you search SteamGridDB, and the **+** key works on every keyboard, beside the numbers too.
 - A game whose cover was fetched before no longer shows only its name after Uchii starts again.
 - On Windows, a picture you chose yourself for a game in Heroic shows in Uchii too.
 - Fetching a RetroArch core for more than a minute no longer sends you back to the home screen, with the game opening by itself later.

@@ -116,8 +116,11 @@ static func pill(items: Array, height := 46.0, color: Color = c.panel, left := 1
 
 
 ## A controller button, with a mark from ButtonIcons: round for a sign or one
-## letter, wider for LT, RB and so on. L and R are shoulder buttons too.
+## letter, wider for LT, RB and so on. L and R are shoulder buttons too. Or a
+## key, see KeyHints. HintButton keeps one up to date.
 static func glyph(mark: String, fill: Color = c.text, ink: Color = c.bg, kind := "") -> PanelContainer:
+	if mark.begins_with(KeyHints.MARK):
+		return KeyHints.cap(mark.trim_prefix(KeyHints.MARK), fill, ink)
 	if Prefs.read("controls/icons_colour"):
 		# The same dark button everywhere, so that every colour can be read.
 		fill = c.button

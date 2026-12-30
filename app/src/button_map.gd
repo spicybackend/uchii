@@ -513,7 +513,7 @@ static func remapped(original: String, mode: String, swap: bool) -> String:
 	if mode == "panel":
 		for stick: String in ["LeftStick", "RightStick"]:
 			for way: String in ["up", "down", "left", "right"]:
-				var key: String = PANEL_KEYS["DPad" + way.capitalize()] if stick == "LeftStick" else NOBODY
+				var key: String = PANEL_KEYS["DPad" + way.capitalize()]
 				out += "- name: %s %s\n  source_event:\n    gamepad:\n      axis:\n        name: %s\n        direction: %s\n        deadzone: 0.5\n  target_events:\n  - keyboard: %s\n" % [stick, way, stick, way, key]
 		for trigger: String in ["LeftTrigger", "RightTrigger"]:
 			out += "- name: %s\n  source_event:\n    gamepad:\n      trigger:\n        name: %s\n        deadzone: 0.3\n  target_events:\n  - keyboard: %s\n" % [trigger, trigger, NOBODY]

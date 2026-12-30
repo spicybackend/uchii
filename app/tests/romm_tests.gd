@@ -704,6 +704,9 @@ func _without_server(l: RommLibrary) -> void:
 	OS.set_environment("UCHII_ROMM", "http://127.0.0.1:1")
 	var again := _start_library()
 	t.eq(await _over(again), "offline", "nobody there")
+	# The list is compared with the games here on a worker, which can take
+	# longer than nobody takes to answer.
+	await _until(func() -> bool: return not again.of("snes").is_empty(), "the list is ready")
 	t.eq([again.count(), again.of("snes").size(), again.of("snes")[0].title == l.of("snes")[0].title], [287, l.of("snes").size(), true], "the list from last time is")
 	again.free()
 	OS.set_environment("UCHII_ROMM", "")

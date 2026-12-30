@@ -39,7 +39,7 @@ On a Linux handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumb
 
 Press the right Legion button, or the matching button on other handhelds, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
 
-Over a game it holds **Volume**, **Brightness**, **Sleep** and **Close game**, and Steam's two menus if the game is from Steam. While it is open, use the D-pad or left stick to move, **A** to choose and **B** to close. The game gets none of those presses.
+Over a game it holds **Volume**, **Brightness**, **Sleep** and **Close game**, and Steam's two menus if the game is from Steam. While it is open, use the D-pad or either stick to move, **A** to choose and **B** to close. The game gets none of those presses.
 
 ### On Windows
 
