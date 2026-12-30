@@ -60,10 +60,7 @@ func _put(path: String, bytes: PackedByteArray) -> void:
 
 
 func _time(path: String, at: int) -> void:
-	if WindowsEmulators.is_here():
-		OS.execute("powershell", ["-NoProfile", "-Command", "(Get-Item -LiteralPath '%s').LastWriteTimeUtc = [DateTimeOffset]::FromUnixTimeSeconds(%d).UtcDateTime" % [path, at]])
-	else:
-		OS.execute("touch", ["-d", "@%d" % at, path])
+	t.touch(path, at)
 
 
 ## As PCSX2 packs one. `text` tells them apart.
@@ -474,6 +471,8 @@ func command() -> void:
 
 ## Only RetroArch's saves go to a server.
 func not_for_romm() -> void:
+	if WindowsEmulators.is_here():
+		t.eq([WindowsEmulators.runs(WITH, OS.get_process_id()), WindowsEmulators.runs("nothing", 4)], [false, false], "a number that belongs to another program now")
 	_card({OWN: {"save": "1"}})
 	_plays("one")
 	t.eq([KeptStart.to_start(WITH, g) != "", KeptStart.newest(WITH, g), SaveState.find(WITH, g), SaveUnit.is_any("ps2", g.path)], [true, "", {}, false], "nothing of a PlayStation 2 goes to RomM")

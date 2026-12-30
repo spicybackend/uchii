@@ -54,19 +54,15 @@ To start Uchii from Steam as well, see [Add it to Steam](/docs/steam/).
 2. Unpack it to a folder that can stay where it is, such as `C:\Games\Uchii`.
 3. Start `uchii.exe`. It is not signed, so Windows may warn you: choose **More info**, then **Run anyway**.
 
-<p class="callout warn">The Windows version was tried on Windows 11 in a virtual machine, but not on a handheld or with a controller yet, so tell us how it goes.</p>
+<p class="callout warn">The Windows version was tried on Windows 11 in a virtual machine, but not on a handheld, and only with a simulated controller, so tell us how it goes.</p>
 
 <div class="box" data-icon="linux-logo-bold">
 
 ### Linux only for now
 
-These parts of Uchii work on Linux only:
+Choosing what the extra buttons of a handheld do works on Linux only.
 
-- saving and fast forward from the quick settings in [emulated games](/docs/emulated/)
-- saving your place as you close a game in RetroArch; in PCSX2 it works on Windows too
-- choosing what the extra buttons of a handheld do
-
-Not tried on Windows yet: brightness, battery and sleep, a real handheld, and games from Game Pass.
+Not tried on Windows yet: brightness, battery and sleep, a real handheld, games from Game Pass, and keeping saves on a real RomM server.
 
 </div>
 

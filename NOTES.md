@@ -279,7 +279,15 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
   - Ending is `taskkill` without `/F`, which closes the window, and with `/F` after six seconds.
   - Tried in a virtual machine without a graphics card, started and quit from Uchii: RetroArch (GBA, the save landed in our folder), PPSSPP, melonDS, PCSX2 (a homebrew disc, with the BIOS for its region), Dolphin, Azahar and Cemu. Azahar did not close when asked and was ended after six seconds. Cemu shows its own first setup once. RetroArch's 3DS core did not start there, for want of real Vulkan. Not tried: a controller, real hardware, real games.
   - RetroArch keeps what it writes beside its program there, so `own_folders` sends all of it to ours.
-  - Linux only: saving and fast forward from the quick settings (`InGame`, `XWindows`), saving a RetroArch game when it closes (`KeptState`), and the date a game was installed. PCSX2 saves there too.
+  - RetroArch for Windows is built without `stdin_cmd_enable`, and its network commands would be open to the whole Wi-Fi. So `InGame` has `uchii-helper keys` press its keys, only while the game is in front. Game.cfg sets those keys at each start.
+  - A key loads the slot RetroArch is at, and the player can change that in RetroArch. So while it loads, all slots with a state hold the one that is wanted (`InGame._load_in_place`). If it is at an empty slot it loads nothing.
+  - RetroArch's log of play time (`content_runtime_log`) remembers a slot and wins over `--entryslot` and `state_slot`, on Linux too. It is off in our settings.
+  - Players may make no links to files, so the state a game starts at is a copy there, with a note in `closed` that it is ours (`KeptStart`).
+  - Emulators write `\r\n`. `EmulatorFiles` did not know that in 0.4.0 and wrote sections twice; `_join` puts such files right.
+  - Xbox controllers have other names and numbers than through SDL: PPSSPP calls them device 20 (`PPSSPP_XINPUT`), Dolphin `XInput/0/Gamepad`, and RetroArch swaps the numbers of View and Menu.
+  - Dolphin needs `BorderlessFullscreen`, or its picture goes black under our panel and it minimises.
+  - Tried in the virtual machine with a simulated Xbox controller: in RetroArch (GBA) saving, loading, fast forward from the panel and with View + RT, View + X and Y, saving at the end and going back there; in Dolphin saving, loading and moving in a menu; in PPSSPP its pause button. Not tried: fast forward in PPSSPP and Dolphin, the rows for PCSX2, a real controller, a real RomM server.
+  - Linux only: the date a game was installed.
 - If Uchii is closed while a game runs that it cannot save, the game goes on. After a restart Uchii no longer knows it and cannot quit it. One that it can save is closed first (`main._leave`).
 
 ### Tried with the Flatpaks, on Jordane's PC (29 December 2026)

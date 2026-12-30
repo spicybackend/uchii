@@ -75,8 +75,6 @@ Your place is kept apart, so your save slots stay as they are. Where nobody can 
 - If the game has just saved on its memory card, closing takes up to eight seconds. The card has to be finished first.
 - If you leave PCSX2 by closing its window while it is not in full screen, it saves nothing.
 
-RetroArch on Windows cannot do this yet, PCSX2 can.
-
 ### Go straight back to where you were
 
 Turn on **Settings > Emulated games > Start at your last saved state**. A game in RetroArch or PCSX2 then starts at the state you saved last from the quick settings, or where you were when you closed it, whichever is newer. It is off at first.

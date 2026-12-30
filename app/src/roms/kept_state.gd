@@ -29,7 +29,7 @@ static var _lock := Mutex.new()
 static func is_possible(choice: String) -> bool:
 	if choice == Pcsx2State.ID:
 		return Pcsx2State.is_possible()
-	return choice.begins_with("ra:") and Emulators.uses_ours("retroarch") and OS.get_name() == "Linux"
+	return choice.begins_with("ra:") and Emulators.uses_ours("retroarch") and OS.get_name() in ["Linux", "Windows"]
 
 
 ## What can be said about closing this game: "yes", "maybe" when it was never
@@ -115,6 +115,8 @@ static func begin(choice: String, game: Game, keeps: bool) -> Dictionary:
 ## For a time nobody saw the end of. Says also `with` what it ran, and `late`.
 static func finish_late(game: Game) -> Dictionary:
 	var last := left_open(game)
+	if str(last.with).begins_with("ra:"):
+		InGame.tidy(game)
 	var out := finish(last.with, game, int(last.since), last.has("keeps"), false)
 	out.merge({"with": last.with, "late": true})
 	return out
@@ -155,6 +157,8 @@ static func all_left_open() -> Array:
 ## An emulator outlives Uchii when only that is ended.
 static func still_runs(game: Game) -> bool:
 	var pid := int(left_open(game).get("pid", "0"))
+	if WindowsEmulators.is_here():
+		return pid > 0 and WindowsEmulators.runs(Emulators.program_of(str(left_open(game).get("with", ""))), pid)
 	var f := FileAccess.open("/proc/%d/cmdline" % pid, FileAccess.READ) if pid > 0 else null
 	return f != null and "\n".join(GameCloser.split(f.get_buffer(1 << 18))).contains(game.path.get_file())
 

@@ -449,11 +449,8 @@ func _tell_panel() -> void:
 	if f:
 		var its: Dictionary = game.call()
 		if windows:
-			# Steam's menus and what emulators do are not in reach there, only
-			# the ways to close the game.
+			# Steam's menus are not in reach there.
 			its.steam = false
-			its.about.rows = []
-			its.about.advice = InGame.advice([])
 		f.store_string(JSON.stringify(its))
 
 

@@ -21,6 +21,15 @@ const FIRST := {
 }
 
 
+## On Windows our quick settings press keys, see InGame. These are RetroArch's
+## own at first. It cannot be told there to write a game's save, so it looks
+## each second whether there is something new.
+const KEYS := {
+	"input_save_state": "f2", "input_load_state": "f4", "input_state_slot_decrease": "f6", "input_state_slot_increase": "f7",
+	"input_toggle_fast_forward": "space", "input_reset": "h", "input_menu_toggle": "f1", "autosave_interval": "1",
+}
+
+
 static func core_file(core: String) -> String:
 	return core + ("_libretro.dll" if WindowsEmulators.is_here() else "_libretro.so")
 
@@ -62,7 +71,11 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 		"stdin_cmd_enable": "false" if WindowsEmulators.is_here() else "true",
 		# It would start with the slot of the game before.
 		"state_slot": str(maxi(0, s.slot)),
+		# Its log of play time remembers a slot too, and that one would win.
+		"content_runtime_log": "false", "content_runtime_log_aggregate": "false",
 	})
+	if WindowsEmulators.is_here():
+		set_now.merge(KEYS)
 	if s.keeps:
 		set_now.merge(AutoState.OURS)
 	if SpeedUp.is_due(s.dir, s.fast if s.hold == "" else {"with": s.hold}):

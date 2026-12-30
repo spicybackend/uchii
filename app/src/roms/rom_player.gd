@@ -227,6 +227,8 @@ func _launch(with_state := true) -> void:
 	_door = InGame.door(s.dir) if id == "retroarch" and Emulators.uses_ours(id) and OS.get_name() == "Linux" else ""
 	c = InGame.through(_door, c)
 	_pid = maxi(0, OS.create_process(c[0], c.slice(1)))
+	if id == "retroarch" and Emulators.uses_ours(id) and WindowsHelper.is_here() and _pid > 0:
+		_door = InGame.BY_KEYS + str(_pid)
 	_since = Time.get_ticks_msec()
 	print("%s started, process %d" % [emulator(), _pid])
 	if _pid == 0:
@@ -350,6 +352,8 @@ func by_button(what: String) -> void:
 ## In a window of its own the player may look at something else, and a key would
 ## go there. In Game Mode there is only the game.
 func _is_in_front() -> bool:
+	if WindowsHelper.is_here():
+		return WindowsHelper.run(["front", str(_pid)]).begins_with("yes")
 	var front := XWindows.front()
 	return front == -1 or EmulatorRun.is_part_of(front, _pid) or (front == 0 and ButtonMap.can_cover_games())
 
@@ -391,6 +395,7 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 	if what == "fast":
 		_fast = not _fast
 	var door := _door
+	var pid := _pid
 	var from := _ra_slot
 	var to := _slot
 	var of := game
@@ -415,7 +420,7 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 			# The game is in front again only a moment after the panel has gone.
 			OS.delay_msec(0 if by_buttons else 250)
 			var last := Pcsx2State.last_slot() if id == Pcsx2State.ID else []
-			if not XWindows.press(InGame.keys(id, what, to)):
+			if not InGame.press(pid, InGame.keys(id, what, to)):
 				print("no key could be pressed")
 			elif id == Pcsx2State.ID and what == "save" and not Pcsx2State.note_slot(of, last, since):
 				print("PCSX2 did not save")
@@ -431,9 +436,9 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 				RomResume.note(choice, of, to)
 				set_deferred("_ra_slot", at)
 		elif what == "load" and is_closed:
-			InGame.load_closed(door, of)
+			InGame.load_closed(door, of, from)
 		elif what == "load":
-			InGame.load_from(door, from, to)
+			InGame.load_from(door, of, from, to)
 		elif not InGame.tell(door, how):
 			print("RetroArch did not hear it")
 		if what in ["save", "load"]:
@@ -464,6 +469,13 @@ func quit_game(choice := "") -> void:
 
 
 static func _end(id: int, pid: int, writes: Callable, is_pcsx2 := false) -> void:
+	# Saving or loading may hold the slots for a moment, see InGame. They have
+	# to be back before the game ends, as Uchii may end right after it.
+	for i in 60:
+		var it := instance_from_id(id) as RomPlayer
+		if it == null or not it._busy:
+			break
+		OS.delay_msec(100)
 	var how := Pcsx2End.end(pid) if is_pcsx2 else EmulatorRun.end(pid, 6.0, writes)
 	print("the emulator was ", how)
 	_note_end.call_deferred(id, how)

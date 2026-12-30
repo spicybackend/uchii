@@ -90,6 +90,15 @@ static func has_settings(id: String) -> bool:
 # ---- ending
 
 
+## Whether this process is that emulator. Windows gives a number to another
+## program soon after.
+static func runs(id: String, pid: int) -> bool:
+	var out := []
+	if not ALL.has(id) or OS.execute("tasklist", ["/NH", "/FO", "CSV", "/FI", "PID eq %d" % pid], out) != 0:
+		return false
+	return ALL[id].exes.any(func(exe: String) -> bool: return "".join(out).to_lower().contains('"%s"' % exe.to_lower()))
+
+
 ## Asks a program to close as its X would, or ends it at once.
 static func close(pid: int, by_force := false) -> void:
 	OS.execute("taskkill", PackedStringArray(["/PID", str(pid), "/T"] + (["/F"] if by_force else [])))

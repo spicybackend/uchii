@@ -15,7 +15,7 @@ order: 10
 - A computer that stays on, such as a home server or a NAS, with [Docker](https://docs.docker.com/engine/install/) and Docker Compose. `docker compose version` should print a version.
 - RomM **5.0 or newer**. The steps below install 5.5.
 - Your ROMs on that computer, or room for them.
-- Uchii on a device with Linux, as for all [emulated games](/docs/emulated/).
+- Uchii on Linux or Windows, set up for [emulated games](/docs/emulated/). On Windows, keeping saves on the server is new and was only tried with a stand-in for RomM.
 
 On **Unraid, Synology or TrueNAS**, follow [RomM's own steps](https://docs.romm.app/latest/install/) for it instead, then go on at [Put your games in](#put-your-games-in).
 
