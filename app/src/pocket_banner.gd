@@ -63,11 +63,13 @@ func _init(loader: Art) -> void:
 
 func _add_play() -> void:
 	_play_text = Look.label("Open" if game and game.is_system() else "Play", 19, 900, Look.on_accent)
-	_play = Look.pill([Look.glyph(Pad.glyph("accept"), Look.on_accent, Color.WHITE if Look.on_accent == Look.INK else Look.INK), _play_text], 46, Look.c.accent, 10, 24)
+	_play = Look.pill([HintButton.new("accept", Look.on_accent, Color.WHITE if Look.on_accent == Look.INK else Look.INK), _play_text], 46, Look.c.accent, 10, 24)
 	_play.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
 			play.emit())
 	add_child(_play)
+	# A key can be wider than a button.
+	_play.minimum_size_changed.connect(_place)
 
 
 ## Takes on another accent colour.

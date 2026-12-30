@@ -4,7 +4,7 @@ description: The buttons, the keys and touch, and how to change what the extra b
 order: 3
 ---
 
-Uchii is made for the controller, but a keyboard and touch work just as well. The hints at the bottom of the screen always show what the buttons do right now.
+Uchii is made for the controller, but a keyboard and touch work just as well. The hints at the bottom of the screen always show what the buttons do right now. While you use a keyboard, they show its keys instead, until you press something on the controller.
 
 ## Buttons and keys
 
@@ -59,6 +59,8 @@ The buttons on screen look like those of the controller you use. If Uchii guesse
 | **PlayStation** | Cross, circle, square, triangle, L1, R2 |
 | **Nintendo** | The letters where Nintendo has them, L, ZR |
 | **Steam Deck** | A, B, X, Y, L1, R2 |
+
+Use a keyboard, and the hints show its keys, whatever you chose here. What is about the controller itself keeps its buttons.
 
 Tick **In colour** there to give them the colours of the real ones. These pages use the names of an Xbox controller.
 

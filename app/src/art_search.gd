@@ -49,7 +49,8 @@ func _ready() -> void:
 func hints() -> Array:
 	if _at >= 0:
 		return [["back", "Back to letters"], ["accept", "Show its artwork"]]
-	return [["back", "Close"], ["options", "Delete"], ["page_left", "Clear"], ["accept", "Type"]]
+	# With a keyboard Enter is for the results: the letters are typed.
+	return [["back", "Close"], ["options", "Delete"], ["page_left", "Clear"], ["menu", "First result"] if KeyHints.on else ["accept", "Type"]]
 
 
 func _empty() -> void:
@@ -115,6 +116,9 @@ func press(action: String) -> void:
 				closed.emit()
 		"options": _erase()
 		"page_left": _set_text("")
+		"menu":
+			if not _rows.is_empty():
+				_go(0)
 		"search": closed.emit()
 
 
@@ -122,8 +126,8 @@ func typed(text: String) -> bool:
 	if text == "\b":
 		_erase()
 	elif text == "\n":
-		if not _rows.is_empty():
-			_go(0)
+		# Enter goes to the results, and there it chooses.
+		press("menu" if _at < 0 else "accept")
 	else:
 		_type(text)
 	return true

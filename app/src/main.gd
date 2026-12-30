@@ -172,7 +172,7 @@ func _ready() -> void:
 	_pad.wrote.connect(_on_text)
 	_pad.can_hold = _can_hold
 	_pad.held.connect(_on_hold)
-	_pad.icons_changed.connect(_build)
+	_pad.icons_changed.connect(_show_buttons)
 	for s: String in ["move", "pick", "back"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://sounds/%s.wav" % s)
@@ -583,7 +583,7 @@ func _hints(list: Array) -> HBoxContainer:
 	for h: Array in list:
 		var one := HBoxContainer.new()
 		one.add_theme_constant_override("separation", 8)
-		one.add_child(Look.glyph(Pad.glyph(h[0])))
+		one.add_child(HintButton.new(h[0]))
 		if h[1] != "":
 			one.add_child(Look.label(h[1], 17, 800, Look.c.muted))
 		one.gui_input.connect(func(e: InputEvent) -> void:
@@ -660,6 +660,13 @@ func _show_focus() -> void:
 		h.queue_free()
 	var row := _hints(hints)
 	_hints_right.add_child(row)
+
+
+## Another controller, or the keyboard: only what names a button changes. The
+## page, the banner with its trailer and what is held stay.
+func _show_buttons() -> void:
+	get_tree().call_group(HintButton.GROUP, "show_button")
+	_show_focus()
 
 
 ## The game that A starts here, or the system it opens, or null.
@@ -1292,7 +1299,7 @@ func _control_rows() -> Array:
 	var rows := []
 	if _buttons.is_here():
 		rows.append(["own", "game-controller", Handheld.title(_buttons.device()), ButtonsPage.value(_buttons.how), {"opens": true}])
-	rows.append(["swap_confirm", "swap", "Confirm in Uchii with", "%s button (%s)" % ["Right" if Prefs.read("controls/swap_confirm") else "Bottom", Pad.word("accept")]])
+	rows.append(["swap_confirm", "swap", "Confirm in Uchii with", "%s button (%s)" % ["Right" if Prefs.read("controls/swap_confirm") else "Bottom", Pad.button_word("accept")]])
 	rows.append(["icons", "circles-four", "Button icons", ButtonIcons.NAMES[ButtonIcons.chosen()], {"opens": true}])
 	if OS.get_name() == "Linux":
 		rows.append(["fast", "fast-forward", "Fast forward in emulated games", SpeedUp.words(_fast_buttons(), _hold_names()), {"opens": true}])

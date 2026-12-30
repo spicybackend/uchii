@@ -37,7 +37,8 @@ func _init(games: Array[Game], art: Art, text := "") -> void:
 func hints() -> Array:
 	if _at >= 0:
 		return [["back", "Back to letters"], ["accept", "Go to game"]]
-	return [["back", "Close"], ["options", "Delete"], ["menu", "First result"], ["accept", "Type"]]
+	# With a keyboard Enter is for the result: the letters are typed.
+	return [["back", "Close"], ["options", "Delete"], ["menu", "First result"]] + ([] if KeyHints.on else [["accept", "Type"]])
 
 
 func refresh() -> void:

@@ -46,7 +46,7 @@ func _init() -> void:
 	load("res://tests/epic_tests.gd").new(self).run()
 	load("res://tests/report_tests.gd").new(self).run()
 	load("res://tests/button_tests.gd").new(self).run()
-	load("res://tests/input_tests.gd").new(self).run()
+	await load("res://tests/input_tests.gd").new(self).run()
 	load("res://tests/pointer_tests.gd").new(self).run()
 	load("res://tests/game_mode_tests.gd").new(self).run()
 	await load("res://tests/shortcut_tests.gd").new(self).run()
@@ -894,3 +894,4 @@ func holding() -> void:
 	pad._input(InputEventMouseButton.new())
 	eq(meant[0], 1, "a click does")
 	pad.free()
+	KeyHints.on = false

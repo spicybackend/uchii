@@ -52,6 +52,7 @@ func _init(g: Game, grid: SteamGrid, art: Art, border := false) -> void:
 		_tabs.append(BORDER)
 		# Without a key it is the only page with something on it.
 		_tab = 0 if Accounts.has("steamgriddb") else _tabs.size() - 1
+	add_to_group(HintButton.GROUP)
 	_ask()
 	refresh()
 
@@ -413,6 +414,18 @@ func _mark() -> void:
 			b.border_color = Look.c.line
 			b.set_border_width_all(6)
 		_cells[i].add_theme_stylebox_override("panel", b)
+	_say()
+	if _at < _cells.size() and is_inside_tree():
+		_scroll.ensure_control_visible.call_deferred(_cells[_at])
+
+
+## The line above the pictures names a button too.
+func show_button() -> void:
+	if not _needs_key() and _found.get(_part()) is Array and _found[_part()].is_empty():
+		_say()
+
+
+func _say() -> void:
 	var found: Array = _found[_part()]
 	var with := SteamGrid.match_of(_game)
 	var other: String = "" if with.is_empty() else with[1]
@@ -427,5 +440,3 @@ func _mark() -> void:
 		_note.text = "%d to choose from" % found.size() + (", for “%s”" % other if other != "" else "")
 	else:
 		_note.text = "%d of %d, by %s" % [_at, found.size(), found[_at - 1].by] if found[_at - 1].by != "" else "%d of %d" % [_at, found.size()]
-	if _at < _cells.size() and is_inside_tree():
-		_scroll.ensure_control_visible.call_deferred(_cells[_at])

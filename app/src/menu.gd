@@ -34,6 +34,7 @@ func _init(title: String, fill: Callable, show_tiles := false, note: Variant = "
 	_fill = fill
 	_show_tiles = show_tiles
 	_note = note
+	add_to_group(HintButton.GROUP)
 	refresh()
 	resized.connect(_fit)
 
@@ -118,7 +119,9 @@ func refresh() -> void:
 		text.clip_text = true
 		text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		row.add_child(_two_lines(text, more.below) if more.has("below") else text)
-		row.add_child(Look.label(_items[i][3], 19, 700, Look.c.muted))
+		var value := Look.label(_items[i][3], 19, 700, Look.c.muted)
+		value.name = "Value"
+		row.add_child(value)
 		if more.has("buttons"):
 			row.add_child(_buttons(more.buttons))
 		if more.has("opens"):
@@ -140,6 +143,13 @@ func refresh() -> void:
 		_rows.append(p)
 	_mark()
 	_fit()
+
+
+## A value can name a button, and that is a key now, or the other way round.
+func show_button() -> void:
+	var now: Array = _fill.call()
+	for i in _rows.size() if now.size() == _rows.size() else 0:
+		_rows[i].find_child("Value", true, false).text = now[i][3]
 
 
 func _two_lines(text: Label, below: String) -> Control:

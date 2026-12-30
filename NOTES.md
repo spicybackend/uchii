@@ -85,13 +85,17 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
   - Downloads are made with Godot's debug template (`build.sh`). The release one says nothing about most mistakes in scripts, or crashes on them. Speed is the same, memory about 10 MB more.
   - Sentry looks up the city from the sender's address even when it does not keep the address. Each report brings `user.geo` along to stop that, and the project has a rule that removes it (Security & Privacy). Look at a real one in Sentry after changing this.
   - A crash is found in the log at the next start, by Godot's own words "Program crashed". Being ended by Steam leaves no such words. Not tried on Windows.
-- **Button icons** (`button_icons.gd`, `controls/icons`): one table of names by place, for four kinds of controller. `Pad` tells it when another controller is used, and the screen is built again only if the kind changes.
+- **Button icons** (`button_icons.gd`, `controls/icons`): one table of names by place, for four kinds of controller. `Pad` tells it when another controller is used, and the hints are drawn again only if the kind changes.
   - Godot 4.8 and its SDL3 number face buttons by place, on Nintendo pads too: `JOY_BUTTON_A` is the bottom one, printed B. SDL also turns round what Steam sends with "Use Nintendo Button Layout", Steam's default. If the player turned that off in Steam, A and B, and X and Y, come out the wrong way round.
   - Behind Steam Input SDL reads the file in `SteamVirtualGamepadInfo` and gives the real controller's name and maker. Godot reads them once, when the controller connects.
   - InputPlumber can pretend to be another controller, a DualSense for example. Automatic then shows that one.
   - In the quick settings over a game the keys come from the handheld itself, so Automatic is Xbox there, or Steam Deck on one.
   - In colour (`controls/icons_colour`) they are all on `Look.c.button`, a dark button, whatever they are drawn on. A Switch and a Steam Deck have no colours: theirs are from the Super Famicom and the first Steam Controller.
   - Not tried with real PlayStation or Nintendo controllers, or on a Steam Deck.
+- **Keys instead of buttons** (`key_hints.gd`): once a keyboard is used, every hint shows its key, taken from `Pad.KEYS`: the first one there for an action is the one shown. It goes before `controls/icons`, which is about controllers, and A and B traded does not trade Enter and Esc.
+  - `Pad` decides. Only keys that do something in Uchii count, and typed letters. F13 to F16 are the handheld's own buttons (`ButtonMap`) and count as the controller. Over a game nothing counts, as the controller comes as keys there, nor for 1.5 s after. Nor does a key within 0.25 s of a press on the controller: Steam's desktop layout can send both.
+  - Weak spot: a button that the player mapped to a key in Steam looks like a keyboard until the next press on the controller. Nothing in the event tells the two apart.
+  - What names a button joins the group `HintButton.GROUP` and has `show_button`. `Pad.icons_changed` only calls that, so the page, the banner and its trailer stay. For what is about the controller itself use `Pad.button_word` or `ButtonIcons`, never `Pad.word`.
 - Holding confirm opens the menu of a tile, holding X moves it: where that can be, the button counts when it is let go (`Pad.can_hold`).
 - Continue playing (`resume`): Uchii notes itself what it started (`home/last_started`), because Steam writes that down late.
 - Keys: `phone_link.gd` is a tiny web page, `accounts.gd` the file. RetroAchievements wants its key in the address, so `web.gd` never logs addresses.

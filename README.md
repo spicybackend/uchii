@@ -128,7 +128,7 @@ Save the pictures below, then in Steam on the desktop:
 
 Touch works too: drag to scroll, tap to choose, tap again to play, hold for a menu. After **Move**, drag the tile or tap where it belongs. If your hands expect A and B the other way round, swap them in **Settings > Controls**.
 
-The table has the names of an Xbox controller. On screen you see those of the controller you use: Xbox, PlayStation, Nintendo or Steam Deck. If Uchii guesses wrong, choose them in **Settings > Controls > Button icons**.
+The table has the names of an Xbox controller. On screen you see those of the controller you use: Xbox, PlayStation, Nintendo or Steam Deck. If Uchii guesses wrong, choose them in **Settings > Controls > Button icons**. While you use a keyboard, you see its keys instead.
 
 <details>
 <summary><b>The two extra buttons on a Legion Go</b></summary>

@@ -11,6 +11,20 @@ func _init(runner: SceneTree) -> void:
 func run() -> void:
 	sticks()
 	sticks_over_a_game()
+	keys_do_what_they_say()
+	who_is_used()
+	# From here on nodes have to be in the tree.
+	await t.process_frame
+	caps()
+	pages_about_buttons()
+	over()
+
+
+func over() -> void:
+	KeyHints.on = false
+	ButtonIcons._seen = ""
+	Prefs.remove("controls/swap_confirm")
+	Prefs.remove("controls/icons")
 
 
 func tilt(axis: JoyAxis, to: float) -> InputEventJoypadMotion:
@@ -106,3 +120,162 @@ func sent_by(map: String, stick: String, way: String) -> Array:
 		if block.contains("name: %s\n        direction: %s\n" % [stick, way]):
 			out.append(block.get_slice("keyboard: ", 1).strip_edges())
 	return out
+
+
+# ---- the keyboard
+
+
+func key(code: Key, down := true, letter := 0) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.physical_keycode = code
+	e.unicode = letter
+	e.pressed = down
+	return e
+
+
+func button(which: JoyButton, down := true) -> InputEventJoypadButton:
+	var e := InputEventJoypadButton.new()
+	e.button_index = which
+	e.pressed = down
+	return e
+
+
+## Every hint names the key that does it, also with A and B traded: that is
+## about the controller.
+func keys_do_what_they_say() -> void:
+	var says := {"accept": "Enter", "back": "Esc", "menu": "Tab", "quick": "F1", "options": "F2", "search": "F3", "page_left": "PgUp", "page_right": "PgDn", "bigger": "+", "smaller": "-"}
+	t.eq(says.keys().all(func(action: String) -> bool: return Pad.PLACES.has(action)) and says.size() == Pad.PLACES.size(), true, "every action has a key")
+	for swapped: bool in [false, true]:
+		for icons: String in ["auto", "playstation"]:
+			Prefs.write("controls/swap_confirm", swapped)
+			Prefs.write("controls/icons", icons)
+			KeyHints.on = true
+			for action: String in says:
+				t.eq(Pad.glyph(action), "key:" + says[action], "the key for " + action)
+				var pad := Pad.new()
+				var got := []
+				pad.pressed.connect(func(a: String) -> void: got.append(a))
+				pad._input(key(KeyHints.key_of(action)))
+				t.eq(got, [action], "and it does that, swapped: %s" % swapped)
+				pad.free()
+			t.eq([Pad.word("options"), Pad.word("page_left"), Pad.button_word("options")], ["F2", "Page Up", "Square" if icons == "playstation" else "X"], "in a sentence")
+	Prefs.write("controls/icons", "xbox")
+	t.eq(Pad.button_word("accept"), "B", "which button confirms is about the controller")
+	over()
+
+
+## A handheld must never show keys because of its own buttons.
+func who_is_used() -> void:
+	var pad := Pad.new()
+	var said := []
+	pad.icons_changed.connect(func() -> void: said.append(KeyHints.on))
+	for code: Key in [KEY_F13, KEY_F14, KEY_F15, KEY_F16, KEY_F24, KEY_PAUSE, KEY_VOLUMEUP, KEY_VOLUMEDOWN, KEY_VOLUMEMUTE, KEY_STANDBY, KEY_MENU, KEY_MEDIAPLAY, KEY_LAUNCH0, KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_CAPSLOCK, KEY_F5, KEY_INSERT, KEY_UNKNOWN]:
+		pad._input(key(code))
+		pad._input(key(code, false))
+		t.eq(KeyHints.on, false, "%s is no keyboard" % OS.get_keycode_string(code))
+		pad._keys_from = 0
+	pad._input(key(KEY_1, true, 49))
+	t.eq(KeyHints.on, false, "a number does nothing on the home screen")
+	for with: String in ["ctrl_pressed", "alt_pressed", "meta_pressed"]:
+		var e := key(KEY_TAB)
+		e.set(with, true)
+		pad._input(e)
+		t.eq(KeyHints.on, false, "a shortcut of the system says nothing: " + with)
+	pad.release()
+	for e: InputEventKey in [key(KEY_LEFT), key(KEY_ENTER), key(KEY_F2), key(KEY_G, true, 103), key(KEY_KP_ADD)]:
+		pad._input(e)
+		t.eq(KeyHints.on, true, "%s is one" % OS.get_keycode_string(e.keycode))
+		for other: InputEvent in [InputEventMouseMotion.new(), InputEventMouseButton.new(), InputEventScreenTouch.new(), tilt(JOY_AXIS_RIGHT_X, 0.3), tilt(JOY_AXIS_LEFT_Y, -0.2), button(JOY_BUTTON_A, false), key(KEY_VOLUMEUP)]:
+			pad._input(other)
+			t.eq(KeyHints.on, true, "%s changes nothing" % other.get_class())
+		pad._input([button(JOY_BUTTON_A), tilt(JOY_AXIS_RIGHT_X, 0.9), tilt(JOY_AXIS_LEFT_X, -0.9), key(KEY_F14), button(JOY_BUTTON_DPAD_UP)][said.size() / 2])
+		t.eq(KeyHints.on, false, "the controller brings the buttons back at once")
+		pad._keys_from = 0
+	t.eq(said, [true, false, true, false, true, false, true, false, true, false], "said once for each change")
+	pad.release()
+	pad._input(button(JOY_BUTTON_A))
+	pad._input(key(KEY_ENTER))
+	t.eq(KeyHints.on, false, "a key at the same moment comes from Steam, for that button")
+	pad._keys_from = 0
+	pad.writing = true
+	pad._input(key(KEY_1, true, 49))
+	t.eq(KeyHints.on, true, "a number in the search")
+	pad._use_keys(false)
+	pad.keys_only = true
+	for code: Key in [KEY_UP, KEY_DOWN, KEY_F15, KEY_F16, KEY_ENTER]:
+		pad._input(key(code))
+	t.eq(KeyHints.on, false, "over a game the controller sends keys")
+	pad.keys_only = false
+	pad._input(key(KEY_UP))
+	t.eq(KeyHints.on, false, "and for a moment after")
+	pad._keys_from = 0
+	pad.keys_only = false
+	pad._input(key(KEY_UP))
+	t.eq(KeyHints.on, true, "but not after any other window")
+	pad.free()
+	over()
+
+
+## A key is drawn in the colours it gets, and a hint follows by itself.
+func caps() -> void:
+	Prefs.write("controls/icons_colour", true)
+	var hint := HintButton.new("bigger", Color.RED, Color.BLUE)
+	t.root.add_child(hint)
+	KeyHints.on = true
+	t.call_group(HintButton.GROUP, "show_button")
+	t.eq([hint.get_child_count(), hint.get_child(0).get_child(0) is TextureRect], [1, true], "plus is a sign")
+	t.eq((hint.get_child(0).get_theme_stylebox("panel") as StyleBoxFlat).bg_color, Color.RED, "the colours of a controller are not for keys")
+	hint.free()
+	var font := Look.font(900)
+	for action: String in Pad.PLACES:
+		var cap := Look.glyph(Pad.glyph(action))
+		t.eq([cap.get_combined_minimum_size().y, cap.get_combined_minimum_size().x <= 62], [KeyHints.TALL, true], "as tall as a button, and short: " + action)
+		t.eq(Array(KeyHints.short(action).split("")).all(func(c: String) -> bool: return font.has_char(c.unicode_at(0))), true, "can be drawn: " + action)
+		cap.free()
+	Prefs.remove("controls/icons_colour")
+	over()
+
+
+## What is about the controller keeps its buttons, and Enter in a search is for
+## the results.
+func pages_about_buttons() -> void:
+	KeyHints.on = true
+	Prefs.write("controls/icons", "xbox")
+	var m := UchiiMenu.new("x", func() -> Array: return [["a", "circle", "Xbox", "", {"buttons": "xbox"}], ["b", "circle", "Move", "Or hold " + Pad.word("options")]])
+	t.root.add_child(m)
+	var labels := func() -> Array: return m.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	t.eq([labels.call().has("LB"), labels.call().has("Or hold F2")], [true, true], "samples of buttons stay, a hint is a key")
+	var row: Control = m._rows[1]
+	m._at = 1
+	KeyHints.on = false
+	t.call_group(HintButton.GROUP, "show_button")
+	t.eq([labels.call().has("Or hold X"), m._rows[1] == row, m._at], [true, true, 1], "only the words change")
+	m.free()
+	var fast := {"how": "hold", "with": "view", "button": "rt"}
+	KeyHints.on = true
+	t.eq(SpeedUp.reminder(fast, SpeedUp.names([], false), false), "Hold View and press RT to fast forward", "so does fast forward")
+	var no_games: Array[Game] = []
+	var art := Art.new()
+	var s := SearchLayer.new(no_games, art)
+	t.eq(s.hints().any(func(h: Array) -> bool: return h[1] == "Type"), false, "Enter types nothing in the search")
+	KeyHints.on = false
+	t.eq(s.hints()[-1], ["accept", "Type"], "A does")
+	s.free()
+	art.free()
+	var grid := SteamGrid.new()
+	var a := ArtSearch.new(grid, "moss", false)
+	var chosen := []
+	a.chosen.connect(func(id: int, _name: String) -> void: chosen.append(id))
+	a._found = [[7, "Moss", ""], [8, "Moss 2", ""]]
+	a._show()
+	KeyHints.on = true
+	t.eq(a.hints()[-1], ["menu", "First result"], "the key for the results")
+	a.press("menu")
+	a.move(Vector2i.DOWN)
+	t.eq([a._at, a.hints()[-1]], [1, ["accept", "Show its artwork"]], "on the second one")
+	a.typed("\n")
+	t.eq(chosen, [8], "Enter chooses it")
+	a.free()
+	grid.free()
+	over()

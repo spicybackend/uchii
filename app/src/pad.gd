@@ -13,13 +13,19 @@ signal meant
 signal held(action: String)
 ## Letters from a keyboard. "\b" deletes.
 signal wrote(text: String)
-## Another kind of controller is used now, with other names on its buttons.
+## Another kind of controller is used now, with other names on its buttons, or
+## the keyboard, or the controller again.
 signal icons_changed
 
 const FIRST := 0.36
 const AGAIN := 0.085
 ## How long until a press counts as holding.
 const HOLD := 0.45
+## Seconds without the controller until a key can be one of a keyboard: Steam
+## can send keys for the buttons too, at the same moment.
+const APART := 0.25
+## The same after the panel over a game: its map may still be loaded.
+const APART_FROM_GAME := 1.5
 const ON := 0.55
 const OFF := 0.35
 
@@ -35,10 +41,13 @@ const PLACES := {
 }
 ## What ButtonMap makes of the two extra buttons.
 const EXTRA := {KEY_F13: "quick", KEY_F14: "menu", KEY_F15: "accept", KEY_F16: "back"}
+## The first one for each action is the one the hints show, see KeyHints.
 const KEYS := {
 	KEY_ENTER: "accept", KEY_SPACE: "accept", KEY_ESCAPE: "back", KEY_BACKSPACE: "back", KEY_TAB: "menu",
 	KEY_PAGEUP: "page_left", KEY_PAGEDOWN: "page_right", KEY_EQUAL: "bigger", KEY_MINUS: "smaller",
 	KEY_F1: "quick", KEY_F2: "options", KEY_F3: "search",
+	# Where the same signs are on other keyboards, and beside the numbers.
+	KEY_PLUS: "bigger", KEY_KP_ADD: "bigger", KEY_KP_SUBTRACT: "smaller", KEY_KP_ENTER: "accept",
 }
 const KEY_WAYS := {KEY_LEFT: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_UP: Vector2i.UP, KEY_DOWN: Vector2i.DOWN}
 const PAD_WAYS := {
@@ -63,18 +72,31 @@ var _down_for := 0.0
 ## Set while there is a text to type into: letters win over shortcuts.
 var writing := false
 ## Set where ButtonMap turns the whole controller into keys.
-var keys_only := false
+var keys_only := false:
+	set(on):
+		if keys_only and not on:
+			_keys_from = Time.get_ticks_msec() + int(APART_FROM_GAME * 1000)
+		keys_only = on
+## From then on a key is one of a keyboard, in milliseconds.
+var _keys_from := 0
 ## The controller used last.
 var _device := -1
 
 
-## What is on the button for `action`, for Look.glyph.
+## What is on the button for `action`, or on its key, for Look.glyph.
 static func glyph(action: String) -> String:
+	if KeyHints.on:
+		return KeyHints.mark(action)
 	return ExtraButtons.mark(action) if action in ["menu", "quick"] else ButtonIcons.mark(PLACES[_swapped(action)])
 
 
 ## The same button in words.
 static func word(action: String) -> String:
+	return KeyHints.word(action) if KeyHints.on else button_word(action)
+
+
+## The one on the controller, for what is about the controller.
+static func button_word(action: String) -> String:
 	return ExtraButtons.word(action) if action in ["menu", "quick"] else ButtonIcons.word(PLACES[_swapped(action)])
 
 
@@ -111,6 +133,25 @@ func _use(device: int) -> void:
 		icons_changed.emit()
 
 
+func _note_controller() -> void:
+	_keys_from = maxi(_keys_from, Time.get_ticks_msec() + int(APART * 1000))
+	_use_keys(false)
+
+
+## The keyboard is used, or the controller again.
+func _use_keys(on: bool) -> void:
+	if on != KeyHints.on:
+		KeyHints.on = on
+		icons_changed.emit()
+
+
+## Only keys that do something here come this far, so not the volume, or Shift
+## alone. Over a game they come from the controller.
+func _note_key(e: InputEventKey) -> void:
+	if e.pressed and not keys_only and not KeyHints.is_shortcut(e) and Time.get_ticks_msec() >= _keys_from:
+		_use_keys(true)
+
+
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouse or e is InputEventScreenTouch or e is InputEventScreenDrag:
 		used.emit()
@@ -121,6 +162,8 @@ func _input(e: InputEvent) -> void:
 		return
 	# A stick at rest is never quite still, so only a real push counts.
 	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) >= ON):
+		if not e is InputEventJoypadButton or e.pressed:
+			_note_controller()
 		_use(e.device)
 	if e is InputEventJoypadButton:
 		if PAD_WAYS.has(e.button_index):
@@ -128,12 +171,17 @@ func _input(e: InputEvent) -> void:
 		elif BUTTONS.has(e.button_index):
 			_button("b%d" % e.button_index, _swapped(BUTTONS[e.button_index]), e.pressed)
 	elif e is InputEventKey and EXTRA.has(e.physical_keycode):
+		# From the handheld's own buttons, see ButtonMap.
+		if e.pressed:
+			_note_controller()
 		if not e.echo:
 			_button("k%d" % e.physical_keycode, _swapped(EXTRA[e.physical_keycode]), e.pressed)
 	elif e is InputEventKey and e.pressed and _write(e):
 		used.emit()
 		meant.emit()
 	elif e is InputEventKey and not e.echo:
+		if KEY_WAYS.has(e.keycode) or KEYS.has(e.keycode):
+			_note_key(e)
 		if KEY_WAYS.has(e.keycode):
 			_hold("k%d" % e.keycode, KEY_WAYS[e.keycode] if e.pressed else Vector2i.ZERO)
 		elif KEYS.has(e.keycode):
@@ -217,6 +265,7 @@ func _write(e: InputEventKey) -> bool:
 		text = "\n"
 	if text == "" or (not writing and (e.echo or e.unicode < 65 or KEYS.has(e.keycode))):
 		return false
+	_note_key(e)
 	wrote.emit(text)
 	return true
 

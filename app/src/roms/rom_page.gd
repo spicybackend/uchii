@@ -214,7 +214,7 @@ func refresh() -> void:
 	head.add_child(title)
 	var state := _library.state_of(system)
 	if state[0] not in ["ready", "some"]:
-		var b := Look.pill([Look.glyph(Pad.glyph("menu"), Look.on_accent, Look.c.accent), Look.label(state[1], 18, 900, Look.on_accent)], 46, Look.c.accent, 14, 22)
+		var b := Look.pill([HintButton.new("menu", Look.on_accent, Look.c.accent), Look.label(state[1], 18, 900, Look.on_accent)], 46, Look.c.accent, 14, 22)
 		b.size_flags_vertical = SIZE_SHRINK_CENTER
 		on_tap(b, func() -> void: fix.emit(system))
 		head.add_child(b)

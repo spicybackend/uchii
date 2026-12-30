@@ -14,6 +14,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - A game of several discs that you download shows once, and you can change the disc while you play.
 - A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. Drag with a finger, and the hand comes along until you let go. It hides when you go on with the controller or the keyboard.
 - The right stick moves too, just like the left one, so one hand is enough to browse and choose.
+- Use a keyboard, and the hints show its keys instead of the controller's buttons: **Enter**, **Esc**, **F2** and so on. The next press on the controller brings the buttons back.
 - Go straight to Uchii: turn on **Settings > Open Uchii when Game Mode starts**, and Steam opens it for you each time. It is off at first.
 - **Settings > Controls > Buttons on your Legion Go** shows your own handheld with its special buttons, and what each one opens in Uchii and in games. Press one, and it lights up. Go to **As built** or **Swapped** to see what it would change before you choose it. The Legion Go 2, Legion Go S, ROG Ally and ROG Xbox Ally have their own drawing too, and other handhelds a plain one.
 - **Settings > Controls > Reset controls** puts all controls back to how they were at first, after asking you. **Reset these buttons** does the same for the buttons on your handheld alone.
@@ -35,6 +36,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
+- Changing to another kind of controller no longer starts the trailer on the home screen again.
+- With a keyboard, **Enter** now chooses the result you are on when you search SteamGridDB, and the **+** key works on every keyboard, beside the numbers too.
 - Fetching a RetroArch core for more than a minute no longer sends you back to the home screen, with the game opening by itself later.
 - A full device no longer leaves empty covers and pictures behind. Uchii fetches those from before again.
 - The RetroAchievements widget no longer asks you to add an account you have already added.
