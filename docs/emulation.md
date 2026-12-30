@@ -118,11 +118,18 @@ Saves of one emulator may not work in another.
   - If the game itself has saved since then, it starts as usual, so that nothing newer is lost. The state is still there, in **Load state**.
   - To begin from the start, choose **Restart** in the quick settings.
   - It does not work for Dreamcast, Mega CD and Saturn, where games can share one save.
-- **Fast forward** with two buttons: hold **View** and **RT**, or, where Uchii's quick settings open over games, the button for those and **RT**. In **Settings > Controls > Fast forward in emulated games** you press the buttons you want instead, or choose that pressing them turns it on and off.
+- **Fast forward** with two buttons: hold **View** and **RT**, or, where Uchii's quick settings open over games, the button for those and **RT**. In **Settings > Controls > Shortcuts in emulated games** you press the buttons you want instead, or choose that pressing them turns it on and off.
   - It works in RetroArch, PCSX2, Dolphin, PPSSPP and melonDS, with Uchii's settings for them.
   - A short press of the quick settings button still opens the quick settings. On a Legion Go it is the right Legion button, or Menu when they are swapped.
-  - **Speed** on the same page goes from 1.25x to 3x, or **Fastest**. It works in RetroArch, PCSX2, PPSSPP and melonDS, from the next start of a game. Dolphin always goes as fast as it can. On **Fastest** Uchii sets nothing, so a speed you chose in the emulator counts, and PCSX2 keeps to its own 2x.
+  - **Speed** on the page **Fast forward** in there goes from 1.25x to 3x, or **Fastest**. It works in RetroArch, PCSX2, PPSSPP and melonDS, from the next start of a game. Dolphin always goes as fast as it can. On **Fastest** Uchii sets nothing, so a speed you chose in the emulator counts, and PCSX2 keeps to its own 2x.
   - In melonDS it is always RT alone. Game Boy games in Gambatte speed up with RT alone too.
+- **Save and load with two buttons:** hold the same button as for fast forward and press **X** to save or **Y** to load. You can choose others on the same page.
+  - It is always the slot that the quick settings show. PCSX2 has its own, which you choose in its menu.
+  - It works in RetroArch, Dolphin, melonDS and PCSX2, with Uchii's settings for them.
+  - Where you hold **View** or **Menu** it is off at first, because the game sees those presses too.
+  - RetroArch saves or loads when you let go of the held button, and keeps the other presses from the game. In the others it happens at once, and the game sees X or Y as well.
+  - Loading this way does not ask first. **Undo load** in the quick settings takes it back in Dolphin and melonDS, and RetroArch's menu has **Save States > Undo Load State**. PCSX2 has nothing for that.
+  - The state you replace is kept once: in `saves/<system>/replaced` for RetroArch and melonDS. Dolphin calls it `lastState.sav`, PCSX2 adds `.backup`.
 - **RetroArch's own menu** opens when you press both sticks in.
 - What you change inside an emulator stays. Uchii only sets the folders and the controller again.
 

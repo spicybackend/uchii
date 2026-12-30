@@ -79,9 +79,15 @@ Use a keyboard, and the hints show its keys, whatever you chose here. What is ab
 
 Tick **In colour** there to give them the colours of the real ones. These pages use the names of an Xbox controller.
 
-## Fast forward
+## Shortcuts in emulated games
 
-Two buttons together speed up an emulated game: on a Legion Go in Game Mode the **right Legion button** and **RT**, elsewhere **View** and **RT**. In **Settings > Controls > Fast forward in emulated games > Buttons** you press the ones you want instead, and **Speed** there sets how fast it goes, see [Playing emulated games](/docs/emulated-play/#fast-forward).
+| Hold and press | On a Legion Go in Game Mode | Elsewhere |
+|---|---|---|
+| Fast forward | **Right Legion** and **RT** | **View** and **RT** |
+| Save a state | **Right Legion** and **X** | Off until you turn it on |
+| Load it | **Right Legion** and **Y** | Off until you turn it on |
+
+**Settings > Controls > Shortcuts in emulated games** has them all. **Button to hold** is the same for the three. Open one of the others to turn it off, or to press the buttons you want instead. How they work in each emulator: [saving and loading](/docs/emulated-play/#with-two-buttons) and [fast forward](/docs/emulated-play/#fast-forward).
 
 ## The extra buttons on a Legion Go
 
@@ -106,7 +112,7 @@ Your own button map comes back when Uchii closes. If Uchii stops by accident, a 
 | **Quick settings in games** | **Uchii's**, **Steam's** | Which quick settings open in a game. Shows only in Game Mode |
 | **Reset these buttons** | | Puts these three back to how they were at first |
 
-Each starts on the first choice. “In games” is for games you start from Uchii: in others, the buttons open Steam's menus. In emulated games a short press opens the quick settings, because holding the same button is for [fast forward](#fast-forward).
+Each starts on the first choice. “In games” is for games you start from Uchii: in others, the buttons open Steam's menus. In emulated games a short press opens the quick settings, because holding the same button is for [shortcuts](#shortcuts-in-emulated-games).
 
 If the page says that Uchii could not set the buttons, InputPlumber did not take the change. Uchii tries again every few seconds.
 
@@ -130,11 +136,11 @@ Others show a plain handheld without lines, and call them **System button 1** an
 | **Left Legion** | Uchii's quick settings | The game's View |
 | **Right Legion** | Uchii's menu | The game's Menu |
 
-Shortcuts move along: to fast forward, hold **Menu** and press **RT**. The hints on screen show the buttons that really do it. Another controller you connect is not swapped, so there it is **View** and **RT**.
+Shortcuts move along: to fast forward, hold **Menu** and press **RT**, and to save, **Menu** and **X**. The hints on screen show the buttons that really do it. Another controller you connect is not swapped, so there it is **View** and **RT**.
 
 ## Start again
 
-**Settings > Controls > Reset controls** puts everything about the controls back to how it was at first: the buttons on your handheld, the button that confirms, the button icons and fast forward. It asks first.
+**Settings > Controls > Reset controls** puts everything about the controls back to how it was at first: the buttons on your handheld, the button that confirms, the button icons and the shortcuts in emulated games. It asks first.
 
 ## Next
 

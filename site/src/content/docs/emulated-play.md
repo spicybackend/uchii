@@ -27,6 +27,27 @@ What each emulator can do from there:
 
 States are apart from the saves the game makes itself.
 
+### With two buttons
+
+You can do the same without opening the quick settings: hold the button you also [fast forward](#fast-forward) with, and press another one.
+
+| Hold it and press | What happens |
+|---|---|
+| **X** | Saves a state |
+| **Y** | Loads it, without asking first |
+
+It always uses the slot that the quick settings show, and the emulator says on screen what it did. It works in RetroArch, Dolphin, melonDS and PCSX2. PCSX2 has a slot of its own, which you choose in its menu.
+
+- **On a handheld where the quick settings open over games** it is on from the start.
+- **With View or Menu as the button to hold** it is off at first, because the game sees those presses too. Turn it on in **Settings > Controls > Shortcuts in emulated games**, under **Save state** and **Load state**.
+- **RetroArch** saves or loads when you let go of the button you hold. Until then it keeps the other buttons from the game. In the other emulators it happens at once, and the game notices the X or Y too.
+- Presses within a second count once, and nothing happens while the last one is still going on.
+
+### Loaded or saved by mistake?
+
+- **Loaded:** in Dolphin and melonDS, choose **Undo load** in the quick settings. In RetroArch, open **RetroArch menu** there, then **Save States > Undo Load State**. Both only work until you load again or close the game. PCSX2 cannot undo a load.
+- **Saved:** the state that was in the slot before is kept once. In RetroArch, **Save States > Undo Save State** brings it back while the game runs. After that, it is a file in `~/.local/share/uchii/saves`, in the folder `replaced` of the system. melonDS has it there too.
+
 ### Go straight back to where you were
 
 Turn on **Settings > Emulated games > Start at your last saved state**. A game in RetroArch then starts at the state you saved last from the quick settings. It is off at first.
@@ -45,14 +66,15 @@ Hold the button that opens [quick settings over a game](/docs/quick-settings/#ov
 | The same, with the Legion buttons [swapped](/docs/controls/#with-the-swap-on) | **Menu** | **RT** |
 | Anywhere else, or with another controller | **View** | **RT** |
 
-Over a game, the quick settings say which buttons it is. To change them, open **Settings > Controls > Fast forward in emulated games**:
+Over a game, the quick settings say which buttons it is. To change them, open **Settings > Controls > Shortcuts in emulated games**. **Button to hold** there counts for saving and loading too, and **Fast forward** has the rest:
 
 | Setting | Choices | What it does |
 |---|---|---|
 | **Fast forward** | **While held**, **On and off**, **Off** | Keep the buttons down, or press them once to start and once to stop |
 | **Buttons** | | Hold the first button you want and press the second. The first can be View, Menu or the quick settings button, the second RT, RB, LB, A, B, X or Y |
 | **Speed** | **Fastest**, **1.25x**, **1.5x**, **2x**, **2.5x**, **3x** | How fast the game runs meanwhile, see below |
-| **Use the usual buttons** | | Goes back to those in the table above. Shows only after you changed them |
+
+**Use the usual buttons** on the page before puts all three shortcuts back to how they were at first. It shows only after you changed something. One button cannot do two things: Uchii tells you when another shortcut has it already.
 
 A change counts from the next time you start a game. A button that opens Steam's menu in games cannot be used, and Uchii tells you when you press one.
 

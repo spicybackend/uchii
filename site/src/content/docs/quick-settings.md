@@ -43,16 +43,19 @@ Over a game it holds **Volume**, **Brightness**, **Sleep** and **Close game**, a
 
 ### Emulated games
 
-Over an emulated game there are rows for what the emulator can do. All of them are there in RetroArch, and some in the others:
+Over an emulated game there are rows for what the emulator can do. RetroArch has nearly all of them, and the others some:
 
 | Row | What it does |
 |---|---|
 | **Save slot** | Left and right choose where to save and load |
 | **Save state** | Keeps the game exactly as it is now |
 | **Load state** | Goes back to it, after asking once more |
+| **Undo load** | Goes back to where you were before you loaded, in Dolphin and melonDS. Shows after you loaded a state |
 | **Fast forward** | **On** or **Off** |
 | **Restart game** | Starts it from the beginning, after asking once more |
 | **RetroArch menu** | The emulator's own menu, with its name |
+
+Below them it says which buttons do this [without the panel](/docs/emulated-play/#with-two-buttons).
 
 More in [Playing emulated games](/docs/emulated-play/).
 
