@@ -68,8 +68,8 @@ static func clear(game: Game) -> void:
 	for f in DirAccess.get_files_at(first.get_base_dir()) if DirAccess.dir_exists_absolute(first.get_base_dir()) else PackedStringArray():
 		var path := first.get_base_dir() + "/" + f
 		if f.begins_with(first.get_file()) and is_lead(path):
-			DirAccess.remove_absolute(path)
-			if WindowsEmulators.is_here():
+			# While it is still there, the note has to say that it is ours.
+			if DirAccess.remove_absolute(path) == OK and WindowsEmulators.is_here():
 				DirAccess.remove_absolute(_note_of(path))
 
 

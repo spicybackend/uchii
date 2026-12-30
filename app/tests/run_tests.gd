@@ -278,6 +278,10 @@ func launcher() -> void:
 	eq(line.call(game("epic", "Quail"), "none"), "xdg-open " + url, "Heroic with no command of its own")
 	for bad: String in ["", "..", "a/b", "620; rm", "a&runner=x", "a b", ".hidden", "a\nb", "a\n"]:
 		eq(Launcher.launch(game("epic", bad)), 0, "refused id: " + bad)
+	var was := OS.get_environment("UCHII_START")
+	OS.set_environment("UCHII_START", "off")
+	eq(Launcher.launch(steam), -1, "the tests start no game")
+	OS.set_environment("UCHII_START", was)
 
 
 func heroic() -> void:

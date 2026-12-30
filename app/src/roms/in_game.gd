@@ -159,8 +159,10 @@ static var _one_by_one := Mutex.new()
 ## when nothing was saved. For a worker.
 static func save_in(door_: String, game: Game, from: int, to: int) -> int:
 	_one_by_one.lock()
-	_go(door_, from, to)
 	var file := state_file("retroarch", game, to)
+	# Not before: a load can still have something else in that slot.
+	StateBefore.keep(file)
+	_go(door_, from, to)
 	var others := _states(game).filter(func(f: String) -> bool: return f not in [file, file + ".png"])
 	var was := {file: _stamp(file)}
 	_lock(others, true)
@@ -237,34 +239,41 @@ static func load_closed(door_: String, game: Game, at: int) -> void:
 ## changed that, so loading could bring back the wrong state and cost progress.
 ## For a moment all slots with a state, and the one where we think it is, hold
 ## the one that is wanted. `tidy` brings the others back if we end in between.
+## When `wanted` is not there, none hold one, so RetroArch says so itself.
 static func _load_in_place(load_it: Callable, game: Game, wanted: String, at: int) -> void:
 	var here := state_file("retroarch", game, at)
 	var all := _states(game).filter(func(f: String) -> bool: return not f.ends_with(".png") and not f.ends_with(ASIDE))
 	if all == [wanted] and wanted == here:
 		load_it.call()
 		return
-	var good := true
+	var is_there := FileAccess.file_exists(wanted)
+	var needs_mark := is_there and here not in all
+	# One that could not come back last time is the only one there is.
+	var good := not (all + [here]).any(func(f: String) -> bool: return FileAccess.file_exists(f + ASIDE))
 	var moved := []
 	for f: String in all:
-		good = good and not FileAccess.file_exists(f + ASIDE) and DirAccess.rename_absolute(f, f + ASIDE) == OK
+		good = good and DirAccess.rename_absolute(f, f + ASIDE) == OK
 		if good:
 			moved.append(f)
-	var from := wanted + ASIDE if wanted in all else wanted
-	var held: Array = all if here in all else all + [here]
-	if here not in all:
+	if good and needs_mark:
 		# An empty one says that there was none, see `_come_back`.
-		good = good and SafeFile.write_text(here + ASIDE, "")
-	for f: String in held:
+		good = SafeFile.write_text(here + ASIDE, "")
+		moved.append(here)
+	var from := wanted + ASIDE if wanted in all else wanted
+	var held := {}
+	for f: String in moved if is_there else []:
 		good = good and DirAccess.copy_absolute(from, f) == OK
+		if good:
+			held[f] = _stamp(f)
 	if good and load_it.call():
 		OS.delay_msec(2000)
-	for f: String in held:
-		# Never one that is still the player's own.
-		if f in moved or f not in all:
-			DirAccess.remove_absolute(f)
-	_come_back(moved)
-	if here not in all:
-		DirAccess.remove_absolute(here + ASIDE)
+	for f: String in moved:
+		if FileAccess.file_exists(f) and good and _stamp(f) != held.get(f, []):
+			# The player saved there meanwhile, in RetroArch itself.
+			StateBefore.take(f + ASIDE, f)
+			continue
+		DirAccess.remove_absolute(f)
+		_come_back([f])
 
 
 static func _go(door_: String, from: int, to: int) -> void:

@@ -132,11 +132,12 @@ static func _pcsx2(s: Start) -> PackedStringArray:
 
 
 ## A controller of another kind than before has other names for its buttons, see
-## SpeedUp.dolphin_names. What the player chose stays. Uchii 0.4.0 wrote SDL's
-## names for all.
+## SpeedUp.dolphin_names. What the player chose stays. SDL's names are there from
+## Uchii 0.4.0, and from a first start without a controller, which names none.
 static func _dolphin_moved(file: String, section: String, keys: Array, pad: String) -> Dictionary:
 	var out := {}
-	var before := str(EmulatorFiles.read(file, section, "Device"))
+	var device: Variant = EmulatorFiles.read(file, section, "Device")
+	var before := "SDL/" if device == null else str(device)
 	var now := SpeedUp.dolphin_pad(pad).begins_with("XInput/")
 	if pad != "" and before.begins_with("SDL/" if now else "XInput/"):
 		for key: String in keys:
