@@ -364,6 +364,7 @@ func loading_by_keys(g: Game) -> void:
 	SafeFile.write_text(file.call(4) + InGame.ASIDE, "")
 	for slot: int in [2, 4]:
 		t.put(file.call(slot), "closed")
+	InGame._note(g, "closed".md5_text())
 	InGame.tidy(g)
 	t.eq([[2, 3, 4].map(read), DirAccess.get_files_at(file.call(2).get_base_dir()).size()], [["two", "three", ""], 2], "all is put back at the next start, and no slot is left over")
 	# The game ends during it and starts again: that waits for the worker.
@@ -399,6 +400,26 @@ func loading_by_keys(g: Game) -> void:
 	InGame._load_in_place(saves, g, base + "/closed", 4)
 	t.eq([[2, 3, 4].map(read), FileAccess.get_file_as_string(StateBefore.file(file.call(2)))], [["new two", "three", "new four"], "two"], "what the player saves meanwhile stays, and what it replaced is kept")
 	t.eq(DirAccess.get_files_at(file.call(2).get_base_dir()).size(), 3, "and nothing else is left")
+	# The place for the replaced one is taken, by a folder with something in it.
+	var blocked := StateBefore.file(file.call(2))
+	DirAccess.remove_absolute(blocked)
+	t.put(blocked + "/x", "x")
+	InGame._load_in_place(func() -> bool:
+		t.put(file.call(2), "newest two")
+		return false, g, file.call(3), 3)
+	var aside: String = file.call(2) + InGame.ASIDE
+	t.eq([read.call(2), FileAccess.get_file_as_string(aside)], ["newest two", "new two"], "when the old one cannot go anywhere, both stay")
+	InGame.tidy(g)
+	t.eq([read.call(2), FileAccess.get_file_as_string(aside)], ["newest two", "new two"], "also at the next start")
+	t.wipe(blocked)
+	InGame.tidy(g)
+	t.eq([read.call(2), FileAccess.get_file_as_string(blocked), FileAccess.file_exists(aside), InGame._loading()], ["newest two", "new two", false, {}], "until it can")
+	# Uchii ended while the player had just saved.
+	DirAccess.rename_absolute(file.call(3), file.call(3) + InGame.ASIDE)
+	t.put(file.call(3), "newest three")
+	InGame._note(g, "loaded".md5_text())
+	InGame.tidy(g)
+	t.eq([read.call(3), FileAccess.get_file_as_string(StateBefore.file(file.call(3)))], ["newest three", "three"], "a save is never replaced at the next start")
 	DirAccess.remove_absolute(file.call(4))
 	for slot: int in [2, 3]:
 		DirAccess.remove_absolute(file.call(slot))
@@ -428,6 +449,12 @@ func resuming(g: Game) -> void:
 	t.eq(RomResume.slot_for(WITH, g), -1, "not when the save is gone")
 	RomResume.note(WITH, g, slot)
 	t.eq(RomResume.slot_for(WITH, g), slot, "a game that never saved")
+	t.eq(KeptStart.slot(WITH, g), slot, "and it starts there")
+	DirAccess.make_dir_recursive_absolute(KeptState.file(g).get_base_dir())
+	KeptStart.lead(g, slot, KeptState.file(g))
+	t.eq(KeptStart.slot(WITH, g), -1, "but not with a file left from last time, which would come first")
+	KeptStart.clear(g)
+	t.eq(KeptStart.slot(WITH, g), slot, "until that is gone")
 	t.put(save, "level 1")
 	t.eq(RomResume.slot_for(WITH, g), -1, "until it does")
 	var looked := RomResume.save_of(g)
@@ -483,6 +510,11 @@ func speed_up() -> void:
 		var made := func(name: String, section: String, key: String) -> Variant: return EmulatorFiles.read(s.dir + "/user/Config/" + name, section, key)
 		t.eq([made.call("GCPadNew.ini", "GCPad1", "Device"), made.call("GCPadNew.ini", "GCPad1", "Buttons/A")], ["XInput/0/Gamepad", "`Button A`"], "a controller that comes after the first start")
 		t.eq(made.call("GFX.ini", "Settings", "BorderlessFullscreen"), "True", "our panel can be over its picture")
+		var old := SpeedUp.dolphin_first(false)
+		old["General/Toggle Pause"] = "F11"
+		EmulatorFiles.ini(s.dir + "/user/Config/Hotkeys.ini", {}, {"Hotkeys": old})
+		EmulatorSetup.arguments("dolphin", s)
+		t.eq([made.call("Hotkeys.ini", "Hotkeys", "Device"), made.call("Hotkeys.ini", "Hotkeys", "General/Toggle Pause"), made.call("Hotkeys.ini", "Hotkeys", "General/Stop")], [SpeedUp.DOLPHIN_WINDOWS, "F11", "ESCAPE"], "keys from 0.4.0 are put right, but not the player's own")
 	t.eq(SpeedUp.dolphin(view, "").values()[0], tab, "without a controller only the keyboard")
 	var dir := base + "/fast"
 	t.eq([SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, view), SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, {})], [false, true, true, false], "off is written once, and only after it was on")

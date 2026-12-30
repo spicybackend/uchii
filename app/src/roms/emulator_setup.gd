@@ -195,6 +195,11 @@ static func _dolphin(s: Start) -> PackedStringArray:
 		# From Uchii 0.4.0: no key did anything.
 		var all := SpeedUp.dolphin_first()
 		all.merge(SpeedUp.dolphin({}, ""))
+		var was := SpeedUp.dolphin_first(false)
+		for key: String in was:
+			# What the player chose stays.
+			if EmulatorFiles.read(hotkeys, "Hotkeys", key) not in [null, was[key]]:
+				all.erase(key)
 		EmulatorFiles.ini(hotkeys, {}, {"Hotkeys": all})
 	if SpeedUp.is_due(s.dir, s.fast):
 		EmulatorFiles.ini(hotkeys, {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": SpeedUp.dolphin(s.fast, s.pad)})
