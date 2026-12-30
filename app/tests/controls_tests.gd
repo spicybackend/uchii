@@ -53,7 +53,7 @@ func resetting() -> void:
 	all.sort()
 	covered.sort()
 	t.eq(covered, all, "every choice about the controls goes back")
-	var other := {"controls/icons": "nintendo", "controls/icons_colour": true, "controls/swap_confirm": true, "controls/own_menus": false, "controls/own_in_games": false, "controls/swap_legion": true, "controls/fast_how": "toggle", "controls/fast_with": "menu", "controls/fast_button": "a"}
+	var other := {"controls/icons": "nintendo", "controls/icons_colour": true, "controls/swap_confirm": true, "controls/own_menus": false, "controls/own_in_games": false, "controls/swap_legion": true, "controls/fast_how": "toggle", "controls/fast_with": "menu", "controls/fast_button": "a", "controls/fast_speed": 2.0}
 	for key: String in other:
 		Prefs.write(key, other[key])
 	Prefs.write("sound/on", false)

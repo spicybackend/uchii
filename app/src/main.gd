@@ -1338,6 +1338,7 @@ func _fast_rows() -> Array:
 		var usual := SpeedUp.usual(_has_quick_button())
 		if [c.with, c.button] != [usual.with, usual.button]:
 			rows.append(["usual", "arrow-counter-clockwise", "Use the usual buttons", SpeedUp.words(usual, _hold_names())])
+	rows.append(FastSpeed.row())
 	return rows
 
 
@@ -1347,6 +1348,7 @@ func _fast_picked(id: String) -> void:
 			var all := SpeedUp.HOW.keys()
 			Prefs.write("controls/fast_how", all[(all.find(Prefs.read("controls/fast_how")) + 1) % all.size()])
 		"usual": ControlsReset.run(ControlsReset.FAST_BUTTONS)
+		"speed": FastSpeed.choose_next()
 		"buttons":
 			_buttons.learning = true
 			var l := ShortcutLayer.new(_hold_names(), _has_quick_button(), _fast_buttons())
