@@ -16,15 +16,24 @@ Uchii is made for the controller, but a keyboard and touch work just as well. Th
 | <kbd class="glyph">B</kbd> | <kbd>Escape</kbd> | Back |
 | <kbd class="glyph">X</kbd> | <kbd>F2</kbd> | The same menu: move, achievements, artwork, or change a widget |
 | <span class="glyphs" aria-hidden="true"><kbd class="glyph">X</kbd></span> Hold X | Hold <kbd>F2</kbd> | Pick up a game or widget to move it |
-| <kbd class="glyph">Y</kbd> | <kbd>F3</kbd><span class="key-or"><span class="visually-hidden">,</span> or just type</span> | Search |
+| <kbd class="glyph">Y</kbd> | <kbd>F3</kbd><span class="key-or"><span class="visually-hidden">,</span> or just type</span> | Search. On the page of a system: what it still needs |
 | <kbd class="glyph wide">LT</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RT</kbd> | <kbd>+</kbd><span class="visually-hidden">, </span><kbd>-</kbd> | Bigger, smaller. On the page of a system: whole or square covers |
-| <kbd class="glyph wide">LB</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RB</kbd> | <kbd>Page Up</kbd><span class="visually-hidden">, </span><kbd>Page Down</kbd> | Skip a screenful. On the page of a system: the letter before or after |
+| <kbd class="glyph wide">LB</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RB</kbd> | <kbd>Page Up</kbd><span class="visually-hidden">, </span><kbd>Page Down</kbd> | Skip a screenful. On the page of a system: the letter before or after. In the settings: the group before or after |
 | <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="list-bold"></i></kbd></span> Menu, left Legion button | <kbd>Tab</kbd> | Menu and settings |
 | <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="copy-bold"></i></kbd></span> View, right Legion button | <kbd>F1</kbd> | [Quick settings](/docs/quick-settings/) |
 
 Press up from the top row to reach the status bar, and **A** there to open [Activity](/docs/quick-settings/#activity).
 
 <kbd>Space</kbd> also works as <kbd>Enter</kbd>, and <kbd>Backspace</kbd> as <kbd>Escape</kbd>.
+
+## In the settings
+
+The groups are on the left, and the rows of the one you are on are on the right.
+
+- **Right** or **A** goes into the rows. **B** goes back to the groups, and from there closes the settings.
+- **Left** and **right** change a value that stands between two arrows. On every other row, **left** goes back to the groups.
+- **LB** and **RB** go to another group from anywhere.
+- An orange number or dot shows where something waits for you.
 
 ## Mouse and trackpad
 

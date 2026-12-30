@@ -1,9 +1,17 @@
 class_name SystemStatus
 ## The clock and the battery.
 
+const PREF := "look/clock_24"
 
+
+## The time as the player wants it: "7:05 pm" or "19:05".
 static func clock(t: Dictionary) -> String:
-	return "%d:%02d %s" % [(t.hour + 11) % 12 + 1, t.minute, "am" if t.hour < 12 else "pm"]
+	return digits(t) if Prefs.read(PREF) else "%s %s" % [digits(t), "am" if t.hour < 12 else "pm"]
+
+
+## The same without am and pm, for a clock that has no room for it.
+static func digits(t: Dictionary) -> String:
+	return "%02d:%02d" % [t.hour, t.minute] if Prefs.read(PREF) else "%d:%02d" % [(t.hour + 11) % 12 + 1, t.minute]
 
 
 ## Where Linux describes the hardware; another folder in tests.

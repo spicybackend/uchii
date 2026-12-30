@@ -78,7 +78,7 @@ Volume, brightness, sleep and quick settings over a game are Linux only for now.
 
 ### Update or remove
 
-Run the same lines again to update, or replace the folder on Windows. Your settings stay.
+Run the same lines again to update, or replace the folder on Windows. Your settings stay. **Settings > Help and about** tells you when there is a new version, if you ask it to.
 
 To remove it on Linux, run `~/.local/lib/uchii/uninstall.sh`. Add `--all` to remove your settings too. The saves of your ROM games stay unless you also add `--saves`.
 
@@ -120,9 +120,9 @@ Save the pictures below, then in Steam on the desktop:
 | B | Escape | Back |
 | X | F2 | The same menu: move, achievements, artwork, or change a widget |
 | Hold X | Hold F2 | Move a game or widget |
-| Y | F3, or just type | Search |
+| Y | F3, or just type | Search. On the page of a system: what it still needs |
 | LT, RT | +, - | Bigger, smaller. On the page of a system: square or whole covers |
-| LB, RB | Page Up, Page Down | Skip a screenful. On the page of a system: the letter before or after |
+| LB, RB | Page Up, Page Down | Skip a screenful. On the page of a system: the letter before or after. In the settings: the group before or after |
 | Menu, left Legion button | Tab | Menu and settings |
 | View, right Legion button | F1 | Quick settings |
 
@@ -146,7 +146,7 @@ Put your ROMs in `~/Emulation/roms` or `~/ROMs`, on the device or a card, and op
 
 ## Accounts
 
-You need none. To add one, open **Settings > Accounts** and scan the code with a phone on the same Wi-Fi, then paste your key there.
+You need none. To add one, open it in **Settings > Games and accounts** and scan the code with a phone on the same Wi-Fi, then paste your key there.
 
 - **SteamGridDB** for more covers: [get a key](https://www.steamgriddb.com/profile/preferences/api)
 - **RetroAchievements** for your points and progress: [get a key](https://retroachievements.org/settings)
@@ -161,7 +161,8 @@ Uchii has no account, no ads and no tracking.
 - With ROMs it also **fetches** covers from libretro's picture server, which sees the names of the games in the systems you open. You can turn that off. RetroArch's cores come from libretro and emulators from Flathub, only when you start or install one. Borders made by the community come from GitHub, only when you open the page to choose one.
 - It **reads** your ROMs and BIOS files, and never changes or deletes those you put there. If you connect your own RomM server, it **writes** the games you download into your ROM folders, never over a file that is there. It **deletes** one of them only when you choose **Remove download**, and only if the file has not changed since.
 - From that server it **fetches** the list of your games, their covers and the games you download. Nobody else is asked, and nothing on the server is changed.
-- It **sends** a report when something breaks only if you say so: one at a time, or always, in **Settings > Problems and reports**. A report has the version, your device, the controllers and what went wrong. It leaves out names of games, files and people. Reports go to [Sentry](https://sentry.io), which is told not to keep your IP address or look up where you are.
+- It asks GitHub for the newest version of Uchii only when you choose that, or now and then if you turn on **Check by itself**. It never installs one by itself.
+- It **sends** a report when something breaks only if you say so: one at a time, or always, in **Settings > Help and about > Problems and reports**. A report has the version, your device, the controllers and what went wrong. It leaves out names of games, files and people. Reports go to [Sentry](https://sentry.io), which is told not to keep your IP address or look up where you are.
 - Your **keys** stay on your computer, readable only by you, and go only to the service they are for.
 - Settings, art and logs are in `~/.local/share/uchii`, or `%APPDATA%\uchii` on Windows.
 

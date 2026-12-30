@@ -1,0 +1,13 @@
+class_name SettingsDesk
+extends RefCounted
+## All groups of settings, in the order they show in. main.gd opens the page.
+
+var controls: ControlSettings
+var help: HelpSettings
+var groups: Array[SettingsGroup] = []
+
+
+func _init(tools: SettingsTools, buttons: ButtonMap, roms: RomLibrary, rom_menus: RomMenus, romm: RommLibrary, news: NewVersion, reports: Reports) -> void:
+	controls = ControlSettings.new(tools, buttons)
+	help = HelpSettings.new(tools, news, reports)
+	groups = [LookSettings.new(tools), HomeSettings.new(tools), GameSettings.new(tools, romm), EmulatedSettings.new(tools, roms, rom_menus), controls, SoundSettings.new(tools), help]

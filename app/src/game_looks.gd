@@ -10,6 +10,8 @@ const PARTS := {"stores": "Steam and Epic", "roms": "Emulated games"}
 var open := Callable()
 ## Whether a game with this key is still there.
 var has := Callable()
+## Whether the player hides where a game is from: then it is no news.
+var is_hidden := func(_g: Game) -> bool: return false
 
 var _activity: Activity
 ## `{ part: { key or path: true } }`, without a part that was never looked at:
@@ -52,7 +54,7 @@ func done(part: String, games: Array[Game], last := true) -> void:
 		for g in games:
 			# With another answer for its folder a file is another game by key, but
 			# not a new one. A download from the player's server was told already.
-			if not was.has(g.key()) and not was.has(g.path) and RommRecord.of(g).is_empty():
+			if not was.has(g.key()) and not was.has(g.path) and RommRecord.of(g).is_empty() and not is_hidden.call(g):
 				_new.append(g)
 	_before[part] = now
 	if not last:

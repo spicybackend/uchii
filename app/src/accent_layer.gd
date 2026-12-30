@@ -22,6 +22,7 @@ var _title: Label
 
 func _init() -> void:
 	super()
+	shows_home = true
 	_at = maxi(0, _names.find(Themes.read("accent")))
 	var c := Themes.custom()
 	_custom = {"hue": c.h, "strength": c.s, "brightness": c.v}

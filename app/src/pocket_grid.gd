@@ -25,6 +25,8 @@ var facts := WidgetFacts.new()
 var now := Time.get_datetime_dict_from_system()
 var rows := 2
 var places := HomePlaces.new()
+## The keys of games that are hidden, and keep their places.
+var hidden_keys: Array = []
 ## One of GameSort.ALL, or "own" for the places above.
 var sort_by := GameSort.OWN
 var sort_flipped := false
@@ -121,7 +123,7 @@ func _keys() -> Array[String]:
 
 
 func _arranged(at: Dictionary, flow: Array[int]) -> HomeLayout:
-	return HomeLayout.arrange(_keys(), widgets, rows, _fit, at, flow, held if held is HomeWidget else null)
+	return HomeLayout.arrange(_keys(), widgets, rows, _fit, at, flow, held if held is HomeWidget else null, hidden_keys)
 
 
 ## The cell of every game as it is now.

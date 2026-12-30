@@ -11,6 +11,10 @@ const SIDE := 480.0
 
 ## Covers the whole screen: the home screen behind it is hidden.
 var covers := false
+## Shows what it does on the home screen, so nothing else is in between.
+var shows_home := false
+## Has room for the status pill in its corner. Up from its top leads there.
+var has_pill := false
 
 
 func _init() -> void:
@@ -44,6 +48,23 @@ func hints() -> Array:
 
 ## Draws itself again, after the theme or a value changed.
 func refresh() -> void:
+	pass
+
+
+# ---- only with the status pill
+
+
+func is_at_top() -> bool:
+	return false
+
+
+## The player is on the pill, so nothing here has the ring.
+func rest(_on: bool) -> void:
+	pass
+
+
+## Leaves `wide` free for the pill.
+func leave_room(_wide: float) -> void:
 	pass
 
 

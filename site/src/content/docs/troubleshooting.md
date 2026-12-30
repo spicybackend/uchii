@@ -19,8 +19,9 @@ Uchii never replaces art you chose yourself, so if you set a picture for it befo
 
 Uchii shows what is installed in Steam, and Epic games installed with the Epic Games Launcher or Heroic.
 
-- **None of them is here yet**: open one of them once and sign in. Then choose **Settings > Look for games again**.
+- **None of them is here yet**: open one of them once and sign in. Then choose **Settings > Games and accounts > Look for games again**.
 - **No games installed yet**: install one in any of them, then choose **Look for games again**.
+- **Your games are hidden**: turn their store on again in **Settings > Games and accounts**.
 - **Emulated games are missing**: see [Where Uchii looks](/docs/emulated/#where-uchii-looks). A game may also wait under **Settings > Emulated games > Which system are these for?**
 
 New games show up when you come back to Uchii. **Look for games again** says how many it found.
@@ -49,7 +50,7 @@ Steam keeps only some of them on your device: the newest, and a few still to get
 
 ## A key is not accepted
 
-Uchii says this only when the service itself refused the key, not when you are offline. Open **Settings > Accounts** and check that you copied the whole key. For RetroAchievements you need both your user name and your Web API key. See [Accounts](/docs/accounts/).
+Uchii says this only when the service itself refused the key, not when you are offline. Open **Settings > Games and accounts** and check that you copied the whole key. For RetroAchievements you need both your user name and your Web API key. See [Accounts](/docs/accounts/).
 
 ## An emulated game does not start where I saved
 
@@ -81,7 +82,7 @@ On Linux, Uchii itself is in `~/.local/lib/uchii`.
 
 The quickest way is in Uchii itself:
 
-1. Open **Settings > Problems and reports > Report a problem**, and choose what it is about.
+1. Open **Settings > Help and about > Problems and reports > Report a problem**, and choose what it is about.
 2. Read what it says. Names of games, files and people are left out.
 3. Choose **Send**. You need no account. Or scan the code with your phone to open it on GitHub, where you can say more.
 
