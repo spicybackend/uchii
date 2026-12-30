@@ -65,10 +65,16 @@ var _romm := RommLibrary.new()
 var _romm_covers := RommCovers.new(_romm.api)
 var _romm_download := RommDownload.new(_romm)
 var _romm_menus: RommMenus
+var _saves := RommSaves.new(_romm)
+var _saves_menus := SavesMenus.new(_saves, _open_menu_of, func() -> void: _drop(_layers[-1]), _refresh_menu)
+var _saves_feed: SavesFeed
 ## What is here or on the server changed, and the screen does not show it yet.
 var _is_stale := false
 var _rom_menus: RomMenus
 var _player := RomPlayer.new()
+var _closing_news: ClosingNews
+## Uchii ends as soon as the game has.
+var _is_leaving := false
 var _installer := FlatpakInstall.for_here()
 var _covers := RomCovers.new()
 var _activity := Activity.new()
@@ -122,6 +128,7 @@ func _ready() -> void:
 	_rows = clampi(Prefs.read("home/rows"), 1, 3)
 	_read_widgets()
 	_places = HomePlaces.read(Prefs.read("home/places"))
+	get_tree().auto_accept_quit = false
 	add_child(_art)
 	add_child(_download)
 	add_child(_xbox_art)
@@ -158,7 +165,7 @@ func _ready() -> void:
 	_rom_menus.look_again = func(words: Callable) -> void:
 		_looks.ask(["roms"], words)
 		_roms.look()
-	_settings = SettingsDesk.new(_settings_tools(), _buttons, _roms, _rom_menus, _romm, _news, _reports)
+	_settings = SettingsDesk.new(_settings_tools(), _buttons, _roms, _rom_menus, _romm, _news, _reports, _saves_menus)
 	_settings.help.after_reset = _all_reset
 	_player.fast_buttons = _settings.controls.fast_buttons
 	add_child(_covers)
@@ -174,9 +181,12 @@ func _ready() -> void:
 	_installer.done.connect(func(_what: String, _problem: String) -> void: _roms.look())
 	_player.library = _roms
 	add_child(_player)
+	_follow_saves()
 	_player.says.connect(func(text: String) -> void:
 		if _starting:
 			_starting.say(text))
+	_closing_news = ClosingNews.new(_activity, _player)
+	_roms.looked.connect(_player.catch_up.unbind(1))
 	_player.failed.connect(_rom_failed)
 	_player.ended.connect(func() -> void:
 		if state in [STARTING, PLAYING]:
@@ -272,6 +282,7 @@ func _game_under_panel() -> Dictionary:
 
 func _notification(what: int) -> void:
 	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST: _leave()
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
 			_pad.release()
 			if _grid:
@@ -1042,11 +1053,13 @@ func _ask_to_quit(next: Game) -> void:
 				_player.quit_game()
 			else:
 				_start_rom(next)
-	, false, "Save in the game first if you want to go on from there.")
+	, false, {"yes": "Uchii saves where you are first.", "maybe": "Uchii saves where you are first, if the emulator can."}.get(_player.promise(), "Save in the game first if you want to go on from there."))
 
 
 ## Back to Uchii before the game showed: it ends too.
 func _leave_start() -> void:
+	if _saves.skip():
+		return
 	if _started.store == "rom":
 		_player.quit_game()
 	_go_home()
@@ -1060,6 +1073,7 @@ func _back_to_front() -> void:
 
 
 func _rom_failed(text: String) -> void:
+	_saves.did_not_start(_player.game)
 	if state in [STARTING, PLAYING]:
 		_go_home()
 	_open_menu_of(_player.game.plain_title() + " did not start", func() -> Array: return [
@@ -1109,6 +1123,18 @@ func _close_game() -> void:
 	if _closer >= 0 and not WorkerThreadPool.is_task_completed(_closer):
 		return
 	_closer = WorkerThreadPool.add_task(GameCloser.close)
+
+
+## Closes Uchii. A game that would be saved is closed first. Any other goes on
+## without Uchii, as ending it would cost the player something.
+func _leave() -> void:
+	if _is_leaving or not _player.is_running() or _player.promise() == "no":
+		get_tree().quit()
+		return
+	_is_leaving = true
+	_player.ended.connect(get_tree().quit)
+	_player.failed.connect(get_tree().quit.unbind(1))
+	_player.quit_game()
 
 
 func _go_home() -> void:
@@ -1233,7 +1259,7 @@ func _open_menu() -> void:
 		["arrange", "sort-ascending", "Sort games", ""],
 		["quick", "sliders-horizontal", "Quick settings", ""],
 		["settings", "gear-six", "Settings", ""],
-		["quit", "sign-out", "Close Uchii", ""],
+		["quit", "sign-out", "Close Uchii", {"yes": "Saves your game first", "maybe": "Closes your game too"}.get(_player.promise(), "")],
 	], _menu_picked)
 
 
@@ -1255,7 +1281,9 @@ func _menu_picked(id: String) -> void:
 			_drop_all()
 			_open_quick()
 		"settings": _open_settings()
-		"quit": get_tree().quit()
+		"quit":
+			_drop_all()
+			_leave()
 
 
 # ---- settings
@@ -1373,6 +1401,7 @@ func _open_accounts(on := "") -> void:
 		if service == "steamgriddb":
 			_change_covers()
 		elif service == "romm":
+			_saves.server_changed()
 			if Accounts.has("romm"):
 				_romm.start_over()
 			else:
@@ -1437,6 +1466,9 @@ func _open_game_menu(g: Game, at_home: bool) -> void:
 		if g.store == "rom":
 			rows.append(["emulator", "stack", "Start with", Emulators.name_of(RomPlayer.choice_for(g, _roms))])
 		rows.append(artwork)
+		var saves := _saves_menus.row(g)
+		if not saves.is_empty():
+			rows.append(saves)
 		if not RommRecord.of(g).is_empty() and not _player.is_running():
 			rows.append(["remove_download", "trash", "Remove download", ""])
 		return rows
@@ -1455,6 +1487,7 @@ func _game_picked(id: String, g: Game) -> void:
 		"emulator": _rom_menus.emulators.choose(g.system, g)
 		"pin": _roms.pin(g, not _roms.is_pinned(g))
 		"remove_download": _romm_menus.remove(g)
+		"saves": _saves_menus.of(g)
 		"achievements": _open(AchievementsLayer.new(g, SteamAchievements.of(g.steam_user, g.id), _art))
 		"artwork":
 			if not Accounts.has("steamgriddb") and not _has_borders(g):
@@ -1589,11 +1622,43 @@ func _follow_look() -> void:
 
 
 func _check_needs() -> void:
-	_activity.need(Needs.list(_roms, _romm_download, _romm.state, {
+	var needs := Needs.list(_roms, _romm_download, _romm.state, {
 		"ask": func(path: String) -> void: _open_settings("emulated", "ask", _rom_menus.ask.bind(path)),
 		"ask_all": _open_settings.bind("emulated", "ask", _rom_menus.unclear), "fix": _open_account, "downloads": _romm_download.resume,
-	}))
+	})
+	needs.append_array(_saves_menus.needs())
+	_activity.need(needs)
 	_refresh_settings()
+
+
+## Saves on the player's RomM server, see RommSaves.
+func _follow_saves() -> void:
+	_saves.library = _roms
+	_saves.is_playing = func() -> bool: return _player.is_running() or _player.is_preparing()
+	_saves_menus.connect_again = _open_account.bind("romm")
+	_saves_feed = SavesFeed.new(_activity, _feed.trouble, _saves, _saves_menus)
+	add_child(_saves)
+	_player.before = func(g: Game, how: String) -> bool:
+		if _starting:
+			_starting.offer("Skip")
+		var may: bool = await _saves.before(g, how)
+		if _starting:
+			_starting.offer()
+		return may
+	_player.held.connect(func() -> void:
+		var g := _player.game
+		_go_home()
+		_saves_menus.ask(g, func(id: String, answer: String) -> void:
+			_saves.answer_with(id, answer)
+			_start_rom(g)
+		, true))
+	# Comes before the game counts as ended, and also for one that Uchii did not
+	# see end.
+	_player.kept.connect(func(g: Game, _choice: String, _files: Dictionary) -> void: _saves.closed(g))
+	_saves.says.connect(func(text: String) -> void:
+		if _starting:
+			_starting.say(text))
+	_saves.changed.connect(_check_needs)
 
 
 ## Nothing disturbs a game: what there is to say waits, and so do the covers.
@@ -1603,6 +1668,7 @@ func _play_quietly(on: bool) -> void:
 	_romm_covers.paused = on
 	_romm_download.paused = on
 	_romm.paused = on
+	_saves.paused = on
 	if on:
 		_news.stop()
 

@@ -182,7 +182,7 @@ func _exit_tree() -> void:
 	if _panel_open:
 		_end_panel()
 	if _listener_id > 0:
-		OS.kill(_listener_id)
+		stop_listening(_listener_id)
 	if _listener:
 		_listener.wait_to_finish()
 	_over = true
@@ -358,6 +358,13 @@ static func is_ours(profile: String) -> bool:
 
 static func is_swapped(profile: String) -> bool:
 	return is_ours(profile) and name_of(profile).ends_with(SWAPPED)
+
+
+## Asks LISTEN_SCRIPT to end, so that it takes along what it started. OS.kill
+## leaves it no time for that: what is left holds the pipe open, and Uchii
+## would wait for it for ever.
+static func stop_listening(pid: int) -> void:
+	OS.execute("kill", ["-TERM", str(pid)])
 
 
 ## Hears the signal, and when another program loads its own map: Bazzite's

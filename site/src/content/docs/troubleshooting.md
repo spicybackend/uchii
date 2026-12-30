@@ -54,7 +54,7 @@ Uchii says this only when the service itself refused the key, not when you are o
 
 ## An emulated game does not start where I saved
 
-**Start at your last saved state** steps aside when the game itself has saved since, so that nothing newer is lost. Your state is still there: choose **Load state** in the quick settings. More in [Playing emulated games](/docs/emulated-play/#go-straight-back-to-where-you-were).
+**Start at your last saved state** has to be turned on first. It steps aside when the game itself has saved since, so that nothing newer is lost. Your state is still there: choose **Load state** in the quick settings. More in [Playing emulated games](/docs/emulated-play/#go-straight-back-to-where-you-were).
 
 ## The buttons on screen are not mine
 

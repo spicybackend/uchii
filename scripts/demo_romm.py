@@ -34,11 +34,15 @@ was asked and changes how it behaves, as do the names after the options:
                     can end in .zip) (gone=ID: its file is lost, delete=ID: it
                     is no longer in the list, which nothing else tells)
   forget=1          empties the list of what was asked
+  and what demo_saves.py knows about saves
 """
 import hashlib, json, os, re, secrets, struct, sys, threading, time, zlib
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlsplit
+
+sys.dont_write_bytecode = True
+import demo_saves
 
 A = "Amber Copper Crystal Dusty Ember Frosty Golden Hidden Ivory Jolly Little Lucky Mellow Midnight Misty Ocean Paper Quiet Rusty Silver Sunny Tiny Velvet Winter".split()
 B = "Bakery Balloon Caravan Castle Comet Dragon Express Falls Garden Harbour Island Kingdom Lantern Meadow Orchard Pirate Quest Racer Rocket Safari Temple Voyage Wizard Workshop".split()
@@ -82,6 +86,10 @@ def md5(file):
     for at in range(0, file["size"], 1 << 24):
         h.update(content(file, at, min(file["size"], at + (1 << 24))))
     return h.hexdigest()
+
+
+def at_saves(path):
+    return re.match(r"/api/(channels|snapshots|saves|states|screenshots)\b", path) is not None
 
 
 def add(platform, name, parts=None, size=4096):
@@ -199,6 +207,8 @@ def change(name, value):
         add_bad()
     elif name == "forget":
         asked.clear()
+    elif name == "wipe":
+        demo_saves.wipe()
     elif name in ("swap", "renew"):
         f = files[int(value)]
         f["other"] = f.get("other", 0) + 7
@@ -211,7 +221,7 @@ def change(name, value):
     elif name == "big":
         add(6, "Enormous (World).chd", size=int(value) * 1000000)
     else:
-        now[name] = value if name in ("version", "redirect") else int(value)
+        now[name] = value if name in ("version", "redirect", "at") else int(value)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -235,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
         if at.path == "/_demo":
             for k, v in q.items():
                 change(k, v)
-            return self.send(200, {"now": now, "asked": asked, "tokens": len(tokens), "codes": [c["user_code"] for c in codes.values()]})
+            return self.send(200, {"now": now, "asked": asked, "tokens": len(tokens), "codes": [c["user_code"] for c in codes.values()]} | ({"saves": demo_saves.told()} if "saves" in q else {}))
         if at.path == "/pair/device":
             code = re.sub("[^A-Z0-9]", "", q.get("user_code", ""))
             return self.send(200, f"<!doctype html><meta name='viewport' content='width=device-width'><title>Stand-in RomM</title><h1>Authorize device</h1><p>Code {code}</p><p><a href='/_demo?approve={code}'>Approve</a></p>", "text/html")
@@ -260,9 +270,10 @@ class Handler(BaseHTTPRequestHandler):
             return None
         if not at.path.startswith(("/api/", "/assets/")):
             return self.send(200, "<!doctype html><title>RomM</title>", "text/html")
+        self.query = parse_qs(at.query)
         return self.api(at.path, q, body)
 
-    do_GET = do_POST = do_DELETE = answer
+    do_GET = do_POST = do_DELETE = do_PATCH = answer
 
     def api(self, path, q, body):
         if path == "/api/heartbeat" and self.command == "GET":
@@ -279,6 +290,11 @@ class Handler(BaseHTTPRequestHandler):
             if self.command != "GET" and "Authorization" not in self.headers:
                 return self.send(403, "CSRF token verification failed", "text/plain; charset=utf-8")
             return self.send(401, {"detail": "Not authenticated"}) if is_new() else self.send(403, {"detail": "Forbidden"})
+        if is_new() and at_saves(path):
+            if now.get("nosaves") or not {"assets.read", "assets.write"} <= set(token["scopes"]):
+                return self.send(403, {"detail": "Forbidden"})
+            demo_saves.answer(self, path, self.query, body, now, files, token["device"])
+            return None
         if self.command == "DELETE":
             if path == f"/api/client-tokens/{token['id']}" and is_new():
                 tokens.pop(self.headers["Authorization"].removeprefix("Bearer "))
@@ -301,7 +317,7 @@ class Handler(BaseHTTPRequestHandler):
     def pair(self, wants):
         if not all(wants.get(k) for k in ("client_device_identifier", "name", "client", "requested_scopes")):
             return self.send(422, {"detail": "Field required"})
-        c = {"user_code": "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(8)), "until": time.time() + now["expires"], "last": 0, "state": "", "scopes": wants["requested_scopes"]}
+        c = {"user_code": "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(8)), "until": time.time() + now["expires"], "last": 0, "state": "", "scopes": wants["requested_scopes"], "device": {"id": hashlib.md5(wants["client_device_identifier"].encode()).hexdigest(), "name": wants["name"]}}
         secret = secrets.token_hex(32)
         codes[secret] = c
         return self.send(201, {"device_code": secret, "user_code": c["user_code"], "verification_path": "/pair/device", "verification_path_complete": "/pair/device?user_code=" + c["user_code"],
@@ -317,8 +333,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(400, {"detail": problem})
         del codes[secret]
         token = "rmm_" + secrets.token_hex(32)
-        tokens[token] = {"id": max((t["id"] for t in tokens.values()), default=0) + 1, "scopes": sorted(c["scopes"])[:1 if now.get("fewer") else None]}
-        out = {"access_token": token, "device_id": secrets.token_hex(16), "scopes": tokens[token]["scopes"], "expires_at": None}
+        tokens[token] = {"id": max((t["id"] for t in tokens.values()), default=0) + 1, "scopes": [s for s in sorted(c["scopes"]) if not (now.get("nosaves") and s.startswith("assets"))][:1 if now.get("fewer") else None], "device": c["device"]}
+        out = {"access_token": token, "device_id": c["device"]["id"], "scopes": tokens[token]["scopes"], "expires_at": None}
         return self.send(200, out | ({"id": tokens[token]["id"]} if is_new() else {}))
 
     def list(self, q):

@@ -7,7 +7,7 @@ const SHORT := {
 	"address": "Not an address", "https": "Needs https", "offline": "Could not be reached", "unsafe": "Not trusted",
 	"moved": "Leads elsewhere", "gate": "Asks for a sign-in", "refused": "Connect it again", "busy": "Busy, try again soon",
 	"old": "Please update RomM", "other": "No RomM there", "broken": "Odd answer", "denied": "Not approved",
-	"expired": "Took too long", "rights": "Needs both rights", "left": "Removed", "left_here": "Removed",
+	"expired": "Took too long", "rights": "Needs more rights", "left": "Removed", "left_here": "Removed",
 }
 const LONG := {
 	"": "Scan the code with your phone and enter the address of your RomM server. You approve Uchii there, so it never sees your password.",
@@ -27,10 +27,12 @@ const LONG := {
 	"broken": "Your server gave an answer Uchii does not understand. Try again, or update RomM.",
 	"denied": "It was not approved on your server. Try again if that was a mistake.",
 	"expired": "It was not approved within ten minutes. Try again.",
-	"rights": "Uchii needs both rights it asks for: to see your systems and to see your games. Try again and leave both on.",
+	"rights": "Uchii needs the rights to see your systems and your games. Try again and leave both on.",
 	"left": "Uchii forgot your server, and its key no longer works there.",
 	"left_here": "Uchii forgot your server. To end its key there too, delete \"Uchii\" in RomM under Client API Tokens.",
 }
+const OK_SAVES := "Uchii can see the games on your server and keep your saves there. It cannot change your games."
+const SAVES_AGAIN := "To keep saves there, connect your server once more: its key may only read games so far. Scan the code and approve Uchii again."
 const AWAY := "It is on your server, not on this device yet."
 const NOT_FOR_US := "Uchii cannot play this kind of file, so there is no use in fetching it."
 const PLAIN := "Your server uses http, so others on your home network could read along."
@@ -41,7 +43,7 @@ const PRIVATE := "Its address and key stay on this device. The page closes when 
 static func found(l: RommLibrary) -> String:
 	var no: Dictionary = l.left_out()
 	if l.count() + no.games + no.names == 0:
-		return LONG.ok
+		return LONG.ok if Accounts.read("romm", "saves") != "yes" else OK_SAVES
 	var out := "Uchii found %s on your server." % _some(l.count(), "game")
 	if l.count_here() > 0:
 		out += " %d of them %s on this device too." % [l.count_here(), "is" if l.count_here() == 1 else "are"]

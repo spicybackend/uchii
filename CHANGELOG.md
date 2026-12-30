@@ -7,6 +7,9 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Added
 
+- Uchii saves where you are when you close a game in RetroArch: from the quick settings, from Uchii's menu, by starting another game or in RetroArch itself. It has a place of its own, so your save slots stay as they are. **Settings > Emulated games > Save when you close a game** turns it off.
+- **Start at your last saved state** now also goes back to where you were when you closed the game, if that is newer. If the game itself has saved since, it still starts as usual, so nothing is lost.
+- Load it by hand too: over a game in RetroArch, go left from the first **Save slot** in the quick settings to **When you closed it**.
 - Hide the games of Steam, Epic Games or Heroic: each has a switch in **Settings > Games and accounts**, with the number of its games. They come back to the same places when you turn it on again.
 - **Settings > Help and about > Look for a new version** tells you whether there is a newer Uchii, what is new in it and how to get it. **Check by itself** looks every day, week or month, and is off until you choose it. Uchii never installs anything by itself.
 - **Settings > Look > Clock** shows the time in 24 hours.
@@ -17,6 +20,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - The games on your RomM server stand among the others on the page of their system, with a small cloud on the cover, and search finds them. Hide them with **Games on your RomM server** in **Settings > Emulated games**.
 - Download a game from your RomM server and play it like any other. A download waits while you play, and goes on where it was after a lost connection, sleep or a restart. **Downloads go to** in **Settings > Emulated games** chooses the folder.
 - **Remove download** in a game's menu frees its space again. Your saves stay, and Uchii only ever removes files it downloaded itself and that have not changed since.
+- Go on with a game on another device: **Keep saves on RomM** in **Settings > Games and accounts** sends the save of a game in RetroArch to your own RomM server after you play, and fetches a newer one before you start. It is off at first, needs RomM 5.5, and asks you to connect your server once more.
+- Your save states go along if you want, so **Start at your last saved state** works on your other device too.
+- When you played on two devices without the server in between, Uchii asks which save you want, and keeps the other one, here and on your server.
+- **Saves** in a game's menu leads to **Earlier saves**: what was there before another save took its place. Go back to one whenever you like.
 - A game of several discs that you download shows once, and you can change the disc while you play.
 - A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. It hides when you go on with a finger, the controller or the keyboard.
 - The ring now follows the mouse or trackpad everywhere, so one click is enough to play, open or choose. The wheel scrolls the home screen, the page of a system and the settings.
@@ -41,6 +48,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Changed
 
+- **Close game** now says that it saves your place first, where it can. Where it cannot, it still warns you that unsaved progress is lost.
+- **Close Uchii** with a game open in RetroArch now saves and closes that game first. Before, it went on running without Uchii.
 - **Settings** is a page of its own now, with groups on the left and their rows on the right. Values change where they are, with left and right, and a line below says what each row does. LB and RB go to the next group. A number shows where something waits for you, and Uchii remembers where you were.
 - On the page of a system, the Menu button opens Uchii's menu, as everywhere else. What the system still needs is on Y there.
 - Uchii has a new icon: the smiling house in blue on a white tile, with the blue ring of the home screen around it. Its cover and banner in Steam match too: start Uchii once after the update, then restart Steam.
@@ -52,6 +61,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
+- A quick press right after Uchii was busy no longer counts as holding the button, or moves two tiles.
+- The orange dot beside the clock sits level with it again.
+- With all rows shown over an emulated game, the quick settings no longer reach into the button hints below.
+- **Close Uchii** no longer leaves Uchii hanging on a handheld with extra buttons, and those buttons are Steam's again right away.
 - A quick tap or click no longer opens the menu of a game while Uchii is busy loading pictures, or when it brings its window to the front.
 - Turning the wheel while a game starts no longer sends you back to the home screen.
 - Changing to another kind of controller no longer starts the trailer on the home screen again.

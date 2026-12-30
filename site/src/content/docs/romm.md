@@ -173,9 +173,9 @@ Your handheld and your phone have to be on the same network as the server.
 1. On Uchii, open **Settings > Games and accounts > RomM** and scan the code with your phone.
 2. Under **RomM**, enter the address you open it with in your browser, such as `192.168.1.50:8080`, and choose **Connect**.
 3. When it says **Found it**, choose **Approve on RomM** and log in there.
-4. RomM shows **Authorize device**, with `platforms.read` and `roms.read`. Leave both on, leave **Token expires in** at **Never**, and choose **Approve**. Uchii says **Connected** a few seconds later, and how many games it found.
+4. RomM shows **Authorize device**, with `platforms.read` and `roms.read`, and two more if you [keep your saves there](#keep-your-saves-there). Leave them on, leave **Token expires in** at **Never**, and choose **Approve**. Uchii says **Connected** a few seconds later, and how many games it found.
 
-You have ten minutes for this. Uchii never sees your password, and with those two rights it can look at your games and fetch them, but change nothing on the server. To cut it off, choose **Remove** on the Accounts screen, or delete Uchii in RomM under **Client API Tokens**.
+You have ten minutes for this. Uchii never sees your password, and with the first two rights it can look at your games and fetch them, but change nothing on the server. To cut it off, choose **Remove** on the Accounts screen, or delete Uchii in RomM under **Client API Tokens**.
 
 | Uchii says | What to do |
 |---|---|
@@ -230,6 +230,48 @@ Turn off **Games on your RomM server** in **Settings > Emulated games**. Uchii s
 | **The file on your server is not the one RomM knows** | Run **Scan** in RomM, then download again |
 | **Uchii cannot play this kind of file** | Uchii has no emulator that takes it, so it does not offer the download |
 
+## Keep your saves there
+
+Play a game on one device and go on with it on another. Turn on **Settings > Games and accounts > Keep saves on RomM**. It is off at first and needs **RomM 5.5 or newer**.
+
+If you connected your server before, Uchii asks you to do that once more, because its key may only read games so far. RomM then lists two more rights, `assets.read` and `assets.write`. Leave all four on. Do the same on each device.
+
+- **After a game**, Uchii sends its save to your server.
+- **Before a game**, it looks for a newer one for up to a few seconds. Press **B** to skip that.
+- **Without the server**, games start as always. What could not be sent waits, and goes when the server is back.
+- **Save states too** sends the state you saved last from the quick settings. With **Start at your last saved state** you go on right where you were. A state only fits the same core, so choose the same one on both devices under **Start with**.
+- **Send and fetch now** does all games at once. Use it before you leave home.
+
+### When you played on both
+
+If both devices went on without the server in between, Uchii asks which save you want before the game starts, with the device and the time of each. **The other one is kept**, on your device and on your server.
+
+### Get an earlier save back
+
+Open the game's menu with **X**, then **Saves > Earlier saves**. Uchii puts a copy there each time another save takes the place of yours, and keeps the last 8 for each game. Going back to one keeps the save you had, too.
+
+RomM has a history as well, on the page of the game. A save you delete there stays on your devices.
+
+### Which games
+
+The game has to be on your server, start in RetroArch with Uchii's settings, and have a save of its own.
+
+| Works | Stays on your device |
+|---|---|
+| NES, SNES, Nintendo 64 | Dreamcast, Mega CD, Saturn, as games share one memory |
+| Game Boy, Color, Advance | Neo Geo, arcade |
+| Master System, Mega Drive, 32X, Game Gear, with the same core on both | DS, 3DS, PSP, PlayStation 2, GameCube, Wii, Wii U |
+| PlayStation, if its memory card has only this game | Games in another emulator than RetroArch |
+
+**Saves** in a game's menu says why one stays, and lets you leave a game out.
+
+| Uchii says | What to do |
+|---|---|
+| **Needs RomM 5.5** | [Update your server](#update-and-back-up) |
+| **Connect your server again** | The key may not keep saves. Scan the code and approve all four rights |
+| **Saves wait for your server** | It does not answer. They go by themselves later, or choose **Try again** in **Activity** |
+| **Save state stays here** | Something in front of your server takes only small files. In nginx that is `client_max_body_size` |
+
 ## Away from home
 
 At home, `http` and the server's number are fine. Uchii does not use plain `http` over the internet, because others could read along. Do not open port 8080 in your router either. Two safe ways:
@@ -249,7 +291,7 @@ docker compose up -d
 
 This stays within RomM 5.5. For a newer one, first read what [its release](https://github.com/rommapp/romm/releases) says, then change the number in `docker-compose.yml`.
 
-What matters most is your `roms` folder: keep a copy of it on another drive. To keep RomM's accounts and lists too, save its database, and the `.env` file with it:
+What matters most is your `roms` folder: keep a copy of it on another drive. If your saves are on the server, copy the `assets` folder too. To keep RomM's accounts and lists too, save its database, and the `.env` file with it:
 
 ```sh
 docker exec romm-db sh -c \

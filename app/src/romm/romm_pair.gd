@@ -2,7 +2,7 @@ class_name RommPair
 extends Node
 ## Connects Uchii to a RomM server without a password: Uchii asks for a code,
 ## the player approves it on their own server, and Uchii gets a key that can
-## only look at games and fetch them.
+## only look at games and fetch them, and keep saves if the player wants that.
 
 signal changed
 ## There is a key now, in Accounts.
@@ -112,6 +112,8 @@ func _try(addresses: Array[String], best: String) -> void:
 
 func _begin(address: String) -> void:
 	var turn := _turn
+	# Only what is needed: more rights would have to be explained.
+	var scopes := RommApi.SCOPES + (RommApi.SAVE_SCOPES if Prefs.read(RommSaves.KEEP) else ([] as Array[String]))
 	_api.pair(address, Accounts.device(), func(how: String, p: Variant) -> void:
 		if turn != _turn:
 			return
@@ -125,7 +127,15 @@ func _begin(address: String) -> void:
 		link = RommApi.page_url(address, p.path)
 		state = "waiting"
 		_next.start(_every)
-		changed.emit())
+		changed.emit()
+	, own_name(), scopes)
+
+
+## What the server calls this device. With two of them the player has to know
+## which save is from which.
+static func own_name() -> String:
+	var name_: String = Handheld.of([], ButtonIcons.model()).name
+	return "Uchii" if name_ == "handheld" else "Uchii on " + name_
 
 
 func _ask() -> void:
@@ -157,6 +167,6 @@ func _take(key: Dictionary) -> void:
 	# Connected again: nobody needs the key from before.
 	if Accounts.has("romm"):
 		_api.sign_out(Accounts.read("romm", "address"), Accounts.read("romm", "token"), Accounts.read("romm", "token_id"), func(_how: String, _what: Variant) -> void: pass)
-	Accounts.write("romm", {"address": _address, "token": key.token, "token_id": key.id})
+	Accounts.write("romm", {"address": _address, "token": key.token, "token_id": key.id, "saves": "yes" if RommSavesApi.may(key.scopes) else "", "device_id": key.device})
 	_end("ok")
 	paired.emit()

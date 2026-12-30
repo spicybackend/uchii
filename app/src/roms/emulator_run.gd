@@ -6,6 +6,8 @@ class_name EmulatorRun
 ## takes it for them.
 const ENDS_WELL := {"SDL_NO_SIGNAL_HANDLERS": "1"}
 const NEEDS_THAT: Array[String] = ["melonds", "azahar"]
+## In milliseconds, for each of the two gentle steps.
+const LONGEST := 30000
 ## What stands around an emulator and is not it.
 const AROUND: Array[String] = ["bwrap", "flatpak", "env", "sh", "prlimit"]
 
@@ -85,11 +87,12 @@ static func _plain(id: String, s: EmulatorSetup.Start) -> PackedStringArray:
 ## Ends an emulator so that it can save: first its window is closed, as the
 ## player would do it, then it is asked to end, and only when it still runs
 ## after that it is stopped for good. Takes a while: call it from a worker.
-## Returns what it took: "closed", "asked" or "stopped".
-static func end(pid: int, seconds := 6.0) -> String:
+## Returns what it took: "closed", "asked" or "stopped". While `writes` says that
+## it still saves something, it gets more time, but never more than LONGEST.
+static func end(pid: int, seconds := 6.0, writes := Callable()) -> String:
 	if WindowsEmulators.is_here():
 		WindowsEmulators.close(pid)
-		if _ends_within(pid, seconds):
+		if _ends_within(pid, seconds, writes):
 			return "closed"
 		WindowsEmulators.close(pid, true)
 		return "stopped"
@@ -99,20 +102,23 @@ static func end(pid: int, seconds := 6.0) -> String:
 	var inside := all.keys().filter(func(p: int) -> bool: return all[p] not in AROUND)
 	if inside.is_empty():
 		inside = all.keys()
-	if XWindows.close(inside) > 0 and _ends_within(pid, seconds):
+	if XWindows.close(inside) > 0 and _ends_within(pid, seconds, writes):
 		return "closed"
 	_signal("TERM", inside)
-	if _ends_within(pid, seconds):
+	if _ends_within(pid, seconds, writes):
 		return "asked"
 	_signal("KILL", family(pid).keys())
 	return "stopped"
 
 
-static func _ends_within(pid: int, seconds: float) -> bool:
-	var until := Time.get_ticks_msec() + int(seconds * 1000)
+static func _ends_within(pid: int, seconds: float, writes: Callable) -> bool:
+	var start := Time.get_ticks_msec()
+	var until := start + int(seconds * 1000)
 	while OS.is_process_running(pid):
 		if Time.get_ticks_msec() > until:
-			return false
+			if not writes.is_valid() or until - start > LONGEST or not writes.call():
+				return false
+			until += 1000
 		OS.delay_msec(100)
 	return true
 

@@ -150,6 +150,8 @@ func _change_mark(kind: String) -> void:
 		return
 	_mark.mouse_filter = MOUSE_FILTER_IGNORE
 	_mark.size = Vector2(MARK, MARK)
+	# Now: the pill may be as wide as it was, and then nothing else moves it.
+	_mark.position = Vector2(GAP, (TALL - MARK) / 2)
 	_mark.pivot_offset = _mark.size / 2
 	add_child(_mark)
 	_mark.modulate.a = 0.0

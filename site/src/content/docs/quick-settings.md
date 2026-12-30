@@ -55,7 +55,7 @@ Over an emulated game there are rows for what the emulator can do. All of them a
 
 | Row | What it does |
 |---|---|
-| **Save slot** | Left and right choose where to save and load |
+| **Save slot** | Left and right choose where to save and load. Left of the first slot is **When you closed it** |
 | **Save state** | Keeps the game exactly as it is now |
 | **Load state** | Goes back to it, after asking once more |
 | **Fast forward** | **On** or **Off** |
@@ -69,13 +69,13 @@ More in [Playing emulated games](/docs/emulated-play/).
 Over a game, the panel has a **Close game** row. It works for any game, from Steam, Epic, an emulator or elsewhere.
 
 1. Choose **Close game**.
-2. The row asks **Sure? Unsaved progress is lost**. Choose it again to go on, or move away to keep playing.
+2. The row asks **Sure? Unsaved progress is lost**, or for a game in RetroArch **Sure? It saves your place first**. Choose it again to go on, or move away to keep playing.
 3. Uchii asks the game to close, as if you had closed its window, so it can save first if it can.
 4. If the game is still there after six seconds, Uchii ends it.
 
 Steam, Heroic and the Epic Games Launcher themselves stay open, as they may still have saves to sync.
 
-If an emulated game still runs while you are in Uchii, the menu has a row to quit it too.
+If an emulated game still runs while you are in Uchii, the menu has a row to quit it too. More about [what is saved then](/docs/emulated-play/#saved-when-you-close-a-game).
 
 ## Activity
 

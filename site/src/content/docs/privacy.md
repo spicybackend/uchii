@@ -17,7 +17,7 @@ It also reads your ROM and BIOS folders, to find your [emulated games](/docs/emu
 - **In Steam's folders**: only Uchii's own cover, banner and logo for its shortcut, and never over art you chose yourself.
 - **In Heroic's and the Epic Games Launcher's folders**: nothing.
 - **In your ROM folders**: only games you download from [your own RomM server](/docs/romm/), in the folder of their system, with a list of the discs if a game has several. While one is on its way, its parts are in a hidden folder called `.uchii` there. Uchii never writes over a file that is there.
-- **Its own folder**: settings, keys, saved art, trailers, logs, the saves of emulated games and its own settings for each emulator, and a note of how long you play each game per day. Steam and Heroic only keep totals, and the Epic Games Launcher and the Xbox app nothing, so Uchii keeps this itself for the Play time widget.
+- **Its own folder**: settings, keys, saved art, trailers, logs, the saves of emulated games with copies of earlier ones, and its own settings for each emulator, and a note of how long you play each game per day. Steam and Heroic only keep totals, and the Epic Games Launcher and the Xbox app nothing, so Uchii keeps this itself for the Play time widget.
 
 **What it deletes in your ROM folders**: only a game it downloaded itself, only when you choose **Remove download**, and only if the file has not changed since. Saves stay.
 
@@ -38,6 +38,7 @@ Uchii goes online only for these.
 | You added a RetroAchievements key | RetroAchievements | Your points, rank and recent games, about every half hour, and their pictures |
 | You open a system of emulated games, or have one of its games on the home screen, with **Covers from libretro** on | libretro's picture server | Covers for its games. The server sees the names of the games it is asked for |
 | You connected your own RomM server | Your server, and nobody else | The list of its games, at the start and after a game, at most every half hour. Covers of the games on screen, and the games you download |
+| You turned on **Keep saves on RomM** | Your server, and nobody else | The saves of your games in RetroArch, and your save states if you want: sent after a game, and fetched before one |
 | You start the first game of a system in RetroArch | libretro | The core that plays that system |
 | You open **Change artwork > Border** | GitHub | The borders made by the community |
 | You look at an emulator to install, and when you install it | Flathub | Its size first, then the emulator. On Windows, winget fetches it from its makers |
@@ -71,7 +72,8 @@ Nothing is sent unless you say so. If Uchii closed by itself, it asks the next t
 
 - They stay on your device, in `accounts.cfg` in Uchii's own folder. On Linux, only you can read that file.
 - Each key goes only to the service it is for: your SteamGridDB key to SteamGridDB, your RetroAchievements key to RetroAchievements, the key for your RomM server to that server.
-- Uchii never sees your RomM password. Its key can look at your games and fetch them, and change nothing on the server.
+- Uchii never sees your RomM password. Its key can look at your games and fetch them, and change nothing on the server. If you keep your saves there, it can read and write saves too.
+- When you connect a RomM server, it gets the model of your handheld, such as **Uchii on Legion Go**, so that you can tell your devices apart.
 - They never go into Uchii's logs. RetroAchievements wants its key in the web address itself, so Uchii never writes web addresses into its logs at all.
 
 ## The page for your phone
