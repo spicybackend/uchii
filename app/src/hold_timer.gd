@@ -20,6 +20,13 @@ func begin() -> void:
 	start(Pad.HOLD)
 
 
+## A click that brings the window to the front: Godot never tells the page that
+## it was let go, and that would look like holding.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		stop()
+
+
 func _on_end() -> void:
 	var left := Pad.HOLD - (Time.get_ticks_msec() - _from) / 1000.0
 	if left > 0.02:

@@ -196,6 +196,14 @@ func one_click() -> void:
 	await t.process_frame
 	t.eq([main._layers.size(), started()], [1, ""], "and letting go does nothing more")
 	await back_home()
+	# The click that brings the window to the front has no end.
+	await glide(tile(in_view()[4]))
+	press(true)
+	main._grid._press.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	await wait(Pad.HOLD + 0.1)
+	t.eq(main._layers.size(), 0, "bringing the window to the front opens no menu")
+	press(false)
+	await back_home()
 	# Dragging is no click.
 	await glide(tile(in_view()[6]))
 	press(true)

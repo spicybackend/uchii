@@ -45,7 +45,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
-- A quick tap or click no longer opens the menu of a game while Uchii is busy loading pictures.
+- A quick tap or click no longer opens the menu of a game while Uchii is busy loading pictures, or when it brings its window to the front.
 - Turning the wheel while a game starts no longer sends you back to the home screen.
 - Changing to another kind of controller no longer starts the trailer on the home screen again.
 - With a keyboard, **Enter** now chooses the result you are on when you search SteamGridDB, and the **+** key works on every keyboard, beside the numbers too.
