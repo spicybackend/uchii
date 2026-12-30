@@ -210,7 +210,7 @@ func _days_s() -> void:
 		_u = size.x / (UNIT.x * 2 + GAP)
 		_days("L")
 	else:
-		_days("S", "Play to fill this")
+		_days("S", "Play to\nfill this")
 
 
 func _days_m() -> void:

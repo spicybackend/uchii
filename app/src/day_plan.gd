@@ -10,13 +10,12 @@ extends RefCounted
 const LEAST := 8.6
 ## Tried in this order until the squares are large enough. `edge`: what stays
 ## free at the sides, and above and below. `head`: the height of the title.
-## `key`: with "Less" and "More". `named`: the months are above the columns, else
-## beside each part.
+## `key`: with "Less" and "More".
 const STAGES: Array[Dictionary] = [
-	{"edge": Vector2(18, 18), "head": 25, "key": true, "named": true},
-	{"edge": Vector2(12, 11), "head": 22, "key": true, "named": true},
-	{"edge": Vector2(12, 11), "head": 22, "key": false, "named": true},
-	{"edge": Vector2(12, 11), "head": 22, "key": false, "named": false},
+	{"edge": Vector2(18, 18), "head": 25, "key": true},
+	{"edge": Vector2(12, 11), "head": 22, "key": true},
+	{"edge": Vector2(12, 11), "head": 22, "key": false},
+	{"edge": Vector2(10, 11), "head": 22, "key": true},
 ]
 const TITLE := "Play calendar"
 const SMALL := 12.0
@@ -69,7 +68,7 @@ func _init(table: PlayDays, time: String, form: String, card: Vector2, u: float,
 	else:
 		for stage in STAGES:
 			var one := _best(card, stage, form)
-			if best.is_empty() or one.pitch > best.pitch:
+			if best.is_empty() or _worth(one) > _worth(best):
 				best = one
 			if _without_gap(best.pitch) >= LEAST * _pt:
 				break
@@ -118,12 +117,15 @@ static func _fit(room: Vector2, weeks: int) -> int:
 func _best(card: Vector2, stage: Dictionary, form: String) -> Dictionary:
 	var best := {}
 	for parts_: int in range(1, 4).filter(func(n: int) -> bool: return days.weeks % n == 0):
-		for bits in 16:
-			var one := {"edge": stage.edge * _pt, "head": stage.head, "named": stage.named, "parts": parts_,
+		for bits in 32:
+			# `named`: the months are above the columns, else beside each part.
+			var one := {"edge": stage.edge * _pt, "head": stage.head, "named": bits & 16 == 0, "parts": parts_,
 				"beside": bits & 1 > 0, "titled": bits & 2 > 0, "letters": bits & 4 > 0, "key": bits & 8 > 0}
 			# Above there is always room for the title. A wide card has none for
 			# the key, and with the days of the week goes with the months.
-			if (not one.titled and not one.beside) or (one.key and (form == "M" or not stage.key)) or (one.letters and not one.named):
+			if (not one.titled and not one.beside) or (one.key and (form == "M" or not stage.key)):
+				continue
+			if not one.named and (one.letters or one.beside or parts_ == 1):
 				continue
 			_measure(one, card)
 			# Letters need rows as high as they are.
@@ -136,12 +138,15 @@ func _best(card: Vector2, stage: Dictionary, form: String) -> Dictionary:
 
 ## Squares can be a little smaller where that fills the card, leaves room for
 ## the title, the days of the week or "Less" and "More", or keeps the weeks in
-## one strip. Above some size larger ones are no better.
+## one strip. A strip much shorter than the words above it looks lost. Above some
+## size larger squares are no better, and below LEAST nothing else counts.
 func _worth(o: Dictionary) -> float:
 	var out: float = minf(o.pitch, 24 * _pt) * (1.1 - 0.1 * o.parts)
 	for good: Array in [["beside", 1.2], ["titled", 1.1], ["letters", 1.15], ["key", 1.2]]:
 		out *= good[1] if o[good[0]] else 1.0
-	return out
+	if _without_gap(o.pitch) < LEAST * _pt:
+		out *= 0.5
+	return out * (0.8 if not o.beside and o.left + o.cols * o.pitch < _head_width(14) * 0.9 else 1.0)
 
 
 ## What an arrangement leaves for the squares. `beside`: the words stand left of
@@ -188,6 +193,9 @@ func _key_width() -> float:
 
 func _place_below(o: Dictionary, card: Vector2) -> void:
 	var grid := _part_size()
+	if not o.named:
+		# From one side to the other, as the words above.
+		o.left = card.x - o.edge.x * 2 - grid.x
 	var tall: float = parts * (o.names + grid.y) + (parts - 1) * o.between
 	var spare: float = card.y - o.edge.y * 2 - o.head - tall - o.foot
 	# Room that is left goes to a large total first.
