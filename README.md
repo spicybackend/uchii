@@ -114,7 +114,7 @@ Save the pictures below, then in Steam on the desktop:
 
 | Controller | Keyboard | |
 |---|---|---|
-| D-pad, left stick | Arrows | Move |
+| D-pad, either stick | Arrows | Move |
 | A | Enter | Play |
 | Hold A | Hold Enter | Open the menu of a game or widget |
 | B | Escape | Back |

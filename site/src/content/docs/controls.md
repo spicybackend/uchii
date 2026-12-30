@@ -10,7 +10,7 @@ Uchii is made for the controller, but a keyboard and touch work just as well. Th
 
 | Controller | Keyboard | What it does |
 |---|---|---|
-| <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="plus-bold"></i></kbd><kbd class="glyph wide">LS</kbd></span> D-pad, left stick | <kbd>Arrows</kbd> | Move |
+| <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="plus-bold"></i></kbd><kbd class="glyph wide">LS</kbd><kbd class="glyph wide">RS</kbd></span> D-pad, either stick | <kbd>Arrows</kbd> | Move |
 | <kbd class="glyph">A</kbd> | <kbd>Enter</kbd> | Play, or choose |
 | <span class="glyphs" aria-hidden="true"><kbd class="glyph">A</kbd></span> Hold A | Hold <kbd>Enter</kbd> | Open the menu of a game or widget |
 | <kbd class="glyph">B</kbd> | <kbd>Escape</kbd> | Back |

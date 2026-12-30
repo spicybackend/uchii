@@ -48,7 +48,8 @@ const PAD_WAYS := {
 
 ## Directions held now, by where they come from; the last one wins.
 var _held := {}
-var _stick := Vector2.ZERO
+## Each stick by itself, so that one at rest never stops the other.
+var _sticks := {"left": Vector2.ZERO, "right": Vector2.ZERO}
 var _triggers := {}
 var _wait := 0.0
 ## Says whether holding the button for an action does something now. Then a
@@ -139,12 +140,8 @@ func _input(e: InputEvent) -> void:
 			_button("k%d" % e.keycode, KEYS[e.keycode], e.pressed)
 	elif e is InputEventJoypadMotion:
 		match e.axis:
-			JOY_AXIS_LEFT_X:
-				_stick.x = e.axis_value
-				_read_stick()
-			JOY_AXIS_LEFT_Y:
-				_stick.y = e.axis_value
-				_read_stick()
+			JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y: _tilt("left", e.axis == JOY_AXIS_LEFT_X, e.axis_value)
+			JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y: _tilt("right", e.axis == JOY_AXIS_RIGHT_X, e.axis_value)
 			JOY_AXIS_TRIGGER_LEFT: _trigger(e.axis, e.axis_value, "bigger")
 			JOY_AXIS_TRIGGER_RIGHT: _trigger(e.axis, e.axis_value, "smaller")
 
@@ -173,7 +170,8 @@ func release() -> void:
 	_maybe = ""
 	_held.clear()
 	_triggers.clear()
-	_stick = Vector2.ZERO
+	for which: String in _sticks:
+		_sticks[which] = Vector2.ZERO
 
 
 func _button(from: String, action: String, down: bool) -> void:
@@ -238,13 +236,17 @@ func _hold(from: String, way: Vector2i) -> void:
 	moved.emit(way)
 
 
-func _read_stick() -> void:
-	var was: Vector2i = _held.get("stick", Vector2i.ZERO)
-	var strong := maxf(absf(_stick.x), absf(_stick.y))
-	if strong < (OFF if was != Vector2i.ZERO else ON):
-		_hold("stick", Vector2i.ZERO)
+## Both sticks move, so that one hand is enough.
+func _tilt(which: String, sideways: bool, to: float) -> void:
+	var at: Vector2 = _sticks[which]
+	at = Vector2(to, at.y) if sideways else Vector2(at.x, to)
+	_sticks[which] = at
+	var from := which + " stick"
+	var strong := maxf(absf(at.x), absf(at.y))
+	if strong < (OFF if _held.has(from) else ON):
+		_hold(from, Vector2i.ZERO)
 	elif strong >= ON:
-		_hold("stick", Vector2i(int(signf(_stick.x)), 0) if absf(_stick.x) >= absf(_stick.y) else Vector2i(0, int(signf(_stick.y))))
+		_hold(from, Vector2i(int(signf(at.x)), 0) if absf(at.x) >= absf(at.y) else Vector2i(0, int(signf(at.y))))
 
 
 func _trigger(axis: int, value: float, action: String) -> void:
