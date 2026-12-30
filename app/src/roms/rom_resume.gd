@@ -42,9 +42,12 @@ static func wants(choice: String, game: Game) -> bool:
 
 
 ## A state was saved in `slot`, right after the game's own save was written.
-static func note(choice: String, game: Game, slot: int) -> void:
+## `save`: what that was, when it was looked at before. Looking again could find
+## a newer one, which the state does not have.
+static func note(choice: String, game: Game, slot: int, save := save_of(game)) -> void:
 	var all := _notes()
 	all[game.key()] = _now(choice, game, slot)
+	all[game.key()].save = save
 	SafeFile.write_text(NOTES, JSON.stringify(all))
 
 

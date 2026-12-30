@@ -413,6 +413,10 @@ func resuming(g: Game) -> void:
 	t.eq(RomResume.slot_for(WITH, g), slot, "a game that never saved")
 	t.put(save, "level 1")
 	t.eq(RomResume.slot_for(WITH, g), -1, "until it does")
+	var looked := RomResume.save_of(g)
+	t.put(save, "level 2")
+	RomResume.note(WITH, g, slot, looked)
+	t.eq(RomResume.slot_for(WITH, g), -1, "not when the game saved right after we looked")
 	DirAccess.remove_absolute(save)
 	DirAccess.remove_absolute(InGame.state_file("retroarch", g, slot))
 	t.eq(RomResume.slot_for(WITH, g), -1, "not when the state is gone")
@@ -451,6 +455,8 @@ func speed_up() -> void:
 	var pads := base + "/pads.ini"
 	EmulatorFiles.ini(pads, {}, {"GCPad1": {"Device": "XInput/0/Gamepad", "Buttons/A": "`Button Y`", "Main Stick/Up": "`Right Y+`"}})
 	t.eq(EmulatorSetup._dolphin_moved(pads, "GCPad1", ["Buttons/A", "Buttons/B", "Main Stick/Up"], "DualSense Wireless Controller"), {"Buttons/A": "`Button N`", "Main Stick/Up": "`Right Y+`"}, "another kind of controller keeps what the player chose")
+	t.put(pads, "[GCPad1]\r\nDevice = SDL/0/Pad\r\nButtons/A = `Button S`\r\n[GCPad1]\r\nDevice = XInput/0/Gamepad\r\nButtons/A = `Button Y`\r\n")
+	t.eq(EmulatorSetup._dolphin_moved(pads, "GCPad1", ["Buttons/A"], "DualSense Wireless Controller"), {"Buttons/A": "`Button N`"}, "of a section that 0.4.0 wrote twice, the last one")
 	t.eq(SpeedUp.dolphin(view, "").values()[0], tab, "without a controller only the keyboard")
 	var dir := base + "/fast"
 	t.eq([SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, view), SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, {})], [false, true, true, false], "off is written once, and only after it was on")

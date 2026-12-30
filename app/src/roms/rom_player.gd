@@ -402,12 +402,13 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 			if at == -2:
 				print("RetroArch did not save")
 			else:
-				if door.begins_with(InGame.BY_KEYS) and RomResume.save_of(of) != had_saved:
+				var has_saved := RomResume.save_of(of)
+				if door.begins_with(InGame.BY_KEYS) and has_saved != had_saved:
 					# The game saved around then, and nobody knows whether the
 					# state has that. Going back to it could lose it.
 					RomResume.forget(of)
 				else:
-					RomResume.note(choice, of, to)
+					RomResume.note(choice, of, to, has_saved)
 				set_deferred("_ra_slot", at)
 		elif what == "load" and is_closed:
 			InGame.load_closed(door, of, from)

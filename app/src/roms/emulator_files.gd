@@ -78,15 +78,20 @@ static func _put(lines: Array[String], section: String, key: String, line: Strin
 	lines.insert(end, line)
 
 
-## The value of one key as it stands there, or null.
+## The value of one key as it stands there, or null. Of a section that is there
+## twice the last one counts, as in `_join`.
 static func read(path: String, section: String, key: String) -> Variant:
 	var at := ""
+	var found: Variant = null
+	var is_new := true
 	for line in FileAccess.get_file_as_string(path).trim_prefix("\uFEFF").split("\n") if FileAccess.file_exists(path) else PackedStringArray():
 		if line.begins_with("["):
 			at = line.strip_edges().trim_prefix("[").trim_suffix("]")
-		elif at == section and line.contains("=") and line.get_slice("=", 0).strip_edges() == key:
-			return line.substr(line.find("=") + 1).strip_edges()
-	return null
+			is_new = true
+		elif is_new and at == section and line.contains("=") and line.get_slice("=", 0).strip_edges() == key:
+			found = line.substr(line.find("=") + 1).strip_edges()
+			is_new = false
+	return found
 
 
 ## The values of these keys in the part before any section, without quotes.
