@@ -12,6 +12,8 @@
  *                                  of a handheld's extra buttons, until the
  *                                  process with that number ends
  * uchii-helper close 5678          ends the game with that window
+ * uchii-helper windows 1234        how many windows that process shows
+ * uchii-helper no 1234             closes what it asks, which says no to it
  *
  * Built by scripts/helper.sh.
  */
@@ -380,6 +382,43 @@ static int close_game(HWND w) {
 	return out;
 }
 
+/* ---- a question of an emulator */
+
+struct shown {
+	DWORD id;
+	int all, held;
+	HWND open[16];
+	int asks;
+};
+
+static BOOL CALLBACK look_at(HWND w, LPARAM to) {
+	struct shown *s = (struct shown *)to;
+	DWORD id = 0;
+	GetWindowThreadProcessId(w, &id);
+	if (id != s->id || !IsWindowVisible(w))
+		return TRUE;
+	s->all++;
+	/* A question holds the window it is about until it is answered. */
+	if (!IsWindowEnabled(w))
+		s->held++;
+	else if (s->asks < 16)
+		s->open[s->asks++] = w;
+	return TRUE;
+}
+
+static int windows_of(DWORD id, int say_no) {
+	struct shown s = {0};
+	int i;
+	s.id = id;
+	EnumWindows(look_at, (LPARAM)&s);
+	printf("windows %d\n", s.all);
+	/* Never the game itself: it would close. */
+	for (i = 0; say_no && s.held && i < s.asks; i++)
+		if (GetWindow(s.open[i], GW_OWNER))
+			PostMessageW(s.open[i], WM_CLOSE, 0, 0);
+	return 0;
+}
+
 int main(int count, char **said) {
 	const char *what = count > 1 ? said[1] : "";
 	if (!strcmp(what, "status")) {
@@ -399,6 +438,8 @@ int main(int count, char **said) {
 		return listen_for(strtoul(said[2], NULL, 10));
 	if (!strcmp(what, "close"))
 		return close_game((HWND)(UINT_PTR)strtoull(said[2], NULL, 10));
+	if (!strcmp(what, "windows") || !strcmp(what, "no"))
+		return windows_of(strtoul(said[2], NULL, 10), *what == 'n');
 	if (!strcmp(what, "volume"))
 		return set_volume((float)atof(said[2]));
 	if (!strcmp(what, "brightness"))

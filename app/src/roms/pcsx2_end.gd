@@ -94,12 +94,17 @@ static func _ask(pid: int, is_first: bool) -> void:
 
 ## Its question is one more window beside the game's.
 static func _windows(pid: int) -> int:
-	return 0 if WindowsEmulators.is_here() else XWindows.count(EmulatorRun.inside(pid))
+	if WindowsEmulators.is_here():
+		return WindowsHelper.run(["windows", str(pid)]).to_int()
+	return XWindows.count(EmulatorRun.inside(pid))
 
 
 static func _say_no(pid: int, had: int) -> void:
 	for i in 3:
-		XWindows.press([InGame.ESCAPE])
+		if WindowsEmulators.is_here():
+			WindowsHelper.run(["no", str(pid)])
+		else:
+			XWindows.press([InGame.ESCAPE])
 		OS.delay_msec(400)
 		if _windows(pid) <= had:
 			return
