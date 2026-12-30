@@ -110,6 +110,16 @@ func commands() -> void:
 	p.library = lib
 	p.quit_game()
 	t.eq(p.is_running(), false, "quitting when nothing runs does nothing")
+	var gone := Game.new()
+	gone.system = "snes"
+	gone.path = "/no such game.sfc"
+	var log := []
+	p.failed.connect(func(_text: String) -> void: log.append(p.is_preparing()))
+	p.start(gone)
+	t.eq(log, [false], "one that fails is not getting ready any more")
+	p._preparing = true
+	p.quit_game()
+	t.eq(p.is_preparing(), false, "nor one that was ended")
 	p.free()
 	lib.free()
 

@@ -21,6 +21,8 @@ var _pid := 0
 var _since := 0
 var _fetch: CoreDownload
 var _stopping := false
+## It fetches or draws something first. There is no emulator yet.
+var _preparing := false
 ## Counts, so that one that was called off starts nothing.
 var _drawing := 0
 var _border := ""
@@ -49,6 +51,11 @@ func is_running() -> bool:
 	return _pid > 0
 
 
+## Whether it still gets ready. That can take minutes the first time.
+func is_preparing() -> bool:
+	return _preparing
+
+
 func emulator() -> String:
 	return Emulators.name_of(_choice)
 
@@ -66,6 +73,7 @@ func start(g: Game) -> void:
 	game = g
 	_choice = choice_for(g, library)
 	_stopping = false
+	_preparing = true
 	if not (FileAccess.file_exists(g.path) or DirAccess.dir_exists_absolute(g.path)):
 		_fail("Its file is not here now. Is the card or drive plugged in?")
 		return
@@ -121,6 +129,7 @@ func _have_border(at: int, file: String) -> void:
 
 
 func _launch() -> void:
+	_preparing = false
 	var id := Emulators.program_of(_choice)
 	if Emulators.ALL.has(id) and not Prefs.read("emulators/settings").has(id):
 		# Settled now: an emulator opened by hand later must not change where
@@ -175,6 +184,7 @@ func needed_bios(id: String) -> Dictionary:
 
 
 func _fail(text: String) -> void:
+	_preparing = false
 	_pid = 0
 	failed.emit(text)
 
@@ -260,6 +270,7 @@ func do(what: String, slot: int) -> void:
 ## stops a download for a game that has not started.
 func quit_game() -> void:
 	_drawing += 1
+	_preparing = false
 	if _fetch:
 		_fetch.queue_free()
 		_fetch = null
