@@ -71,13 +71,13 @@ Your place is kept apart, so your save slots stay as they are. Where nobody can 
 
 **In PCSX2:**
 
-- To go back to your place, turn on [Start at your last saved state](#go-straight-back-to-where-you-were).
+- The game goes back to your place by itself the next time, unless you turned off [Start at your last saved state](#go-straight-back-to-where-you-were).
 - If the game has just saved on its memory card, closing takes up to eight seconds. The card has to be finished first.
 - If you leave PCSX2 by closing its window while it is not in full screen, it saves nothing.
 
 ### Go straight back to where you were
 
-Turn on **Settings > Emulated games > Start at your last saved state**. A game in RetroArch or PCSX2 then starts at the state you saved last from the quick settings, or where you were when you closed it, whichever is newer. It is off at first.
+A game in RetroArch or PCSX2 starts at the state you saved last from the quick settings, or where you were when you closed it, whichever is newer. If you would rather start from the beginning each time, turn off **Settings > Emulated games > Start at your last saved state**.
 
 - If the game itself has saved since then, it starts as usual, so nothing newer is lost. In RetroArch your state is still there under **Load state**.
 - All PlayStation 2 games share two memory cards. Uchii looks at which game's part of them has changed, so another game that saves does not matter. If it cannot be sure, the game starts as usual.

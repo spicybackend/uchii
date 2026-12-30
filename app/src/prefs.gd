@@ -72,8 +72,9 @@ const DEFAULTS := {
 	"roms/covers": true,
 	## Systems whose page shows covers whole instead of square, see CoverShape.
 	"roms/whole_covers": [],
-	## Start a game at the state saved last, see RomResume.
-	"roms/resume": false,
+	## Start a game at the state saved last, see RomResume. On, because "Save and
+	## close" would seem to do nothing otherwise.
+	"roms/resume": true,
 	## Keys of ROM games with a tile of their own.
 	"roms/pinned": [],
 	## Show the games of the RomM server that are not on this device.

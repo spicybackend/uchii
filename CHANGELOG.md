@@ -8,7 +8,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 ### Added
 
 - When you close a game in RetroArch or PCSX2 you can choose: **Save and close** keeps your place, **Close without saving** leaves the one from before. Both are in the quick settings, in Uchii's menu, and where you start another game.
-- PlayStation 2 games in PCSX2 save your place when you close them, on Linux and Windows. With **Start at your last saved state** they go on there. If the game itself has saved since on its memory card, it starts as usual, so nothing is lost.
+- PlayStation 2 games in PCSX2 save your place when you close them, on Linux and Windows, and go on there the next time. If the game itself has saved since on its memory card, it starts as usual, so nothing is lost.
 - Choose the controller for Wii games in Dolphin: Wii Remote and Nunchuk, Wii Remote sideways, Classic Controller or GameCube controller. **Settings > Controls > Wii controller** is for all of them, and **Wii controller** in a game's menu for that one.
 - If a Wii game shows 1 and 2 on screen, try **Wii Remote sideways**: jump and run are under one thumb, and both the left stick and the D-pad steer.
 - The same page shows what each of your buttons does on the Wii. Choose one and press another button to change it. Changes to the GameCube controller count in GameCube games too.
@@ -18,6 +18,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Changed
 
+- **Start at your last saved state** is on now, so a game in RetroArch or PCSX2 goes on where you left it. If you never touched this setting, it turns on with this version. If you turned it off yourself, it stays off. It is in **Settings > Emulated games**.
 - The setting **Save when you close a game** is gone, as you choose each time. Where nobody can ask you, your place is always saved: when you close Uchii, leave inside the emulator, or end it from Steam. Your save slots stay as they are.
 - In emulators that cannot save your place, **Close game** now says what you can do first, such as **Save state**.
 
