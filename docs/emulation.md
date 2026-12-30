@@ -2,7 +2,7 @@
 
 Uchii finds your ROMs, gives each system a tile, and starts a game straight away in the right emulator, full screen and with your controller. This page shows how to set that up.
 
-It works on Linux only for now. Uchii brings no games, no BIOS files and no links to them: use copies of what you own.
+This page is about Linux. It works on Windows too, where some things differ: see [the guide on the website](https://uchii.spicybackend.dev/docs/emulated/). Uchii brings no games, no BIOS files and no links to them: use copies of what you own.
 
 **[Quick start](#quick-start)** · **[Which emulator for which system](#which-emulator-for-which-system)** · **[ROMs](#roms)** · **[BIOS files](#bios-files)** · **[Set up an emulator](#set-up-an-emulator)** · **[Saves](#saves)** · **[Covers and system art](#covers-and-system-art)** · **[When something goes wrong](#when-something-goes-wrong)**
 

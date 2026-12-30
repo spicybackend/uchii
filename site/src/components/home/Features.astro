@@ -83,7 +83,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
             Installing PCSX2
             <span class="status-value">62%</span>
           </span>
-          <span class="linux-only"><Icon name="linux-logo-bold" size={18} />Linux only for now</span>
+          <span class="new-here"><Icon name="windows-logo-bold" size={18} />New on Windows</span>
         </div>
       </div>
     </FeatureTile>
@@ -309,7 +309,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
   }
 
   .status,
-  .linux-only {
+  .new-here {
     display: inline-flex;
     align-items: center;
     gap: 10px;
@@ -336,7 +336,7 @@ const logo = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace('<s
     color: var(--muted);
   }
 
-  .linux-only {
+  .new-here {
     background: var(--lime-soft);
   }
 

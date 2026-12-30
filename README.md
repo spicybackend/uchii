@@ -24,7 +24,7 @@ A cosy home screen for your games on handheld PCs. Made for the controller, for 
 ## What it does
 
 - **Your games together.** Installed Steam games, and Epic games, whether you installed them with the [Epic Games Launcher](https://launcher.epicgames.com) or with [Heroic](https://heroicgameslauncher.com). On Windows, games from the Xbox app too.
-- **Your ROMs too.** Uchii finds them in any folder, tidy or not, gives each system a page with covers, and starts a game straight away in its emulator. It can install the emulator for you, or use one you installed yourself. Linux only for now.
+- **Your ROMs too.** Uchii finds them in any folder, tidy or not, gives each system a page with covers, and starts a game straight away in its emulator. It can install the emulator for you, or use one you installed yourself. On Windows this is new.
 - **Games from your own server.** Connect [RomM](https://romm.app), and the ROMs you keep at home stand among the others. Download one when you want to play it. Your saves can stay on it too, so you go on with a game on another device. [How to set it up](https://uchii.spicybackend.dev/docs/romm/).
 - **A home you arrange.** Hold X on any tile to move it where you like, or keep your games sorted by last played, install date, name or play time. Add widgets: continue playing, most played, a calendar of the days you played, a clock, your screenshots and more.
 - **Quick settings.** Volume, brightness and power. On a handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumber) they open over a running game too, and can close it.
