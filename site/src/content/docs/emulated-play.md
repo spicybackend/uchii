@@ -29,14 +29,14 @@ States are apart from the saves the game makes itself.
 
 ### With two buttons
 
-You can do the same without opening the quick settings: hold the button you also [fast forward](#fast-forward) with, and press another one.
+You can do the same without opening the quick settings. Hold the button that opens them over a game, on a Legion Go the right Legion button, or **Menu** when they are swapped. Then press another one. It is the button you also hold to [fast forward](#fast-forward).
 
 | Hold it and press | What happens |
 |---|---|
 | **X** | Saves a state |
 | **Y** | Loads it, without asking first |
 
-It always uses the slot that the quick settings show, and the emulator says on screen what it did. It works in RetroArch, Dolphin, melonDS and PCSX2. PCSX2 has a slot of its own, which you choose in its menu.
+It always uses the slot that the quick settings show, and the emulator says on screen what it did. It works in RetroArch, Dolphin and melonDS. PCSX2 has a slot of its own, which you choose in its menu, and there the two buttons are not tried yet.
 
 - **On a handheld where the quick settings open over games** it is on from the start.
 - **With View or Menu as the button to hold** it is off at first, because the game sees those presses too. Turn it on in **Settings > Controls > Shortcuts in emulated games**, under **Save state** and **Load state**.
