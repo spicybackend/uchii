@@ -429,7 +429,7 @@ static BOOL CALLBACK bring(HWND w, LPARAM id) {
  * after our panel closed that takes a moment. */
 static int press_keys(DWORD id, int count, char **codes) {
 	INPUT k = {0};
-	int i;
+	int i, down = 0, good = 1;
 	for (i = 0; i < 40 && !is_in_front(id); i++) {
 		if (i >= 10 && i % 10 == 0)
 			EnumWindows(bring, (LPARAM)id);
@@ -443,14 +443,25 @@ static int press_keys(DWORD id, int count, char **codes) {
 		Sleep(150);
 	k.type = INPUT_KEYBOARD;
 	/* One after the other, and back in the other order, see XWindows.press. */
-	for (i = 0; i < 2 * count; i++) {
-		k.ki.wScan = (WORD)atoi(codes[i < count ? i : 2 * count - 1 - i]);
-		k.ki.dwFlags = KEYEVENTF_SCANCODE | (i < count ? 0 : KEYEVENTF_KEYUP);
-		SendInput(1, &k, sizeof k);
+	k.ki.dwFlags = KEYEVENTF_SCANCODE;
+	while (good && down < count) {
+		k.ki.wScan = (WORD)atoi(codes[down]);
+		/* Something else may have come to the front since the last one. */
+		good = is_in_front(id) && SendInput(1, &k, sizeof k) == 1;
+		if (good) {
+			down++;
+			Sleep(100);
+		}
+	}
+	/* What is down always comes up again. */
+	k.ki.dwFlags |= KEYEVENTF_KEYUP;
+	while (down > 0) {
+		k.ki.wScan = (WORD)atoi(codes[--down]);
+		good &= SendInput(1, &k, sizeof k) == 1;
 		Sleep(100);
 	}
-	printf("pressed\n");
-	return 0;
+	printf(good ? "pressed\n" : "not pressed\n");
+	return !good;
 }
 
 /* ---- files */
