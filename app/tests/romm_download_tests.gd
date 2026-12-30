@@ -87,8 +87,21 @@ func _asked_files() -> Array:
 ## Everything below the test's home, hidden things too.
 func _all_there() -> Array:
 	var out := []
+	if WindowsEmulators.is_here():
+		_add_files(home, out)
+		return out
 	OS.execute("find", [home, "-mindepth", "1", "-not", "-type", "d", "-printf", "%P\\n"], out)
 	return Array("".join(out).split("\n", false))
+
+
+func _add_files(dir: String, out: Array) -> void:
+	var at := DirAccess.open(dir)
+	at.include_hidden = true
+	for f in at.get_files():
+		out.append((dir + "/" + f).trim_prefix(home + "/"))
+	for f in at.get_directories():
+		if not at.is_link(f):
+			_add_files(dir + "/" + f, out)
 
 
 func _hidden() -> Array:
@@ -134,7 +147,7 @@ func places() -> void:
 	t.eq(RommPlaces.system_folder(card, "snes"), card + "/snes", "best the usual one")
 	t.eq([RommPlaces.system_folder(card, "gc"), DirAccess.dir_exists_absolute(card + "/gc")], [card + "/gc", true], "else a new one")
 	t.eq(RommPlaces.system_folder(card + "/gba", "gba"), card + "/gba", "a folder of one system holds its games itself")
-	DirAccess.open(card).create_link(home + "/elsewhere/snes files", card + "/n64")
+	t.link(card + "/n64", home + "/elsewhere/snes files")
 	t.eq(RommPlaces.system_folder(card, "n64"), home + "/elsewhere/snes files", "a link is followed at once")
 	t.eq(RommPlaces.system_folder(home + "/not here", "snes"), "", "a folder of the player is not made again")
 	RomPlaces.add("roms", card)
@@ -305,8 +318,9 @@ func in_the_way() -> void:
 	await _demo("forget=1")
 	t.eq([await _fetch(g), FileAccess.get_file_as_string(at), await _asked_files()], [["Mine", RommDownload.THERE], "my own", []], "a file that is there stays, and nothing is fetched")
 	DirAccess.remove_absolute(at)
-	DirAccess.open(home).create_link("/nowhere/at all", at)
-	t.eq([(await _fetch(g))[1], DirAccess.open(home).is_link(at)], [RommDownload.THERE, true], "nor is a link that leads nowhere touched")
+	if not WindowsEmulators.is_here():
+		DirAccess.open(home).create_link("/nowhere/at all", at)
+		t.eq([(await _fetch(g))[1], DirAccess.open(home).is_link(at)], [RommDownload.THERE, true], "nor is a link that leads nowhere touched")
 	DirAccess.remove_absolute(at)
 	# One turns up while the game is on its way.
 	await _demo("pace=300000")
@@ -321,15 +335,17 @@ func in_the_way() -> void:
 	# A folder of parts that leads to somewhere else.
 	DirAccess.make_dir_recursive_absolute(home + "/other")
 	t.wipe(home + "/ROMs/snes/.uchii")
-	DirAccess.open(home).create_link(home + "/other", home + "/ROMs/snes/.uchii")
+	t.link(home + "/ROMs/snes/.uchii", home + "/other")
 	t.eq([(await _fetch(g))[1], DirAccess.get_files_at(home + "/other")], [RommDownload.FOLDER, PackedStringArray()], "a link does not lead the parts elsewhere")
 	DirAccess.remove_absolute(home + "/ROMs/snes/.uchii")
 	t.wipe(home + "/other")
 	# The folder of a system can be on another drive, though.
 	DirAccess.make_dir_recursive_absolute(home + "/drive/gc")
-	DirAccess.open(home).create_link(home + "/drive/gc", home + "/ROMs/gc")
+	t.link(home + "/ROMs/gc", home + "/drive/gc")
 	var far: RommGame = l.of("gc")[0]
 	t.eq([await _fetch(far), _is_right(far, home + "/drive/gc"), RommRecord.of(_as_local(far)).dir], [["here", far.title], true, home + "/drive/gc"], "a system's folder may be a link of the player")
+	if WindowsEmulators.is_here():
+		return
 	FileAccess.set_unix_permissions(home + "/drive/gc", 0b101101101)
 	t.eq((await _fetch(l.of("gc")[1]))[1], RommDownload.FOLDER, "a folder that takes no files is said")
 	FileAccess.set_unix_permissions(home + "/drive/gc", 0b111101101)
@@ -481,8 +497,16 @@ func gone() -> void:
 
 
 func odd_names() -> void:
+	var named := func(n: String) -> bool:
+		var g := RommGame.new()
+		g.name_there = n
+		return RommDownload.fits_windows(g)
+	t.eq(["100% (World).gba", "a.b & c's [!].sfc", "a: b.sfc", "why?", "dots.", "space "].map(named), [true, true, false, false, false, false], "names Windows allows")
 	for name_: String in ["Émile's Garden", "50% & more #1; $(rm -rf x) `y`", "ゲーム \"quoted\" ?*|<>:", "-rf", "x".repeat(243), "a + b = c"]:
 		var g := await _new(name_, 2)
+		if WindowsEmulators.is_here() and not RommDownload.fits_windows(g):
+			t.eq([d.problem_with(g), (await _fetch(g))[1], name_.contains("?")], [RommDownload.NAME, RommDownload.NAME, true], "a name Windows does not allow")
+			continue
 		t.eq([await _fetch(g), _is_right(g)], [["here", g.title], true], "a name with odd letters: " + name_.left(30))
 	t.eq(_hidden(), [], "nothing is left over")
 
@@ -496,7 +520,7 @@ func records() -> void:
 	RommRecord._data = {}
 	t.eq(RommRecord.of(g).name, "Closed (World).sfc", "also after a new start")
 	var text := FileAccess.get_file_as_string(RommRecord.FILE)
-	for bad: String in ["", "{", "[]", text.left(300), text.replace("\"format\":1", "\"format\":2"), text.replace("Closed (World).sfc", "../Closed (World).sfc"), text.replace("\"dir\":\"/", "\"dir\":\"")]:
+	for bad: String in ["", "{", "[]", text.left(300), text.replace("\"format\":1", "\"format\":2"), text.replace("Closed (World).sfc", "../Closed (World).sfc"), text.replace("\"dir\":\"" + home.get_slice("/", 0) + "/", "\"dir\":\"")]:
 		t.put(RommRecord.FILE, bad)
 		RommRecord._data = {}
 		t.eq(RommRecord.of(g), {}, "from a broken record nothing is ours")

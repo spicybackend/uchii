@@ -44,6 +44,7 @@ func _init() -> void:
 	load("res://tests/border_tests.gd").new(self).run()
 	load("res://tests/cover_tests.gd").new(self).run()
 	load("res://tests/epic_tests.gd").new(self).run()
+	load("res://tests/xbox_tests.gd").new(self).run()
 	load("res://tests/report_tests.gd").new(self).run()
 	load("res://tests/button_tests.gd").new(self).run()
 	load("res://tests/pointer_tests.gd").new(self).run()
@@ -129,6 +130,14 @@ func link(at: String, to: String) -> void:
 		WindowsEmulators.lead(at, to)
 	else:
 		DirAccess.open(at.get_base_dir()).create_link(to, at)
+
+
+## Gives a file a time long ago.
+func age(path: String) -> void:
+	if WindowsEmulators.is_here():
+		OS.execute("powershell", ["-NoProfile", "-Command", "(Get-Item -LiteralPath '%s').LastWriteTime = '2001-01-01'" % path])
+	else:
+		OS.execute("touch", ["-d", "2001-01-01", path])
 
 
 func put(path: String, text: String) -> void:

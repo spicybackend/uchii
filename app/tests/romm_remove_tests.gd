@@ -87,10 +87,10 @@ func changed() -> void:
 	t.put(dir + "/C.chd", "the game, patched")
 	t.eq([RommRemove.remove(RommRecord.of(g)), _exists("C.chd"), RommRecord.of(g).is_empty()], [["changed", 0], true, false], "one of another size stays")
 	t.put(dir + "/C.chd", "the gamE")
-	OS.execute("touch", ["-d", "2001-01-01", dir + "/C.chd"])
+	t.age(dir + "/C.chd")
 	t.eq([RommRemove.remove(RommRecord.of(g)), _exists("C.chd")], [["changed", 0], true], "and one with other content")
 	t.put(dir + "/C.chd", "the game")
-	OS.execute("touch", ["-d", "2001-01-01", dir + "/C.chd"])
+	t.age(dir + "/C.chd")
 	t.eq(RommRemove.remove(RommRecord.of(g)), ["ok", 8], "another time alone is no change")
 	g = _here("Five", {"x.chd": "one", "y.chd": "two"})
 	t.put(dir + "/Five/y.chd", "patched")
@@ -101,24 +101,31 @@ func links() -> void:
 	var far := home + "/far"
 	t.put(far + "/D.chd", "the game")
 	t.put(far + "/x.chd", "one")
-	var g := _here("D.chd")
-	DirAccess.remove_absolute(dir + "/D.chd")
-	DirAccess.open(dir).create_link(far + "/D.chd", dir + "/D.chd")
-	var r: Dictionary = RommRecord._data.games.filter(func(o: Dictionary) -> bool: return o.name == "D.chd")[0]
-	t.eq([RommRecord.of(g), RommRemove.remove(r), FileAccess.file_exists(far + "/D.chd"), _exists("D.chd")], [{}, ["changed", 0], true, true], "a link that took its place stays, and what it leads to")
-	g = _here("Six", {"x.chd": "one"})
+	if not WindowsEmulators.is_here():
+		linked_file(far)
+	var g := _here("Six", {"x.chd": "one"})
 	t.wipe(dir + "/Six")
-	DirAccess.open(dir).create_link(far, dir + "/Six")
-	r = RommRecord._data.games.filter(func(o: Dictionary) -> bool: return o.name == "Six")[0]
+	t.link(dir + "/Six", far)
+	var r: Dictionary = RommRecord._data.games.filter(func(o: Dictionary) -> bool: return o.name == "Six")[0]
 	t.eq([RommRemove.remove(r)[0], FileAccess.file_exists(far + "/x.chd")], ["changed", true], "nor is a folder followed that is a link now")
 	# The folder with ROMs may be one: then our record has the real place.
-	DirAccess.open(home).create_link(dir.get_base_dir(), home + "/card")
+	t.link(home + "/card", dir.get_base_dir())
 	g = _here("E.chd")
 	g.path = home + "/card/psx/E.chd"
 	t.eq(RommRemove.remove(RommRecord.of(g)), ["ok", 8], "through a link of the player to the ROMs it works")
 
 
+## Windows lets players make no links to files.
+func linked_file(far: String) -> void:
+	var g := _here("D.chd")
+	DirAccess.remove_absolute(dir + "/D.chd")
+	DirAccess.open(dir).create_link(far + "/D.chd", dir + "/D.chd")
+	var r: Dictionary = RommRecord._data.games.filter(func(o: Dictionary) -> bool: return o.name == "D.chd")[0]
+	t.eq([RommRecord.of(g), RommRemove.remove(r), FileAccess.file_exists(far + "/D.chd"), _exists("D.chd")], [{}, ["changed", 0], true, true], "a link that took its place stays, and what it leads to")
+
 func locked() -> void:
+	if WindowsEmulators.is_here():
+		return
 	var g := _here("F.chd")
 	FileAccess.set_unix_permissions(dir, 0b101101101)
 	t.eq([RommRemove.remove(RommRecord.of(g))[0], _exists("F.chd")], ["stuck", true], "a locked folder is said")

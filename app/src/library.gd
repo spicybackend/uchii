@@ -23,6 +23,10 @@ static func scan(covers := false) -> Dictionary:
 	if epic.found:
 		stores.append("Epic Games")
 	games.append_array(joined(heroic.games, epic.games))
+	var xbox := XboxLibrary.scan()
+	if xbox.found:
+		stores.append("Xbox")
+	games.append_array(xbox.games)
 	for g in games:
 		SteamGrid.dress(g, covers)
 	date(games)

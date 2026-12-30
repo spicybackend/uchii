@@ -122,7 +122,17 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 - After a minute without a window or a sign of the game Uchii shows the home screen again and says so, as with Steam. A long update goes on in the launcher.
 - **Play time** is not in its files. Uchii counts from the moment it loses the focus until it has it back, in `epic_plays.json`. Time in the launcher's own window counts too, and games started elsewhere do not.
 - In Game Mode the launcher has to be a child of Uchii, or gamescope would not show the game. So if the launcher stays open after Uchii is closed, Steam may say that Uchii still runs.
-- Tried with a stand-in for the launcher and made-up files, and the reading with one real installation. Not tried: starting a real game, the Flatpak, Game Mode, Windows.
+- Tried with a stand-in for the launcher and made-up files, and the reading with one real installation. Not tried: the Flatpak, Game Mode.
+- On Windows 11 a real game (Into the Breach) was started from both launchers while they were closed, and ended. The two do not run side by side: the older one stops when it finds the new one, and the new one removes the older one and takes over its games. The id stays, so the tile does too.
+
+## The Xbox app (`xbox_library.gd`, `xbox_art.gd`)
+
+- Its games are packages like all apps of Microsoft's store. Gaming Services lists just the games in `HKLM\SOFTWARE\Microsoft\GamingServices\PackageRepository\Package`, which needs no rights to read. The folder of each is in the player's own part of the registry.
+- The name and what to start are in `AppxManifest.xml`, or the name in `MicrosoftGame.config`. A package without a program is an add-on.
+- Starting: `shell:AppsFolder\<family>!<program>`. The family is the name without the version, so it is the id.
+- What is installed has only icons. Microsoft's public store catalogue tells where the poster and the wide picture are, asked for once per game by its family.
+- The play time is ours, in `epic_plays.json` beside Epic's.
+- Tried with Microsoft Solitaire Collection only. Not tried: a game from Game Pass, which comes in another kind of package but should be on the same list.
 - The Flatpak may only write to its own folder. A game in a folder only the sandbox can see would not be found.
 
 ## ROMs and emulators (`app/src/roms`)
@@ -163,7 +173,8 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
   - RetroArch, PPSSPP, PCSX2 and Dolphin can be told to use our folder. Azahar, Cemu and melonDS look only beside the program or in the player's app data, so they start with the player's own settings.
   - Links to folders are junctions: real links need a right that players do not have.
   - Ending is `taskkill` without `/F`, which closes the window, and with `/F` after six seconds.
-  - Tried in a virtual machine without a graphics card, started and quit from Uchii: RetroArch (GBA, the save landed in our folder), PPSSPP, melonDS and PCSX2 (a homebrew disc, with the BIOS for its region). Only found, not started: Azahar, Cemu. Not tried: Dolphin, a controller, real hardware.
+  - Tried in a virtual machine without a graphics card, started and quit from Uchii: RetroArch (GBA, the save landed in our folder), PPSSPP, melonDS, PCSX2 (a homebrew disc, with the BIOS for its region), Dolphin, Azahar and Cemu. Azahar did not close when asked and was ended after six seconds. Cemu shows its own first setup once. RetroArch's 3DS core did not start there, for want of real Vulkan. Not tried: a controller, real hardware, real games.
+  - RetroArch keeps what it writes beside its program there, so `own_folders` sends all of it to ours.
   - Linux only: quick settings over a game, saving and fast forward from there (`InGame`, `XWindows`), volume, brightness, power, battery and the date a game was installed.
 - If Uchii is closed while a game runs, it no longer knows that game after a restart and cannot quit it.
 
@@ -232,7 +243,6 @@ The plan, its rules and what real servers do: [docs/romm-plan.md](docs/romm-plan
 - On the Legion Go (29 December 2026): own menus on the Legion buttons (sent through InputPlumber, not pressed by hand), Steam's map back after a crash, trailers, the phone page through its firewall. 6% of one core at rest, 22% with a trailer, about 245 MB.
 - Epic games through Heroic or Epic's launcher: tested with made-up folders and stand-ins for both, not with real ones.
 - Quick settings over a game were tested on the Legion Go with a stand-in game and button presses sent by software: no press reached the game, Steam's menu opens from it, and buttons are restored when the game or Uchii ends or is killed.
-- Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel, the Windows build on Windows.
+- Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel.
 - ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.
-- Wanted later (Jordane, 30 December 2026): on Windows, show games from the Xbox app and Game Pass.
 - Not built: music, ScreenScraper (needs a developer id for the app).

@@ -170,6 +170,8 @@ func windows() -> void:
 	t.eq([WingetInstall.downloaded(""), WingetInstall.downloaded("x 512 KB / 1.00 MB\r y 6.0 MB / 24.0 MB")], [0.0, 0.25], "how far winget is")
 	if not WindowsEmulators.is_here():
 		return
+	var ours := RetroArchSetup.own_folders(at + "/ra")
+	t.eq([ours.values().all(func(p: String) -> bool: return p.begins_with(at + "/ra/")), DirAccess.dir_exists_absolute(ours.rgui_config_directory), ours.content_history_path.ends_with("/content_history.lpl")], [true, true, true], "RetroArch writes nothing beside the player's own")
 	# A folder with a quote, an ampersand and a percent sign, and what is in it stays.
 	var link := at + "/it's a & b %PATH%/link"
 	var to := at + "/saves & more"

@@ -51,7 +51,7 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 	EmulatorFiles.lead(system + "/dc", s.saves + "/dreamcast/dc")
 	Bios.link(["psx", "saturn", "segacd", "dreamcast", "nes", "gb", "gbc", "gba", "neogeo"], s.known, s.bios, system)
 	var config := s.dir + "/config/retroarch/retroarch.cfg"
-	EmulatorFiles.ini(config, {"": _quoted(FIRST)}, {"": _quoted(IN_FLATPAK if s.is_flatpak else {})})
+	EmulatorFiles.ini(config, {"": _quoted(FIRST)}, {"": _quoted(IN_FLATPAK if s.is_flatpak else own_folders(s.dir) if WindowsEmulators.is_here() else {})})
 	# What changes with the game goes in a second file, which counts for more.
 	var now := s.dir + "/game.cfg"
 	EmulatorFiles.write(now, "")
@@ -68,6 +68,23 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 	EmulatorFiles.ini(now, {}, {"": _quoted(set_now)})
 	var at := PackedStringArray(["--entryslot=%d" % s.slot]) if s.slot >= 0 else PackedStringArray()
 	return PackedStringArray(["--config", config, "--appendconfig", now, "--fullscreen"]) + at + PackedStringArray(["-L", s.core, s.rom])
+
+
+## On Windows it keeps what it writes beside the program, whatever settings it
+## is given, and that would mix ours with the player's.
+static func own_folders(dir: String) -> Dictionary:
+	var at := dir + "/config/retroarch"
+	var out := {
+		"rgui_config_directory": at + "/config", "input_remapping_directory": at + "/config/remaps", "recording_config_directory": at + "/config/record",
+		"playlist_directory": at + "/playlists", "runtime_log_directory": at + "/playlists/logs", "log_dir": at + "/logs",
+		"screenshot_directory": at + "/screenshots", "recording_output_directory": at + "/recordings", "thumbnails_directory": at + "/thumbnails", "core_assets_directory": at + "/downloads",
+		"content_favorites_path": at + "/playlists/builtin/content_favorites.lpl",
+	}
+	for kind: String in ["", "image_", "music_", "video_"]:
+		out["content_%shistory_path" % kind] = at + "/playlists/builtin/content_%shistory.lpl" % kind
+	for key: String in out:
+		DirAccess.make_dir_recursive_absolute(out[key].get_base_dir() if key.ends_with("_path") else out[key])
+	return out
 
 
 static func _quoted(values: Dictionary) -> Dictionary:

@@ -40,9 +40,15 @@ func run() -> void:
 # ---- the stand-in
 
 
+## On Windows it can be anywhere, and `python3` opens the store.
+static func python() -> String:
+	var given := OS.get_environment("UCHII_PYTHON")
+	return given if given != "" else "python3"
+
+
 func _start(games := "300") -> bool:
 	var script := ProjectSettings.globalize_path("res://").path_join("../scripts/demo_romm.py").simplify_path()
-	server = OS.execute_with_pipe("python3", [script, "--port", "0", "--games", games, "--tied"])
+	server = OS.execute_with_pipe(python(), [script, "--port", "0", "--games", games, "--tied"])
 	if server.is_empty():
 		return false
 	base = (server.stdio as FileAccess).get_line().strip_edges()
@@ -64,7 +70,7 @@ var slowest := 0
 
 
 func _until(done: Callable, what: String) -> void:
-	var end := Time.get_ticks_msec() + 15000
+	var end := Time.get_ticks_msec() + (60000 if WindowsEmulators.is_here() else 15000)
 	var last := Time.get_ticks_msec()
 	while not done.call():
 		slowest = maxi(slowest, Time.get_ticks_msec() - last)
