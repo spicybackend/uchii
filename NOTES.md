@@ -151,6 +151,12 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
   - For that it has to see the controller behind the game, which is off otherwise (`Input.ignore_joypad_on_unfocused_application`). `Pad.keys_only` keeps the menus still meanwhile.
   - PCSX2, PPSSPP and Dolphin do not add their own shortcuts to a file that has some, so all of them are written for a new one.
   - Tried on the PC, all but PCSX2. The map with two targets was not tried on a Legion Go yet.
+- **How fast** (`fast_speed.gd`): one choice for all emulators that have a speed of their own, in the settings only and not in the quick settings (Jordane, 30 December 2026). They read it when they start.
+  - What was in the emulator's file before is noted beside it (`fast_speed.json`) and put back on "Fastest", unless the player changed it in the emulator meanwhile. RetroArch, melonDS and PPSSPP write the whole file again when they end, ours included.
+  - PPSSPP's fast forward has no limit. With a speed, holding the buttons is its "Alt speed 1" instead. It had pictures a second (`FrameRate`) and now has percent (`AltSpeedPercent`), so both are written.
+  - Dolphin's button takes the limit away, and its other keys change the normal speed in steps, which could leave a game at the wrong one. So it is left out.
+  - Measured on the PC by the emulator's own clock, held and toggled, with the Flatpaks of RetroArch 1.22.2, PPSSPP 2.0.2 and melonDS 1.1: each speed within 1%, and the normal one before and after. PCSX2 is written, not measured, as that needs a BIOS.
+  - RetroArch answers nothing on its standard input while the first button is held.
 - **Covers** (`rom_covers.gd`): libretro's list of names for a system is fetched once a month and compared without spelling, so other regions and older names are found.
 - **Art for systems**: SteamGridDB has a page for each machine; `RomSystems.ART` holds their numbers, as a search by name finds games instead.
 - **Search by hand** (`art_search.gd`): the page on SteamGridDB a player picks for a game is kept in `art/matches` and goes before everything else in `SteamGrid._where`.

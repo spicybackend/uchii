@@ -121,6 +121,7 @@ Saves of one emulator may not work in another.
 - **Fast forward** with two buttons: hold **View** and **RT**, or, where Uchii's quick settings open over games, the button for those and **RT**. In **Settings > Controls > Fast forward in emulated games** you press the buttons you want instead, or choose that pressing them turns it on and off.
   - It works in RetroArch, PCSX2, Dolphin, PPSSPP and melonDS, with Uchii's settings for them.
   - A short press of the quick settings button still opens the quick settings. On a Legion Go it is the right Legion button, or Menu when they are swapped.
+  - **Speed** on the same page goes from 1.25x to 3x, or **Fastest**. It works in RetroArch, PCSX2, PPSSPP and melonDS, from the next start of a game. Dolphin always goes as fast as it can. On **Fastest** Uchii sets nothing, so a speed you chose in the emulator counts, and PCSX2 keeps to its own 2x.
   - In melonDS it is always RT alone. Game Boy games in Gambatte speed up with RT alone too.
 - **RetroArch's own menu** opens when you press both sticks in.
 - What you change inside an emulator stays. Uchii only sets the folders and the controller again.

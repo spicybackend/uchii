@@ -51,11 +51,24 @@ Over a game, the quick settings say which buttons it is. To change them, open **
 |---|---|---|
 | **Fast forward** | **While held**, **On and off**, **Off** | Keep the buttons down, or press them once to start and once to stop |
 | **Buttons** | | Hold the first button you want and press the second. The first can be View, Menu or the quick settings button, the second RT, RB, LB, A, B, X or Y |
+| **Speed** | **Fastest**, **1.25x**, **1.5x**, **2x**, **2.5x**, **3x** | How fast the game runs meanwhile, see below |
 | **Use the usual buttons** | | Goes back to those in the table above. Shows only after you changed them |
 
 A change counts from the next time you start a game. A button that opens Steam's menu in games cannot be used, and Uchii tells you when you press one.
 
 It works in RetroArch, PCSX2, Dolphin, PPSSPP and melonDS. In DS games it is always RT alone, and many Game Boy games speed up with RT alone too.
+
+### How fast
+
+Not every emulator lets you choose a speed:
+
+| Emulator | On a speed | On **Fastest** |
+|---|---|---|
+| RetroArch, PPSSPP, melonDS | That speed | As fast as your device can |
+| PCSX2 | That speed | 2x, its own choice |
+| Dolphin | As fast as your device can | As fast as your device can |
+
+**Fastest** is the first choice. Uchii then sets no speed, so one you chose in the emulator itself counts. A heavy game may not reach the speed you choose. In PSP games, RT alone also speeds up, the more you press it: up to the speed you choose, or 4x on **Fastest**.
 
 ## Whole or square covers
 
