@@ -296,6 +296,16 @@ func panel() -> void:
 		one.move(Vector2i.LEFT)
 		t.eq(one.slot, 0, "without such a state there is no place for it")
 		one.free()
+	# Every row there can be, on the lowest screen: the hints are right below.
+	system.volume = 0.5
+	system.brightness = 0.5
+	var all := {"rows": ["slot", "save", "load", "fast", "restart", "menu"], "fast": false, "menu": "RetroArch", "slot": 0, "slots": [0, 9], "saved": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "closed": _now(), "closing": "yes", "hint": "Hold Right Legion button and press RT to fast forward"}
+	var full := QuickPanel.new(system, [80, false], false, true, null, all)
+	full.size = Vector2(1280, 800)
+	full.refresh()
+	var card: Control = full._rows[0].get_parent().get_parent()
+	t.eq([full._ids.size(), card.get_combined_minimum_size().y <= full.size.y + card.offset_bottom - card.offset_top], [10, true], "all rows fit above the hints")
+	full.free()
 	t.eq(words, ["Sure? It saves your place first", "Sure? It saves first, if it can", "Sure? Unsaved progress is lost"], "the question tells the truth")
 	system.free()
 

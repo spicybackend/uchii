@@ -169,7 +169,7 @@ func refresh() -> void:
 	var was := _ids[_at] if _at < _ids.size() else ""
 	_ids.clear()
 	# On a low screen the rows move closer.
-	_tall = clampf((size.y - 108 - 52 - 48 - (14 + 8) * parts.size() - (54 if _hint() != "" else 0) - 8 * (items.size() + 1)) / items.size(), 48, 62) if size.y > 0 else 62.0
+	_tall = clampf((size.y - 108 - 52 - 48 - (14 + 8) * parts.size() - (54 if _hint() != "" else 0) - 8 * (items.size() + 1)) / items.size(), 36, 62) if size.y > 0 else 62.0
 	for i in items.size():
 		if i in parts:
 			# After the last row that belongs to the emulator.

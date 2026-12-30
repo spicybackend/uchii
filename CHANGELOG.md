@@ -51,6 +51,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
+- With all rows shown over an emulated game, the quick settings no longer reach into the button hints below.
 - **Close Uchii** no longer leaves Uchii hanging on a handheld with extra buttons, and those buttons are Steam's again right away.
 - A quick tap or click no longer opens the menu of a game while Uchii is busy loading pictures, or when it brings its window to the front.
 - Turning the wheel while a game starts no longer sends you back to the home screen.
