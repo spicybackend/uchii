@@ -270,6 +270,7 @@ func in_game() -> void:
 	t.eq([e.size(), e[0], e[1]], [32, 2, 67], "a pressed key for the X server")
 
 	var system := Untouched.new()
+	system.can_sleep = true
 	var got := []
 	var ids := func(steam: bool, what: Dictionary) -> QuickPanel:
 		var p := QuickPanel.new(system, [80, false], steam, true, null, what)
@@ -277,6 +278,9 @@ func in_game() -> void:
 		return p
 	var steam_game: QuickPanel = ids.call(true, {"rows": []})
 	t.eq(steam_game._ids, ["sleep", "close_game", "steam", "steam_quick"], "over a game of Steam's")
+	system.can_sleep = false
+	t.eq(ids.call(true, {"rows": []})._ids, ["close_game", "steam", "steam_quick"], "no Sleep where the computer cannot")
+	system.can_sleep = true
 	var rom: QuickPanel = ids.call(false, about)
 	t.eq(rom._ids, ["slot", "save", "load", "fast", "restart", "menu", "sleep", "close_game"], "over an emulator")
 	about.saved[1] = 5

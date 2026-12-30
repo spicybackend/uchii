@@ -13,6 +13,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - **Remove download** in a game's menu frees its space again. Your saves stay, and Uchii only ever removes files it downloaded itself and that have not changed since.
 - A game of several discs that you download shows once, and you can change the disc while you play.
 - A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. Drag with a finger, and the hand comes along until you let go. It hides when you go on with the controller or the keyboard.
+- On Windows, the quick settings now change the volume, the brightness of a built-in screen and the power mode, and put the computer to sleep. The battery shows there too.
 - On Windows, games from the Xbox app show up beside your Steam and Epic games, with their covers, and Uchii counts how long you play them.
 - Emulated games now work on Windows too. Uchii finds your ROMs and emulators, installs most emulators for you, and starts and quits the games. Azahar, Cemu and melonDS start with the settings you made in them.
 - Go straight to Uchii: turn on **Settings > Open Uchii when Game Mode starts**, and Steam opens it for you each time. It is off at first.

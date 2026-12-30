@@ -125,6 +125,13 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 - Tried with a stand-in for the launcher and made-up files, and the reading with one real installation. Not tried: the Flatpak, Game Mode.
 - On Windows 11 a real game (Into the Breach) was started from both launchers while they were closed, and ended. The two do not run side by side: the older one stops when it finds the new one, and the new one removes the older one and takes over its games. The id stays, so the tile does too.
 
+## Volume, brightness, power, battery and sleep on Windows (`windows_helper.gd`, `helper/windows.c`)
+
+- Godot has no way to ask Windows, so a small program beside `uchii.exe` does. It is started for each thing and ends at once; `scripts/helper.sh` builds it with a pinned Zig.
+- Tried on Windows 11 in a virtual machine: volume and power mode, from the panel and by itself. Not tried, as that machine has none of them: brightness, battery, sleep.
+- The power mode uses two calls of `powrprof.dll` that Microsoft does not document. Without them the row is not there.
+- Handhelds have modern standby, where turning the screen off is what starts sleep.
+
 ## The Xbox app (`xbox_library.gd`, `xbox_art.gd`)
 
 - Its games are packages like all apps of Microsoft's store. Gaming Services lists just the games in `HKLM\SOFTWARE\Microsoft\GamingServices\PackageRepository\Package`, which needs no rights to read. The folder of each is in the player's own part of the registry.

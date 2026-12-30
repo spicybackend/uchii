@@ -45,6 +45,7 @@ func _init() -> void:
 	load("res://tests/cover_tests.gd").new(self).run()
 	load("res://tests/epic_tests.gd").new(self).run()
 	load("res://tests/xbox_tests.gd").new(self).run()
+	helper()
 	load("res://tests/report_tests.gd").new(self).run()
 	load("res://tests/button_tests.gd").new(self).run()
 	load("res://tests/pointer_tests.gd").new(self).run()
@@ -122,6 +123,16 @@ func wipe(dir: String) -> void:
 		OS.execute("cmd", ["/c", "rmdir", "/s", "/q", dir.replace("/", "\\")])
 	else:
 		OS.execute("rm", ["-rf", dir])
+
+
+## What the program beside Uchii says on Windows.
+func helper() -> void:
+	var all := WindowsHelper.read("battery 82 used 135\r\nvolume 0.55 muted\r\nbrightness 40\r\npower balanced\r\nsleep\r\n")
+	eq([all.volume, all.muted, all.brightness, all.power, all.powers, all.sleeps, all.battery], [0.55, true, 0.4, "balanced", ["low-power", "balanced", "performance"], true, [82, false, 135]], "all Windows tells")
+	eq(WindowsHelper.read("battery 100 plugged -1").battery, [100, true, -1], "plugged in")
+	var none := WindowsHelper.read("")
+	eq([none.volume, none.brightness, none.powers, none.sleeps, none.battery], [-1.0, -1.0, [], false, [-1, false, -1]], "a computer without any of it")
+	eq(WindowsHelper.read("volume\nbattery x\nodd words here\npower").volume, -1.0, "nonsense")
 
 
 ## A link to a folder.
