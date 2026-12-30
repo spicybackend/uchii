@@ -40,9 +40,15 @@ func run() -> void:
 # ---- the stand-in
 
 
+## On Windows it can be anywhere, and `python3` opens the store.
+static func python() -> String:
+	var given := OS.get_environment("UCHII_PYTHON")
+	return given if given != "" else "python3"
+
+
 func _start(games := "300") -> bool:
 	var script := ProjectSettings.globalize_path("res://").path_join("../scripts/demo_romm.py").simplify_path()
-	server = OS.execute_with_pipe("python3", [script, "--port", "0", "--games", games, "--tied"])
+	server = OS.execute_with_pipe(python(), [script, "--port", "0", "--games", games, "--tied"])
 	if server.is_empty():
 		return false
 	base = (server.stdio as FileAccess).get_line().strip_edges()
@@ -64,7 +70,7 @@ var slowest := 0
 
 
 func _until(done: Callable, what: String) -> void:
-	var end := Time.get_ticks_msec() + 15000
+	var end := Time.get_ticks_msec() + (60000 if WindowsEmulators.is_here() else 15000)
 	var last := Time.get_ticks_msec()
 	while not done.call():
 		slowest = maxi(slowest, Time.get_ticks_msec() - last)
@@ -579,7 +585,7 @@ func matching() -> void:
 	t.eq(l.missing(l.here(local)).snes.map(func(g: Game) -> String: return g.id), ["2", "3", "4", "6"], "the rest is only on the server")
 	l.games = {9: {"id": 9, "title": "W", "system": "ps3", "name": "Whole", "folder": true, "files": [[1, "PS3_GAME/z.bin", 5, ""]], "cover": ""}}
 	t.eq([l.here(local), RommGame.from(l.games[9]).fits()], [{9: "rom:ps3/Whole"}, true], "a game that is a folder")
-	OS.execute("rm", ["-rf", base_])
+	t.wipe(base_)
 
 
 ## As after connecting: a key, and the library in the tree.
@@ -678,7 +684,7 @@ func _with_local(l: RommLibrary) -> void:
 	l.use_local([] as Array[Game])
 	await _until(func() -> bool: return l.count_here() == 0, "it was deleted here")
 	t.eq(l.of("gba").size(), count, "and is offered again")
-	OS.execute("rm", ["-rf", OS.get_user_data_dir() + "/test-romm/roms"])
+	t.wipe(OS.get_user_data_dir() + "/test-romm/roms")
 
 
 func _without_server(l: RommLibrary) -> void:

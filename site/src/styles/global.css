@@ -31,10 +31,14 @@
   /* Text on an accent colour, in both themes. */
   --ink: #2b1710;
 
-  --peach: #fcddcd;
-  --butter: #fbe8c4;
-  --mint: #d9ebd2;
-  --sky: #d3e5f4;
+  /* Soft versions of the accents (24% on the panel colour), behind icons and pills. */
+  --pool-soft: #c4e8f4;
+  --amber-soft: #ffebc5;
+  --lime-soft: #e9f4ca;
+  --orange-soft: #fcd9cd;
+  --red-soft: #f7cfd1;
+  --pink-soft: #f8d5e4;
+  --purple-soft: #e3d6f2;
 
   /* The big blue panels (hero art, download band). Dark mode calms them to a deep pool. */
   --art: var(--pool);
@@ -83,10 +87,13 @@
     --amber-line: #ffc44d;
     --lime-line: #b9e457;
 
-    --peach: #4b3029;
-    --butter: #473a22;
-    --mint: #2d402f;
-    --sky: #293b4b;
+    --pool-soft: #304655;
+    --amber-soft: #544533;
+    --lime-soft: #464b35;
+    --orange-soft: #513230;
+    --red-soft: #4d2a33;
+    --pink-soft: #4e2f43;
+    --purple-soft: #3c304f;
 
     --art: #123f55;
     --art-note: var(--text);
@@ -206,7 +213,7 @@ pre {
 }
 
 ::selection {
-  background: var(--sky);
+  background: var(--pool-soft);
   color: var(--text);
 }
 

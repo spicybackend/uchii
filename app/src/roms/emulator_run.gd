@@ -1,5 +1,5 @@
 class_name EmulatorRun
-## Starts and ends emulators on Linux. A command is always a list of
+## Starts and ends emulators. A command is always a list of
 ## arguments, never a line for a shell.
 
 ## Emulators without a handler of their own ignore the wish to end when SDL
@@ -14,6 +14,8 @@ const AROUND: Array[String] = ["bwrap", "flatpak", "env", "sh", "prlimit"]
 static func command(choice: String, installed: Dictionary, s: EmulatorSetup.Start) -> PackedStringArray:
 	var id := Emulators.program_of(choice)
 	var how: Dictionary = installed[id]
+	if WindowsEmulators.is_here():
+		return _on_windows(id, how.at, s)
 	var c := PackedStringArray(Launcher.CLEAN)
 	var is_box: bool = how.kind == "flatpak"
 	if not Emulators.ALL.has(id):
@@ -41,6 +43,15 @@ static func command(choice: String, installed: Dictionary, s: EmulatorSetup.Star
 	# Flatpak sets these folders itself, after everything on its own command
 	# line, so they are set again inside.
 	return c + env + EmulatorSetup.program_in_flatpak(id) + args
+
+
+## Windows has no sandbox to pass and nothing of Steam to take out.
+static func _on_windows(id: String, program: String, s: EmulatorSetup.Start) -> PackedStringArray:
+	s.rom = s.rom.replace("/", "\\")
+	var c := PackedStringArray([program.replace("/", "\\")])
+	if not Emulators.ALL.has(id):
+		return c + OwnEmulators.arguments(OwnEmulators.of(id).command, s.rom)
+	return c + (EmulatorSetup.arguments(id, s) if Emulators.uses_ours(id) else _plain(id, s))
 
 
 ## The folders a sandboxed emulator has to read: the game's and those of the
@@ -76,6 +87,12 @@ static func _plain(id: String, s: EmulatorSetup.Start) -> PackedStringArray:
 ## after that it is stopped for good. Takes a while: call it from a worker.
 ## Returns what it took: "closed", "asked" or "stopped".
 static func end(pid: int, seconds := 6.0) -> String:
+	if WindowsEmulators.is_here():
+		WindowsEmulators.close(pid)
+		if _ends_within(pid, seconds):
+			return "closed"
+		WindowsEmulators.close(pid, true)
+		return "stopped"
 	var all := family(pid)
 	# The process we started may be Flatpak's sandbox. Ending that would leave
 	# the emulator behind, so only what runs inside is asked.

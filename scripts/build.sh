@@ -37,7 +37,9 @@ if [[ $WHAT == linux || $WHAT == all ]]; then
 fi
 if [[ $WHAT == windows || $WHAT == all ]]; then
   export_for Windows build/windows/uchii.exe
+  scripts/helper.sh build/windows/uchii-helper.exe
   licences build/windows
-  (cd build/windows && python3 -m zipfile -c "../../dist/uchii-$VERSION-windows-x86_64.zip" uchii.exe *.dll licences)
+  cp packaging/mingw-w64-COPYING.txt build/windows/licences/
+  (cd build/windows && python3 -m zipfile -c "../../dist/uchii-$VERSION-windows-x86_64.zip" uchii.exe uchii-helper.exe *.dll licences)
   echo "dist/uchii-$VERSION-windows-x86_64.zip"
 fi

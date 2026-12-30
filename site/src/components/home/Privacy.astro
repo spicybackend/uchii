@@ -1,11 +1,12 @@
 ---
+import { type Accent, soft } from '../../lib/accents';
 import Icon from '../Icon.astro';
 import SectionHead from '../SectionHead.astro';
 
 const promises = [
-  { icon: 'user-minus-bold', tint: 'sky', label: 'No account' },
-  { icon: 'prohibit-bold', tint: 'peach', label: 'No ads' },
-  { icon: 'eye-slash-bold', tint: 'butter', label: 'No tracking' },
+  { icon: 'user-minus-bold', tint: 'pool', label: 'No account' },
+  { icon: 'prohibit-bold', tint: 'orange', label: 'No ads' },
+  { icon: 'eye-slash-bold', tint: 'amber', label: 'No tracking' },
 ];
 ---
 
@@ -15,7 +16,7 @@ const promises = [
       id="privacy-title"
       eyebrow="Privacy"
       icon="shield-check-bold"
-      tint="mint"
+      tint="lime"
       title="No account, no ads,<br />no tracking"
       lead="Uchii reads the files of Steam, Epic's launcher and Heroic. It writes nothing there except its own cover, banner and logo in Steam, and your keys stay on your computer."
       onPanel
@@ -25,7 +26,7 @@ const promises = [
     {
       promises.map((p) => (
         <li>
-          <span class="badge" style={`background:var(--${p.tint})`}>
+          <span class="badge" style={`background:${soft(p.tint as Accent)}`}>
             <Icon name={p.icon} size={30} />
           </span>
           {p.label}

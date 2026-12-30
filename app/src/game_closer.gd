@@ -93,8 +93,15 @@ static func _above(pid: int, all: Dictionary) -> Array[int]:
 	return out
 
 
+## On Windows: the window that was in front when our panel opened.
+static var window := ""
+
+
 ## Takes seconds: not for the main thread.
 static func close() -> void:
+	if WindowsHelper.is_here():
+		print("close: ", WindowsHelper.run(["close", window]).strip_edges())
+		return
 	var front := in_front(_run("xprop", ["-display", ":0", "-root"]))
 	var me := OS.get_process_id()
 	if front.is_empty() or front.app == STEAM_APP or front.pid == me:

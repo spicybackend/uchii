@@ -144,7 +144,8 @@ func refresh() -> void:
 		items.append_array(_game_rows())
 		game_end = items.size()
 		parts.append(game_end)
-	items.append(["sleep", "moon-stars", "Sleep", ""])
+	if _system.can_sleep:
+		items.append(["sleep", "moon-stars", "Sleep", ""])
 	if _over_game:
 		items.append(["close_game", "x-circle", "Sure? Unsaved progress is lost" if _sure == "close_game" else "Close game", ""])
 	# And what belongs to a store, at the end.

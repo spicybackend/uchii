@@ -3,7 +3,7 @@ extends SettingsGroup
 ## Where games come from, each store on or off, and the accounts. A new source
 ## or service is one more row in here.
 
-const ICONS := {"steam": "steam-logo", "epic": "rocket-launch", "heroic": "shield"}
+const ICONS := {"steam": "steam-logo", "epic": "rocket-launch", "heroic": "shield", "xbox": "game-controller"}
 
 var _romm: RommLibrary
 
@@ -29,6 +29,9 @@ func rows() -> Array[SettingRow]:
 	var out: Array[SettingRow] = [SettingRow.head("Your games"), scan]
 	var found: Dictionary = _tools.sources.call()
 	for source: String in GameLibrary.SOURCES:
+		# The Xbox app is on Windows only: no use to tell others to open it.
+		if source == "xbox" and not found.has(source) and OS.get_name() != "Windows":
+			continue
 		out.append(_source(source, found.get(source, -1)))
 	out.append(_romm_row())
 	out.append(SettingRow.head("Accounts"))

@@ -3,7 +3,7 @@ class_name GameLibrary
 
 ## The programs games come from, each with its name. The player can hide the
 ## games of one.
-const SOURCES := {"steam": "Steam", "epic": "Epic Games", "heroic": "Heroic"}
+const SOURCES := {"steam": "Steam", "epic": "Epic Games", "heroic": "Heroic", "xbox": "Xbox"}
 const HIDDEN := "games/hidden"
 
 
@@ -19,7 +19,7 @@ static func scan(covers := false) -> Dictionary:
 	# Before the files are read, so that what changes meanwhile is not missed.
 	var seen := LibraryWatch.stores_now()
 	var steam := SteamLibrary.scan()
-	var found := {"steam": steam, "heroic": HeroicLibrary.scan(), "epic": EpicLibrary.scan()}
+	var found := {"steam": steam, "heroic": HeroicLibrary.scan(), "epic": EpicLibrary.scan(), "xbox": XboxLibrary.scan()}
 	var each: Array[Game] = []
 	for source: String in found:
 		if found[source].found:
@@ -41,6 +41,7 @@ static func shown(by_source: Dictionary, without: Array) -> Array[Game]:
 		of[source] = games_of({} if source in without else by_source, source)
 	var out: Array[Game] = of.steam
 	out.append_array(joined(of.heroic, of.epic))
+	out.append_array(of.xbox)
 	return sorted(out)
 
 

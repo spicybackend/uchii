@@ -29,7 +29,8 @@ func _ready() -> void:
 	get_window().transparent_bg = true
 	RenderingServer.set_default_clear_color(Color(0, 0, 0, 0))
 	Themes.apply(Themes.wants_dark())
-	_pad.keys_only = true
+	# On Windows the controller still comes to us as it is.
+	_pad.keys_only = OS.get_name() != "Windows"
 	add_child(_pad)
 	add_child(_system)
 	add_child(Pointer.new())
@@ -53,6 +54,11 @@ func _notification(what: int) -> void:
 
 
 func _show_over_game() -> void:
+	if OS.get_name() == "Windows":
+		get_window().always_on_top = true
+		get_window().grab_focus()
+		print("panel: shown after %d ms, in front: %s" % [Time.get_ticks_msec(), get_window().has_focus()])
+		return
 	var id := str(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE))
 	for line in _run("xwininfo", ["-root", "-children"]).split("\n"):
 		var other := line.strip_edges().get_slice(" ", 0)

@@ -1,13 +1,14 @@
 ---
 // One tile of the features bento: round icon badge, title, a line of text, and
 // a small picture of the feature pinned to the bottom.
+import { type Accent, soft } from '../../lib/accents';
 import Icon from '../Icon.astro';
 
 interface Props {
   icon: string;
   title: string;
-  /** Only the small badge takes colour, one of the app's accents; tiles themselves stay plain. */
-  accent: 'pool' | 'amber' | 'lime' | 'orange' | 'red' | 'pink' | 'purple';
+  /** Only the small badge takes colour, a soft accent; tiles themselves stay plain. */
+  accent: Accent;
   class?: string;
 }
 
@@ -16,7 +17,7 @@ const { icon, title, accent, class: className } = Astro.props;
 
 <article class:list={['tile', className]}>
   <div class="head">
-    <span class="badge" style={`background:var(--${accent})`}><Icon name={icon} size={22} /></span>
+    <span class="badge" style={`background:${soft(accent)}`}><Icon name={icon} size={22} /></span>
     <h3>{title}</h3>
     <p><slot name="body" /></p>
   </div>
@@ -49,8 +50,6 @@ const { icon, title, accent, class: className } = Astro.props;
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    /* Dark ink on an accent, as the app puts it. */
-    color: var(--ink);
   }
 
   h3 {

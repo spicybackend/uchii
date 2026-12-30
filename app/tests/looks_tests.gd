@@ -12,14 +12,14 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 	counting()
 	quietly()
 	await watching()
 	signs()
 	await starting()
 	answers()
-	OS.execute("rm", ["-rf", base])
+	t.wipe(base)
 
 
 func _game(store: String, id: String, title: String, path := "") -> Game:

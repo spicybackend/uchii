@@ -98,7 +98,10 @@ static func lead(at: String, to: String) -> void:
 		if not _move_all(at, to):
 			# Something could not move: leave it, a save is worth more than order.
 			return
-	d.create_link(to, at)
+	if WindowsEmulators.is_here():
+		WindowsEmulators.lead(at, to)
+	else:
+		d.create_link(to, at)
 
 
 static func _move_all(from: String, to: String) -> bool:

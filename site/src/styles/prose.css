@@ -259,19 +259,19 @@
 }
 
 .prose .pill.tested {
-  background: var(--mint);
+  background: var(--lime-soft);
 }
 
 .prose .pill.should {
-  background: var(--butter);
+  background: var(--amber-soft);
 }
 
 .prose .pill.starts {
-  background: var(--sky);
+  background: var(--pool-soft);
 }
 
 .prose .pill.early {
-  background: var(--peach);
+  background: var(--orange-soft);
 }
 
 .prose .pill.tested .pill-icon {
@@ -390,17 +390,17 @@
 }
 
 .prose .callout.note .callout-badge {
-  background: var(--sky);
+  background: var(--pool-soft);
   color: var(--pool);
 }
 
 .prose .callout.tip .callout-badge {
-  background: var(--mint);
+  background: var(--lime-soft);
   color: var(--lime-line);
 }
 
 .prose .callout.warn .callout-badge {
-  background: var(--butter);
+  background: var(--amber-soft);
   color: var(--amber-line);
 }
 
@@ -431,7 +431,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--mint);
+  background: var(--lime-soft);
 }
 
 /* "Next" links become cards. */

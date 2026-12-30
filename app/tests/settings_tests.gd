@@ -102,6 +102,10 @@ func sources() -> void:
 	t.eq(titles.call(["steam", "heroic", "epic"]), [], "the last one can be hidden too")
 	t.eq([titles.call([]), all.steam.size()], [["Fern", "Quail", "Moss", "Lark"], 2], "nothing was lost by looking")
 	t.eq(GameLibrary.shown({}, []).size(), 0, "no stores")
+	var xbox: Array[Game] = [_game("xbox", "Made.Up_1", "Heron", 8)]
+	all.xbox = xbox
+	t.eq([titles.call([]), titles.call(["xbox"])], [["Fern", "Heron", "Quail", "Moss", "Lark"], ["Fern", "Quail", "Moss", "Lark"]], "the Xbox app is a store like the others")
+	t.eq(GameLibrary.SOURCES.keys().filter(func(s: String) -> bool: return not GameSettings.ICONS.has(s)), [], "each store has its icon in the settings")
 	# Most players have only some of the stores. A plain [] would stop Uchii
 	# at the start here, as what takes the games wants a list of games.
 	for source: String in GameLibrary.SOURCES:

@@ -49,6 +49,8 @@ static func places() -> Array[String]:
 static func is_program(path: String) -> bool:
 	if path.get_file().begins_with("."):
 		return false
+	if WindowsEmulators.is_here():
+		return path.get_extension().to_lower() == "exe"
 	if path.get_extension().to_lower() == "appimage":
 		return true
 	return FileAccess.get_unix_permissions(path) & FileAccess.UNIX_EXECUTE_OWNER != 0 and path.get_extension().to_lower() in ["", "sh", "x86_64", "bin"]
@@ -152,7 +154,7 @@ func _row(i: int) -> Control:
 	var text := _names[i]
 	var icon := "folder"
 	if _path == "":
-		icon = "house-simple" if text == OS.get_environment("HOME") else "hard-drives"
+		icon = "house-simple" if text == RomPlaces.home() else "hard-drives"
 		text = RomPlaces.short(text)
 	elif i >= _folders:
 		icon = "package"
