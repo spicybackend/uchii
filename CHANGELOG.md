@@ -19,7 +19,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - **Remove download** in a game's menu frees its space again. Your saves stay, and Uchii only ever removes files it downloaded itself and that have not changed since.
 - A game of several discs that you download shows once, and you can change the disc while you play.
 - A mouse or trackpad now moves a friendly gloved hand, which glows in your accent colour. It hides when you go on with a finger, the controller or the keyboard.
-- The ring now follows the mouse or trackpad everywhere, so one click is enough to play, open or choose. The wheel scrolls the home screen and the page of a system.
+- The ring now follows the mouse or trackpad everywhere, so one click is enough to play, open or choose. The wheel scrolls the home screen, the page of a system and the settings.
 - The right stick moves too, just like the left one, so one hand is enough to browse and choose.
 - Use a keyboard, and the hints show its keys instead of the controller's buttons: **Enter**, **Esc**, **F2** and so on. The next press on the controller brings the buttons back.
 - Go straight to Uchii: turn on **Settings > Home screen > Open Uchii when Game Mode starts**, and Steam opens it for you each time. It is off at first.

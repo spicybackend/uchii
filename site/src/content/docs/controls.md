@@ -33,6 +33,7 @@ The groups are on the left, and the rows of the one you are on are on the right.
 - **Right** or **A** goes into the rows. **B** goes back to the groups, and from there closes the settings.
 - **Left** and **right** change a value that stands between two arrows. On every other row, **left** goes back to the groups.
 - **LB** and **RB** go to another group from anywhere.
+- With a mouse or trackpad, a group opens when you go to it, and stays open while you go right to its rows. One click turns a switch, or changes a value with its arrows.
 - An orange number or dot shows where something waits for you.
 
 ## Mouse and trackpad

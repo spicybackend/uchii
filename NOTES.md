@@ -109,6 +109,8 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
   - While it runs `Mouse.hovering` is set. Then a page must not scroll, or the list would run away from the mouse. `main.gd` plays no sound: a sweep would tick like a ratchet, and the hand is seen anyway. The click has its sound.
   - One click does what A does. Rows with a bar are different: there A does nothing either, and the bar is dragged. Where a finger looks first and uses with the second tap, ask `Mouse.in_use`.
   - The banner and the hints follow once the ring stays for 0.07 s (`_calm` in `main.gd`), pictures and trailers after that as always.
+  - **In the settings** the groups open as the mouse passes, up, down or to the left. To the right it is on its way to the rows and crosses other groups, also when the row is much higher or lower (`Mouse.heads_right`). Then the open group stays, and another one opens only where the mouse rests for 0.2 s. A click goes into the rows, as A does. The arrow to the left of a value moves when the next value is longer, so further clicks in the same place still go back.
+  - A list with `DragList` tells `hovered` with the place in it, and its wheel is done already.
   - What scrolls under a resting mouse asks `Pointer.look` to look again: after the wheel by itself, and by the tiles at the end of their own scrolling.
   - The second half of a double click is dropped when the first one opened or closed a page (`Mouse.is_second_click`), or it would start or stop something there.
   - What only has a button on the controller, such as a tab, gets a line instead of the ring (`Layer.light`).
