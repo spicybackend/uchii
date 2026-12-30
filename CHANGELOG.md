@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-31
+
 ### Added
 
 - When you close a game in RetroArch or PCSX2 you can choose: **Save and close** keeps your place, **Close without saving** leaves the one from before. Both are in the quick settings, in Uchii's menu, and where you start another game.
