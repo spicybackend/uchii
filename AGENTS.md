@@ -12,6 +12,7 @@ Uchii is a controller-first game launcher for handheld PCs, made with Godot 4.8 
 ## Before you commit
 
 - `scripts/test.sh` must pass. Give a fix or a new rule its own check there.
+- A new or changed feature has to work on Linux and Windows. Where Windows needs something of its own, try it there and give it its own check: CI runs the tests only on Linux.
 - Look at a change to the screen yourself, in light and dark, at 16:10 and 16:9. How to get a demo library: [docs/development.md](docs/development.md#screenshots).
 - Anything a player would notice gets a line in `CHANGELOG.md`, in the same commit.
 - Commit messages are one plain sentence that says what changed.

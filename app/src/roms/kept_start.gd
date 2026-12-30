@@ -38,6 +38,19 @@ static func _fits(choice: String, game: Game, note: Dictionary, path: String) ->
 	return note.get("save") == RomResume.save_of(game) and StateFile.is_whole(path)
 
 
+## The slot to start `game` with, or -1, after what is needed for it is there.
+static func slot(choice: String, game: Game) -> int:
+	if not choice.begins_with("ra:"):
+		return -1
+	var first := InGame.first_slot(choice, game)
+	var closed := to_start(choice, game)
+	if closed != "" and lead(game, first, closed):
+		return first
+	var at := RomResume.slot_for(choice, game)
+	# One from last time that could not go would be loaded instead of the slot.
+	return -1 if at >= 0 and is_lead(InGame.state_file("retroarch", game, 0) + "%d.entry" % at) else at
+
+
 ## RetroArch looks for "stateN.entry" before the slot N it is told to start
 ## with. So the slot itself stays as it is.
 static func lead(game: Game, slot: int, to: String) -> bool:

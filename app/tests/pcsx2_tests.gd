@@ -275,6 +275,7 @@ func starting() -> void:
 	t.eq([KeptStart.to_start(WITH, g), KeptState.promise(WITH, g)], ["", "maybe"], "nothing yet")
 	_plays("one")
 	t.eq([KeptStart.to_start(WITH, g) == KeptState.file(g), KeptState.promise(WITH, g)], [true, "yes"], "it goes on where it closed")
+	t.eq([KeptStart.slot(WITH, g), FileAccess.file_exists(InGame.state_file("retroarch", g, 0) + "0.entry")], [-1, false], "with the file itself, not by a slot as in RetroArch")
 	Prefs.write(RomResume.PREF, false)
 	t.eq(KeptStart.to_start(WITH, g), "", "not unless the player wants it")
 	Prefs.write(RomResume.PREF, true)
