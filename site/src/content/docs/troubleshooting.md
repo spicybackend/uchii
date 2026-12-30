@@ -57,7 +57,7 @@ Uchii says this only when the service itself refused the key, not when you are o
 
 ## The buttons on screen are not mine
 
-Choose your controller in **Settings > Controls > Button icons**. If only A and B do the wrong thing, change **Confirm with** there.
+Choose your controller in **Settings > Controls > Button icons**. If only A and B do the wrong thing, change **Confirm in Uchii with** there. **Reset controls** puts everything on that page back to how it was at first.
 
 ## The Legion buttons do not come back
 

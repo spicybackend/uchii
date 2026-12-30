@@ -60,6 +60,10 @@ func hints() -> Array:
 
 
 ## Everything goes through `_input`.
+func keeps(_action: String) -> bool:
+	return true
+
+
 func press(_action: String) -> void:
 	pass
 
@@ -72,7 +76,7 @@ func _choices() -> String:
 
 ## Short: "Left Legion", not "Left Legion button".
 func _name(id: String) -> String:
-	return _called[id].trim_suffix(" button")
+	return Handheld.brief(_called[id])
 
 
 func _place(to: Container, wide: float) -> PanelContainer:

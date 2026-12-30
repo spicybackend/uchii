@@ -115,5 +115,16 @@ static func write(key: String, value: Variant) -> void:
 	_lock.unlock()
 
 
+## Takes the choice out, so that the default counts again, a later one too.
+static func remove(key: String) -> void:
+	_lock.lock()
+	_read(key)
+	var at := key.split("/")
+	if _file.has_section_key(at[0], at[1]):
+		_file.erase_section_key(at[0], at[1])
+		_file.save(FILE)
+	_lock.unlock()
+
+
 static func flip(key: String) -> void:
 	write(key, not read(key))

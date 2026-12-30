@@ -72,7 +72,16 @@ static func notice(name: String, info: Dictionary) -> bool:
 ## not looking like that. An own controller of the same kind cannot be told
 ## apart.
 static func is_own() -> bool:
-	return _maker == "" or ExtraButtons.looks_like in [ExtraButtons.UNKNOWN, _maker]
+	return _is_own_maker(_maker)
+
+
+## The same for the controller with this number, used last or not.
+static func is_own_pad(device: int) -> bool:
+	return _is_own_maker(maker_of(Input.get_joy_name(device), Input.get_joy_info(device)))
+
+
+static func _is_own_maker(maker: String) -> bool:
+	return maker == "" or ExtraButtons.looks_like in [ExtraButtons.UNKNOWN, maker]
 
 
 static func maker_of(name: String, info: Dictionary) -> String:
