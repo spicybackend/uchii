@@ -89,6 +89,38 @@ Tick **In colour** there to give them the colours of the real ones. These pages 
 
 **Settings > Controls > Shortcuts in emulated games** has them all. **Button to hold** is the same for the three. Open one of the others to turn it off, or to press the buttons you want instead. How they work in each emulator: [saving and loading](/docs/emulated-play/#with-two-buttons) and [fast forward](/docs/emulated-play/#fast-forward).
 
+## The controller for Wii games
+
+Wii games can be played with different controllers, and Dolphin plays the one you choose in **Settings > Controls > Wii controller**. For one game, choose **More** on it, then **Wii controller**. A change counts from the next start of a game.
+
+| Controller | Good for |
+|---|---|
+| **Wii Remote and Nunchuk** | Most games. The right stick points at the screen. This is how Uchii starts |
+| **Wii Remote sideways** | Games that show **1** and **2** on screen, such as many jump and run games |
+| **Classic Controller** | Some games, with two sticks |
+| **GameCube controller** | Some games. Others ask for a Wii Remote and do not go on |
+
+Each game takes only some of them. If the buttons on screen do not match yours, try another one.
+
+The page shows what each of your buttons does. With **Wii Remote sideways**, on an Xbox controller:
+
+| You press | The Wii gets |
+|---|---|
+| **A**, **X** | 2 and 1: often jump and run |
+| **B**, **Y** | A and B |
+| **RB** | Shake |
+| **LT**, **RT** | Tilt left, tilt right |
+| **Left stick** or **D-pad** | D-pad |
+| **Right stick** | Tilt any way |
+
+### Change a button
+
+Go right to the button, press **A**, and press the one you want instead. If that one had something to do already, the two trade places. **Use the usual buttons** puts them back. Your changes count for all Wii games with that controller, and those to the GameCube controller in GameCube games too.
+
+### What you changed in Dolphin
+
+If you set up a controller inside Dolphin, it stays until you choose one in Uchii. Then Uchii keeps yours, and the page offers it as **As set in Dolphin**. If Dolphin uses [your own settings](/docs/emulated/), only what is set there counts.
+
 ## The extra buttons on a Legion Go
 
 The Legion Go has two extra buttons beside the screen. Uchii uses them through InputPlumber, which Bazzite and SteamOS run, and needs no admin rights for it.
@@ -140,7 +172,7 @@ Shortcuts move along: to fast forward, hold **Menu** and press **RT**, and to sa
 
 ## Start again
 
-**Settings > Controls > Reset controls** puts everything about the controls back to how it was at first: the buttons on your handheld, the button that confirms, the button icons and the shortcuts in emulated games. It asks first.
+**Settings > Controls > Reset controls** puts everything about the controls back to how it was at first: the buttons on your handheld, the button that confirms, the button icons, the shortcuts in emulated games and the controllers for Wii games. It asks first.
 
 ## Next
 

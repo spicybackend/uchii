@@ -296,6 +296,24 @@ Installed from Flathub, with free programs and button presses sent through Input
 - PCSX2 gets one BIOS: that of the game's region, else the newest (`Bios.for_ps2`).
 - An emulator outlives Uchii when only Uchii is ended. Steam then says "Game already running" until the emulator is closed too.
 
+### The controller for Wii games (30 December 2026)
+
+`wii_controls.gd` has the kinds, their buttons and the player's choices, `wii_setup.gd` writes them for Dolphin, `wii_page.gd` and `wii_press_layer.gd` show and change them.
+
+- **Why:** Jordane played a game made for the Remote held sideways with Remote and Nunchuk. Its hints on screen stay those for sideways, so "2" was his A and "1" his RT. The buttons were right, the kind was not.
+- **Whose buttons count.** Until 0.4.0 Uchii wrote them once. Now it writes them at every start, so:
+  - `wii_controls.json` in Dolphin's folder notes what Uchii wrote last. A file that differs was changed by the player inside Dolphin. Files from before have no note and are compared with `FIRST_REMOTE` and `FIRST_PAD`, which stay as 0.4.0 wrote them.
+  - Nothing chosen in Uchii: a changed file is left alone, except for the controller's name.
+  - Something chosen: Uchii's counts. What the player had is first kept as a profile, `Before Uchii 1` and so on, which Dolphin can load too. The page offers it as **As set in Dolphin**, and games without a choice of their own go on with it.
+  - Changed in Dolphin while a choice of Uchii's was in use: kept the same way, but games without a choice do not get it.
+  - With the player's own settings for Dolphin nothing is written, and the page says so.
+- **One controller at a time.** Dolphin starts with a GameCube pad in port 1 and a Remote, and both hear the same buttons. For a kind that was chosen, `-C` takes the other one out for that start only. A game that needs a Remote then says it has none. While nothing is chosen both stay, as before. A real adapter in port 1 is never touched.
+- **Sideways:** Dolphin turns the D-pad itself (`Options/Sideways Wiimote`), so Up on the pad is Right on the Remote. Shaking is on RB, for the finger that has nothing to do while a thumb holds X and A. Tilting is on the triggers, which do it by degrees. RetroBat has 2 and 1 in the same places; Batocera has them on the right and the bottom button. Shaking is not on RT, as RT with the held button fast forwards.
+- **Classic Controller by place, not by letter:** its a is on the right, as on a Switch, in RetroArch here, in Batocera and in RetroBat. EmuDeck does so for a and b only. The hints of a game then point to the right place. **Confirm in Uchii with** is not followed: it says that games stay as they are. Who wants the letters swaps two buttons.
+- **Which games take which kind** is not known to Uchii. GameTDB has it by game id (`<control type="nunchuk" required="false"/>`), for nearly every Wii game. Its file says "anyone to use in any Wii-related project" and "Do not use without permission if you wish to use this file on a website". That is no licence, so nothing of it is used. It does not say which games are held sideways either.
+- **Proved in Dolphin 2612 (Flatpak)** with a small Wii program of our own that says what it receives: all 24 presses with each kind, compared with the table by a script, with changed buttons, with rumble, with fast forward, and with several held at once. A state saved with one kind and loaded with another keeps the kind of this start. Not tried: commercial games, and the Legion Go.
+- A Wii program from the newest libogc sees no Nunchuk in Dolphin, one from devkitPPC's image of February 2024 does.
+
 ## Games from a RomM server (`app/src/romm`)
 
 The plan, its rules and what real servers do: [docs/romm-plan.md](docs/romm-plan.md). Built on 30 December 2026.
@@ -346,4 +364,3 @@ The table of what happens when, and why: [docs/romm-plan.md](docs/romm-plan.md#s
 - Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel.
 - ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.
 - Not built: music, ScreenScraper (needs a developer id for the app).
-- Wanted after 0.4.0: a choice of controller for Wii games, for all and for one game: Wii Remote with Nunchuk (the only one now), Wii Remote held sideways, Classic Controller, GameCube controller. Each shown with a picture of what every button does, and buttons that can be changed. Which ones work depends on the game.
