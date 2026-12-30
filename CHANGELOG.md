@@ -49,6 +49,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
+- A game whose cover was fetched before no longer shows only its name after Uchii starts again.
 - On Windows, a picture you chose yourself for a game in Heroic shows in Uchii too.
 - Fetching a RetroArch core for more than a minute no longer sends you back to the home screen, with the game opening by itself later.
 - A full device no longer leaves empty covers and pictures behind. Uchii fetches those from before again.

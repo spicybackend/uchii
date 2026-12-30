@@ -47,6 +47,7 @@ func _init() -> void:
 	load("res://tests/epic_tests.gd").new(self).run()
 	load("res://tests/xbox_tests.gd").new(self).run()
 	helper()
+	await late_art()
 	load("res://tests/report_tests.gd").new(self).run()
 	load("res://tests/button_tests.gd").new(self).run()
 	load("res://tests/pointer_tests.gd").new(self).run()
@@ -126,6 +127,30 @@ func wipe(dir: String) -> void:
 		OS.execute("cmd", ["/c", "rmdir", "/s", "/q", dir.replace("/", "\\")])
 	else:
 		OS.execute("rm", ["-rf", dir])
+
+
+## A file that becomes known while the tile is being made still shows.
+func late_art() -> void:
+	var file := "user://late_cover.png"
+	Image.create_empty(60, 90, false, Image.FORMAT_RGB8).save_png(file)
+	var a := Art.new()
+	root.add_child(a)
+	var g := Game.new()
+	g.store = "xbox"
+	g.id = "Made.Up_1"
+	var got := []
+	a.loaded.connect(func(_id: String, texture: Texture2D) -> void: got.append(texture != null))
+	a.want("whole", g)
+	g.cover = file
+	a.forget(g)
+	a.want("whole", g)
+	for i in 200:
+		if not got.is_empty():
+			break
+		await create_timer(0.02).timeout
+	eq([got, a.want("whole", g) != null], [[true], true], "a cover that is known a moment later")
+	a.free()
+	DirAccess.remove_absolute(file)
 
 
 ## What the program beside Uchii says on Windows.
