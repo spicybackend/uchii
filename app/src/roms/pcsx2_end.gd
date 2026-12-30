@@ -13,7 +13,7 @@ class_name Pcsx2End
 const QUIET := 7.2
 ## Nobody saves for as long as this.
 const LONGEST := 60.0
-const TRIES := 3
+const TRIES := 4
 
 
 ## The seconds since a card was written, or many.
@@ -47,23 +47,40 @@ static func end(pid: int, dir := Pcsx2State.cards(), seconds := 6.0, quiet := QU
 		return "busy"
 	if not OS.is_process_running(pid):
 		return "closed"
-	_ask(pid, true)
+	var had := _windows(pid)
 	for i in TRIES:
-		if EmulatorRun.ends_within(pid, seconds, Pcsx2State.is_written):
+		_ask(pid, i == 0)
+		if _ends(pid, seconds, had):
 			return "closed" if i == 0 else "asked"
-		if not _asks_back(pid):
-			break
+		if _windows(pid) <= had:
+			# It hangs. But never cut a card short, whatever else is wrong.
+			if rested(dir) < quiet:
+				return "busy"
+			EmulatorRun.stop(pid)
+			return "stopped"
 		print("PCSX2 still saves on a card")
-		# That goes on once the question is gone.
-		_say_no(pid)
+		_say_no(pid, had)
+		# It counts pictures, not time, and a slow game makes few of them. They
+		# go on only now that the question is gone.
+		if EmulatorRun.ends_within(pid, quiet, Callable()):
+			return "asked"
 		if not _wait(pid, dir, quiet):
 			return "busy"
-		_ask(pid, false)
-	if _asks_back(pid):
-		_say_no(pid)
-		return "busy"
-	EmulatorRun.stop(pid)
-	return "stopped"
+	return "busy"
+
+
+## False when it asks something, or does nothing for so many seconds.
+static func _ends(pid: int, seconds: float, had: int) -> bool:
+	var start := Time.get_ticks_msec()
+	var asks := 0
+	while Time.get_ticks_msec() - start < seconds * 1000:
+		if EmulatorRun.ends_within(pid, 0.3, Callable()):
+			return true
+		asks = asks + 1 if _windows(pid) > had else 0
+		# Seen twice, as windows come and go while it closes.
+		if asks > 1:
+			return false
+	return EmulatorRun.ends_within(pid, 0.0, Pcsx2State.is_written)
 
 
 ## TERM is what it takes best: closing the window saves nothing when the player
@@ -75,14 +92,14 @@ static func _ask(pid: int, is_first: bool) -> void:
 		EmulatorRun.ask(pid)
 
 
-## Its question is a window beside the game's.
-static func _asks_back(pid: int) -> bool:
-	return not WindowsEmulators.is_here() and XWindows.count(EmulatorRun.inside(pid)) > 1
+## Its question is one more window beside the game's.
+static func _windows(pid: int) -> int:
+	return 0 if WindowsEmulators.is_here() else XWindows.count(EmulatorRun.inside(pid))
 
 
-static func _say_no(pid: int) -> void:
+static func _say_no(pid: int, had: int) -> void:
 	for i in 3:
 		XWindows.press([InGame.ESCAPE])
 		OS.delay_msec(400)
-		if not _asks_back(pid):
+		if _windows(pid) <= had:
 			return

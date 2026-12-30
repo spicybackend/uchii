@@ -213,10 +213,12 @@ static func _take_in(choice: String, game: Game, since: int, well: bool, open: D
 	KeptStart.clear(game)
 	var new := Pcsx2State.fresh(since, int(open.get("until", "0"))) if choice == Pcsx2State.ID else fresh(game)
 	if not FileAccess.file_exists(new):
-		# PCSX2 can always do it but for a disc without a number. If it did not,
-		# the player left it in a way that does not save.
-		if _chosen(open, 0) == DROP or (choice == Pcsx2State.ID and Pcsx2State.disc(since) != ""):
+		if _chosen(open, 0) == DROP:
 			return ""
+		# PCSX2 can always do it but for a disc without a number. If it did not,
+		# the player left it in a way that does not save, or it could not write.
+		if choice == Pcsx2State.ID and Pcsx2State.disc(since) != "":
+			return "" if _chosen(open, 0) != SAVE else "full" if SafeFile.is_full(Pcsx2State.folder(), 0) else "broken"
 		return _note_cannot(choice, game) if well and Time.get_unix_time_from_system() - since >= SHORT else ""
 	var at := FileAccess.get_modified_time(new)
 	var chosen := _chosen(open, at)

@@ -198,6 +198,9 @@ func ending() -> void:
 	var file := PackedByteArray([1, 0, 0, 2, 65, 66, 0, 1, 55, 0, 18]) + "MIT-MAGIC-COOKIE-1".to_ascii_buffer() + PackedByteArray([0, 2, 7, 8])
 	t.eq([XWindows.key_from(file, "7"), XWindows.key_from(file, "8"), XWindows.key_from(file.slice(0, 9), "7")], [PackedByteArray([7, 8]), PackedByteArray(), PackedByteArray()], "the key of a display")
 	t.eq(XWindows.message(5, 6, 7).size(), 32, "an X event has 32 bytes")
+	# 1 is a frame around 2, which has 3 inside. 4 has no frame.
+	var tree := {0: [1, 4], 1: [2], 2: [3]}
+	t.eq(XWindows.outer(0, func(w: int) -> Array: return tree.get(w, []), func(w: int) -> bool: return w > 1), [2, 4], "a window inside one that was asked is not asked too")
 
 
 func installing() -> void:

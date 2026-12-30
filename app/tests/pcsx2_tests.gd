@@ -27,7 +27,7 @@ func run() -> void:
 	cards()
 	broken_cards()
 	whose()
-	for one: Callable in [taking_in, starting, other_games, own_folders, slots, left_open, dropped, refused, asked]:
+	for one: Callable in [taking_in, starting, damaged, other_games, own_folders, slots, left_open, dropped, refused, asked]:
 		_clean()
 		one.call()
 	_clean()
@@ -81,11 +81,11 @@ func state(text: String) -> PackedByteArray:
 
 
 func _is(path: String, text: String) -> bool:
-	return FileAccess.file_exists(path) and FileAccess.get_md5(path) == _md5(state(text))
-
-
-func _md5(b: PackedByteArray) -> String:
-	return SaveUnit.md5(b)
+	var z := ZIPReader.new()
+	if not FileAccess.file_exists(path) or z.open(path) != OK:
+		return false
+	# Not the whole file: it holds the time it was made.
+	return z.read_file("eeMemory.bin").get_string_from_ascii() == text + "eeMemory.bin"
 
 
 ## A small card as a PlayStation 2 lays it out. `folders`: `{ name: { file:
@@ -257,11 +257,13 @@ func taking_in() -> void:
 	t.eq([_is(KeptState.file(g), "two"), _is(KeptState.older(g), "one")], [true, true], "and the one before stays")
 	t.eq([_plays("title", null, "", 3).how, _is(KeptState.file(g), "two"), Pcsx2State.fresh(0)], ["", true, ""], "a few seconds do not replace it")
 	t.eq([_plays("").how, KeptState.promise(WITH, g)], ["", "yes"], "a player who left it without saving is not told that it cannot")
+	t.eq([_plays("", null, KeptState.SAVE).how, _is(KeptState.file(g), "two")], ["broken", true], "but one who asked for it hears that nothing came")
 	t.eq([_plays("wanted", null, KeptState.SAVE, 3).how, _is(KeptState.file(g), "wanted")], ["kept", true], "unless the player asked for it")
 	KeptState.begin(WITH, g, true)
 	_put(Pcsx2State.folder() + "/" + DISC + Pcsx2State.END, state("half").slice(0, 80))
 	t.eq([KeptState.finish(WITH, g, _now() - 60, true, true).how, _is(KeptState.file(g), "wanted")], ["broken", true], "half a state replaces nothing")
 	_put(Pcsx2State.folder() + "/" + DISC + Pcsx2State.END + ".Ab12Cd", state("cut short"))
+	_put(Pcsx2State.folder() + "/" + DISC + Pcsx2State.END + ".63arht.part", state("cut short"))
 	_put(Pcsx2State.folder() + "/" + DISC + Pcsx2State.END + ".backup", state("player's"))
 	KeptState.begin(WITH, g, true)
 	t.eq([DirAccess.get_files_at(Pcsx2State.folder()).size(), _is(slot, "slot"), _is(slot + ".backup", "slot before")], [3, true, true], "what was left half made goes, and nothing of the player's")
@@ -305,6 +307,19 @@ func starting() -> void:
 	KeptState.begin(WITH, g, true)
 	_put(Pcsx2State.folder() + "/SLES-00002 (0123ABCD)" + Pcsx2State.END, state("disc 2"))
 	t.eq([KeptState.finish(WITH, g, _now() - 60, true, true).how, KeptStart.to_start(WITH, g)], ["kept", ""], "nor one from the second disc, as it begins with the first")
+
+
+func damaged() -> void:
+	_card({OWN: {"save": "1"}})
+	_plays("one")
+	_plays("two")
+	var file := KeptState.file(g)
+	var at := FileAccess.get_modified_time(file)
+	var b := FileAccess.get_file_as_bytes(file)
+	b[50] = b[50] ^ 0xFF
+	_put(file, b)
+	_time(file, at)
+	t.eq([Pcsx2State.is_whole(file), KeptStart.to_start(WITH, g)], [true, KeptState.older(g)], "one that a bad drive changed is not used, but the one before it")
 
 
 func other_games() -> void:
@@ -397,7 +412,7 @@ func refused() -> void:
 	_log(DISC, "[ 0.8] ReportErrorAsync: Startup Error: This save state was created with PCSX2 version v9\n")
 	t.eq([Pcsx2State.did_not_load(9000, 0), Pcsx2State.did_not_load(1500, 0), Pcsx2State.did_not_load(90000, 0)], [true, true, false], "PCSX2 ended by itself instead of loading it")
 	_log(DISC, "[ 0.9]   Loading GS\n")
-	t.eq([Pcsx2State.did_not_load(9000, 0), Pcsx2State.did_not_load(9000, 139)], [false, true], "the player left early, or it crashed")
+	t.eq([Pcsx2State.did_not_load(9000, 0), Pcsx2State.did_not_load(9000, 139), Pcsx2State.did_not_load(14000, 137)], [false, true, false], "the player left early, it crashed on the state, or much later in the game")
 	KeptState.forget(g, true)
 	t.eq([KeptStart.to_start(WITH, g), _is(KeptState.file(g), "two"), _is(KeptState.older(g), "one")], ["", true, true], "it is not tried again, and nothing is deleted")
 	var p := ClosingNews.about(g, WITH, "refused")
@@ -405,11 +420,14 @@ func refused() -> void:
 
 
 func asked() -> void:
-	Prefs.write("emulators/settings", {"pcsx2": "ours", "dolphin": "own", "ppsspp": "own"})
-	t.eq(["pcsx2", "dolphin", "ppsspp", "cemu"].map(func(c: String) -> String: return InGame.advice(c, true)), ["Sure? Use Save state first", "Sure? Save in the game first", "Sure? Save in the game first", "Sure? Save in the game first"], "with the player's own settings only the game can save")
+	var says := func(c: String) -> String: return InGame.advice(InGame.about(c, g, false, 1).rows)
+	Prefs.write("emulators/settings", {"pcsx2": "ours", "dolphin": "own"})
+	t.eq(says.call("dolphin"), "Sure? Save in the game first", "with the player's own settings only the game can save")
 	Prefs.write("emulators/settings", {"dolphin": "ours", "ppsspp": "ours", "cemu": "ours", "melonds": "ours", "pcsx2": "ours", "retroarch": "ours"})
-	t.eq(["dolphin", "melonds", "ppsspp", "cemu", "azahar"].map(func(c: String) -> String: return InGame.advice(c, true)), ["Sure? Use Save state first", "Sure? Use Save state first", "Sure? Save in its menu first", "Sure? Save in the game first", "Sure? Save in the game first"], "what helps in each emulator")
-	t.eq(InGame.advice(WITH, false), "Sure? Save in the game first", "a state does not where none can be loaded")
+	for one: Array in [["dolphin", "Sure? Use Save state first"], ["melonds", "Sure? Use Save state first"], ["ppsspp", "Sure? Save in its menu first"], ["cemu", "Sure? Save in the game first"], ["azahar", "Sure? Save in the game first"]]:
+		# Some have no settings of ours on Windows, and no rows then.
+		t.eq(says.call(one[0]), one[1] if Emulators.can_use_ours(one[0]) else "Sure? Save in the game first", "what helps in " + one[0])
+	t.eq(InGame.advice([]), "Sure? Save in the game first", "nothing is named that the panel does not have")
 	t.eq(["yes", "maybe", "no"].map(func(p: String) -> Array: return [ClosingRows.asks(ClosingRows.SAVE, p), ClosingRows.asks(ClosingRows.DROP, p)]), [[false, true], [true, true], [true, true]], "what can lose something asks")
 
 

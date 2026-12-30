@@ -12,9 +12,11 @@ const END := ".resume.p2s"
 ## A slot of the player: "SLES-12345 (0123ABCD).01.p2s".
 const SLOT := "\\.[0-9]{2}\\.p2s$"
 ## It is packed under such a name first, which stays when it is cut short.
-const HALF := "\\.resume\\.p2s\\.(?!backup$)[A-Za-z0-9]{6,8}$"
+const HALF := "\\.resume\\.p2s\\.(?!backup$)[A-Za-z0-9]{6,8}(\\.part)?$"
 ## Whoever is not in the game after this long never got there, in milliseconds.
 const NO_START := 20000
+## A crash later than this, once it was in the game, is not about the state.
+const CRASH := 10000
 const FAULT := "ReportErrorAsync"
 ## The last part of a state it goes on from.
 const TAKEN := "Loading GS"
@@ -143,7 +145,7 @@ static func disc(since: int) -> String:
 ## what was on the cards before.
 static func about(state: String, since: int, now: Dictionary, late := false) -> Dictionary:
 	var name_ := state.get_file().trim_suffix(END)
-	return {"disc": name_, "fits": "yes" if disc(since) == name_ and not late else "no", "cards": now, "in": _slots_in_use()}
+	return {"disc": name_, "fits": "yes" if disc(since) == name_ and not late else "no", "cards": now, "in": _slots_in_use(), "sum": FileAccess.get_md5(state)}
 
 
 static func _slots_in_use() -> String:
@@ -185,13 +187,18 @@ static func to_start(game: Game) -> String:
 		var path: String = pair[1] if pair[1] != "" else folder() + "/" + StoreFiles.text(n, "file")
 		# The second copy is for when the last one is damaged. Going further
 		# back for any other reason would surprise the player.
-		if pair[0] == "before" and is_whole(KeptState.file(game)):
+		if pair[0] == "before" and its.get("now") is Dictionary and _is_sound(its.now, KeptState.file(game)):
 			continue
 		if int(n.at) > best_at and _fits(its, n, path, now):
 			best = path
 			best_at = int(n.at)
 	# A newer one that the player saved in PCSX2 is not known well enough.
 	return best if best_at >= newest_slot else ""
+
+
+## PCSX2 loads a damaged state without a word, and the game is broken then.
+static func _is_sound(n: Dictionary, path: String) -> bool:
+	return is_whole(path) and FileAccess.get_md5(path) == n.get("sum")
 
 
 static func _slot_at(disc_: String) -> int:
@@ -207,7 +214,7 @@ static func _slot_at(disc_: String) -> int:
 static func _fits(its: Dictionary, n: Dictionary, path: String, now: Dictionary) -> bool:
 	if n.get("with") != ID or n.get("fits") != "yes" or n.get("in") != _slots_in_use() or not n.get("cards") is Dictionary:
 		return false
-	if not FileAccess.file_exists(path) or str(FileAccess.get_modified_time(path)) != n.get("at") or not is_whole(path):
+	if str(FileAccess.get_modified_time(path)) != n.get("at") or not _is_sound(n, path):
 		return false
 	var changed: Variant = Ps2Card.changed(n.cards, now)
 	var own: Array = its.own if its.get("own") is Array else []
@@ -215,12 +222,12 @@ static func _fits(its: Dictionary, n: Dictionary, path: String, now: Dictionary)
 	return changed != null and changed.all(func(f: String) -> bool: return f not in own and Ps2Card.is_of_another(f, serial))
 
 
-## PCSX2 ended by itself instead of going on there. That is what it does when a
+## PCSX2 ended by itself instead of going on there, or crashed on it. That is what it does when a
 ## state is from a version it does not know.
 static func did_not_load(took: int, code: int) -> bool:
 	if took > NO_START:
 		return false
-	if code != 0 or took < RomPlayer.TOO_SHORT:
+	if took < (CRASH if code != 0 else RomPlayer.TOO_SHORT):
 		return true
 	var log_ := _data() + "/logs/emulog.txt"
 	var text := FileAccess.get_file_as_string(log_) if FileAccess.file_exists(log_) else TAKEN
@@ -249,7 +256,7 @@ static func note_slot(game: Game, was: Array, since: int) -> bool:
 		var got := last_slot()
 		if got != was and is_whole(folder() + "/" + got[0]):
 			var now := Ps2Card.marks(cards())
-			var note := about(got[0], since, now)
+			var note := about(folder() + "/" + got[0], since, now)
 			note.disc = RegEx.create_from_string(SLOT).sub(got[0], "")
 			note.fits = "yes" if disc(since) == note.disc else "no"
 			note.merge({"with": ID, "at": str(got[1]), "file": got[0]})

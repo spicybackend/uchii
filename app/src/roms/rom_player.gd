@@ -281,7 +281,7 @@ func _without_state() -> void:
 ## Not with the player itself: Uchii may be gone when it is done.
 static func _settle(id: int, g: Game, choice: String, started: int, keeps: bool, well: bool, hung: bool) -> void:
 	var files := KeptState.finish(choice, g, started, keeps, well)
-	if hung and keeps and files.how == "" and not files.dropped:
+	if hung and keeps and files.how in ["", "broken"] and not files.dropped:
 		files.how = "hung"
 	_hand_over.call_deferred(id, files)
 
@@ -327,7 +327,7 @@ func about() -> Dictionary:
 	if not _loaded:
 		out.rows.erase("undo")
 	out.closing = promise()
-	out.advice = InGame.advice(_choice, not KeptState.is_possible(_choice))
+	out.advice = InGame.advice([] if KeptState.is_possible(_choice) else out.rows)
 	return out
 
 

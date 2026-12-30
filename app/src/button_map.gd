@@ -453,6 +453,7 @@ func _tell_panel() -> void:
 			# the ways to close the game.
 			its.steam = false
 			its.about.rows = []
+			its.about.advice = InGame.advice([])
 		f.store_string(JSON.stringify(its))
 
 

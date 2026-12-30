@@ -37,11 +37,10 @@ func _close(pids: Array, display: String, ask := true) -> int:
 	if protocols == 0 or delete == 0 or res.size() < 32 or res[8] == 0:
 		return 0
 	var asked := 0
-	for w in _windows(_root, 0):
-		if _is_shown(w) and _pid(res[9], w) in pids and delete in _numbers(w, protocols, ATOM):
-			if ask:
-				_send(25, 0, _u32([w, 0]) + message(w, protocols, delete))
-			asked += 1
+	for w in outer(_root, _below, func(w: int) -> bool: return _is_shown(w) and _pid(res[9], w) in pids and delete in _numbers(w, protocols, ATOM)):
+		if ask:
+			_send(25, 0, _u32([w, 0]) + message(w, protocols, delete))
+		asked += 1
 	if asked > 0:
 		# An answer means the server has read all before it.
 		_atom("WM_PROTOCOLS")
@@ -210,17 +209,24 @@ func _atom(text: String) -> int:
 	return a.decode_u32(8) if a.size() >= 32 else 0
 
 
-## Windows below `parent`. On a desktop each is inside a frame of its own.
-func _windows(parent: int, depth: int) -> Array[int]:
+## The windows below `parent` that fit, and none inside of those: PCSX2's game
+## is a window in a window, and asking both to close makes it crash. On a desktop
+## each is inside a frame, which is not the program's own.
+static func outer(parent: int, below: Callable, fits: Callable, depth := 0) -> Array[int]:
+	var out: Array[int] = []
+	for w: int in below.call(parent):
+		if fits.call(w):
+			out.append(w)
+		elif depth < 2:
+			out.append_array(outer(w, below, fits, depth + 1))
+	return out
+
+
+func _below(parent: int) -> Array[int]:
 	var out: Array[int] = []
 	var a := _ask(15, 0, _u32([parent]))
-	if a.size() < 32:
-		return out
-	for i in a.decode_u16(16):
-		var w := a.decode_u32(32 + i * 4)
-		out.append(w)
-		if depth < 2:
-			out.append_array(_windows(w, depth + 1))
+	for i in a.decode_u16(16) if a.size() >= 32 else 0:
+		out.append(a.decode_u32(32 + i * 4))
 	return out
 
 
