@@ -1,0 +1,4080 @@
+{
+  "version": "2.28",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "frame",
+          "id": "x6sUv",
+          "x": 0,
+          "y": 0,
+          "name": "A1 One line for all",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1280,
+          "height": 800,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "../menus/now-home.jpg",
+            "mode": "cover"
+          },
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "eHrFG",
+              "x": 0,
+              "y": 0,
+              "name": "Dim",
+              "width": 1280,
+              "height": 800,
+              "fill": "#2B202473"
+            },
+            {
+              "type": "rectangle",
+              "id": "k97jT",
+              "x": 0,
+              "y": 722,
+              "name": "Quiet foot",
+              "width": 1280,
+              "height": 78,
+              "fill": "$foot"
+            },
+            {
+              "type": "frame",
+              "id": "L387X6",
+              "x": 676,
+              "y": 24,
+              "name": "Activity panel",
+              "width": 580,
+              "height": 692,
+              "fill": "$panel",
+              "cornerRadius": 40,
+              "layout": "vertical",
+              "gap": 4,
+              "padding": [
+                28,
+                22
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "bEWkM",
+                  "name": "Heading",
+                  "height": 44,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "dbvP4",
+                      "name": "Text Activity",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 28,
+                      "fontWeight": "900",
+                      "content": "Activity"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "z9mE7",
+                  "name": "Heading Now",
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "QbkGM",
+                      "name": "Text Now",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Now"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "tOQRt",
+                  "name": "Item Sending 137 games",
+                  "width": "fill_container",
+                  "height": 74,
+                  "stroke": "$accent",
+                  "strokeWidth": 4,
+                  "strokeAlignment": "inner",
+                  "fill": "$well",
+                  "cornerRadius": 22,
+                  "gap": 16,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Nqu3p",
+                      "name": "Progress ring",
+                      "width": 32,
+                      "height": 32,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "ybM5x",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Track",
+                          "width": 32,
+                          "height": 32,
+                          "fill": "$panel",
+                          "innerRadius": 0.72
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "vh6Lj",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Part",
+                          "width": 32,
+                          "height": 32,
+                          "fill": "$accent",
+                          "innerRadius": 0.72,
+                          "startAngle": 90,
+                          "sweepAngle": -133.2
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Yo51C",
+                      "name": "Words",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "hCHPC",
+                          "name": "Text Sending 137 games",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 19,
+                          "fontWeight": "800",
+                          "content": "Sending 137 games"
+                        },
+                        {
+                          "type": "text",
+                          "id": "zGrMF",
+                          "name": "Text 48 of 137 sent, 1.9 GB o",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 16,
+                          "fontWeight": "700",
+                          "content": "48 of 137 sent, 1.9 GB of 5.2 GB"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "icon",
+                      "id": "F60jv",
+                      "name": "Icon caret-down",
+                      "width": 20,
+                      "height": 20,
+                      "library": "phosphor",
+                      "icon": "caret-down",
+                      "fill": "$text"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "GhIpx",
+                  "name": "Heading Earlier",
+                  "padding": [
+                    12,
+                    18,
+                    0,
+                    18
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "lMsuf",
+                      "name": "Text Earlier",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Earlier"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "xbsut",
+                  "name": "Item 155 new games",
+                  "width": "fill_container",
+                  "height": 74,
+                  "cornerRadius": 22,
+                  "gap": 16,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "BWlV9",
+                      "name": "Sign good",
+                      "width": 32,
+                      "height": 32,
+                      "fill": "$green",
+                      "cornerRadius": 16,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "dnCOz",
+                          "name": "Icon check",
+                          "width": 19.2,
+                          "height": 19.2,
+                          "library": "phosphor",
+                          "icon": "check",
+                          "fill": "#2B2024"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "hWacg",
+                      "name": "Words",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "z5fd0I",
+                          "name": "Text 155 new games",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 19,
+                          "fontWeight": "800",
+                          "content": "155 new games"
+                        },
+                        {
+                          "type": "text",
+                          "id": "LENEA",
+                          "name": "Text Steam, Nintendo 64 and m",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 16,
+                          "fontWeight": "700",
+                          "content": "Steam, Nintendo 64 and more, 10:03"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "QSDmt",
+                      "name": "Text Show",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Show"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "gbpu6",
+              "x": 0,
+              "y": 738,
+              "name": "Hints",
+              "width": 1280,
+              "height": 42,
+              "gap": 20,
+              "padding": [
+                0,
+                36
+              ],
+              "justifyContent": "end",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "NKCyA",
+                  "name": "Hint Close",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "PmqKX",
+                      "name": "Button B",
+                      "width": 26,
+                      "height": 26,
+                      "fill": "$text",
+                      "cornerRadius": 13,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "EJjOf",
+                          "name": "Text B",
+                          "fill": "$bg",
+                          "fontFamily": "Nunito",
+                          "fontSize": 14,
+                          "fontWeight": "900",
+                          "content": "B"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "Lfdng",
+                      "name": "Text Close",
+                      "fill": "#2B2024",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Close"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Gfkuf",
+                  "name": "Hint Details",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "H7P3ec",
+                      "name": "Button A",
+                      "width": 26,
+                      "height": 26,
+                      "fill": "$text",
+                      "cornerRadius": 13,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "DhTig",
+                          "name": "Text A",
+                          "fill": "$bg",
+                          "fontFamily": "Nunito",
+                          "fontSize": 14,
+                          "fontWeight": "900",
+                          "content": "A"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "dNlS7",
+                      "name": "Text Details",
+                      "fill": "#2B2024",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Details"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "y0F3k",
+          "x": 1360,
+          "y": 0,
+          "name": "A2 Opened",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1280,
+          "height": 800,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "../menus/now-home.jpg",
+            "mode": "cover"
+          },
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "nUP7X",
+              "x": 0,
+              "y": 0,
+              "name": "Dim",
+              "width": 1280,
+              "height": 800,
+              "fill": "#2B202473"
+            },
+            {
+              "type": "rectangle",
+              "id": "c9NnKi",
+              "x": 0,
+              "y": 722,
+              "name": "Quiet foot",
+              "width": 1280,
+              "height": 78,
+              "fill": "$foot"
+            },
+            {
+              "type": "frame",
+              "id": "vxapV",
+              "x": 676,
+              "y": 24,
+              "name": "Activity panel",
+              "width": 580,
+              "height": 692,
+              "fill": "$panel",
+              "cornerRadius": 40,
+              "layout": "vertical",
+              "gap": 4,
+              "padding": [
+                28,
+                22
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "svf4i",
+                  "name": "Heading",
+                  "height": 44,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "qksdi",
+                      "name": "Text Activity",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 28,
+                      "fontWeight": "900",
+                      "content": "Activity"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "k1ZM7u",
+                  "name": "Heading Now",
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "uTXgR",
+                      "name": "Text Now",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Now"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "sZxOt",
+                  "name": "Batch, open",
+                  "width": "fill_container",
+                  "fill": "$bg",
+                  "cornerRadius": 22,
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "N8Fvx",
+                      "name": "Item Sending 137 games",
+                      "width": "fill_container",
+                      "height": 74,
+                      "stroke": "$accent",
+                      "strokeWidth": 4,
+                      "strokeAlignment": "inner",
+                      "fill": "$well",
+                      "cornerRadius": 22,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        18
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "bo0Ef",
+                          "name": "Progress ring",
+                          "width": 32,
+                          "height": 32,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "Gaxc7",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$panel",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "JWu7F",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -133.2
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "o3mbul",
+                          "name": "Words",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "FftkB",
+                              "name": "Text Sending 137 games",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 19,
+                              "fontWeight": "800",
+                              "content": "Sending 137 games"
+                            },
+                            {
+                              "type": "text",
+                              "id": "hvysV",
+                              "name": "Text 48 of 137 sent, 1.9 GB o",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "48 of 137 sent, 1.9 GB of 5.2 GB"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "icon",
+                          "id": "QqZhu",
+                          "name": "Icon caret-up",
+                          "width": 20,
+                          "height": 20,
+                          "library": "phosphor",
+                          "icon": "caret-up",
+                          "fill": "$text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Rvtvo",
+                      "name": "Details",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 14,
+                      "padding": [
+                        12,
+                        18,
+                        14,
+                        66
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "OLETu",
+                          "name": "The game now",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "bceCE",
+                              "name": "Its name",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "tGDNU",
+                                  "name": "Text Fuse Fox",
+                                  "fill": "$text",
+                                  "fontFamily": "Nunito",
+                                  "fontSize": 17,
+                                  "fontWeight": "800",
+                                  "content": "Fuse Fox"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "n6VMM",
+                                  "name": "Text 63%",
+                                  "fill": "$muted",
+                                  "fontFamily": "Nunito",
+                                  "fontSize": 16,
+                                  "fontWeight": "700",
+                                  "content": "63%"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "qQhAb",
+                              "name": "Bar",
+                              "width": 452,
+                              "height": 8,
+                              "fill": "$well",
+                              "cornerRadius": 4,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "k3LMs7",
+                                  "x": 0,
+                                  "y": 0,
+                                  "name": "Part of it",
+                                  "width": 285,
+                                  "height": 8,
+                                  "fill": "$accent",
+                                  "cornerRadius": 4
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "dky0X",
+                              "name": "Text Game Boy Advance, 5.3 MB",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "Game Boy Advance, 5.3 MB of 8.4 MB"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "q6rnj3",
+                          "name": "After it",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "U80516",
+                              "name": "Text Next",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "800",
+                              "content": "Next"
+                            },
+                            {
+                              "type": "text",
+                              "id": "SefUj",
+                              "name": "Text Pivot Pup, then 87 more",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "Pivot Pup, then 87 more"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "pzqKd",
+                      "name": "Item Stop sending",
+                      "width": "fill_container",
+                      "height": 70,
+                      "cornerRadius": 22,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        18
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "AjZIB",
+                          "name": "Sign",
+                          "width": 32,
+                          "height": 32,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "CPCQ2",
+                              "name": "Icon x",
+                              "width": 26,
+                              "height": 26,
+                              "library": "phosphor",
+                              "icon": "x",
+                              "fill": "$text"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "dmxOV",
+                          "name": "Words",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "yPTve",
+                              "name": "Text Stop sending",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 19,
+                              "fontWeight": "800",
+                              "content": "Stop sending"
+                            },
+                            {
+                              "type": "text",
+                              "id": "H3zjP",
+                              "name": "Text What was sent stays on y",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "What was sent stays on your server"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "J6J4C7",
+                  "name": "Heading Earlier",
+                  "padding": [
+                    12,
+                    18,
+                    0,
+                    18
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "A2OooX",
+                      "name": "Text Earlier",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Earlier"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "lZk4L",
+                  "name": "Item 155 new games",
+                  "width": "fill_container",
+                  "height": 74,
+                  "cornerRadius": 22,
+                  "gap": 16,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "TQDgF",
+                      "name": "Sign good",
+                      "width": 32,
+                      "height": 32,
+                      "fill": "$green",
+                      "cornerRadius": 16,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "L3TOuQ",
+                          "name": "Icon check",
+                          "width": 19.2,
+                          "height": 19.2,
+                          "library": "phosphor",
+                          "icon": "check",
+                          "fill": "#2B2024"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "QPeJx",
+                      "name": "Words",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "BG8Bj",
+                          "name": "Text 155 new games",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 19,
+                          "fontWeight": "800",
+                          "content": "155 new games"
+                        },
+                        {
+                          "type": "text",
+                          "id": "ybjgs",
+                          "name": "Text Steam, Nintendo 64 and m",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 16,
+                          "fontWeight": "700",
+                          "content": "Steam, Nintendo 64 and more, 10:03"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "L5FKwq",
+                      "name": "Text Show",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Show"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "tOK8A",
+              "x": 0,
+              "y": 738,
+              "name": "Hints",
+              "width": 1280,
+              "height": 42,
+              "gap": 20,
+              "padding": [
+                0,
+                36
+              ],
+              "justifyContent": "end",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "j0z0Mv",
+                  "name": "Hint Close",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "sk6j0",
+                      "name": "Button B",
+                      "width": 26,
+                      "height": 26,
+                      "fill": "$text",
+                      "cornerRadius": 13,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "JCLAs",
+                          "name": "Text B",
+                          "fill": "$bg",
+                          "fontFamily": "Nunito",
+                          "fontSize": 14,
+                          "fontWeight": "900",
+                          "content": "B"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "dSIbT",
+                      "name": "Text Close",
+                      "fill": "#2B2024",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Close"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "WBxvv",
+                  "name": "Hint Hide details",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "X66n6C",
+                      "name": "Button A",
+                      "width": 26,
+                      "height": 26,
+                      "fill": "$text",
+                      "cornerRadius": 13,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "AvURn",
+                          "name": "Text A",
+                          "fill": "$bg",
+                          "fontFamily": "Nunito",
+                          "fontSize": 14,
+                          "fontWeight": "900",
+                          "content": "A"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "BYLP5",
+                      "name": "Text Hide details",
+                      "fill": "#2B2024",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Hide details"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "jCYsj",
+          "x": 2720,
+          "y": 0,
+          "name": "A2 Opened, dark, on Stop",
+          "theme": {
+            "mode": "dark"
+          },
+          "width": 1280,
+          "height": 800,
+          "fill": "$bg",
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "lro9u",
+              "x": 0,
+              "y": 722,
+              "name": "Quiet foot",
+              "width": 1280,
+              "height": 78,
+              "fill": "$foot"
+            },
+            {
+              "type": "frame",
+              "id": "fqkc3",
+              "x": 676,
+              "y": 24,
+              "name": "Activity panel",
+              "width": 580,
+              "height": 692,
+              "fill": "$panel",
+              "cornerRadius": 40,
+              "layout": "vertical",
+              "gap": 4,
+              "padding": [
+                28,
+                22
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "hYo2Y",
+                  "name": "Heading",
+                  "height": 44,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "vWcbe",
+                      "name": "Text Activity",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 28,
+                      "fontWeight": "900",
+                      "content": "Activity"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "DDUO7",
+                  "name": "Heading Now",
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "xYb4s",
+                      "name": "Text Now",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Now"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Aql8e",
+                  "name": "Batch, open",
+                  "width": "fill_container",
+                  "fill": "$bg",
+                  "cornerRadius": 22,
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "y9zvP",
+                      "name": "Item Sending 137 games",
+                      "width": "fill_container",
+                      "height": 74,
+                      "cornerRadius": 22,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        18
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "CeYgD",
+                          "name": "Progress ring",
+                          "width": 32,
+                          "height": 32,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "Jsp0A",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$well",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "sZPGl",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -133.2
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "b18DL",
+                          "name": "Words",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ZS41w",
+                              "name": "Text Sending 137 games",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 19,
+                              "fontWeight": "800",
+                              "content": "Sending 137 games"
+                            },
+                            {
+                              "type": "text",
+                              "id": "srq6U",
+                              "name": "Text 48 of 137 sent, 1.9 GB o",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "48 of 137 sent, 1.9 GB of 5.2 GB"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "icon",
+                          "id": "L4nHa",
+                          "name": "Icon caret-up",
+                          "width": 20,
+                          "height": 20,
+                          "library": "phosphor",
+                          "icon": "caret-up",
+                          "fill": "$muted"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "vrVxU",
+                      "name": "Details",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 14,
+                      "padding": [
+                        12,
+                        18,
+                        14,
+                        66
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "akk3B",
+                          "name": "The game now",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "IqqH7",
+                              "name": "Its name",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "CRKqW",
+                                  "name": "Text Fuse Fox",
+                                  "fill": "$text",
+                                  "fontFamily": "Nunito",
+                                  "fontSize": 17,
+                                  "fontWeight": "800",
+                                  "content": "Fuse Fox"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "mClXB",
+                                  "name": "Text 63%",
+                                  "fill": "$muted",
+                                  "fontFamily": "Nunito",
+                                  "fontSize": 16,
+                                  "fontWeight": "700",
+                                  "content": "63%"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "JcjA7",
+                              "name": "Bar",
+                              "width": 452,
+                              "height": 8,
+                              "fill": "$well",
+                              "cornerRadius": 4,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "j7eZnY",
+                                  "x": 0,
+                                  "y": 0,
+                                  "name": "Part of it",
+                                  "width": 285,
+                                  "height": 8,
+                                  "fill": "$accent",
+                                  "cornerRadius": 4
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "ePciT",
+                              "name": "Text Game Boy Advance, 5.3 MB",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "Game Boy Advance, 5.3 MB of 8.4 MB"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "bIC8q",
+                          "name": "After it",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "h8uA9",
+                              "name": "Text Next",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "800",
+                              "content": "Next"
+                            },
+                            {
+                              "type": "text",
+                              "id": "cUGhH",
+                              "name": "Text Pivot Pup, then 87 more",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "Pivot Pup, then 87 more"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "QQMtc",
+                      "name": "Item Stop sending",
+                      "width": "fill_container",
+                      "height": 70,
+                      "stroke": "$accent",
+                      "strokeWidth": 4,
+                      "strokeAlignment": "inner",
+                      "fill": "$well",
+                      "cornerRadius": 22,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        18
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "tUG0K",
+                          "name": "Sign",
+                          "width": 32,
+                          "height": 32,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "xnd3l",
+                              "name": "Icon x",
+                              "width": 26,
+                              "height": 26,
+                              "library": "phosphor",
+                              "icon": "x",
+                              "fill": "$text"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "MorOq",
+                          "name": "Words",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ooSo8",
+                              "name": "Text Stop sending",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 19,
+                              "fontWeight": "800",
+                              "content": "Stop sending"
+                            },
+                            {
+                              "type": "text",
+                              "id": "q4RGSJ",
+                              "name": "Text What was sent stays on y",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "What was sent stays on your server"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "cbu10",
+                  "name": "Heading Earlier",
+                  "padding": [
+                    12,
+                    18,
+                    0,
+                    18
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "V90Ni",
+                      "name": "Text Earlier",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Earlier"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "pbcpv",
+                  "name": "Item 155 new games",
+                  "width": "fill_container",
+                  "height": 74,
+                  "cornerRadius": 22,
+                  "gap": 16,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ctIRa",
+                      "name": "Sign good",
+                      "width": 32,
+                      "height": 32,
+                      "fill": "$green",
+                      "cornerRadius": 16,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "U3lNlv",
+                          "name": "Icon check",
+                          "width": 19.2,
+                          "height": 19.2,
+                          "library": "phosphor",
+                          "icon": "check",
+                          "fill": "#2B2024"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "kOZhR",
+                      "name": "Words",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Vnuky",
+                          "name": "Text 155 new games",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 19,
+                          "fontWeight": "800",
+                          "content": "155 new games"
+                        },
+                        {
+                          "type": "text",
+                          "id": "oIS7A",
+                          "name": "Text Steam, Nintendo 64 and m",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 16,
+                          "fontWeight": "700",
+                          "content": "Steam, Nintendo 64 and more, 10:03"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "a6reUY",
+                      "name": "Text Show",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Show"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Xaf0z",
+              "x": 0,
+              "y": 738,
+              "name": "Hints",
+              "width": 1280,
+              "height": 42,
+              "gap": 20,
+              "padding": [
+                0,
+                36
+              ],
+              "justifyContent": "end",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "ByegU",
+                  "name": "Hint Close",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "VMhSV",
+                      "name": "Button B",
+                      "width": 26,
+                      "height": 26,
+                      "fill": "$text",
+                      "cornerRadius": 13,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "IgpqX",
+                          "name": "Text B",
+                          "fill": "$bg",
+                          "fontFamily": "Nunito",
+                          "fontSize": 14,
+                          "fontWeight": "900",
+                          "content": "B"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "W3aCe",
+                      "name": "Text Close",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Close"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "pOTw1",
+                  "name": "Hint Stop",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "r0RMs",
+                      "name": "Button A",
+                      "width": 26,
+                      "height": 26,
+                      "fill": "$text",
+                      "cornerRadius": 13,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "ciU93",
+                          "name": "Text A",
+                          "fill": "$bg",
+                          "fontFamily": "Nunito",
+                          "fontSize": 14,
+                          "fontWeight": "900",
+                          "content": "A"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "q9AGl",
+                      "name": "Text Stop",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Stop"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "pdfRl",
+          "x": 0,
+          "y": 880,
+          "name": "B Both always",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1280,
+          "height": 800,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "../menus/now-home.jpg",
+            "mode": "cover"
+          },
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "Xef6i",
+              "x": 0,
+              "y": 0,
+              "name": "Dim",
+              "width": 1280,
+              "height": 800,
+              "fill": "#2B202473"
+            },
+            {
+              "type": "rectangle",
+              "id": "r7PIj",
+              "x": 0,
+              "y": 722,
+              "name": "Quiet foot",
+              "width": 1280,
+              "height": 78,
+              "fill": "$foot"
+            },
+            {
+              "type": "frame",
+              "id": "p0gIo3",
+              "x": 676,
+              "y": 24,
+              "name": "Activity panel",
+              "width": 580,
+              "height": 692,
+              "fill": "$panel",
+              "cornerRadius": 40,
+              "layout": "vertical",
+              "gap": 4,
+              "padding": [
+                28,
+                22
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "h5V6K",
+                  "name": "Heading",
+                  "height": 44,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ZAnWv",
+                      "name": "Text Activity",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 28,
+                      "fontWeight": "900",
+                      "content": "Activity"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "XaKNm",
+                  "name": "Heading Now",
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ZyK5C",
+                      "name": "Text Now",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Now"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "e4iuup",
+                  "name": "Batch, always open",
+                  "width": "fill_container",
+                  "stroke": "$accent",
+                  "strokeWidth": 4,
+                  "strokeAlignment": "inner",
+                  "fill": "$well",
+                  "cornerRadius": 22,
+                  "layout": "vertical",
+                  "gap": 12,
+                  "padding": [
+                    14,
+                    18,
+                    16,
+                    18
+                  ],
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "TSWDO",
+                      "name": "All of them",
+                      "width": "fill_container",
+                      "gap": 16,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "fN3Wo",
+                          "name": "Progress ring",
+                          "width": 32,
+                          "height": 32,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "UVuNn",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$panel",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "ms0W8",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -133.2
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "m093nN",
+                          "name": "Words",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "YbsbR",
+                              "name": "Text Sending 137 games",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 19,
+                              "fontWeight": "800",
+                              "content": "Sending 137 games"
+                            },
+                            {
+                              "type": "text",
+                              "id": "c3bjKz",
+                              "name": "Text 48 of 137 sent, 1.9 GB o",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "48 of 137 sent, 1.9 GB of 5.2 GB"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "kXQHD",
+                          "name": "Text Stop",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 17,
+                          "fontWeight": "800",
+                          "content": "Stop"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "h65BGL",
+                      "name": "Below",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "padding": [
+                        0,
+                        0,
+                        0,
+                        48
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "GOFFn",
+                          "name": "The game now",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "cJmAQ",
+                              "name": "Its name",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "kcZ5D",
+                                  "name": "Text Fuse Fox",
+                                  "fill": "$text",
+                                  "fontFamily": "Nunito",
+                                  "fontSize": 17,
+                                  "fontWeight": "800",
+                                  "content": "Fuse Fox"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "pVYkM",
+                                  "name": "Text 63%",
+                                  "fill": "$muted",
+                                  "fontFamily": "Nunito",
+                                  "fontSize": 16,
+                                  "fontWeight": "700",
+                                  "content": "63%"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "CzecT",
+                              "name": "Bar",
+                              "width": 452,
+                              "height": 8,
+                              "fill": "$panel",
+                              "cornerRadius": 4,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "ToDb9",
+                                  "x": 0,
+                                  "y": 0,
+                                  "name": "Part of it",
+                                  "width": 285,
+                                  "height": 8,
+                                  "fill": "$accent",
+                                  "cornerRadius": 4
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "tuBF2",
+                              "name": "Text Game Boy Advance, 5.3 MB",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "Game Boy Advance, 5.3 MB of 8.4 MB"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "aa3wO",
+                  "name": "Heading Earlier",
+                  "padding": [
+                    12,
+                    18,
+                    0,
+                    18
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "JkU9d",
+                      "name": "Text Earlier",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Earlier"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dsIGD",
+                  "name": "Item 155 new games",
+                  "width": "fill_container",
+                  "height": 74,
+                  "cornerRadius": 22,
+                  "gap": 16,
+                  "padding": [
+                    0,
+                    18
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "jssge",
+                      "name": "Sign good",
+                      "width": 32,
+                      "height": 32,
+                      "fill": "$green",
+                      "cornerRadius": 16,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "oqckq",
+                          "name": "Icon check",
+                          "width": 19.2,
+                          "height": 19.2,
+                          "library": "phosphor",
+                          "icon": "check",
+                          "fill": "#2B2024"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "l2F9R",
+                      "name": "Words",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Iu2vM",
+                          "name": "Text 155 new games",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 19,
+                          "fontWeight": "800",
+                          "content": "155 new games"
+                        },
+                        {
+                          "type": "text",
+                          "id": "bUNol",
+                          "name": "Text Steam, Nintendo 64 and m",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 16,
+                          "fontWeight": "700",
+                          "content": "Steam, Nintendo 64 and more, 10:03"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "SJHyA",
+                      "name": "Text Show",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Show"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "kRZXV",
+              "x": 0,
+              "y": 738,
+              "name": "Hints",
+              "width": 1280,
+              "height": 42,
+              "gap": 20,
+              "padding": [
+                0,
+                36
+              ],
+              "justifyContent": "end",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "poYN4",
+                  "name": "Hint Close",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Z7brP",
+                      "name": "Button B",
+                      "width": 26,
+                      "height": 26,
+                      "fill": "$text",
+                      "cornerRadius": 13,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "B00Zu",
+                          "name": "Text B",
+                          "fill": "$bg",
+                          "fontFamily": "Nunito",
+                          "fontSize": 14,
+                          "fontWeight": "900",
+                          "content": "B"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "U8gJZ",
+                      "name": "Text Close",
+                      "fill": "#2B2024",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Close"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "iHJGD",
+                  "name": "Hint Stop",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "aGHy5",
+                      "name": "Button A",
+                      "width": 26,
+                      "height": 26,
+                      "fill": "$text",
+                      "cornerRadius": 13,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "T10rU",
+                          "name": "Text A",
+                          "fill": "$bg",
+                          "fontFamily": "Nunito",
+                          "fontSize": 14,
+                          "fontWeight": "900",
+                          "content": "A"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "w0rNtb",
+                      "name": "Text Stop",
+                      "fill": "#2B2024",
+                      "fontFamily": "Nunito",
+                      "fontSize": 17,
+                      "fontWeight": "800",
+                      "content": "Stop"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "arXOL",
+          "x": 1360,
+          "y": 880,
+          "name": "States",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1280,
+          "height": 800,
+          "fill": "$bg",
+          "layout": "vertical",
+          "gap": 10,
+          "padding": [
+            28,
+            40
+          ],
+          "children": [
+            {
+              "type": "text",
+              "id": "rdTJd",
+              "name": "Text The same count everywher",
+              "fill": "$text",
+              "fontFamily": "Nunito",
+              "fontSize": 28,
+              "fontWeight": "900",
+              "content": "The same count everywhere"
+            },
+            {
+              "type": "frame",
+              "id": "Wha9D",
+              "name": "Titles",
+              "width": "fill_container",
+              "gap": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "xKZs3",
+                  "name": "Title When",
+                  "width": 180,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "qtjLB",
+                      "name": "Text When",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 16,
+                      "fontWeight": "800",
+                      "content": "When"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "S4ityx",
+                  "name": "Title Status pill",
+                  "width": 490,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "XQGMt",
+                      "name": "Text Status pill",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 16,
+                      "fontWeight": "800",
+                      "content": "Status pill"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dU5b7",
+                  "name": "Title Line in Activity",
+                  "width": 482,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "hYbrN",
+                      "name": "Text Line in Activity",
+                      "fill": "$muted",
+                      "fontFamily": "Nunito",
+                      "fontSize": 16,
+                      "fontWeight": "800",
+                      "content": "Line in Activity"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "IjSJn",
+              "name": "State Just started",
+              "width": "fill_container",
+              "height": 84,
+              "gap": 24,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "ApMNs",
+                  "name": "When Just started",
+                  "width": 180,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ADl9q",
+                      "name": "Text Just started",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 18,
+                      "fontWeight": "800",
+                      "content": "Just started"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "R46M9",
+                  "name": "Pill Just started",
+                  "width": 490,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "CVevU",
+                      "name": "Status pill",
+                      "height": 46,
+                      "fill": "$panel",
+                      "cornerRadius": 23,
+                      "gap": 11,
+                      "padding": [
+                        0,
+                        16,
+                        0,
+                        11
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "PmDAi",
+                          "name": "Progress ring",
+                          "width": 26,
+                          "height": 26,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "mk1Bc",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 26,
+                              "height": 26,
+                              "fill": "$well",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "j1NBiV",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 26,
+                              "height": 26,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -3.6
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "WAhgN",
+                          "name": "Text Sending 137 games",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "Sending 137 games"
+                        },
+                        {
+                          "type": "text",
+                          "id": "tlFgd",
+                          "name": "Text 0 of 137",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "700",
+                          "content": "0 of 137"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "E7kBFO",
+                          "name": "Line",
+                          "width": 2,
+                          "height": 20,
+                          "fill": "$well"
+                        },
+                        {
+                          "type": "text",
+                          "id": "n4TwHT",
+                          "name": "Text 10:30",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "10:30"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Sveli",
+                          "name": "Battery",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "pwPbs",
+                              "name": "Icon battery-high",
+                              "width": 26,
+                              "height": 26,
+                              "library": "phosphor",
+                              "icon": "battery-high",
+                              "fill": "$text"
+                            },
+                            {
+                              "type": "text",
+                              "id": "GRPYr",
+                              "name": "Text 82%",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 17,
+                              "fontWeight": "800",
+                              "content": "82%"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "zOgxF",
+                  "name": "Line Just started",
+                  "width": 482,
+                  "height": 82,
+                  "fill": "$panel",
+                  "cornerRadius": 28,
+                  "padding": [
+                    4,
+                    6
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "AeH3D",
+                      "name": "Item Sending 137 games",
+                      "width": "fill_container",
+                      "height": 74,
+                      "cornerRadius": 22,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        18
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "SOnyg",
+                          "name": "Progress ring",
+                          "width": 32,
+                          "height": 32,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "a9bUqM",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$well",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "wa4IG",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -3.6
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "NGLDK",
+                          "name": "Words",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "h7KMEt",
+                              "name": "Text Sending 137 games",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 19,
+                              "fontWeight": "800",
+                              "content": "Sending 137 games"
+                            },
+                            {
+                              "type": "text",
+                              "id": "y8nf0a",
+                              "name": "Text 0 of 137 sent, 3 MB of 5",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "0 of 137 sent, 3 MB of 5.2 GB"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "icon",
+                          "id": "X0aGHI",
+                          "name": "Icon caret-down",
+                          "width": 20,
+                          "height": 20,
+                          "library": "phosphor",
+                          "icon": "caret-down",
+                          "fill": "$muted"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "BPhfS",
+              "name": "State Under way",
+              "width": "fill_container",
+              "height": 84,
+              "gap": 24,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "M9CDon",
+                  "name": "When Under way",
+                  "width": 180,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "a3u6E4",
+                      "name": "Text Under way",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 18,
+                      "fontWeight": "800",
+                      "content": "Under way"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dzkUT",
+                  "name": "Pill Under way",
+                  "width": 490,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "UyNii",
+                      "name": "Status pill",
+                      "height": 46,
+                      "fill": "$panel",
+                      "cornerRadius": 23,
+                      "gap": 11,
+                      "padding": [
+                        0,
+                        16,
+                        0,
+                        11
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ZHVUk",
+                          "name": "Progress ring",
+                          "width": 26,
+                          "height": 26,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "mhLyB",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 26,
+                              "height": 26,
+                              "fill": "$well",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "KlBFY",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 26,
+                              "height": 26,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -133.2
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "gfcjw",
+                          "name": "Text Sending 137 games",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "Sending 137 games"
+                        },
+                        {
+                          "type": "text",
+                          "id": "IASms",
+                          "name": "Text 48 of 137",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "700",
+                          "content": "48 of 137"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "uSOXa",
+                          "name": "Line",
+                          "width": 2,
+                          "height": 20,
+                          "fill": "$well"
+                        },
+                        {
+                          "type": "text",
+                          "id": "Qmbxi",
+                          "name": "Text 10:30",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "10:30"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "H3XzB",
+                          "name": "Battery",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "Kb8Sz",
+                              "name": "Icon battery-high",
+                              "width": 26,
+                              "height": 26,
+                              "library": "phosphor",
+                              "icon": "battery-high",
+                              "fill": "$text"
+                            },
+                            {
+                              "type": "text",
+                              "id": "e4Vdvk",
+                              "name": "Text 82%",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 17,
+                              "fontWeight": "800",
+                              "content": "82%"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "k4kKPw",
+                  "name": "Line Under way",
+                  "width": 482,
+                  "height": 82,
+                  "fill": "$panel",
+                  "cornerRadius": 28,
+                  "padding": [
+                    4,
+                    6
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "d3qlSR",
+                      "name": "Item Sending 137 games",
+                      "width": "fill_container",
+                      "height": 74,
+                      "cornerRadius": 22,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        18
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "mb8Se",
+                          "name": "Progress ring",
+                          "width": 32,
+                          "height": 32,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "WWZ4x",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$well",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "F9pZkv",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -133.2
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "KqTo6",
+                          "name": "Words",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "TwOPI",
+                              "name": "Text Sending 137 games",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 19,
+                              "fontWeight": "800",
+                              "content": "Sending 137 games"
+                            },
+                            {
+                              "type": "text",
+                              "id": "UmvKk",
+                              "name": "Text 48 of 137 sent, 1.9 GB o",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "48 of 137 sent, 1.9 GB of 5.2 GB"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "icon",
+                          "id": "fZpZX",
+                          "name": "Icon caret-down",
+                          "width": 20,
+                          "height": 20,
+                          "library": "phosphor",
+                          "icon": "caret-down",
+                          "fill": "$muted"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "IybGM",
+              "name": "State One did not work",
+              "width": "fill_container",
+              "height": 84,
+              "gap": 24,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "nhC4x",
+                  "name": "When One did not work",
+                  "width": 180,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "c0sc5",
+                      "name": "Text One did not work",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 18,
+                      "fontWeight": "800",
+                      "content": "One did not work"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "fpmXY",
+                  "name": "Pill One did not work",
+                  "width": 490,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "YLWGS",
+                      "name": "Status pill",
+                      "height": 46,
+                      "fill": "$panel",
+                      "cornerRadius": 23,
+                      "gap": 11,
+                      "padding": [
+                        0,
+                        16,
+                        0,
+                        11
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "AHGlR",
+                          "name": "Progress ring",
+                          "width": 26,
+                          "height": 26,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "uiZ9K",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 26,
+                              "height": 26,
+                              "fill": "$well",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "fFjan",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 26,
+                              "height": 26,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -187.20000000000002
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "V1xgS",
+                          "name": "Text Sending 137 games",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "Sending 137 games"
+                        },
+                        {
+                          "type": "text",
+                          "id": "U2174",
+                          "name": "Text 70 of 137",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "700",
+                          "content": "70 of 137"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "O3sgiE",
+                          "name": "Line",
+                          "width": 2,
+                          "height": 20,
+                          "fill": "$well"
+                        },
+                        {
+                          "type": "text",
+                          "id": "b5zQx3",
+                          "name": "Text 10:30",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "10:30"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aVVeA",
+                          "name": "Battery",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "mf5U7",
+                              "name": "Icon battery-high",
+                              "width": 26,
+                              "height": 26,
+                              "library": "phosphor",
+                              "icon": "battery-high",
+                              "fill": "$text"
+                            },
+                            {
+                              "type": "text",
+                              "id": "bZwYg",
+                              "name": "Text 82%",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 17,
+                              "fontWeight": "800",
+                              "content": "82%"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "FxsRW",
+                  "name": "Line One did not work",
+                  "width": 482,
+                  "height": 82,
+                  "fill": "$panel",
+                  "cornerRadius": 28,
+                  "padding": [
+                    4,
+                    6
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "P25tpt",
+                      "name": "Item Sending 137 games",
+                      "width": "fill_container",
+                      "height": 74,
+                      "cornerRadius": 22,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        18
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "RznCI",
+                          "name": "Progress ring",
+                          "width": 32,
+                          "height": 32,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "IhIGk",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$well",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "WEhRJ",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -187.20000000000002
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "DE8t8",
+                          "name": "Words",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "OwXKE",
+                              "name": "Text Sending 137 games",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 19,
+                              "fontWeight": "800",
+                              "content": "Sending 137 games"
+                            },
+                            {
+                              "type": "text",
+                              "id": "SDNWm",
+                              "name": "Text 70 of 137 sent, 1 not se",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "70 of 137 sent, 1 not sent, 2.7 GB of 5.2 GB"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "icon",
+                          "id": "ltpqp",
+                          "name": "Icon caret-down",
+                          "width": 20,
+                          "height": 20,
+                          "library": "phosphor",
+                          "icon": "caret-down",
+                          "fill": "$muted"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lvzCY",
+              "name": "State RomM looks for them",
+              "width": "fill_container",
+              "height": 84,
+              "gap": 24,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "LADJ0",
+                  "name": "When RomM looks for them",
+                  "width": 180,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "FcDkf",
+                      "name": "Text RomM looks for them",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 18,
+                      "fontWeight": "800",
+                      "content": "RomM looks for them"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "yUnEu",
+                  "name": "Pill RomM looks for them",
+                  "width": 490,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "HUaFf",
+                      "name": "Status pill",
+                      "height": 46,
+                      "fill": "$panel",
+                      "cornerRadius": 23,
+                      "gap": 11,
+                      "padding": [
+                        0,
+                        16,
+                        0,
+                        11
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "WRhPX",
+                          "name": "Progress ring",
+                          "width": 26,
+                          "height": 26,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "mTTAy",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 26,
+                              "height": 26,
+                              "fill": "$well",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "m28YE",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 26,
+                              "height": 26,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -100.80000000000001
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "O56V3s",
+                          "name": "Text Waiting for RomM",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "Waiting for RomM"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "vqXU6",
+                          "name": "Line",
+                          "width": 2,
+                          "height": 20,
+                          "fill": "$well"
+                        },
+                        {
+                          "type": "text",
+                          "id": "jqfYm",
+                          "name": "Text 10:30",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "10:30"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "PxPGi",
+                          "name": "Battery",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "zpRWs",
+                              "name": "Icon battery-high",
+                              "width": 26,
+                              "height": 26,
+                              "library": "phosphor",
+                              "icon": "battery-high",
+                              "fill": "$text"
+                            },
+                            {
+                              "type": "text",
+                              "id": "i4Ko0",
+                              "name": "Text 82%",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 17,
+                              "fontWeight": "800",
+                              "content": "82%"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dtscX",
+                  "name": "Line RomM looks for them",
+                  "width": 482,
+                  "height": 82,
+                  "fill": "$panel",
+                  "cornerRadius": 28,
+                  "padding": [
+                    4,
+                    6
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "D6wNN",
+                      "name": "Item Waiting for RomM to find them",
+                      "width": "fill_container",
+                      "height": 74,
+                      "cornerRadius": 22,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        18
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "JvHfE",
+                          "name": "Progress ring",
+                          "width": 32,
+                          "height": 32,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "mnZP2",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$well",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "X8M04",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -100.80000000000001
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "NAZXa",
+                          "name": "Words",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Gxths",
+                              "name": "Text Waiting for RomM to find",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 19,
+                              "fontWeight": "800",
+                              "content": "Waiting for RomM to find them"
+                            },
+                            {
+                              "type": "text",
+                              "id": "BPOQ2",
+                              "name": "Text 136 of 137 sent, 1 not s",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "136 of 137 sent, 1 not sent"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "icon",
+                          "id": "xCLBh",
+                          "name": "Icon caret-down",
+                          "width": 20,
+                          "height": 20,
+                          "library": "phosphor",
+                          "icon": "caret-down",
+                          "fill": "$muted"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "H5Fib",
+              "name": "State Done",
+              "width": "fill_container",
+              "height": 84,
+              "gap": 24,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "FhQw2",
+                  "name": "When Done",
+                  "width": 180,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "zTzw8",
+                      "name": "Text Done",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 18,
+                      "fontWeight": "800",
+                      "content": "Done"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "MVYKH",
+                  "name": "Pill Done",
+                  "width": 490,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "wB6F4",
+                      "name": "Status pill",
+                      "height": 46,
+                      "fill": "$panel",
+                      "cornerRadius": 23,
+                      "gap": 11,
+                      "padding": [
+                        0,
+                        16,
+                        0,
+                        11
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "GQlxQ",
+                          "name": "Sign good",
+                          "width": 26,
+                          "height": 26,
+                          "fill": "$green",
+                          "cornerRadius": 13,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "RB9zY",
+                              "name": "Icon check",
+                              "width": 15.6,
+                              "height": 15.6,
+                              "library": "phosphor",
+                              "icon": "check",
+                              "fill": "#2B2024"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "WwJWv",
+                          "name": "Text 136 games are on your se",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "136 games are on your server"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "A6ZvL",
+                          "name": "Line",
+                          "width": 2,
+                          "height": 20,
+                          "fill": "$well"
+                        },
+                        {
+                          "type": "text",
+                          "id": "fMchw",
+                          "name": "Text 10:30",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "10:30"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "eFiud",
+                          "name": "Battery",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "lzT47",
+                              "name": "Icon battery-high",
+                              "width": 26,
+                              "height": 26,
+                              "library": "phosphor",
+                              "icon": "battery-high",
+                              "fill": "$text"
+                            },
+                            {
+                              "type": "text",
+                              "id": "epMbP",
+                              "name": "Text 82%",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 17,
+                              "fontWeight": "800",
+                              "content": "82%"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "AzJAz",
+                  "name": "Line Done",
+                  "width": 482,
+                  "height": 82,
+                  "fill": "$panel",
+                  "cornerRadius": 28,
+                  "padding": [
+                    4,
+                    6
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "tTp6F",
+                      "name": "Item 136 games are on your server",
+                      "width": "fill_container",
+                      "height": 74,
+                      "cornerRadius": 22,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        18
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "EI4A4",
+                          "name": "Sign good",
+                          "width": 32,
+                          "height": 32,
+                          "fill": "$green",
+                          "cornerRadius": 16,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "HOPBh",
+                              "name": "Icon check",
+                              "width": 19.2,
+                              "height": 19.2,
+                              "library": "phosphor",
+                              "icon": "check",
+                              "fill": "#2B2024"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "uCwtY",
+                          "name": "Words",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "l5OKJD",
+                              "name": "Text 136 games are on your se",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 19,
+                              "fontWeight": "800",
+                              "content": "136 games are on your server"
+                            },
+                            {
+                              "type": "text",
+                              "id": "i2fYVb",
+                              "name": "Text Sent from this device, 1",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "Sent from this device, 10:30"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "ZjvR9",
+              "name": "State The one that failed",
+              "width": "fill_container",
+              "height": 84,
+              "gap": 24,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "hL81N",
+                  "name": "When The one that failed",
+                  "width": 180,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "I4L4sI",
+                      "name": "Text The one that failed",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 18,
+                      "fontWeight": "800",
+                      "content": "The one that failed"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "k0GNsf",
+                  "name": "Pill The one that failed",
+                  "width": 490,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "a7O0lN",
+                      "name": "Status pill",
+                      "height": 46,
+                      "fill": "$panel",
+                      "cornerRadius": 23,
+                      "gap": 11,
+                      "padding": [
+                        0,
+                        16,
+                        0,
+                        11
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "a7xFxy",
+                          "name": "Sign bad",
+                          "width": 26,
+                          "height": 26,
+                          "fill": "$amber",
+                          "cornerRadius": 13,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "yPkLW",
+                              "name": "Icon warning",
+                              "width": 15.6,
+                              "height": 15.6,
+                              "library": "phosphor",
+                              "icon": "warning",
+                              "fill": "#2B2024"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "JImKQ",
+                          "name": "Text Tengu Fist was not sent",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "Tengu Fist was not sent"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "sfnyO",
+                          "name": "Line",
+                          "width": 2,
+                          "height": 20,
+                          "fill": "$well"
+                        },
+                        {
+                          "type": "text",
+                          "id": "uXW6d",
+                          "name": "Text 10:30",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "10:30"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "qx0Jd",
+                          "name": "Battery",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "TLIMo",
+                              "name": "Icon battery-high",
+                              "width": 26,
+                              "height": 26,
+                              "library": "phosphor",
+                              "icon": "battery-high",
+                              "fill": "$text"
+                            },
+                            {
+                              "type": "text",
+                              "id": "aar3L",
+                              "name": "Text 82%",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 17,
+                              "fontWeight": "800",
+                              "content": "82%"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "N3nYd",
+                  "name": "Line The one that failed",
+                  "width": 482,
+                  "height": 82,
+                  "fill": "$panel",
+                  "cornerRadius": 28,
+                  "padding": [
+                    4,
+                    6
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "y24ilr",
+                      "name": "Item Tengu Fist was not sent",
+                      "width": "fill_container",
+                      "height": 74,
+                      "cornerRadius": 22,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        18
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "mq80W",
+                          "name": "Sign bad",
+                          "width": 32,
+                          "height": 32,
+                          "fill": "$amber",
+                          "cornerRadius": 16,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "KuAVX",
+                              "name": "Icon warning",
+                              "width": 19.2,
+                              "height": 19.2,
+                              "library": "phosphor",
+                              "icon": "warning",
+                              "fill": "#2B2024"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "JCAbJ",
+                          "name": "Words",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "jCFL0",
+                              "name": "Text Tengu Fist was not sent",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 19,
+                              "fontWeight": "800",
+                              "content": "Tengu Fist was not sent"
+                            },
+                            {
+                              "type": "text",
+                              "id": "aWIZN",
+                              "name": "Text Its file could not be re",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "Its file could not be read here. 10:30"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "VtBBS",
+                          "name": "Text Try again",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 17,
+                          "fontWeight": "800",
+                          "content": "Try again"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "JoVjC",
+              "name": "State Only one game",
+              "width": "fill_container",
+              "height": 84,
+              "gap": 24,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "B9PSw",
+                  "name": "When Only one game",
+                  "width": 180,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "DSfWt",
+                      "name": "Text Only one game",
+                      "fill": "$text",
+                      "fontFamily": "Nunito",
+                      "fontSize": 18,
+                      "fontWeight": "800",
+                      "content": "Only one game"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "t48Cc",
+                  "name": "Pill Only one game",
+                  "width": 490,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "pMY0o",
+                      "name": "Status pill",
+                      "height": 46,
+                      "fill": "$panel",
+                      "cornerRadius": 23,
+                      "gap": 11,
+                      "padding": [
+                        0,
+                        16,
+                        0,
+                        11
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "zOHDd",
+                          "name": "Progress ring",
+                          "width": 26,
+                          "height": 26,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "hTrRX",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 26,
+                              "height": 26,
+                              "fill": "$well",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "kh35S",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 26,
+                              "height": 26,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -226.8
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "vG72N",
+                          "name": "Text Sending Fuse Fox",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "Sending Fuse Fox"
+                        },
+                        {
+                          "type": "text",
+                          "id": "p1gAny",
+                          "name": "Text 63%",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "700",
+                          "content": "63%"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "laB2o",
+                          "name": "Line",
+                          "width": 2,
+                          "height": 20,
+                          "fill": "$well"
+                        },
+                        {
+                          "type": "text",
+                          "id": "x48gvN",
+                          "name": "Text 10:30",
+                          "fill": "$text",
+                          "fontFamily": "Nunito",
+                          "fontSize": 18,
+                          "fontWeight": "800",
+                          "content": "10:30"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "m7l6M9",
+                          "name": "Battery",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "rYz0o",
+                              "name": "Icon battery-high",
+                              "width": 26,
+                              "height": 26,
+                              "library": "phosphor",
+                              "icon": "battery-high",
+                              "fill": "$text"
+                            },
+                            {
+                              "type": "text",
+                              "id": "aIYQe",
+                              "name": "Text 82%",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 17,
+                              "fontWeight": "800",
+                              "content": "82%"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Z4Uo3S",
+                  "name": "Line Only one game",
+                  "width": 482,
+                  "height": 82,
+                  "fill": "$panel",
+                  "cornerRadius": 28,
+                  "padding": [
+                    4,
+                    6
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "h4VLSg",
+                      "name": "Item Sending Fuse Fox",
+                      "width": "fill_container",
+                      "height": 74,
+                      "cornerRadius": 22,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        18
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "GPIQC",
+                          "name": "Progress ring",
+                          "width": 32,
+                          "height": 32,
+                          "layout": "none",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "Qai2t",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Track",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$well",
+                              "innerRadius": 0.72
+                            },
+                            {
+                              "type": "ellipse",
+                              "id": "P2sqV",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Part",
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$accent",
+                              "innerRadius": 0.72,
+                              "startAngle": 90,
+                              "sweepAngle": -226.8
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "wHZB9",
+                          "name": "Words",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Y7r6ZY",
+                              "name": "Text Sending Fuse Fox",
+                              "fill": "$text",
+                              "fontFamily": "Nunito",
+                              "fontSize": 19,
+                              "fontWeight": "800",
+                              "content": "Sending Fuse Fox"
+                            },
+                            {
+                              "type": "text",
+                              "id": "JK5Q8",
+                              "name": "Text 5.3 MB of 8.4 MB, 63%",
+                              "fill": "$muted",
+                              "fontFamily": "Nunito",
+                              "fontSize": 16,
+                              "fontWeight": "700",
+                              "content": "5.3 MB of 8.4 MB, 63%"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "Bwzec",
+                          "name": "Text Stop",
+                          "fill": "$muted",
+                          "fontFamily": "Nunito",
+                          "fontSize": 17,
+                          "fontWeight": "800",
+                          "content": "Stop"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "themes": {
+    "mode": [
+      "light",
+      "dark"
+    ]
+  },
+  "variables": {
+    "bg": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#F6EFE9",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#1D1A20",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "panel": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFDFB",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#29252D",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "well": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#EADFD6",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#3B3540",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "text": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#3B2F33",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#F7EFEA",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "muted": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#75636A",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#B7A9B0",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "accent": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#0AA5DE",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#4CCBF5",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "foot": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#928D8A",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#141217",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "shadow": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#3B1F1426",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#00000059",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "amber": {
+      "type": "color",
+      "value": "#F7C98B"
+    },
+    "green": {
+      "type": "color",
+      "value": "#BFDDB4"
+    }
+  },
+  "fileToken": "87a9cee9-3a1a-4d62-a3f9-4442c6f1f53a"
+}
