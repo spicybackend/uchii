@@ -94,6 +94,7 @@ func _close_page() -> void:
 	_page.queue_free()
 	remove_child(_page)
 	_page = null
+	print(ButtonMap.DISPLAY + JSON.stringify({GamePause.LEFT: true}))
 	_panel.come_back()
 	_show_hints()
 

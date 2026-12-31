@@ -93,6 +93,8 @@ const DEFAULTS := {
 	## Start a game at the state saved last, see RomResume. On, because "Save and
 	## close" would seem to do nothing otherwise.
 	"roms/resume": true,
+	## An emulated game stands still under the quick settings, see GamePause.
+	"roms/pause": false,
 	## Keys of ROM games with a tile of their own.
 	"roms/pinned": [],
 	## Show the games of the RomM server that are not on this device.

@@ -88,6 +88,19 @@ A game in RetroArch or PCSX2 starts at the state you saved last from the quick s
 - It does not work for Dreamcast, Mega CD and Saturn, where games can share one save. There you can still load it by hand.
 - In the hardcore mode of RetroAchievements no state can be loaded, so every game starts as usual, and closing one has only the one row.
 
+## Pause while quick settings are open
+
+An emulated game goes on under the [quick settings](/docs/quick-settings/#over-a-game) at first. To let it stand still until you close them, turn on **Settings > Emulated games > Pause while quick settings are open**. It counts from the next game you start.
+
+- It works in RetroArch, PCSX2, Dolphin, PPSSPP, melonDS and Azahar, when they use Uchii's settings. Cemu cannot do it.
+- The game goes on before anything you pick is done, so saving, loading and closing work as always.
+- On the [Display](#display) page the game runs, so that you can see what changes.
+- A game you paused yourself stays paused.
+- In the hardcore mode of RetroAchievements, RetroArch, PCSX2 and Dolphin do not let you pause again too soon. Then the game goes on.
+- If you gave the emulator's pause key to something else in its own settings, that stays, and the game may go on.
+
+**On Windows** it works in RetroArch, PCSX2, Dolphin and PPSSPP, and the game then also pauses when any other window is in front.
+
 ## See all your saves
 
 **Settings > Emulated games > Your saves** lists every game that has something saved, by system, and when that was. Search in it, or open a game to see:

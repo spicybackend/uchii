@@ -5,6 +5,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Added
+
+- An emulated game can pause while the quick settings are open over it, and goes on when you close them. Turn on **Settings > Emulated games > Pause while quick settings are open**, then start a game. It works in RetroArch, PCSX2, Dolphin, PPSSPP, melonDS and Azahar, and on Windows in the first four. A game you paused yourself stays paused.
+
 ### Changed
 
 - When you hold the quick settings button and press **RT**, **X** or **Y** to fast forward, save or load, RetroArch and Dolphin now keep that second button from the game. Let go of it first: the game gets a button that is still down after that. PlayStation 2 and DS games in PCSX2 and melonDS still react to it, and **Save state** and **Load state** in the settings say so.
