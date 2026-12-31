@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+## 0.5.1 - 2026-12-31
+
 ### Fixed
 
 - With **Keep saves on RomM**, Uchii now tells you when a save was sent to your server, and **Activity** keeps a line for each game. Before, only the last one was listed there, without a message.
