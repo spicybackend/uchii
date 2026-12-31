@@ -33,7 +33,7 @@ static func title(games: Array[Game]) -> String:
 func open(shelf: GameShelf, games: Array[Game]) -> void:
 	var is_server := shelf.id == "server"
 	_menu.call(title(games), func() -> Array: return server_rows(games) if is_server else art_rows(games), _picked.bind(games), false,
-		"This is about exactly the games in the list now. Search or filter first to choose others.")
+		"What you pick here is done for every game in the list now. To choose others, search or filter first.")
 
 
 # ---- pictures

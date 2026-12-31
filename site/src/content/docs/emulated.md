@@ -77,7 +77,7 @@ Saves of one emulator may not work in another.
 **Settings > Emulated games > Your games** lists every ROM by system, with its size, play time and cover. Choose a game to see its file, the emulator that starts it and where its cover is from.
 
 - Search in it, or show only the games with **No cover**, with achievements, or that you **Never played**.
-- **All of these** is about exactly the games in the list now. **Find missing covers** also asks again for games that had none before. **Fetch covers again** gets new ones for those Uchii found by itself. A picture you chose stays, and without internet nothing is lost.
+- **All of these** does something for every game in the list now. **Find missing covers** also asks again for games that had none before. **Fetch covers again** gets new ones for those Uchii found by itself. A picture you chose stays, and without internet nothing is lost.
 - With a [RetroAchievements key](/docs/accounts/), it shows how many achievements each game has. Uchii goes by the name and does not check the file, so your version may be one that RetroAchievements does not know.
 
 Your store games have the same list, in **Settings > Games and accounts > Your store games**.
