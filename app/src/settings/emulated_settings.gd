@@ -38,6 +38,7 @@ func rows() -> Array[SettingRow]:
 	out.append(SettingRow.page("emulators", "stack", "Emulators", RomMenus.count(_library.installed.size(), "emulator"), _menus.emulators.main, "Install one, add your own, or choose whose settings it uses."))
 	out.append(SettingRow.toggle("covers", "image", "Covers from libretro", Prefs.read("roms/covers"), Prefs.flip.bind("roms/covers"), "Fetched when you open a system. Turning this off keeps the ones that are here."))
 	out.append(SettingRow.toggle("resume", "play", "Start at your last saved state", Prefs.read(RomResume.PREF), Prefs.flip.bind(RomResume.PREF), "In RetroArch and PCSX2, where closing a game saves your place too. Not for Dreamcast, Mega CD and Saturn."))
+	out.append(SettingRow.toggle("pause", "pause", "Pause while quick settings are open", Prefs.read(GamePause.PREF), Prefs.flip.bind(GamePause.PREF), "Works in %s, from the next game you start." % PauseKeys.names()))
 	if Accounts.has("romm"):
 		out.append(SettingRow.toggle("server", "cloud", "Games on your RomM server", Prefs.read(RommLibrary.SHOW), func() -> void:
 			Prefs.flip(RommLibrary.SHOW)

@@ -69,6 +69,8 @@ var _loaded := false
 var _fast := false
 ## The picture of the game that runs, or null, see DisplayLive.
 var _display: DisplayLive
+## Stops it under the quick settings, or null, see GamePause.
+var _pause: GamePause
 ## What comes after it has ended, see `again`: "again", "restart" or "".
 var _then := ""
 ## The slot for states the player chose, and the one RetroArch is at.
@@ -81,6 +83,15 @@ func _ready() -> void:
 	_watch.wait_time = 0.5
 	_watch.timeout.connect(_look)
 	add_child(_watch)
+	if not WindowsEmulators.is_here():
+		WorkerThreadPool.add_task(GamePause.settle)
+
+
+func _exit_tree() -> void:
+	if _pause:
+		# The game may go on without Uchii.
+		_pause.let_go()
+		_pause.wait()
 
 
 ## Whether an emulator that Uchii started is running.
@@ -215,6 +226,7 @@ func _launch(with_state := true) -> void:
 	s.fast = keys.fast
 	_loaded = false
 	s.speed = FastSpeed.chosen()
+	s.pauses = Prefs.read(GamePause.PREF)
 	if _choice.begins_with("ra:"):
 		s.core = RetroArchSetup.find_core(_choice.trim_prefix("ra:"), library.installed.retroarch.kind == "flatpak")
 	var pads := Input.get_connected_joypads()
@@ -244,7 +256,7 @@ func _launch(with_state := true) -> void:
 	_slot = InGame.first_slot(_choice, game)
 	_ra_slot = maxi(0, s.slot)
 	_door = InGame.door(s.dir) if id == "retroarch" and Emulators.uses_ours(id) and OS.get_name() == "Linux" else ""
-	c = InGame.through(_door, c)
+	c = InGame.through(_door, c, s.dir + InGame.ANSWERS if s.pauses else "")
 	_pid = maxi(0, OS.create_process(c[0], c.slice(1)))
 	if id == "retroarch" and Emulators.uses_ours(id) and WindowsHelper.is_here() and _pid > 0:
 		_door = InGame.BY_KEYS + str(_pid)
@@ -259,6 +271,7 @@ func _launch(with_state := true) -> void:
 		if Emulators.uses_ours(id):
 			_display = DisplayLive.of(s, _pid, _door)
 			_display.start_effect()
+			_pause = GamePause.of(s, _pid, _display.is_busy)
 
 
 ## Only the files for this emulator's systems: it needs to see no others.
@@ -281,6 +294,8 @@ func _fail(text: String) -> void:
 func _look() -> void:
 	# Until its files are in place it counts as running, or the same game could
 	# start again without them.
+	if _pause:
+		_pause.trim()
 	if _pid <= 0 or _settling or OS.is_process_running(_pid) or (_stopping and _how == ""):
 		return
 	_watch.stop()
@@ -329,6 +344,7 @@ func _over(files: Dictionary) -> void:
 	_settling = false
 	_pid = 0
 	_forget_display()
+	_forget_pause()
 	var took := Time.get_ticks_msec() - _since
 	print("kept: %s" % (files.how if files.how != "" else "nothing new"))
 	kept.emit(game, _choice, files)
@@ -445,7 +461,7 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 	var how: Variant = InGame.ALL.get(id, {}).get(what)
 	if how == null or not is_running():
 		if is_running() and _door != "" and _slot != _ra_slot:
-			WorkerThreadPool.add_task(InGame.go_to.bind(_door, _ra_slot, _slot))
+			WorkerThreadPool.add_task(_go_to_slot.bind(_pause, _door, _ra_slot, _slot))
 			_ra_slot = _slot
 		return
 	print("%s: %s %d" % [emulator(), what, _slot])
@@ -464,8 +480,11 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 	_busy = _busy or what in ["save", "load"]
 	var since := _started
 	var had := _loaded
+	var pause := _pause
 	_loaded = (had or (what == "load" and InGame.saved_at(id, game, to) != 0)) and what != "undo"
 	WorkerThreadPool.add_task(func() -> void:
+		if pause:
+			pause.wait()
 		if by_buttons and not _is_in_front():
 			print("the game is not in front")
 			set_deferred("_ra_slot", from)
@@ -510,6 +529,18 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 			set_deferred("_busy", false))
 
 
+static func _go_to_slot(pause: GamePause, door: String, from: int, to: int) -> void:
+	if pause:
+		pause.wait()
+	InGame.go_to(door, from, to)
+
+
+func _forget_pause() -> void:
+	if _pause:
+		_pause.let_go()
+	_pause = null
+
+
 func _forget_display() -> void:
 	if _display:
 		_display.end()
@@ -518,6 +549,10 @@ func _forget_display() -> void:
 
 ## The page about the picture was opened, or something was changed there.
 func change_display(d: Dictionary) -> void:
+	if _pause and not _stopping:
+		_pause.page(not d.has(GamePause.LEFT))
+	if d.has(GamePause.LEFT):
+		return
 	if not Prefs.read(DisplayKeys.OPENED):
 		# From now on emulators start with keys for it.
 		Prefs.write(DisplayKeys.OPENED, true)
@@ -528,6 +563,9 @@ func change_display(d: Dictionary) -> void:
 func panel_shown(on: bool) -> void:
 	if _display:
 		_display.panel(on)
+	# One that ends has to run for that.
+	if _pause and not (on and _stopping):
+		_pause.panel(on)
 
 
 ## Ends the game that runs, gently, so that saves are written. Returns at
@@ -546,16 +584,20 @@ func quit_game(choice := "") -> void:
 	if is_running() and not _stopping:
 		_stopping = true
 		_forget_display()
+		if _pause:
+			_pause.let_go()
 		var pid := _pid
 		if choice != "" and _keeps:
 			KeptState.choose(game, choice)
 		if promise() != "no" and choice != KeptState.DROP:
 			closing.emit(game)
 		var writes := KeptState.is_written.bind(game) if _keeps else Callable()
-		WorkerThreadPool.add_task(_end.bind(get_instance_id(), pid, writes, _keeps and _choice == Pcsx2State.ID))
+		WorkerThreadPool.add_task(_end.bind(get_instance_id(), pid, writes, _keeps and _choice == Pcsx2State.ID, _pause))
 
 
-static func _end(id: int, pid: int, writes: Callable, is_pcsx2 := false) -> void:
+static func _end(id: int, pid: int, writes: Callable, is_pcsx2 := false, pause: GamePause = null) -> void:
+	if pause:
+		pause.wait()
 	# Saving or loading may hold the slots for a moment, see InGame. They have
 	# to be back before the game ends, as Uchii may end right after it.
 	for i in 60:

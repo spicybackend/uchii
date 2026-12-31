@@ -110,6 +110,25 @@ static func front(display := OS.get_environment("DISPLAY")) -> int:
 	return pid
 
 
+## The title of the window with the keyboard, if `is_its` says yes to its
+## process, or "".
+static func title(is_its: Callable, display := OS.get_environment("DISPLAY")) -> String:
+	var x := XWindows.new()
+	if not x._connect(display):
+		return ""
+	var res := x._ask(98, 0, _name("X-Resource"))
+	var focus := x._ask(43, 0, PackedByteArray())
+	var w := focus.decode_u32(8) if focus.size() >= 32 else 0
+	var out := ""
+	if res.size() >= 32 and res[8] != 0 and w > 1 and is_its.call(x._pid(res[9], w)):
+		for name_: String in ["_NET_WM_NAME", "WM_NAME"]:
+			var a := x._ask(20, 0, _u32([w, x._atom(name_), 0, 0, 256])) if out == "" else PackedByteArray()
+			if a.size() >= 32 and a[1] == 8:
+				out = a.slice(32, 32 + a.decode_u32(16)).get_string_from_utf8()
+	x._peer.disconnect_from_host()
+	return out
+
+
 ## `kind`: 2 for down, 3 for up.
 static func key_event(kind: int, key: int) -> PackedByteArray:
 	var e := PackedByteArray([kind, key])

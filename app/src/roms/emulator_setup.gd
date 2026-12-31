@@ -44,6 +44,9 @@ class Start:
 	var display := {}
 	## Filled in here: those of its options that can change during the game.
 	var live: Array = []
+	## The player wants games to stand still under the quick settings, see
+	## GamePause. Afterwards: whether this one can.
+	var pauses := false
 
 
 const SYSTEMS := {"ppsspp": ["psp"], "pcsx2": ["ps2"], "dolphin": ["gc", "wii"], "azahar": ["n3ds"], "cemu": ["wiiu"], "melonds": ["nds"]}
@@ -57,6 +60,7 @@ static func arguments(id: String, s: Start) -> PackedStringArray:
 	FastSpeed.set_up(id, s.dir, s.speed)
 	AchievementPopups.set_up(id, s.dir)
 	s.live = DisplayKeys.set_up(id, s.dir)
+	s.pauses = PauseKeys.set_up(id, s.dir, s.pauses)
 	out = DisplayFiles.after(id, s, out, wants)
 	Pcsx2Pads.spread(pads)
 	return out

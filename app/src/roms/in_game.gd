@@ -124,20 +124,28 @@ static func press(pid: int, all: Array) -> bool:
 
 ## On Windows: this and the process, instead of a file.
 const BY_KEYS := "keys:"
+## In its folder: where its commands go in, and where its answers come out.
+const DOOR := "/commands"
+const ANSWERS := "/answers"
 
 
 ## Where its commands go in. Made anew, so that nothing old is in it.
 static func door(dir: String) -> String:
-	var file := dir + "/commands"
+	var file := dir + DOOR
 	DirAccess.remove_absolute(file)
 	return file if OS.execute("mkfifo", ["-m", "600", file]) == 0 else ""
 
 
 ## `command` with that file as what it reads. Opened for both ways, so that
 ## neither side waits for the other. The words are fixed and the rest are
-## arguments: no name of a game is read as a command.
-static func through(file: String, command: PackedStringArray) -> PackedStringArray:
-	return command if file == "" else PackedStringArray(["sh", "-c", "exec \"$@\" <>\"$0\"", file]) + command
+## arguments: no name of a game is read as a command. `answers`: what it says
+## goes in a new file of that name, see PauseSigns.
+static func through(file: String, command: PackedStringArray, answers := "") -> PackedStringArray:
+	if file == "":
+		return command
+	if answers != "":
+		return PackedStringArray(["sh", "-c", "a=$1; shift; : >\"$a\"; exec \"$@\" <>\"$0\" >>\"$a\"", file, answers]) + command
+	return PackedStringArray(["sh", "-c", "exec \"$@\" <>\"$0\"", file]) + command
 
 
 ## Takes a moment: for a worker.

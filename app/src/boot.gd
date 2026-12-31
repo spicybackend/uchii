@@ -2,7 +2,8 @@ extends Node
 ## Opens the home screen, or with `-- --panel` only the quick settings, over a
 ## game. With `-- --steam-art` it only gives our shortcut in Steam its pictures;
 ## install.sh does that. With `-- --with-game-mode` it asks Steam for the home
-## screen, see GameModeStart.
+## screen, see GameModeStart. With `-- --go-on` it sets a game going that an
+## Uchii that died has left standing, see GamePause.
 
 
 func _ready() -> void:
@@ -12,6 +13,10 @@ func _ready() -> void:
 		return
 	if "--with-game-mode" in OS.get_cmdline_user_args():
 		add_child(GameModeStart.new())
+		return
+	if GamePause.WORD in OS.get_cmdline_user_args():
+		GamePause.settle()
+		get_tree().quit()
 		return
 	if "--panel" not in OS.get_cmdline_user_args():
 		Problems.listen()
