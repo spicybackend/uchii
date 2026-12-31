@@ -30,7 +30,7 @@ func _init(letters := KEYS, cols := COLS) -> void:
 		@warning_ignore("integer_division")
 		_add(Vector2i(i % cols, i / cols), letters[i], 1)
 	_add(Vector2i(0, _last), "Space", _half())
-	_add(Vector2i(_half(), _last), "Delete", _half())
+	_add(Vector2i(_half(), _last), "Delete", _cols - _half())
 	_mark()
 
 

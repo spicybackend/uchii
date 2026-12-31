@@ -16,6 +16,9 @@ signal going(done: int, of: int)
 ## `cover_all` ended before all were here: "refused", "offline", "server" or
 ## "full".
 signal stopped(how: String)
+## The same for `cover_list`. `problem` as in `stopped`, or "" at a real end.
+signal list_going(done: int, of: int)
+signal list_ended(found: int, of: int, problem: String)
 ## How the service took the key, each time it was asked, see `outcome`.
 signal answered(how: String)
 
@@ -26,6 +29,10 @@ var _round := 0
 var _of := 0
 ## How the last question went.
 var _how := ""
+## Goes up with each list, so that the one before ends.
+var _list_round := 0
+## The next cover of a list waits as long as this says so.
+var is_paused := func() -> bool: return false
 
 
 static func _base() -> String:
@@ -186,7 +193,7 @@ static func _is_auto(file: String) -> bool:
 ## `done` gets true once `url` is the picture for `part`.
 func choose(g: Game, part: String, url: String, done: Callable) -> void:
 	web.fetch(url, func(code: int, body: PackedByteArray) -> void:
-		if code != 200 or body.size() < 12:
+		if code != 200 or not Art.is_picture(body):
 			Web.tell(done, false)
 			return
 		var file := "%s.%s" % [part, url.get_extension().get_slice("?", 0).left(5)]
@@ -261,6 +268,65 @@ func _cover_next(missing: Array[Game], each: Callable, round_: int) -> void:
 				_end_early(round_)
 				return
 			_cover_next(missing, each, round_)))
+
+
+## Fetches the best liked cover of exactly these games, also where there was
+## none before, and where Uchii has fetched one already: that one stays until the
+## next is written. A picture the player chose is another file.
+func cover_list(games: Array[Game], each: Callable) -> void:
+	stop_list()
+	list_going.emit(0, games.size())
+	_list_next(games.duplicate(), each, _list_round, [0, games.size()])
+
+
+func stop_list() -> void:
+	_list_round += 1
+
+
+## `n`: `[found, of]`.
+func _list_next(left: Array[Game], each: Callable, round_: int, n: Array) -> void:
+	if round_ != _list_round:
+		return
+	if left.is_empty():
+		list_ended.emit(n[0], n[1], "")
+		return
+	if is_paused.call():
+		get_tree().create_timer(2.0).timeout.connect(_list_next.bind(left, each, round_, n))
+		return
+	var g: Game = left.pop_front()
+	var go_on := func(found: bool) -> void:
+		busy.emit(g, false)
+		n[0] += 1 if found else 0
+		if found:
+			each.call(g)
+		if round_ == _list_round:
+			list_going.emit(n[1] - left.size(), n[1])
+			_list_next(left, each, round_, n)
+	var give_up := func() -> void:
+		busy.emit(g, false)
+		if round_ == _list_round:
+			_list_round += 1
+			list_ended.emit(n[0], n[1], _how)
+	busy.emit(g, true)
+	options(g, "square", func(found: Variant) -> void:
+		if found == null:
+			give_up.call()
+		elif found.is_empty():
+			if not has_fetched(g):
+				SafeFile.write(folder(g) + "/auto.none", PackedByteArray())
+			go_on.call(false)
+		else:
+			choose(g, "auto", found[0].url, func(ok: bool) -> void:
+				if not ok and _how == "full":
+					give_up.call()
+				else:
+					go_on.call(ok)))
+
+
+## A cover that was fetched for it by itself is here, whether it shows or not.
+static func has_fetched(g: Game) -> bool:
+	var dir := folder(g)
+	return DirAccess.dir_exists_absolute(dir) and Array(DirAccess.get_files_at(dir)).any(func(f: String) -> bool: return _is_auto(f) and SafeFile.is_there(dir + "/" + f))
 
 
 func _end_early(round_: int) -> void:

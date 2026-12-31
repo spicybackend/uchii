@@ -4,9 +4,15 @@ extends RefCounted
 ## words for the player. What Uchii starts by itself ends without a word, except
 ## for new games, see GameLooks.
 
+const BATCH := "download/many"
+## Milliseconds between two looks for games while many arrive.
+const LOOKS := 5000
+
 var trouble: Trouble
 ## Opens the page of a system.
 var open_system := Callable()
+## Downloads the player asked for all at once, see BulkActions.
+var batch := DownloadBatch.new()
 
 var _activity: Activity
 var _roms: RomLibrary
@@ -18,6 +24,9 @@ var _download: RommDownload
 ## Systems whose covers the player asked for once more.
 var _asked := {}
 var _installs := ""
+## Something arrived that was not looked for yet, and when the last look was.
+var _is_behind := false
+var _looked := 0
 
 
 func _init(activity: Activity, roms: RomLibrary) -> void:
@@ -101,6 +110,7 @@ func follow_installs(installer: FlatpakInstall) -> void:
 			return
 		var p := Activity.past("bad", name_ + " was not installed", problem)
 		p.again = installer.install.bind(what)
+		p.is_yours = problem == FlatpakInstall.NO_ROOM
 		# One at a time: another one would be swallowed.
 		p.can = func() -> bool: return installer.id == ""
 		_activity.add("install/" + what, p))
@@ -117,18 +127,31 @@ func follow_romm(romm: RommLibrary, covers: RommCovers, download: RommDownload, 
 		_activity.go("romm", "Reading your RomM games", "", "%d of %d" % [done, of], float(done) / maxi(1, of), romm.stop, romm.look, romm.is_first()))
 	romm.ended.connect(_romm_ended)
 	download.changed.connect(_downloading)
+	if download.waiting_games().size() > DownloadBatch.MANY:
+		batch.begin(download.waiting_games())
+	download.stopped.connect(func(g: RommGame) -> void:
+		if batch.stopped(g):
+			_batch_moved())
 	download.arrived.connect(func(g: RommGame) -> void:
+		if batch.arrived(g):
+			_is_behind = true
+			_batch_moved()
+			return
 		var p := Activity.past("good", RommWords.title(g) + " is here", RomSystems.name_of(g.system))
 		p.show = func() -> void: open_system.call(g.system)
 		_activity.add(_id_of(g), p)
 		_roms.look())
 	download.failed.connect(func(g: RommGame, why: String) -> void:
-		_activity.end(_id_of(g), "bad", RommWords.title(g) + " did not arrive", why, download.add.bind(g)))
+		if batch.failed(g, why):
+			_batch_moved()
+			return
+		_say_download(_id_of(g), ["bad", RommWords.title(g) + " did not arrive", why], RommDownload.is_full(why), download.add.bind(g)))
 	# All of them wait, and the list has that under what it needs.
 	download.waits_for_server.connect(func(how: String) -> void:
 		trouble.key("romm", how)
+		_catch_up()
 		if how != "refused":
-			_activity.say("bad", "Your downloads wait"))
+			_activity.say("download/", "bad", "Your downloads wait"))
 	menus.removed.connect(func(g: Game, how: String, bytes: int) -> void:
 		if how == "ok":
 			_activity.end("removed/" + g.key(), "good", RommWords.title(g) + " is removed", RommWords.size(bytes) + " free again")
@@ -150,15 +173,58 @@ func _downloading() -> void:
 	var g := _download.current()
 	var is_going := g != null and not _download.is_stuck()
 	for t: Activity.Task in _activity.running.duplicate():
-		if t.id.begins_with("download/") and not (is_going and t.id == _id_of(g)):
+		if t.id.begins_with("download/") and not (is_going and t.id == (BATCH if batch.has(g) else _id_of(g))):
 			_activity.drop(t.id)
 	if not is_going:
 		return
 	var value := _download.progress_of(g)
 	var about := "%s of %s" % [RommWords.size(_download.got()), RommWords.size(g.size)] if not _download.is_waiting() else "Waiting for your server"
+	if batch.has(g):
+		_activity.go(BATCH, "Downloading " + GameShelf.count(batch.of), "%s, %s" % [RommWords.title(g), about], "%d of %d" % [batch.done(), batch.of], (batch.done() + value) / batch.of, _stop_batch, _start_batch.bind(batch.games()))
+		return
 	if _download.waiting() > 0:
 		about += ", %d more after it" % _download.waiting()
 	_activity.go(_id_of(g), "Downloading " + RommWords.title(g), about, "%d%%" % int(value * 100), value, _download.stop.bind(g), _download.add.bind(g))
+
+
+## One of many came, or did not. A look for games each time would keep the
+## device busy with nothing else.
+func _batch_moved() -> void:
+	if batch.is_over():
+		_catch_up()
+		var said := batch.words()
+		if not said.is_empty():
+			_say_download(BATCH, said, batch.is_full, _start_batch.bind(batch.lost))
+	elif Time.get_ticks_msec() - _looked > LOOKS:
+		_catch_up()
+
+
+## `said`: `[how, title, detail]`. That the drive is full is always said.
+func _say_download(id: String, said: Array, is_full: bool, again: Callable) -> void:
+	var p := Activity.past(said[0], said[1], said[2])
+	p.again = again if said[0] == "bad" else Callable()
+	p.is_yours = is_full
+	_activity.add(id, p)
+
+
+func _catch_up() -> void:
+	if _is_behind:
+		_is_behind = false
+		_looked = Time.get_ticks_msec()
+		_roms.look()
+
+
+func _start_batch(games: Array[Game]) -> void:
+	batch.begin(games)
+	_download.add_all(games)
+
+
+func _stop_batch() -> void:
+	var games := batch.games()
+	# Activity says that it was stopped, so the batch says nothing.
+	batch.came = 0
+	batch.lost.clear()
+	_download.stop_all(games)
 
 
 static func _id_of(g: RommGame) -> String:

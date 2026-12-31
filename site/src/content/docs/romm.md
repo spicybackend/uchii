@@ -202,6 +202,14 @@ You can choose several: they come one after the other. To stop one, choose it ag
 
 New games on the server show up after a while. To see them at once, choose RomM in **Settings > Games and accounts** and **Check again**.
 
+### All of them in a list
+
+**Settings > Games and accounts > Games on your server** lists every game by system, with its size and whether it is here already. Below the list Uchii says how many games it left out, and why.
+
+- Search in it, or show only the games that are **Not here** or **Here**.
+- Open a game to download it or to stop its download.
+- **All of these** does something for every game in the list now. **Download these** first shows how many are not here yet, how large they are together and how much space is free. If they do not fit, nothing starts.
+
 ### Where it goes
 
 Into the folder for that system, in the first ROM folder Uchii finds. If you have none, it makes `ROMs` in your home folder. If the system already has a folder there, such as `sfc` or `Super Nintendo`, Uchii uses that one.
@@ -241,6 +249,26 @@ If you connected your server before, Uchii asks you to do that once more, becaus
 - **Without the server**, games start as always. What could not be sent waits, and goes within a minute after the server is back, while Uchii is open and no game runs. Uchii tells you that a save waits, and again when it was sent.
 - **Save states too** sends the state you saved last from the quick settings. With **Start at your last saved state** you go on right where you were. A state only fits the same core, so choose the same one on both devices under **Start with**.
 - **Send and fetch now** does all games at once. Use it before you leave home.
+
+### See how your saves stand
+
+**Your saves**, in the same place and in **Settings > Emulated games**, lists every game with a save, here or on your server. Uchii asks your server when you open it. The list only shows how things stand, and changes nothing.
+
+| The list says | What it means |
+|---|---|
+| **The same on both** | Nothing to do |
+| **Newer on your server** | Uchii fetches it before the game starts |
+| **Newer here** | It goes to your server after you play |
+| **Waits to be sent** | It goes when your server can be reached |
+| **Two saves to choose from** | You played on both. Open the game to choose one |
+| **Only here** | Your server has none. It goes there after you play |
+| **Only on your server** | From another device. The game itself may not be here either |
+| **Not kept on your server** | Open the game to see why |
+| **On both last time**, **Changed here since**, **Not checked yet** | Your server has not answered, so this is only what Uchii remembers |
+
+- **Show** narrows the list down to one of these.
+- Open a game to see when and how large each save is, and which device it is from.
+- **All saves > Look at all saves now** sends and fetches what is newer for every game, the same as **Send and fetch now**.
 
 ### When you played on both
 

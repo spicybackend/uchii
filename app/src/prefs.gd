@@ -21,6 +21,21 @@ const DEFAULTS := {
 	## Send a report by itself when Uchii breaks: "on", "off", or "ask" until the
 	## player has said which.
 	"reports/auto": "ask",
+	## Which messages the status pill says, by kind, and the ring for what Uchii
+	## does by itself, see MessageKinds.
+	"messages/games": "all",
+	"messages/covers": "all",
+	"messages/downloads": "all",
+	"messages/saves": "all",
+	"messages/emulators": "all",
+	"messages/achievements": "all",
+	"messages/version": "all",
+	"messages/ring": true,
+	## What emulators show over a game about achievements, see AchievementPopups.
+	"achievements/unlocked": "as_it_is",
+	"achievements/progress": "as_it_is",
+	"achievements/leaderboards": "as_it_is",
+	"achievements/sound": "as_it_is",
 	"home/rows": 2,
 	"home/widgets": null,
 	## See HomePlaces.

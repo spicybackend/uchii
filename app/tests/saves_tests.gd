@@ -667,7 +667,7 @@ func words() -> void:
 	var opened := []
 	var m := SavesMenus.new(s, func(title: String, fill: Callable, pick: Callable, _bright := false, note: Variant = "") -> void: opened.append([title, fill, pick, note]), func() -> void: pass, func() -> void: pass)
 	var feed := SavesFeed.new(a, Trouble.new(a), s, m)
-	t.eq(m.rows().map(func(r: SettingRow) -> String: return r.id), ["", "saves", "states", "saves_now"], "the rows in the settings")
+	t.eq(m.rows().map(func(r: SettingRow) -> String: return r.id), ["", "saves", "states", "saves_now", "saves_list"], "the rows in the settings")
 	_play("one")
 	await _close()
 	t.eq([a.running.size(), a.earlier[0].title, a.look().text], [0, "Save of Moon sent", "Save of Moon sent"], "what went is told, and stays in Activity")

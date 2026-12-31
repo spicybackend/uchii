@@ -17,10 +17,19 @@ var size := 0
 ## For RommApi.picture, or "".
 var cover_there := ""
 
+## Its files never change, so one look is enough: 1, 0, or -1 before it.
+var _fits := -1
+
 
 ## Whether Uchii would show it once it is here: another type of file, or one
 ## that is only a part of other games, would vanish after the download.
 func fits() -> bool:
+	if _fits < 0:
+		_fits = int(_look_if_it_fits())
+	return _fits == 1
+
+
+func _look_if_it_fits() -> bool:
 	return files.any(func(f: Array) -> bool:
 		var ext := String(f[1]).get_extension().to_lower()
 		var stem := String(f[1]).get_file().get_basename()

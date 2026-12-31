@@ -342,6 +342,55 @@ Installed from Flathub, with free programs and button presses sent through Input
 - **Proved in Dolphin 2612 (Flatpak)** with a small Wii program of our own that says what it receives: all 24 presses with each kind, compared with the table by a script, with changed buttons, with rumble, with fast forward, and with several held at once. A state saved with one kind and loaded with another keeps the kind of this start. The same on Windows, started from its tile in Uchii, with Dolphin 2612 and a simulated Xbox controller in the virtual machine. Not tried: commercial games, the Legion Go, and a controller of another kind on Windows.
 - A Wii program from the newest libogc sees no Nunchuk in Dolphin, one from devkitPPC's image of February 2024 does.
 
+## Which messages appear, and achievements in emulators
+
+Built on 31 December 2026, after Jordane asked for fewer messages where he wants fewer, and for achievements during a game.
+
+- **Kinds** (`message_kinds.gd`): the part of an id before the first "/" decides. A test reads every call to Activity in the code and fails for an id without a kind.
+- Only the words on the pill can be turned off. The row in Activity and the orange dot of a problem stay.
+- Always said: ids in `ALWAYS`, a place in a game that could not be saved, and everything with `Past.is_yours`, such as a download that ends because the drive is full. Set that for a new trouble that only the player can solve.
+- The same trouble from two parts of Uchii is said once while it waits or shows (`Activity._tell`).
+- **Uchii draws nothing over a running game.** The emulators have pop-ups of their own, and `achievement_popups.gd` sets them, only where they run with Uchii's settings. Nothing is written before the player chose. What was there before is noted in `achievements.json` and put back on "As it is", by `FastSpeed.keep`, unless the player changed it in the emulator meanwhile.
+- Looked up in the source of the released versions:
+  - RetroArch 1.22.2, `configuration.c:2126` to `2142`: the `cheevos_visibility_*` keys, `cheevos_challenge_indicators` and `cheevos_unlock_sound_enable` (off by itself). `cheevos_token` is in line 1598.
+  - PCSX2 2.8.2, `pcsx2/Pcsx2Config.cpp:1880` to `1915`, section `Achievements`. The token is in `secrets.ini` (`pcsx2/Achievements.cpp:440` and `1879`).
+  - PPSSPP 2.0.2, `Core/Config.cpp:556` to `582`, section `Achievements`. It has places on the screen instead of switches, and -1 hides one. The token is in `ppsspp_retroachievements.dat` beside the settings.
+  - Dolphin 2612, `Source/Core/Core/Config/AchievementSettings.cpp`, in `RetroAchievements.ini`. There is no setting for the pop-up of an unlocked achievement, so the page says that it always shows.
+  - melonDS 1.1, Cemu 2.6 and Azahar 2127.1.1 have no RetroAchievements: no file about it in their source.
+- **Signed in or not** (`achievement_login.gd`): Uchii looks only whether a name and a token are there. The web API key it has can only read, and signs nobody in to an emulator.
+- **Hardcore mode** is on by itself in RetroArch, PPSSPP and Dolphin once achievements are on, and off in PCSX2. Then no state loads, so "Save and close" cannot take the player back. Uchii says so and never changes it.
+- **After a game** (`retro_session.gd`): asks once, four seconds after the end, what was unlocked in the last so many minutes. The service counts them by its own clock, so a wrong clock here does not matter. What was told is kept in `retro_told.json`. `retro_games.gd` asks for something else (the lists of games and the progress in all of them), and a refused key is told once for both.
+- **Tried** on Linux with the Flatpaks of those versions, a stand-in for RetroAchievements and an invented account: in RetroArch the pop-ups show, and are gone when hidden. In PCSX2, PPSSPP and Dolphin the values are in the files they read and still there after they ran. The steps to sign in were followed to the end in RetroArch, PCSX2 and PPSSPP, and in Dolphin until its window for it.
+- **Windows**: the tests pass there, and the line that opens Dolphin was put into the Run box (Windows + R), with a space in the path: Dolphin opens with that folder. PowerShell would not take a line that begins with a quoted path, so the page names the Run box.
+- Not tried: pop-ups in a running game on Windows, and signing in there (PPSSPP asks for name and password in a small window of its own), a real account, and the steps with a real controller.
+
+## The long lists of games (`app/src/lists`)
+
+Built on 31 December 2026: ROMs on the device, games on the RomM server and store games, three times the same page.
+
+- `games_page.gd` moves and draws, and knows nothing about where games are from. A `GameShelf` gives it groups, games, filters and what a row says (`ListRow`). `rom_shelf.gd`, `server_shelf.gd` and `store_shelf.gd` are the three, and `saved_shelf.gd` is a fourth for saves, see below.
+- `long_list.gd` has nodes only for the rows in sight, and asks for a row's words when it comes into sight. So nothing slow may happen in `row()`. File sizes come from a worker (`rom_facts.gd`), and so does the order of the server's games. `GameSearch.learn` takes titles apart on a worker, as that was what made a search slow.
+- **There are no tick boxes.** What is done for many games is about exactly the games in the list now, and the menu's title says how many. Nothing there removes games.
+- **Covers for many** (`cover_run.gd`): libretro, then the store, then SteamGridDB for what is still missing. "Again" only means pictures Uchii fetched: libretro's own file, `auto.*` from SteamGridDB, and store art in `user://art`. The old file stays until the next is written. After a day the names on libretro's server are asked for again, not after a month, when the player asks.
+- **Many downloads** (`download_batch.gd`) are one line in Activity and one message at the end. While they arrive, Uchii looks for games at most every 5 seconds. More than 3 that still wait at the start are a batch as well.
+- **Achievements of ROMs** (`retro_games.gd`) are found by name, not by the hash of the file, and the page says so. The version may be another one than RetroAchievements knows. The list of a system is asked for when it is opened, and kept for a month.
+- Measured on Jordane's PC, with 3000 ROMs and 5760 server games: 27 ms and 119 ms until the list shows, and at most 43 ms for one frame while scrolling. Not measured on a handheld.
+
+### The list of saves (`saved_shelf.gd`)
+
+Built on 31 December 2026: **Your saves**, one row for each game with something saved here, on the server, or both.
+
+- **Looking changes nothing.** `saves_here.gd` only reads files, on a worker. `saves_ask.gd` only sends `GET /api/channels`. `save_standing.gd` compares both with the same `SaveJudge` and the same rules as `SaveTrip.settle`, and writes no note. A test compares every file before and after, and another that a sync then does what the list said. If `settle` changes, `SaveStanding.live` has to follow.
+- What can be done from it goes through `SavesMenus` with its questions: choosing between two saves, going back to an earlier one, **Keep on RomM**, and **Look at all saves now**. There is no way to delete a save.
+- **What is remembered never looks like it was just checked.** Answers of the server live as long as the page is open. Without one, a row says "On both last time", "Changed here since" or "Not checked yet", from `SaveNotes`. "Waits to be sent" and "Two saves to choose from" are known without the server.
+- **An odd answer is never "no save".** Fifty games go into one question. One bad game spoils the whole answer, so that is asked again in halves until the bad one is alone. After 14 odd answers in a row it is the server, and the page says so.
+- A round of `RommSaves` can end while an answer is on its way. When the notes of any game change, what is on its way is dropped and those games are asked about again.
+- Only one question goes out for each picture, and the list is drawn anew at most every 0.15 seconds. A fast server otherwise kept the main thread busy for 2 seconds, as each answer came in before the last one was worked through.
+- **Whose save it is.** RetroArch names saves after the game, but for the systems that `SaveUnit.ENDS` leaves out. melonDS does so too. PCSX2's slots are named after the disc, which is known once Uchii has kept a place for the game. The others keep all games together: such a system has a group without a number, and says so there.
+- When both are the same and the save came from another device, the row shows the time of that device, as the file here only has the time it was fetched.
+- Measured on Jordane's PC, with 3000 ROMs, 500 of them with a save and 300 of those with a state of 2 MB, and 5760 server games: about 0.2 seconds until the list shows, under 2 seconds until all is compared, and at most 77 ms for one frame. Not measured on a handheld.
+- Tried with a real RomM 5.5.2 on 31 December 2026: only there, newer there, the same on both and two to choose from were all told rightly, and looking changed nothing here or there.
+
 ## Games from a RomM server (`app/src/romm`)
 
 The plan, its rules and what real servers do: [docs/romm-plan.md](docs/romm-plan.md). Built on 30 December 2026.

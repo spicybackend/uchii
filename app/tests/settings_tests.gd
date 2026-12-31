@@ -45,7 +45,7 @@ func every_preference() -> void:
 		t.eq(Prefs.DEFAULTS.has(key), true, key + " is a setting")
 	# Every setting that goes back is changed somewhere in these files.
 	var code := ""
-	for f: String in ["settings/look_settings", "settings/home_settings", "settings/game_settings", "settings/emulated_settings", "settings/control_settings", "settings/sound_settings", "settings/help_settings", "accent_layer", "buttons_page", "library", "new_version", "system_status", "day_times", "themes", "reports", "roms/rom_resume", "roms/kept_state", "roms/fast_speed", "roms/shortcuts", "roms/speed_up", "roms/wii_controls", "romm/romm_library", "romm/romm_saves", "roms/cover_shape", "extra_buttons"]:
+	for f: String in ["settings/look_settings", "settings/home_settings", "settings/game_settings", "settings/emulated_settings", "settings/control_settings", "settings/sound_settings", "settings/help_settings", "accent_layer", "buttons_page", "library", "new_version", "system_status", "day_times", "themes", "reports", "roms/rom_resume", "roms/kept_state", "roms/fast_speed", "roms/shortcuts", "roms/speed_up", "roms/wii_controls", "romm/romm_library", "romm/romm_saves", "roms/cover_shape", "extra_buttons", "message_kinds", "roms/achievement_popups"]:
 		code += FileAccess.get_file_as_string("res://src/%s.gd" % f)
 	for key: String in SettingsReset.ALL:
 		var last := key.get_slice("/", 1)
@@ -213,7 +213,7 @@ func groups() -> void:
 	var library := RomLibrary.new()
 	var menus := RomMenus.new(library, FlatpakInstall.new(), Callable(), Callable(), Callable())
 	var emulated := EmulatedSettings.new(tools, library, menus)
-	t.eq([emulated.needs(), emulated.rows()[0].id, _find(emulated.rows(), "server")], [0, "roms", null], "nothing to ask, no server")
+	t.eq([emulated.needs(), emulated.rows()[0].id, _find(emulated.rows(), "server")], [0, "mine", null], "nothing to ask, no server")
 	library.unclear = {"/x/one": ["a"], "/x/two": ["b"]}
 	t.eq([emulated.needs(), emulated.rows()[0].id, emulated.rows()[0].needs], [2, "ask", 2], "folders nobody knows come first")
 	library.free()
