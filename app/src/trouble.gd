@@ -33,7 +33,7 @@ func key(service: String, how: String, told := false) -> void:
 		if told:
 			_activity.seen_needs = _activity.seen_needs + ["key/" + service]
 		else:
-			_activity.say("bad", REFUSED[service][0])
+			_activity.say("key/" + service, "bad", REFUSED[service][0])
 	changed.emit()
 
 

@@ -128,7 +128,7 @@ func follow_romm(romm: RommLibrary, covers: RommCovers, download: RommDownload, 
 	download.waits_for_server.connect(func(how: String) -> void:
 		trouble.key("romm", how)
 		if how != "refused":
-			_activity.say("bad", "Your downloads wait"))
+			_activity.say("download/", "bad", "Your downloads wait"))
 	menus.removed.connect(func(g: Game, how: String, bytes: int) -> void:
 		if how == "ok":
 			_activity.end("removed/" + g.key(), "good", RommWords.title(g) + " is removed", RommWords.size(bytes) + " free again")

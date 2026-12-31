@@ -8,6 +8,8 @@ const LOOK := ["look/theme", "look/clock_24", "theme_pocket/mode", "theme_pocket
 const OTHERS := [
 	"sound/on", "reports/auto", "art/covers", "art/trailers", "games/hidden", "roms/covers", "roms/resume", "roms/whole_covers",
 	"romm/show", "romm/saves", "romm/states", "updates/every",
+	"messages/games", "messages/covers", "messages/downloads", "messages/saves", "messages/emulators", "messages/achievements", "messages/version", "messages/ring",
+	"achievements/unlocked", "achievements/progress", "achievements/leaderboards", "achievements/sound",
 ]
 const ALL := LOOK + ControlsReset.ALL + OTHERS
 ## What stays, and why. Nothing here is a matter of taste: it took the player
@@ -22,7 +24,7 @@ const STAYS := {
 	"romm/saves_left_out": "saves belong to these",
 	"home/last_started": "a note of Uchii's own", "activity/seen": "a note of Uchii's own",
 }
-const WORDS := "Look, sounds, controls and every other choice in here go back to how they were at first. These stay: your games and home screen, accounts, folders, emulators, saves and artwork."
+const WORDS := "Look, sounds, messages, controls and every other choice in here go back to how they were at first. These stay: your games and home screen, accounts, folders, emulators, saves and artwork."
 
 
 static func run(keys: Array) -> void:

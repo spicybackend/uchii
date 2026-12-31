@@ -31,6 +31,8 @@ var game: Game
 var _choice := ""
 var _pid := 0
 var _since := 0
+## The same by a clock that also counts sleep, see RetroSession.uptime.
+var _up := 0.0
 var _fetch: CoreDownload
 var _stopping := false
 ## How it was ended, see EmulatorRun.end, or "" while that goes on.
@@ -83,6 +85,11 @@ func is_running() -> bool:
 ## Whether it still gets ready. That can take minutes the first time.
 func is_preparing() -> bool:
 	return _preparing
+
+
+## Seconds since the last one started.
+func lasted() -> float:
+	return RetroSession.uptime() - _up
 
 
 func emulator() -> String:
@@ -227,6 +234,7 @@ func _launch(with_state := true) -> void:
 	if id == "retroarch" and Emulators.uses_ours(id) and WindowsHelper.is_here() and _pid > 0:
 		_door = InGame.BY_KEYS + str(_pid)
 	_since = Time.get_ticks_msec()
+	_up = RetroSession.uptime()
 	print("%s started, process %d" % [emulator(), _pid])
 	if _pid == 0:
 		_fail("%s could not be started." % emulator())

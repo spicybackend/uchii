@@ -69,12 +69,12 @@ func _ended(how: String, count: Dictionary, asked: bool) -> void:
 			_activity.forget("saves/waits")
 			_told.erase("waits")
 		if count.get("ask", 0) > 0:
-			_activity.say("bad", "Two saves to choose from" if count.ask == 1 else "%d games have two saves" % count.ask)
+			_activity.say("ask/saves", "bad", "Two saves to choose from" if count.ask == 1 else "%d games have two saves" % count.ask)
 		elif asked and how == "ok":
 			_activity.end("saves/now", "good", "Your saves are up to date", _words(count))
 		return
 	if how == "playing":
-		_activity.say("bad", "Not while a game runs")
+		_activity.say("saves", "bad", "Not while a game runs")
 		return
 	_trouble.key("romm", how)
 	var n := _saves.waiting()

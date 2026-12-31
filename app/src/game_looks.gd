@@ -85,7 +85,7 @@ func _end() -> void:
 	elif asked:
 		# An answer, but nothing to remember.
 		_activity.drop(ID)
-		_activity.say("good", "No new games")
+		_activity.say(ID, "good", "No new games")
 	else:
 		_activity.drop(ID)
 

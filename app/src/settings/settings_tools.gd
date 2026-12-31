@@ -26,7 +26,9 @@ var sources_changed := func() -> void: pass
 ## Opens the accounts, at the service it is given.
 var accounts := func(_service: String) -> void: pass
 var activity := func() -> void: pass
-## A few words about what is in it.
+## Something in the rows changed by itself.
+var refresh := func() -> void: pass
+## A few words about what is in Activity.
 var activity_words := func() -> String: return ""
 
 

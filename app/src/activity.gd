@@ -171,19 +171,22 @@ func add(id: String, p: Past, tell := true) -> void:
 	if earlier.size() > MOST:
 		earlier.resize(MOST)
 	if tell:
-		_tell(p)
+		_tell(p, id)
 	_moved()
 
 
-## Only the pill says it. The list has it already, as something it needs.
-func say(how: String, title: String) -> void:
-	_tell(past(how, title))
+## Only the pill says it. The list has it already, as something it needs. `id`:
+## what it is about, see MessageKinds.
+func say(id: String, how: String, title: String) -> void:
+	_tell(past(how, title), id)
 	_moved()
 
 
-func _tell(p: Past) -> void:
+## A message the player does not want leaves its dot all the same.
+func _tell(p: Past, id: String) -> void:
 	if not is_open:
-		_news.append(p)
+		if MessageKinds.wants(id, p):
+			_news.append(p)
 		p.is_new = p.how == "bad" and not p.is_mild and p.id != ""
 		unseen = unseen or p.is_new
 
@@ -310,7 +313,8 @@ func look() -> Dictionary:
 			return {"mark": p.how, "value": 0.0, "text": p.title, "more": p.more}
 		_news.pop_front()
 		_until = 0
-	var seen := running.filter(func(t: Task) -> bool: return now >= t.since + WAIT)
+	var rings: bool = Prefs.read(MessageKinds.RING)
+	var seen := running.filter(func(t: Task) -> bool: return now >= t.since + WAIT and (t.asked or rings))
 	if seen.is_empty():
 		var is_dot := unseen or needs.any(func(n: Need) -> bool: return n.id not in seen_needs)
 		return {"mark": "dot" if is_dot else "", "value": 0.0, "text": "", "more": ""}

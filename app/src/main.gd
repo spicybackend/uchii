@@ -81,6 +81,7 @@ var _covers := RomCovers.new()
 var _activity := Activity.new()
 var _feed := ActivityFeed.new(_activity, _roms)
 var _looks := GameLooks.new(_activity)
+var _unlocks := RetroSession.new(_activity, _retro)
 var _watch := LibraryWatch.new()
 var _start_watch := StartWatch.new()
 var _pill := StatusPill.new()
@@ -148,7 +149,7 @@ func _ready() -> void:
 	add_child(_web)
 	_art.web = _web
 	add_child(_reports)
-	for service: Node in [_sgdb, _retro, _photos, _trailers]:
+	for service: Node in [_sgdb, _retro, _photos, _trailers, _unlocks]:
 		service.set("web", _web)
 		add_child(service)
 	add_child(_news)
@@ -195,6 +196,10 @@ func _ready() -> void:
 		if state in [STARTING, PLAYING]:
 			_go_home()
 		_use_library())
+	_player.kept.connect(func(_g: Game, _choice: String, files: Dictionary) -> void:
+		# Not for a time Uchii did not see end, nor when it starts once more.
+		if not files.has("late") and files.how != "refused":
+			_unlocks.ended(_player.lasted()))
 	_retro.changed.connect(_facts_changed)
 	_photos.changed.connect(_facts_changed)
 	_trailers.ready_to_play.connect(func(g: Game, file: String) -> void:
@@ -1365,6 +1370,7 @@ func _settings_tools() -> SettingsTools:
 	t.accounts = _open_accounts
 	t.activity = _open_activity
 	t.activity_words = _activity.summary
+	t.refresh = _refresh_settings
 	return t
 
 
@@ -1453,7 +1459,8 @@ func _open_accounts(on := "") -> void:
 				_romm_download.clear()
 				_romm.forget()
 		elif not Accounts.has("retro"):
-			_retro.forget())
+			_retro.forget()
+			RetroSession.forget())
 	_open(a)
 
 

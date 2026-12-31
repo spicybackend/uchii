@@ -46,6 +46,7 @@ const SYSTEMS := {"ppsspp": ["psp"], "pcsx2": ["ps2"], "dolphin": ["gc", "wii"],
 static func arguments(id: String, s: Start) -> PackedStringArray:
 	var out := _arguments(id, s)
 	FastSpeed.set_up(id, s.dir, s.speed)
+	AchievementPopups.set_up(id, s.dir)
 	return out
 
 
