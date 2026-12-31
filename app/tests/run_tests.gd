@@ -79,6 +79,7 @@ func _init() -> void:
 	load("res://tests/save_rule_tests.gd").new(self).run()
 	await load("res://tests/saves_tests.gd").new(self).run()
 	await load("res://tests/saved_list_tests.gd").new(self).run()
+	await load("res://tests/send_tests.gd").new(self).run()
 	print("%d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
 

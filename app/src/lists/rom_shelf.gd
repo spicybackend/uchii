@@ -5,6 +5,7 @@ extends GameShelf
 const NO_COVER := "cover"
 const HAS_ACHIEVEMENTS := "achievements"
 const NEVER := "never"
+const NOT_THERE := "there"
 
 var _roms: RomLibrary
 var _romm: RommLibrary
@@ -55,7 +56,7 @@ func games(group: String) -> Array[Game]:
 
 
 func kinds() -> Array:
-	return [[NO_COVER, "No cover"], [HAS_ACHIEVEMENTS, "Has achievements"], [NEVER, "Never played"]]
+	return [[NO_COVER, "No cover"], [HAS_ACHIEVEMENTS, "Has achievements"], [NEVER, "Never played"]] + ([[NOT_THERE, "Not on your server"]] if Accounts.has("romm") and not _romm.is_first() else [])
 
 
 func passes(g: Game, filter: String) -> bool:
@@ -63,6 +64,7 @@ func passes(g: Game, filter: String) -> bool:
 		NO_COVER: return not GameFacts.has_cover(g)
 		HAS_ACHIEVEMENTS: return _retro.of(g).y > 0
 		NEVER: return GameFacts.never_played(g)
+		NOT_THERE: return not _there.has(g.key())
 	return true
 
 
@@ -115,6 +117,8 @@ func nothing(group: String, filter: String, text: String) -> String:
 		return "No achievements known here"
 	if text == "" and filter == NEVER:
 		return "You have played all of these"
+	if text == "" and filter == NOT_THERE:
+		return "Your server has all of these"
 	return super(group, filter, text)
 
 

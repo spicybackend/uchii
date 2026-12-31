@@ -153,6 +153,21 @@ func numbered(number: int) -> RommGame:
 	return RommGame.from(_list.games[number]) if _list.games.has(number) else null
 
 
+## A look is on, or the list is being read.
+func is_busy() -> bool:
+	return _busy
+
+
+## Games there that are called the same as `g`, whatever their files are.
+func named_like(g: Game) -> Array[String]:
+	var name_ := RomNames.clean(g.path.get_file().get_basename()).to_lower()
+	var out: Array[String] = []
+	for r: Dictionary in _list.games.values():
+		if r.system == g.system and RomNames.clean(String(r.name).get_basename() if not r.folder else String(r.name)).to_lower() == name_:
+			out.append(r.name)
+	return out
+
+
 ## The games here were looked for in the list.
 func is_settled() -> bool:
 	return _knows and not _owes

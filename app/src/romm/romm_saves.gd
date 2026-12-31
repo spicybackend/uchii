@@ -146,6 +146,19 @@ func waiting() -> int:
 ## Why the save of `g` is not kept there, or "": "system", "emulator", "own",
 ## "server", "name", "discs" or "left".
 func why_not(g: Game) -> String:
+	var why := why_not_there(g)
+	if why in ["system", "emulator", "own"]:
+		return why
+	var there := _index.twin(g)
+	if there == null:
+		return "server"
+	if not RommDiscs.list_for(there).is_empty() and g.path.get_extension().to_lower() != "m3u":
+		return "discs"
+	return why
+
+
+## The same as if the server had the game already.
+func why_not_there(g: Game) -> String:
 	if not SaveUnit.ENDS.has(g.system) or g.path.get_extension().to_lower() == "fds":
 		return "system"
 	var choice := RomPlayer.choice_for(g, library)
@@ -153,11 +166,6 @@ func why_not(g: Game) -> String:
 		return "emulator"
 	if not Emulators.uses_ours("retroarch"):
 		return "own"
-	var there := _index.twin(g)
-	if there == null:
-		return "server"
-	if not RommDiscs.list_for(there).is_empty() and g.path.get_extension().to_lower() != "m3u":
-		return "discs"
 	if _index.shares_name(g):
 		return "name"
 	return "left" if SaveNotes.id_of(g) in Prefs.read(LEFT_OUT) else ""
@@ -291,6 +299,16 @@ func closed(g: Game) -> void:
 		note.key = g.key()
 		notes.keep(SaveNotes.id_of(g), note)
 		just_played = true
+		send_waiting()
+
+
+## `g` has just been added to the server, so its save can go there too.
+func came_there(g: Game) -> void:
+	if is_ready() and why_not(g) == "":
+		var note := notes.of(SaveNotes.id_of(g))
+		note.waits = true
+		note.key = g.key()
+		notes.keep(SaveNotes.id_of(g), note)
 		send_waiting()
 
 

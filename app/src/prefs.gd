@@ -104,6 +104,8 @@ const DEFAULTS := {
 	"romm/saves": false,
 	"romm/states": true,
 	"romm/saves_left_out": [],
+	## Games can be sent to the RomM server, see RommSend.
+	"romm/send": false,
 	## What waits for the player in Activity and was looked at there, by id.
 	"activity/seen": [],
 	## Emulators the player added, see OwnEmulators.

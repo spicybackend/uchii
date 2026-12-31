@@ -7,12 +7,14 @@ const ICONS := {"steam": "steam-logo", "epic": "rocket-launch", "heroic": "shiel
 
 var _romm: RommLibrary
 var _saves: SavesMenus
+var _send: SendMenus
 
 
-func _init(tools: SettingsTools, romm: RommLibrary, saves: SavesMenus = null) -> void:
+func _init(tools: SettingsTools, romm: RommLibrary, saves: SavesMenus = null, send: SendMenus = null) -> void:
 	super(tools)
 	_romm = romm
 	_saves = saves
+	_send = send
 	id = "games"
 	name = "Games and accounts"
 	icon = "storefront"
@@ -23,8 +25,14 @@ func needs() -> int:
 	return Trouble.REFUSED.keys().filter(Accounts.is_refused).size() + (_saves_rows().filter(func(r: SettingRow) -> bool: return r.needs > 0).size())
 
 
+## Saves on the server, and games sent there.
 func _saves_rows() -> Array[SettingRow]:
-	return _saves.rows() if _saves else ([] as Array[SettingRow])
+	var out: Array[SettingRow] = []
+	if _saves:
+		out.append_array(_saves.rows())
+	if _send:
+		out.append_array(_send.rows())
+	return out
 
 
 func rows() -> Array[SettingRow]:

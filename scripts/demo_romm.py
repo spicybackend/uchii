@@ -34,7 +34,8 @@ was asked and changes how it behaves, as do the names after the options:
                     can end in .zip) (gone=ID: its file is lost, delete=ID: it
                     is no longer in the list, which nothing else tells)
   forget=1          empties the list of what was asked
-  and what demo_saves.py knows about saves
+  and what demo_saves.py knows about saves, and demo_sending.py about games
+  that are sent to it
 """
 import hashlib, json, os, re, secrets, struct, sys, threading, time, zlib
 from datetime import datetime, timedelta, timezone
@@ -42,7 +43,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 sys.dont_write_bytecode = True
-import demo_saves
+import demo_saves, demo_sending
 
 A = "Amber Copper Crystal Dusty Ember Frosty Golden Hidden Ivory Jolly Little Lucky Mellow Midnight Misty Ocean Paper Quiet Rusty Silver Sunny Tiny Velvet Winter".split()
 B = "Bakery Balloon Caravan Castle Comet Dragon Express Falls Garden Harbour Island Kingdom Lantern Meadow Orchard Pirate Quest Racer Rocket Safari Temple Voyage Wizard Workshop".split()
@@ -74,6 +75,8 @@ def moment():
 def content(file, start=0, end=None):
     """The bytes of an invented file: always the same, and nothing in them."""
     end = file["size"] if end is None else end
+    if "data" in file:
+        return file["data"][start:end]
     row = bytes((i + file["id"] + file.get("other", 0)) % 251 for i in range(251))
     first = start % 251
     return (row * ((end - start) // 251 + 2))[first:first + end - start]
@@ -207,6 +210,8 @@ def change(name, value):
         add_bad()
     elif name == "forget":
         asked.clear()
+    elif name == "scan":
+        demo_sending.scan(sys.modules[__name__])
     elif name == "wipe":
         demo_saves.wipe()
     elif name in ("swap", "renew"):
@@ -244,8 +249,9 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         if at.path == "/_demo":
             for k, v in q.items():
-                change(k, v)
-            return self.send(200, {"now": now, "asked": asked, "tokens": len(tokens), "codes": [c["user_code"] for c in codes.values()]} | ({"saves": demo_saves.told()} if "saves" in q else {}))
+                if k != "sent":
+                    change(k, v)
+            return self.send(200, {"now": now, "asked": asked, "tokens": len(tokens), "codes": [c["user_code"] for c in codes.values()]} | ({"saves": demo_saves.told()} if "saves" in q else {}) | ({"sent": demo_sending.told()} if "sent" in q else {}))
         if at.path == "/pair/device":
             code = re.sub("[^A-Z0-9]", "", q.get("user_code", ""))
             return self.send(200, f"<!doctype html><meta name='viewport' content='width=device-width'><title>Stand-in RomM</title><h1>Authorize device</h1><p>Code {code}</p><p><a href='/_demo?approve={code}'>Approve</a></p>", "text/html")
@@ -273,7 +279,7 @@ class Handler(BaseHTTPRequestHandler):
         self.query = parse_qs(at.query)
         return self.api(at.path, q, body)
 
-    do_GET = do_POST = do_DELETE = do_PATCH = answer
+    do_GET = do_POST = do_PUT = do_DELETE = do_PATCH = answer
 
     def api(self, path, q, body):
         if path == "/api/heartbeat" and self.command == "GET":
@@ -295,6 +301,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(403, {"detail": "Forbidden"})
             demo_saves.answer(self, path, self.query, body, now, files, token["device"])
             return None
+        if is_new() and demo_sending.is_mine(self.command, path):
+            return demo_sending.answer(self, sys.modules[__name__], path, body, token["scopes"])
         if self.command == "DELETE":
             if path == f"/api/client-tokens/{token['id']}" and is_new():
                 tokens.pop(self.headers["Authorization"].removeprefix("Bearer "))
@@ -333,7 +341,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(400, {"detail": problem})
         del codes[secret]
         token = "rmm_" + secrets.token_hex(32)
-        tokens[token] = {"id": max((t["id"] for t in tokens.values()), default=0) + 1, "scopes": [s for s in sorted(c["scopes"]) if not (now.get("nosaves") and s.startswith("assets"))][:1 if now.get("fewer") else None], "device": c["device"]}
+        tokens[token] = {"id": max((t["id"] for t in tokens.values()), default=0) + 1, "scopes": [s for s in demo_sending.allowed(sorted(c["scopes"]), now) if not (now.get("nosaves") and s.startswith("assets"))][:1 if now.get("fewer") else None], "device": c["device"]}
         out = {"access_token": token, "device_id": c["device"]["id"], "scopes": tokens[token]["scopes"], "expires_at": None}
         return self.send(200, out | ({"id": tokens[token]["id"]} if is_new() else {}))
 

@@ -16,6 +16,8 @@ var store_games := func() -> Array[Game]: return []
 ## For the list of saves.
 var saves: RommSaves
 var saves_menus: SavesMenus
+## For sending games to the server.
+var send_menus: SendMenus
 
 var retro := RetroGames.new()
 var runs: CoverRun
@@ -56,6 +58,7 @@ func set_up(activity: Activity, covers: RomCovers, grid: SteamGrid, batch: Downl
 	_store_art.busy.connect(_art.mark)
 	runs = CoverRun.new(activity, covers, grid, _store_art)
 	bulk = BulkActions.new(runs, _download, batch, menu, close, account, folder)
+	bulk.send = send_menus
 
 
 ## The page, while it is open.

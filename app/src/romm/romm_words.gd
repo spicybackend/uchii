@@ -32,6 +32,7 @@ const LONG := {
 	"left_here": "Uchii forgot your server. To end its key there too, delete \"Uchii\" in RomM under Client API Tokens.",
 }
 const OK_SAVES := "Uchii can see the games on your server and keep your saves there. It cannot change your games."
+const OK_SEND := "Uchii can see the games on your server and add yours when you send them. It never changes or removes one there."
 const SAVES_AGAIN := "To keep saves there, connect your server once more: its key may only read games so far. Scan the code and approve Uchii again."
 const AWAY := "It is on your server, not on this device yet."
 const NOT_FOR_US := "Uchii cannot play this kind of file, so there is no use in fetching it."
@@ -43,7 +44,7 @@ const PRIVATE := "Its address and key stay on this device. The page closes when 
 static func found(l: RommLibrary) -> String:
 	var no: Dictionary = l.left_out()
 	if l.count() + no.games + no.names == 0:
-		return LONG.ok if Accounts.read("romm", "saves") != "yes" else OK_SAVES
+		return OK_SEND if Accounts.read("romm", "send") == "yes" else OK_SAVES if Accounts.read("romm", "saves") == "yes" else LONG.ok
 	var out := "Uchii found %s on your server." % _some(l.count(), "game")
 	if l.count_here() > 0:
 		out += " %d of them %s on this device too." % [l.count_here(), "is" if l.count_here() == 1 else "are"]

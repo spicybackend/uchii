@@ -18,7 +18,7 @@ const SERVICES := {
 	# No key to paste: RommPair gets one from the player's own server.
 	"romm": {
 		"name": "RomM", "icon": "cloud", "for": "Games from your own server", "where": "",
-		"fields": [["address", "Address"], ["token", "Key"]], "asks": [["address", "Address of your server"]], "more": ["token_id", "saves", "device_id"],
+		"fields": [["address", "Address"], ["token", "Key"]], "asks": [["address", "Address of your server"]], "more": ["token_id", "saves", "send", "device_id"],
 	},
 }
 

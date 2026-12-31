@@ -7,7 +7,7 @@ class_name SettingsReset
 const LOOK := ["look/theme", "look/clock_24", "look/dark_from", "look/light_from", "theme_pocket/mode", "theme_pocket/accent", "theme_pocket/custom"]
 const OTHERS := [
 	"sound/on", "reports/auto", "art/covers", "art/trailers", "games/hidden", "roms/covers", "roms/resume", "roms/whole_covers",
-	"romm/show", "romm/saves", "romm/states", "updates/every",
+	"romm/show", "romm/saves", "romm/states", "romm/send", "updates/every",
 	"messages/games", "messages/covers", "messages/downloads", "messages/saves", "messages/emulators", "messages/achievements", "messages/version", "messages/ring",
 	"achievements/unlocked", "achievements/progress", "achievements/leaderboards", "achievements/sound",
 ]

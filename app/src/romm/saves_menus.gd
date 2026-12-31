@@ -107,12 +107,19 @@ func _flip() -> void:
 	if _saves.is_on():
 		_how = ""
 		_saves.turn_off()
-		return
+	else:
+		turn_on()
+
+
+## `after` is called once it is known whether the server can do it.
+func turn_on(after := Callable()) -> void:
 	_how = "checking"
 	_saves.changed.emit()
 	_saves.turn_on(func(how: String) -> void:
 		_how = how if how not in ["ok", "again"] else ""
 		_saves.changed.emit()
+		if after.is_valid():
+			after.call()
 		if how == "again":
 			connect_again.call())
 

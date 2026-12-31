@@ -2,7 +2,8 @@ class_name RommPair
 extends Node
 ## Connects Uchii to a RomM server without a password: Uchii asks for a code,
 ## the player approves it on their own server, and Uchii gets a key that can
-## only look at games and fetch them, and keep saves if the player wants that.
+## only look at games and fetch them, and keep saves or add games if the player
+## wants that.
 
 signal changed
 ## There is a key now, in Accounts.
@@ -113,7 +114,7 @@ func _try(addresses: Array[String], best: String) -> void:
 func _begin(address: String) -> void:
 	var turn := _turn
 	# Only what is needed: more rights would have to be explained.
-	var scopes := RommApi.SCOPES + (RommApi.SAVE_SCOPES if Prefs.read(RommSaves.KEEP) else ([] as Array[String]))
+	var scopes := RommApi.SCOPES + (RommApi.SAVE_SCOPES if Prefs.read(RommSaves.KEEP) else ([] as Array[String])) + (RommApi.SEND_SCOPES if Prefs.read(RommSend.SEND) else ([] as Array[String]))
 	_api.pair(address, Accounts.device(), func(how: String, p: Variant) -> void:
 		if turn != _turn:
 			return
@@ -167,6 +168,7 @@ func _take(key: Dictionary) -> void:
 	# Connected again: nobody needs the key from before.
 	if Accounts.has("romm"):
 		_api.sign_out(Accounts.read("romm", "address"), Accounts.read("romm", "token"), Accounts.read("romm", "token_id"), func(_how: String, _what: Variant) -> void: pass)
-	Accounts.write("romm", {"address": _address, "token": key.token, "token_id": key.id, "saves": "yes" if RommSavesApi.may(key.scopes) else "", "device_id": key.device})
+	Accounts.write("romm", {"address": _address, "token": key.token, "token_id": key.id, "saves": "yes" if RommSavesApi.may(key.scopes) else "",
+		"send": "yes" if RommSendApi.may(key.scopes) else "no" if Prefs.read(RommSend.SEND) else "", "device_id": key.device})
 	_end("ok")
 	paired.emit()

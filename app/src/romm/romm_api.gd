@@ -21,6 +21,10 @@ const OLDEST := 5
 const SCOPES: Array[String] = ["platforms.read", "roms.read"]
 ## Only asked for when the player keeps saves there too, see RommSaves.
 const SAVE_SCOPES: Array[String] = ["assets.read", "assets.write"]
+## Only asked for when the player sends games there, see RommSend: to add a
+## game, to add a system RomM does not have, and to let it look for new files.
+## Only the first is needed.
+const SEND_SCOPES: Array[String] = ["roms.write", "platforms.write", "tasks.run"]
 ## So many games in one answer: about 800 KB with their files.
 const PAGE := 250
 const SMALL := 4 << 20

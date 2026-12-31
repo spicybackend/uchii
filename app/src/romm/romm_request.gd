@@ -38,6 +38,8 @@ var how := ""
 var code := 0
 var date := 0
 var what: Variant = null
+## Bytes of `raw` that are sent, also while the rest still goes.
+var poured := 0
 ## Somebody was there, whatever came of it then.
 var reached := false
 
@@ -119,6 +121,7 @@ func _pour_out(client: HTTPClient, end: int) -> bool:
 		if got[0] != OK or _stop or now > end or now - last > patience * 1000:
 			return false
 		at += got[1]
+		poured = at
 		if got[1] > 0:
 			last = now
 		else:

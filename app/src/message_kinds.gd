@@ -16,7 +16,7 @@ const RING := "messages/ring"
 const KINDS := {
 	"messages/games": {"name": "New games", "icon": "game-controller", "ids": ["look", "new"], "says": "Games that Uchii found."},
 	"messages/covers": {"name": "Covers and artwork", "icon": "image", "ids": ["covers", "store", "offline"], "says": "New pictures, or why there are none."},
-	"messages/downloads": {"name": "Downloads", "icon": "download-simple", "ids": ["download", "removed", "romm"], "says": "Games that arrived from your RomM server, or were removed."},
+	"messages/downloads": {"icon": "download-simple", "name": "Downloads and uploads", "ids": ["download", "removed", "romm", "upload"], "says": "Games that arrived from your RomM server, went there, or were removed."},
 	"messages/saves": {"name": "Saves", "icon": "floppy-disk", "ids": ["saves", "closing"], "says": "Places that were saved, and saves on your server. If your place could not be saved, Uchii always says so."},
 	"messages/emulators": {"name": "Emulators", "icon": "stack", "ids": ["install"], "says": "Emulators that are ready, or could not be installed."},
 	"messages/achievements": {"name": "Achievements", "icon": "trophy", "ids": ["unlocked"], "says": "What you unlocked, after a game."},

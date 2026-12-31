@@ -66,7 +66,10 @@ var _romm_covers := RommCovers.new(_romm.api)
 var _romm_download := RommDownload.new(_romm)
 var _romm_menus: RommMenus
 var _saves := RommSaves.new(_romm)
+var _send := RommSend.new(_romm)
+var _send_feed: SendFeed
 var _saves_menus := SavesMenus.new(_saves, _open_menu_of, func() -> void: _drop(_layers[-1]), _refresh_menu)
+var _send_menus := SendMenus.new(_send, _romm, _saves, _open_menu_of, func() -> void: _drop(_layers[-1]), _refresh_menu)
 var _saves_feed: SavesFeed
 ## What is here or on the server changed, and the screen does not show it yet.
 var _is_stale := false
@@ -168,7 +171,7 @@ func _ready() -> void:
 	_rom_menus.look_again = func(words: Callable) -> void:
 		_looks.ask(["roms"], words)
 		_roms.look()
-	_settings = SettingsDesk.new(_settings_tools(), _buttons, _roms, _rom_menus, _romm, _news, _reports, _saves_menus)
+	_settings = SettingsDesk.new(_settings_tools(), _buttons, _roms, _rom_menus, _romm, _news, _reports, _saves_menus, _send_menus)
 	_settings.help.after_reset = _all_reset
 	_player.shortcuts = _settings.controls.in_games.shortcuts
 	add_child(_covers)
@@ -480,6 +483,7 @@ func _set_up_lists() -> void:
 	_lists.store_games = func() -> Array[Game]: return _shown_games
 	_lists.saves = _saves
 	_lists.saves_menus = _saves_menus
+	_lists.send_menus = _send_menus
 	_saves_menus.open_list = _lists.open.bind("saves")
 	_lists.set_up(_activity, _covers, _sgdb, _feed.batch, _open_menu_of, func() -> void: _drop(_layers[-1]), _open_accounts, _romm_menus.folder, _web)
 	_lists.runs.dressed = _got_cover
@@ -1482,6 +1486,7 @@ func _open_accounts(on := "") -> void:
 			_change_covers()
 		elif service == "romm":
 			_saves.server_changed()
+			_send.server_changed()
 			if Accounts.has("romm"):
 				_romm.start_over()
 			else:
@@ -1554,6 +1559,9 @@ func _open_game_menu(g: Game, at_home: bool) -> void:
 		var saves := _saves_menus.row(g)
 		if not saves.is_empty():
 			rows.append(saves)
+		var send := _send_menus.row(g)
+		if not send.is_empty():
+			rows.append(send)
 		if not RommRecord.of(g).is_empty() and not _player.is_running():
 			rows.append(["remove_download", "trash", "Remove download", ""])
 		return rows
@@ -1574,6 +1582,7 @@ func _game_picked(id: String, g: Game) -> void:
 		"pin": _roms.pin(g, not _roms.is_pinned(g))
 		"remove_download": _romm_menus.remove(g)
 		"saves": _saves_menus.of(g)
+		"send": _send_menus.of(g)
 		"achievements": _open(AchievementsLayer.new(g, SteamAchievements.of(g.steam_user, g.id), _art))
 		"artwork":
 			if not Accounts.has("steamgriddb") and not _has_borders(g):
@@ -1713,6 +1722,7 @@ func _check_needs() -> void:
 		"ask_all": _open_settings.bind("emulated", "ask", _rom_menus.unclear), "fix": _open_account, "downloads": _romm_download.resume,
 	})
 	needs.append_array(_saves_menus.needs())
+	needs.append_array(_send_menus.needs())
 	_activity.need(needs)
 	_refresh_settings()
 
@@ -1745,6 +1755,22 @@ func _follow_saves() -> void:
 		if _starting:
 			_starting.say(text))
 	_saves.changed.connect(_check_needs)
+	_follow_sending()
+
+
+## Games on their way to the player's RomM server, see RommSend.
+func _follow_sending() -> void:
+	_send_menus.connect_again = _open_account.bind("romm")
+	_send_menus.turn_on_saves = func() -> void: _saves_menus.turn_on(_refresh_menu)
+	_send_feed = SendFeed.new(_activity, _feed.trouble, _send, _roms)
+	add_child(_send)
+	_send.arrived.connect(func(j: SendJob, _was_there: bool) -> void:
+		for g in _roms.of(j.system):
+			if g.key() == j.key:
+				_saves.came_there(g))
+	_send.failed.connect(_check_needs.unbind(2))
+	_send.stopped.connect(_check_needs.unbind(1))
+	_send.waits_for_server.connect(_check_needs.unbind(1))
 
 
 ## Nothing disturbs a game: what there is to say waits, and so do the covers.
@@ -1755,6 +1781,7 @@ func _play_quietly(on: bool) -> void:
 	_romm_download.paused = on
 	_romm.paused = on
 	_saves.paused = on
+	_send.paused = on
 	if on:
 		_news.stop()
 

@@ -12,6 +12,8 @@ var _menu: Callable
 var _close: Callable
 ## Opens the account of a service.
 var _account: Callable
+## For sending them to the player's server, or null.
+var send: SendMenus
 ## Opens the menu for where downloads go.
 var _folder: Callable
 
@@ -53,7 +55,18 @@ func art_rows(games: Array[Game]) -> Array:
 		out.append(["again", "arrows-clockwise", "Fetch %s again" % what, GameShelf.count(ours), {"below": "What you chose yourself stays"}])
 	if not Accounts.has("steamgriddb") and games.any(func(g: Game) -> bool: return not GameFacts.has_cover(g)):
 		out.append(["key", "key", "Add a SteamGridDB key", "", {"below": "It has covers for many more games", "opens": true}])
+	var away := to_send(games)
+	if not away.is_empty():
+		out.append(["send", "upload-simple", "Send to RomM", GameShelf.count(away.size()), {"below": "Those your server does not have"}])
 	return out if not out.is_empty() else [["close", "check-circle", "Nothing to do for these", ""]]
+
+
+## Those of the player's own that the server does not have.
+func to_send(games: Array[Game]) -> Array[Game]:
+	if send == null or games[0].store != "rom" or not send.is_possible():
+		return [] as Array[Game]
+	var there := send.all_there()
+	return games.filter(func(g: Game) -> bool: return send.can_go(g, there))
 
 
 # ---- downloads
@@ -117,5 +130,6 @@ func _picked(id: String, games: Array[Game]) -> void:
 		"find": _runs.start(games, false)
 		"again": _runs.start(games, true)
 		"stop_art": _runs.stop()
+		"send": send.ask(to_send(games))
 		"download": ask(to_fetch(games))
 		"stop": _download.stop_all(on_their_way(games))
