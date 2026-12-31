@@ -5,6 +5,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Added
+
+- Choose when Uchii turns dark and light by itself. With **Light and dark** on **Follows the time**, **Settings > Look** now has **Dark from** and **Light from**, in steps of half an hour.
+
 ## 0.5.1 - 2026-12-31
 
 ### Fixed

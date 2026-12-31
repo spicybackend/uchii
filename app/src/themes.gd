@@ -54,7 +54,7 @@ static func wants_dark() -> bool:
 	match read("mode"):
 		"light": return false
 		"dark": return true
-	return SystemStatus.is_evening()
+	return DayTimes.is_dark()
 
 
 static func accent_name() -> String:

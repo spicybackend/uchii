@@ -12,11 +12,16 @@ Uchii comes with one theme for now, Pocket. You can make it light or dark and gi
 
 | Choice | What it does |
 |---|---|
-| **Follows the time** | Dark from 7 pm to 7 am, light the rest of the day. This is how Uchii starts |
+| **Follows the time** | Dark in the evening and at night, light during the day. This is how Uchii starts |
 | **Light** | Always light |
 | **Dark** | Always dark |
 
-With **Follows the time**, the home screen changes over by itself while you look at it.
+With **Follows the time**, two more rows show below it:
+
+- **Dark from**: 7:00 pm, until you change it
+- **Light from**: 7:00 am, until you change it
+
+Move left and right to change a time by half an hour. The home screen changes over by itself at those times, also while you look at it.
 
 ## Accent colour
 
@@ -51,7 +56,7 @@ If your colour would be hard to see on the background, Uchii makes it a little d
 
 ## Start again
 
-**Reset look** on the same page puts light and dark, the accent colour with your own mix, and the clock back to how they were at first. It asks first.
+**Reset look** on the same page puts light and dark with its times, the accent colour with your own mix, and the clock back to how they were at first. It asks first.
 
 **Settings > Help and about > Reset all settings** does that for every setting: look, sounds, controls, which stores show, and the other switches and choices. It asks first too. These stay as they are:
 

@@ -4,7 +4,7 @@ class_name SettingsReset
 ##
 ## Every setting has its place in here. A test fails when a new one has none.
 
-const LOOK := ["look/theme", "look/clock_24", "theme_pocket/mode", "theme_pocket/accent", "theme_pocket/custom"]
+const LOOK := ["look/theme", "look/clock_24", "look/dark_from", "look/light_from", "theme_pocket/mode", "theme_pocket/accent", "theme_pocket/custom"]
 const OTHERS := [
 	"sound/on", "reports/auto", "art/covers", "art/trailers", "games/hidden", "roms/covers", "roms/resume", "roms/whole_covers",
 	"romm/show", "romm/saves", "romm/states", "updates/every",

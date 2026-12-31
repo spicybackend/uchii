@@ -11,6 +11,9 @@ const DEFAULTS := {
 	"sound/on": true,
 	## The time as 19:30 instead of 7:30 pm.
 	"look/clock_24": false,
+	## When it gets dark and light by itself, in minutes, see DayTimes.
+	"look/dark_from": 19 * 60,
+	"look/light_from": 7 * 60,
 	## Where games are not shown from, see GameLibrary.SOURCES.
 	"games/hidden": [],
 	## How often Uchii asks for a newer version by itself, see NewVersion.

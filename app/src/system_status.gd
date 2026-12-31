@@ -20,11 +20,6 @@ static func sys() -> String:
 	return custom if custom != "" else "/sys"
 
 
-static func is_evening() -> bool:
-	var h: int = Time.get_time_dict_from_system().hour
-	return h >= 19 or h < 7
-
-
 ## `[percent, charging]`, percent -1 without a battery.
 static func battery(from := sys() + "/class/power_supply") -> Array:
 	if OS.get_name() == "Windows":

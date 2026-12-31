@@ -16,6 +16,7 @@ func run() -> void:
 	t.wipe(base)
 	every_preference()
 	clock()
+	day_times()
 	rows()
 	sources()
 	hidden_places()
@@ -44,7 +45,7 @@ func every_preference() -> void:
 		t.eq(Prefs.DEFAULTS.has(key), true, key + " is a setting")
 	# Every setting that goes back is changed somewhere in these files.
 	var code := ""
-	for f: String in ["settings/look_settings", "settings/home_settings", "settings/game_settings", "settings/emulated_settings", "settings/control_settings", "settings/sound_settings", "settings/help_settings", "accent_layer", "buttons_page", "library", "new_version", "system_status", "themes", "reports", "roms/rom_resume", "roms/kept_state", "roms/fast_speed", "roms/shortcuts", "roms/speed_up", "roms/wii_controls", "romm/romm_library", "romm/romm_saves", "roms/cover_shape", "extra_buttons"]:
+	for f: String in ["settings/look_settings", "settings/home_settings", "settings/game_settings", "settings/emulated_settings", "settings/control_settings", "settings/sound_settings", "settings/help_settings", "accent_layer", "buttons_page", "library", "new_version", "system_status", "day_times", "themes", "reports", "roms/rom_resume", "roms/kept_state", "roms/fast_speed", "roms/shortcuts", "roms/speed_up", "roms/wii_controls", "romm/romm_library", "romm/romm_saves", "roms/cover_shape", "extra_buttons"]:
 		code += FileAccess.get_file_as_string("res://src/%s.gd" % f)
 	for key: String in SettingsReset.ALL:
 		var last := key.get_slice("/", 1)
@@ -61,6 +62,39 @@ func clock() -> void:
 	t.eq(some.map(SystemStatus.digits), ["00:05", "09:30", "12:00", "19:05"], "on the widget too")
 	t.eq(Activity.when(19 * 3600, 20 * 3600, 0), "19:00", "and in Activity")
 	Prefs.remove(SystemStatus.PREF)
+
+
+## Light and dark by the time of day, at the times the player set.
+func day_times() -> void:
+	var dark := func(h: int, m := 0) -> bool: return DayTimes.is_dark({"hour": h, "minute": m})
+	var look := LookSettings.new(tools)
+	_clean()
+	t.eq([dark.call(6, 59), dark.call(7), dark.call(18, 59), dark.call(19), dark.call(0)], [true, false, false, true, true], "7 to 7 at first, as it always was")
+	t.eq([_find(look.rows(), "dark_from").value, _find(look.rows(), "light_from").value], ["7:00 pm", "7:00 am"], "both times are on the page")
+	_find(look.rows(), "dark_from").turn(1)
+	_find(look.rows(), "light_from").turn(-1)
+	t.eq([DayTimes.both(), dark.call(19, 29), dark.call(19, 30), dark.call(6, 29), dark.call(6, 30)], [[1170, 390] as Array[int], false, true, true, false], "half an hour later and earlier, to the minute")
+	Prefs.write(SystemStatus.PREF, true)
+	t.eq(_find(look.rows(), "dark_from").value, "19:30", "written as the clock is")
+	# Someone who is up at night: dark from 1 to 9, and light over midnight.
+	DayTimes.set_to(DayTimes.DARK, 60)
+	DayTimes.set_to(DayTimes.LIGHT, 540)
+	t.eq([dark.call(0, 59), dark.call(1), dark.call(8, 59), dark.call(9), dark.call(23)], [false, true, true, false, false], "dark can begin after midnight")
+	DayTimes.set_to(DayTimes.LIGHT, 30)
+	_find(look.rows(), "dark_from").turn(-1)
+	t.eq(DayTimes.both(), [0, 30] as Array[int], "it steps over the time of the other one")
+	_find(look.rows(), "dark_from").turn(-1)
+	t.eq([DayTimes.both()[0], dark.call(23, 30), dark.call(23, 29)], [1410, true, false], "and goes round at midnight")
+	for odd: Array in [[600, 600], [600, 610]]:
+		DayTimes.set_to(DayTimes.DARK, odd[0])
+		DayTimes.set_to(DayTimes.LIGHT, odd[1])
+		t.eq(DayTimes.both(), [1140, 420] as Array[int], "twice the same time in the file is no choice")
+	DayTimes.set_to(DayTimes.DARK, -45)
+	t.eq([DayTimes.both()[0], _find(look.rows(), "dark_from").value], [1380, "23:00"], "an odd time in the file still has its place in the row")
+	Themes.write("mode", "dark")
+	t.eq([_find(look.rows(), "dark_from"), _find(look.rows(), "light_from"), Themes.wants_dark()], [null, null, true], "always dark has no times")
+	SettingsReset.run(SettingsReset.LOOK)
+	t.eq([DayTimes.both(), Themes.read("mode")], [[1140, 420] as Array[int], "auto"], "Reset look takes them back")
 
 
 func rows() -> void:
