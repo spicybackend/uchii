@@ -15,7 +15,7 @@ const RING := "messages/ring"
 ## `ids`: the part before the first "/".
 const KINDS := {
 	"messages/games": {"name": "New games", "icon": "game-controller", "ids": ["look", "new"], "says": "Games that Uchii found."},
-	"messages/covers": {"name": "Covers and artwork", "icon": "image", "ids": ["covers", "store", "offline"], "says": "Pictures that are here now, or could not come."},
+	"messages/covers": {"name": "Covers and artwork", "icon": "image", "ids": ["covers", "store", "offline"], "says": "New pictures, or why there are none."},
 	"messages/downloads": {"name": "Downloads", "icon": "download-simple", "ids": ["download", "removed", "romm"], "says": "Games that arrived from your RomM server, or were removed."},
 	"messages/saves": {"name": "Saves", "icon": "floppy-disk", "ids": ["saves", "closing"], "says": "Places that were saved, and saves on your server. If your place could not be saved, Uchii always says so."},
 	"messages/emulators": {"name": "Emulators", "icon": "stack", "ids": ["install"], "says": "Emulators that are ready, or could not be installed."},
