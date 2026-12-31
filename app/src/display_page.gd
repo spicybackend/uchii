@@ -125,7 +125,7 @@ func _offered(o: Dictionary) -> Dictionary:
 
 
 func _can_start_again() -> bool:
-	return _about.get("closing") in ["yes", "maybe"] and _choice.waits()
+	return _about.get("again") == true and _choice.waits()
 
 
 func refresh() -> void:

@@ -338,6 +338,11 @@ func _over(files: Dictionary) -> void:
 			again.emit(game)
 
 
+## Whether the game can end and go on at the same place with other settings.
+func can_come_back() -> bool:
+	return promise() != "no" and (game.system not in RomResume.LEFT_OUT or not _choice.begins_with("ra:"))
+
+
 ## Whether the emulator runs with Uchii's settings.
 func is_ours() -> bool:
 	return is_running() and Emulators.uses_ours(Emulators.program_of(_choice))
@@ -356,6 +361,7 @@ func about() -> Dictionary:
 	if not _loaded:
 		out.rows.erase("undo")
 	out.closing = promise()
+	out.again = can_come_back()
 	var picture := _display.about() if _display else {}
 	if not picture.is_empty():
 		out.display = picture
@@ -409,7 +415,7 @@ func catch_up() -> void:
 ## One of those, in this slot.
 func do(what: String, slot: int, by_buttons := false) -> void:
 	if what in ["save_close", "again"]:
-		_comes_back = what == "again" and promise() != "no"
+		_comes_back = what == "again" and can_come_back()
 		quit_game(KeptState.SAVE)
 		return
 	var id := Emulators.program_of(_choice)

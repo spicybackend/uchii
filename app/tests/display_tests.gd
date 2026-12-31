@@ -26,6 +26,7 @@ func run() -> void:
 	going_there()
 	the_log()
 	page()
+	coming_back()
 	await panel()
 	effects()
 	for key: String in ["emulators/settings", "display/for_game", "display/for_system", "display/opened"]:
@@ -363,7 +364,7 @@ func page() -> void:
 	var rows := func(p: DisplayPage) -> Array: return p._ids
 	var c := choice_with({})
 	c.live = ["resolution", "shape", "effect", "flicker"]
-	var about := {"rows": ["save", "load", "menu"], "menu": "PCSX2", "closing": "yes"}
+	var about := {"rows": ["save", "load", "menu"], "menu": "PCSX2", "closing": "yes", "again": true}
 	var p := DisplayPage.new(c, about)
 	var told := [0]
 	var got := []
@@ -408,7 +409,7 @@ func page() -> void:
 	p.move(Vector2i.LEFT)
 	t.eq("again" in rows.call(p), false, "nothing waits any more")
 	p.free()
-	p = DisplayPage.new(choice_with({"resolution": "3"}), about.merged({"closing": "no"}, true))
+	p = DisplayPage.new(choice_with({"resolution": "3"}), about.merged({"closing": "no", "again": false}, true))
 	t.eq("again" in rows.call(p), false, "not where the place cannot be saved")
 	p.free()
 	p = DisplayPage.new(choice_with({}, {"resolution": "3"}), about)
@@ -422,6 +423,20 @@ class Still:
 
 	func read() -> void:
 		pass
+
+
+## Some systems cannot start at a state, so nothing may promise that.
+func coming_back() -> void:
+	var p := RomPlayer.new()
+	p._pid = 1
+	var can := func(choice: String, system: String) -> bool:
+		p._choice = choice
+		p.game = a_game(system)
+		p._keeps = KeptState.is_possible(choice)
+		return p.can_come_back()
+	t.eq([can.call("ra:genesis_plus_gx", "megadrive"), can.call("ra:flycast", "dreamcast"), can.call("dolphin", "gc"), can.call("ppsspp", "psp")], [true, false, false, false], "only what can go on where it was is started again for its picture")
+	p._pid = 0
+	p.free()
 
 
 func panel() -> void:
