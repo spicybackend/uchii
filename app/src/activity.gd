@@ -385,4 +385,4 @@ static func detail(item: Variant, now: int, offset: int) -> String:
 	var time := when(item.at, now, offset)
 	if item.detail == "":
 		return time
-	return item.detail + (" " if item.detail.ends_with(".") else ", ") + time
+	return item.detail + (" " if item.detail.right(1) in [".", "?"] else ", ") + time

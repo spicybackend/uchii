@@ -124,6 +124,8 @@ func times() -> void:
 	t.eq(Activity.detail(p, at, HERE), "Steam, 11:36 am", "the time follows")
 	p.detail = "There is no room."
 	t.eq(Activity.detail(p, at, HERE), "There is no room. 11:36 am", "also after a sentence")
+	p.detail = "Is it on?"
+	t.eq(Activity.detail(p, at, HERE), "Is it on? 11:36 am", "or a question")
 	p.detail = ""
 	t.eq(Activity.detail(p, at + 86400, HERE), "Yesterday", "or alone")
 

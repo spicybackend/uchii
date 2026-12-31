@@ -53,6 +53,9 @@ var paused := false:
 			_stop()
 		else:
 			send_waiting.call_deferred()
+## A game has ended since the last round, so the player wants to know how it went
+## with its save.
+var just_played := false
 ## Whether an emulator runs, also behind Uchii: then its save is not ours to
 ## touch.
 var is_playing := func() -> bool: return false
@@ -84,7 +87,11 @@ func _init(romm: RommLibrary, notes_ := SaveNotes.new()) -> void:
 		if how == "ok":
 			send_waiting()
 		elif how in TROUBLE:
-			_is_away = true)
+			_is_away = true
+			# Uchii has just started, for example, and nothing else says that a
+			# save still waits.
+			if is_ready() and not paused and waiting() > 0:
+				ended.emit(how, {}, false))
 	var clock := Timer.new()
 	clock.wait_time = AGAIN
 	clock.autostart = true
@@ -283,6 +290,7 @@ func closed(g: Game) -> void:
 		note.waits = true
 		note.key = g.key()
 		notes.keep(SaveNotes.id_of(g), note)
+		just_played = true
 		send_waiting()
 
 
@@ -401,6 +409,8 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 		notes.last = int(Time.get_unix_time_from_system())
 		notes.save()
 	ended.emit(how, count, asked)
+	if how != "stopped":
+		just_played = false
 	changed.emit()
 	var again := _again and how == "ok"
 	_again = false

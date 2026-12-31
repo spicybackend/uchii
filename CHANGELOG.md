@@ -7,6 +7,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
+- With **Keep saves on RomM**, Uchii now tells you when a save was sent to your server, and **Activity** keeps a line for each game. Before, only the last one was listed there, without a message.
+- When your RomM server cannot be reached, Uchii now says so after every game whose save has to wait, and when you open Uchii while one still waits. Before, it said so only the first time.
 - With **Keep saves on RomM**, a save that had to wait for your server now goes within a minute after the server is back, while Uchii is open. Before, it waited until you ended another game or restarted Uchii.
 
 ## 0.5.0 - 2026-12-31

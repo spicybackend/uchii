@@ -236,9 +236,9 @@ Play a game on one device and go on with it on another. Turn on **Settings > Gam
 
 If you connected your server before, Uchii asks you to do that once more, because its key may only read games so far. RomM then lists two more rights, `assets.read` and `assets.write`. Leave all four on. Do the same on each device.
 
-- **After a game**, Uchii sends its save to your server.
+- **After a game**, Uchii sends its save to your server and tells you when it is there. **Activity** has it too.
 - **Before a game**, it looks for a newer one for up to a few seconds. Press **B** to skip that.
-- **Without the server**, games start as always. What could not be sent waits, and goes within a minute after the server is back, while Uchii is open and no game runs.
+- **Without the server**, games start as always. What could not be sent waits, and goes within a minute after the server is back, while Uchii is open and no game runs. Uchii tells you that a save waits, and again when it was sent.
 - **Save states too** sends the state you saved last from the quick settings. With **Start at your last saved state** you go on right where you were. A state only fits the same core, so choose the same one on both devices under **Start with**.
 - **Send and fetch now** does all games at once. Use it before you leave home.
 
@@ -269,7 +269,7 @@ The game has to be on your server, start in RetroArch with Uchii's settings, and
 |---|---|
 | **Needs RomM 5.5** | [Update your server](#update-and-back-up) |
 | **Connect your server again** | The key may not keep saves. Scan the code and approve all four rights |
-| **Saves wait for your server** | It does not answer. They go by themselves later, or choose **Try again** in **Activity** |
+| **1 save waits for your server** | The words beside it say why, such as **Could not be reached**. It goes by itself later, or choose **Try again** in **Activity** |
 | **Save state stays here** | Something in front of your server takes only small files. In nginx that is `client_max_body_size` |
 
 ## Away from home
