@@ -20,6 +20,9 @@ var _sure := ""
 var _game := {"rows": []}
 ## The slot for states, -1 when the emulator has none we can choose.
 var slot := -1
+## The picture of the game under the panel, or null, see DisplayPage. Its row
+## takes the place of the emulator's menu, which is on that page then.
+var display: DisplayChoice
 var _ids: Array[String] = []
 var _rows: Array[PanelContainer] = []
 
@@ -35,6 +38,8 @@ func _init(system: SystemControl, battery: Array, with_steam: bool, over_game :=
 	_game = game
 	if "slot" in _game.rows:
 		slot = int(_game.slot)
+	if _game.get("display") is Dictionary:
+		display = DisplayChoice.from_words(_game.display)
 	resized.connect(refresh)
 	system.changed.connect(refresh)
 	refresh()
@@ -153,7 +158,7 @@ func refresh() -> void:
 	# What belongs to the emulator stands apart.
 	var parts := []
 	var game_end := -1
-	if not _game.rows.is_empty():
+	if not _game.rows.is_empty() or display:
 		parts.append(items.size())
 		items.append_array(_game_rows())
 		game_end = items.size()
@@ -177,7 +182,7 @@ func refresh() -> void:
 			# After the last row that belongs to the emulator.
 			if i == game_end and _hint() != "":
 				list.add_child(_reminder())
-			list.add_child(_divider())
+			list.add_child(divider())
 		_ids.append(items[i][0])
 		list.add_child(_row(i, items[i]))
 	_at = maxi(0, _ids.find(was)) if _used else 0
@@ -197,8 +202,18 @@ func _game_rows() -> Array:
 			"undo": out.append(["undo", "arrow-elbow-left-up", "Sure? Unsaved progress is lost" if _sure == "undo" else "Undo load", ""])
 			"fast": out.append(["fast", "fast-forward", "Fast forward", "On" if _game.fast else "Off"])
 			"restart": out.append(["restart", "arrow-counter-clockwise", "Sure? Unsaved progress is lost" if _sure == "restart" else "Restart game", ""])
-			"menu": out.append(["menu", "list", "%s menu" % _game.menu, ""])
+			"menu" when display == null: out.append(["menu", "list", "%s menu" % _game.menu, ""])
+	if display:
+		out.append(["display", "monitor", "Display", display.summary()])
 	return out
+
+
+## Back from that page, with the ring where the player left.
+func come_back() -> void:
+	visible = true
+	_used = true
+	_at = maxi(0, _ids.find("display"))
+	refresh()
 
 
 ## Two ways where the emulator can save the player's place, else one.
@@ -228,7 +243,8 @@ func _reminder() -> Control:
 	return l
 
 
-func _divider() -> Control:
+## Between two parts of a list.
+static func divider() -> Control:
 	var line := ColorRect.new()
 	line.color = Color(Look.c.text, 0.12)
 	line.custom_minimum_size.y = 2
@@ -260,6 +276,8 @@ func _row(i: int, item: Array) -> Control:
 				_system.set_brightness(to))
 	elif item[3] != "":
 		row.add_child(Look.label(item[3], 19, 700, Look.c.muted))
+	if item[0] == "display":
+		row.add_child(Look.icon("caret-right", 18, Look.c.muted))
 	var p := PanelContainer.new()
 	p.custom_minimum_size.y = _tall
 	p.add_child(row)

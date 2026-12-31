@@ -117,6 +117,11 @@ const DEFAULTS := {
 	## Borders.
 	"borders/for_game": {},
 	"borders/for_system": {},
+	## What was chosen on the Display page, see DisplayChoice, and whether the
+	## player was ever there, see DisplayKeys.
+	"display/for_game": {},
+	"display/for_system": {},
+	"display/opened": false,
 }
 
 static var _file: ConfigFile

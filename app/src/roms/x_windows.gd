@@ -9,6 +9,8 @@ class_name XWindows
 ## Milliseconds to wait for the server, which is on this computer.
 const PATIENCE := 1000
 const ATOM := 4
+## How long `hand` keeps a key down. Some emulators look only once a picture.
+const HELD := 100
 
 var _peer := StreamPeerUDS.new()
 var _root := 0
@@ -72,6 +74,25 @@ static func press(keys: Array, display := OS.get_environment("DISPLAY")) -> bool
 	return true
 
 
+## The same for one key and only for the window that `is_its` says yes to, by its
+## process. The server hands it over itself, so it arrives while our panel has
+## the keyboard, and never anywhere else. Qt takes such keys. Not all programs do.
+static func hand(key: int, is_its: Callable, display := OS.get_environment("DISPLAY")) -> bool:
+	var x := XWindows.new()
+	if not x._connect(display):
+		return false
+	var res := x._ask(98, 0, _name("X-Resource"))
+	var focus := x._ask(43, 0, PackedByteArray())
+	var w := focus.decode_u32(8) if focus.size() >= 32 else 0
+	var good: bool = res.size() >= 32 and res[8] != 0 and w > 1 and is_its.call(x._pid(res[9], w))
+	for kind: int in [2, 3] if good else []:
+		x._send(25, 0, _u32([w, 0]) + key_for(kind, key, x._root, w))
+		good = x._atom("WM_PROTOCOLS") != 0 and good
+		OS.delay_msec(HELD)
+	x._peer.disconnect_from_host()
+	return good
+
+
 ## The process whose window has the keyboard: 0 when none of this server's has
 ## it, -1 when nobody can say.
 static func front(display := OS.get_environment("DISPLAY")) -> int:
@@ -93,6 +114,15 @@ static func front(display := OS.get_environment("DISPLAY")) -> int:
 static func key_event(kind: int, key: int) -> PackedByteArray:
 	var e := PackedByteArray([kind, key])
 	e.resize(32)
+	return e
+
+
+## A key as the server tells it to one window.
+static func key_for(kind: int, key: int, root: int, window: int) -> PackedByteArray:
+	var e := PackedByteArray([kind, key, 0, 0])
+	e.append_array(_u32([0, root, window, 0, 0, 0]))
+	# Nothing else is held down, and it is on the same screen.
+	e.append_array(PackedByteArray([0, 0, 1, 0]))
 	return e
 
 

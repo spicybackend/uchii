@@ -172,7 +172,7 @@ static func add_own(its: Dictionary, before: Variant, now: Dictionary) -> void:
 
 ## The state to start `game` with, or "".
 static func to_start(game: Game) -> String:
-	if not Prefs.read(RomResume.PREF) or not is_possible() or is_hardcore():
+	if not RomResume.is_on(game) or not is_possible() or is_hardcore():
 		return ""
 	var its := KeptState.of(KeptState.notes(), game)
 	var now := Ps2Card.marks(cards())

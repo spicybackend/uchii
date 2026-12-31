@@ -36,9 +36,18 @@ static func forget(game: Game) -> void:
 		SafeFile.write_text(NOTES, JSON.stringify(all))
 
 
+## The game that starts again at once, to go on where it was. That was asked for
+## then and there, so it counts for more than the setting.
+static var once := ""
+
+
+static func is_on(game: Game) -> bool:
+	return Prefs.read(PREF) or (once != "" and once == game.key())
+
+
 ## The player wants it, and the game's own save can be compared.
 static func wants(choice: String, game: Game) -> bool:
-	return Prefs.read(PREF) and choice.begins_with("ra:") and Emulators.uses_ours("retroarch") and game.system not in LEFT_OUT
+	return is_on(game) and choice.begins_with("ra:") and Emulators.uses_ours("retroarch") and game.system not in LEFT_OUT
 
 
 ## A state was saved in `slot`, right after the game's own save was written.

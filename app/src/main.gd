@@ -141,6 +141,9 @@ func _ready() -> void:
 	add_child(_pointer)
 	_buttons.close_wanted.connect(_close_game)
 	_buttons.game_wanted.connect(_player.do)
+	_buttons.display_wanted.connect(_player.change_display)
+	_buttons.panel_shown.connect(_player.panel_shown)
+	_player.again.connect(_start_rom, CONNECT_DEFERRED)
 	_buttons.game = _game_under_panel
 	_buttons.found.connect(_buttons_changed)
 	_buttons.changed.connect(_buttons_changed)

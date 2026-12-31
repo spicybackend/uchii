@@ -22,6 +22,7 @@ const STAYS := {
 	"emulators/own": "emulators the player added",
 	"emulators/settings": "saves belong to these", "emulators/for_game": "saves belong to these", "emulators/for_system": "saves belong to these",
 	"romm/saves_left_out": "saves belong to these",
+	"display/for_game": "belongs to the emulators, with a way back on its page", "display/for_system": "belongs to the emulators, with a way back on its page", "display/opened": "a note of Uchii's own",
 	"home/last_started": "a note of Uchii's own", "activity/seen": "a note of Uchii's own",
 }
 const WORDS := "Look, sounds, messages, controls and every other choice in here go back to how they were at first. These stay: your games and home screen, accounts, folders, emulators, saves and artwork."
