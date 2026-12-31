@@ -265,7 +265,7 @@ static func _dolphin(s: EmulatorSetup.Start) -> PackedStringArray:
 	var out := PackedStringArray()
 	for o in DisplayOptions.of("dolphin"):
 		if s.display.has(o.id):
-			out.append_array(["-C", "GFX.%s.%s=%s" % [o.at[0], o.at[1], s.display[o.id]]])
+			out.append_array(["-C", "Graphics.%s.%s=%s" % [o.at[0], o.at[1], s.display[o.id]]])
 	return out
 
 

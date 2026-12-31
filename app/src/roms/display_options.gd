@@ -42,7 +42,7 @@ const ALL := {
 	],
 	"ppsspp": [
 		{"is": SHARP, "values": [["0", "As the screen"], ["1", "1x"], ["2", "2x, 544p"], ["3", "3x, 816p"], ["4", "4x, 1088p"], ["5", "5x"], ["6", "6x"]], "usual": "0", "at": ["Graphics", "InternalResolution"]},
-		{"is": EFFECTS, "values": [["", "None"], ["Scanlines", "Scanlines"], ["CRT", "Old TV"]], "usual": "", "at": ["PostShaderList", "PostShader1"]},
+		{"is": EFFECTS, "values": [["", "None"], ["CRT", "Old TV"]], "usual": "", "at": ["PostShaderList", "PostShader1"]},
 		{"is": {"id": "textures", "icon": "sparkle", "text": "Smoother textures"}, "values": [["1", "Off"], ["2", "2x"], ["3", "3x"]], "usual": "1", "at": ["Graphics", "TexScalingLevel"]},
 	],
 	"melonds": [

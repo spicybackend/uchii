@@ -193,7 +193,7 @@ func written() -> void:
 		var args := EmulatorSetup.arguments(id, a_start(id, chosen))
 		for o in DisplayOptions.of(with(id)):
 			if id == "dolphin":
-				t.eq("GFX.%s.%s=%s" % [o.at[0], o.at[1], chosen[o.id]] in args, true, "dolphin gets %s for this time only" % o.id)
+				t.eq("Graphics.%s.%s=%s" % [o.at[0], o.at[1], chosen[o.id]] in args, true, "dolphin gets %s for this time only" % o.id)
 			elif o.has("at"):
 				t.eq([DisplayFiles.read(with(id), o, s.dir), DisplayFiles.base(with(id), o, s.dir)], [chosen[o.id], o.usual], "%s %s: written, and what was before is known" % [id, o.id])
 		EmulatorSetup.arguments(id, a_start(id, chosen))
