@@ -55,6 +55,12 @@ func size() -> int:
 	return SendPack.bytes_of(files)
 
 
+## All of its files are there. After the first one RomM has to look, so
+## `is_landed` can be true before that.
+func is_sent() -> bool:
+	return files.all(func(f: Array) -> bool: return sent.has(f[0]))
+
+
 ## The file on its way begins again.
 func start_file_over() -> void:
 	upload = ""

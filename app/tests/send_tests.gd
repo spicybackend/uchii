@@ -55,6 +55,7 @@ func run() -> void:
 	await switched_off()
 	await another_user()
 	await many_games()
+	counted()
 	await nobody_may_scan()
 	await key_refused()
 	await with_its_save()
@@ -610,3 +611,44 @@ func menus() -> void:
 	await _until(func() -> bool: return not news.is_empty() and d.is_empty(), "it is sent")
 	t.eq([activity.running.size(), activity.earlier.map(func(p: Activity.Past) -> String: return p.title)], [0, ["Homemade Hopper (Mine) is on your server"]], "Activity says so once")
 	t.eq(MessageKinds.of(SendFeed.ID), "messages/downloads", "with the messages about downloads")
+
+
+## Which one of many it is at. RomM shows none of them before all were sent.
+func counted() -> void:
+	var q := RommSend.new(l)
+	var says := Activity.new()
+	var tells := SendFeed.new(says, Trouble.new(says), q, roms)
+	for i in 4:
+		var j := SendJob.of(_own("snes/Count %d.sfc" % i))
+		q._queue.append(j)
+		q._jobs[j.key] = j
+	q._waits = ""
+	q._busy = true
+	var far := func() -> String:
+		q.changed.emit()
+		return says.running[0].far
+	var goes := func(j: SendJob) -> void:
+		j.is_landed = true
+		for f: Array in j.files:
+			j.sent[f[0]] = true
+	t.eq(far.call(), "1 of 4", "the first of four")
+	goes.call(q._queue[0])
+	t.eq([far.call(), q.current().title], ["2 of 4", "Count 1"], "the next one, though RomM does not show the first yet")
+	q._queue[1].files.append(["Count 1.bin", "", 10, 0])
+	goes.call(q._queue[1])
+	q._queue[1].sent.erase("Count 1.bin")
+	t.eq(far.call(), "2 of 4", "a game of discs counts once all of its files are there")
+	q._queue[1].sent["Count 1.bin"] = true
+	t.eq(far.call(), "3 of 4", "and then it does")
+	q.stop_all([q._queue[3]] as Array[SendJob])
+	t.eq(far.call(), "3 of 3", "one that was stopped is not one that was sent")
+	var first := q._queue[0]
+	q._drop(first)
+	q.arrived.emit(first, false)
+	t.eq(far.call(), "3 of 3", "and RomM showing one changes nothing")
+	q._queue.clear()
+	q._jobs.clear()
+	tells = null
+	q.free()
+	says.free()
+	_forget_jobs()

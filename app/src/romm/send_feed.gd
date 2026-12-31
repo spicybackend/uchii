@@ -36,7 +36,9 @@ func _init(activity: Activity, trouble: Trouble, send: RommSend, roms: RomLibrar
 		if g == null:
 			_activity.add("upload/lost", Activity.past("bad", "%s was not sent" % _short(j.title), why))
 		_moved())
-	send.stopped.connect(func(_j: SendJob) -> void: _moved())
+	send.stopped.connect(func(_j: SendJob) -> void:
+		_of = maxi(0, _of - 1)
+		_moved())
 	send.waits_for_server.connect(func(how: String) -> void:
 		_trouble.key("romm", how)
 		if how != "refused":
@@ -67,7 +69,9 @@ func _moved() -> void:
 
 func _show(left: int) -> void:
 	var j := _send.current()
-	var n := _of - left + 1
+	# Those that were sent stay in the queue until RomM shows them, and it is only
+	# asked to look once all were sent.
+	var n := _of - _send.games().filter(func(o: SendJob) -> bool: return not o.is_sent()).size() + 1
 	var far := "%d of %d" % [n, _of] if _of > 1 else ""
 	if j == null:
 		_activity.go(ID, "Waiting for RomM to find it" if left == 1 else "Waiting for RomM to find them", "%s were sent" % GameShelf.count(left) if left > 1 else _short(_send.games()[0].title), "", -1.0, _stop)
