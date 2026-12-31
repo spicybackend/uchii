@@ -277,6 +277,7 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
   - The words on screen are the emulator's own and name the slot. melonDS says nothing about an empty one.
   - Keys go to the window in front, so Uchii asks the X server whose that is (`XWindows.front`).
   - Tried with PCSX2 on a Legion Go in Game Mode, with a real game (30 December 2026), and on the PC. Its slot 1 is the first; it shows no slot in the quick settings, as it keeps its own.
+  - **L and R in PPSSPP on Linux:** its controller code sends 193 and 192 for them, its own settings wait for 194 and 195 (2.0.2). So `PPSSPP_FIRST` has both, and a file with only the wrong ones is put right at a start.
 - **Covers** (`rom_covers.gd`): libretro's list of names for a system is fetched once a month and compared without spelling, so other regions and older names are found.
 - **Art for systems**: SteamGridDB has a page for each machine; `RomSystems.ART` holds their numbers, as a search by name finds games instead.
 - **Search by hand** (`art_search.gd`): the page on SteamGridDB a player picks for a game is kept in `art/matches` and goes before everything else in `SteamGrid._where`.

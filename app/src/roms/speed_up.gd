@@ -19,16 +19,19 @@ const RETROARCH := {"view": "6", "menu": "7", "lb": "4", "rb": "5", "a": "0", "b
 ## XInput, which it uses on Windows, counts these two the other way round.
 const RETROARCH_XINPUT := {"view": "7", "menu": "6"}
 const PCSX2 := {"view": "SDL-0/Back", "menu": "SDL-0/Start", "right": "Keyboard/Pause", "rt": "SDL-0/+RightTrigger", "rb": "SDL-0/RightShoulder", "lb": "SDL-0/LeftShoulder", "a": "SDL-0/FaceSouth", "b": "SDL-0/FaceEast", "x": "SDL-0/FaceWest", "y": "SDL-0/FaceNorth"}
-const PPSSPP := {"view": "10-196", "menu": "10-197", "right": "1-121", "rt": "10-4036", "rb": "10-195", "lb": "10-194", "a": "10-189", "b": "10-190", "x": "10-191", "y": "10-188"}
+const PPSSPP := {"view": "10-196", "menu": "10-197", "right": "1-121", "rt": "10-4036", "rb": "10-192", "lb": "10-193", "a": "10-189", "b": "10-190", "x": "10-191", "y": "10-188"}
 const DOLPHIN := {"view": "Back", "menu": "Start", "rt": "Trigger R", "rb": "Shoulder R", "lb": "Shoulder L", "a": "Button S", "b": "Button E", "x": "Button W", "y": "Button N"}
 ## What these have when nobody chose anything. They only write that themselves
 ## when the whole file is missing.
 const PPSSPP_FIRST := {
 	"Up": "1-19,10-19", "Down": "1-20,10-20", "Left": "1-21,10-21", "Right": "1-22,10-22", "Circle": "1-52,10-190", "Cross": "1-54,10-189", "Square": "1-29,10-191", "Triangle": "1-47,10-188",
-	"Start": "1-62,10-197", "Select": "1-66,10-196", "L": "1-45,10-194", "R": "1-51,10-195", "An.Up": "1-37,10-4003", "An.Down": "1-39,10-4002", "An.Left": "1-38,10-4001", "An.Right": "1-40,10-4000",
+	"Start": "1-62,10-197", "Select": "1-66,10-196", "L": "1-45,10-193,10-194", "R": "1-51,10-192,10-195", "An.Up": "1-37,10-4003", "An.Down": "1-39,10-4002", "An.Left": "1-38,10-4001", "An.Right": "1-40,10-4000",
 	"Analog limiter": "1-60", "RapidFire": "1-59", "Pause": "1-111,10-109,10-104,10-4034", "Pause (no menu)": "1-138", "Analog speed": "10-4036", "Rewind": "1-67", "Toggle Debugger": "1-142",
 	"RightAn.Up": "10-4029", "RightAn.Down": "10-4028", "RightAn.Left": "10-4023", "RightAn.Right": "10-4022",
 }
+## What PPSSPP 2.0.2 itself gives them on Linux. Its own controller code sends
+## other numbers for these two, so they did nothing in any game.
+const PPSSPP_DEAF := {"L": "1-45,10-194", "R": "1-51,10-195"}
 
 const PCSX2_FIRST := {
 	"ToggleFullscreen": "Keyboard/Alt & Keyboard/Return", "CycleAspectRatio": "Keyboard/F6", "CycleInterlaceMode": "Keyboard/F5", "ToggleMipmapMode": "Keyboard/Insert",
@@ -160,7 +163,7 @@ static func _ppsspp_both(c: Dictionary) -> String:
 ## its buttons, and its sticks count up where SDL's count down. From
 ## defaultXInputKeyMap in PPSSPP's Core/KeyMap.cpp.
 const PPSSPP_XINPUT := {
-	"189": "96", "190": "97", "191": "99", "188": "100", "194": "102", "195": "103", "197": "108", "196": "109", "104": "3", "109": "3",
+	"189": "96", "190": "97", "191": "99", "188": "100", "193": "102", "194": "102", "192": "103", "195": "103", "197": "108", "196": "109", "104": "3", "109": "3",
 	"4002": "4003", "4003": "4002", "4028": "4029", "4029": "4028",
 }
 

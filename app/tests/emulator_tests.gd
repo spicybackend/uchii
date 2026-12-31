@@ -552,6 +552,17 @@ func mending() -> void:
 	EmulatorFiles.ini(file, {}, {"ControlMapping": {"Cross": SpeedUp.PPSSPP_FIRST.Cross, "Circle": "1-52,10-999"}})
 	EmulatorSetup._mend_ppsspp(file)
 	t.eq([EmulatorFiles.read(file, "ControlMapping", "Cross"), EmulatorFiles.read(file, "ControlMapping", "Circle")], [SpeedUp.ppsspp_here(SpeedUp.PPSSPP_FIRST.Cross), "1-52,10-999"], "the wrong numbers are put right, and what the player chose stays")
+	EmulatorFiles.ini(file, {}, {"ControlMapping": SpeedUp.PPSSPP_DEAF})
+	EmulatorSetup._mend_ppsspp(file)
+	t.eq([EmulatorFiles.read(file, "ControlMapping", "L"), EmulatorFiles.read(file, "ControlMapping", "R")], ["1-45,20-102", "1-51,20-103"] if WindowsEmulators.is_here() else ["1-45,10-193,10-194", "1-51,10-192,10-195"], "L and R work, also with a file PPSSPP wrote itself")
+	EmulatorFiles.ini(file, {}, {"ControlMapping": {"L": "1-45"}})
+	EmulatorSetup._mend_ppsspp(file)
+	t.eq(EmulatorFiles.read(file, "ControlMapping", "L"), "1-45", "but not over the player's own")
+	var s := start_of("psp", "ppsspp")
+	s.dir = base + "/psp-new"
+	EmulatorSetup.arguments("ppsspp", s)
+	file = s.dir + "/memstick/PSP/SYSTEM/controls.ini"
+	t.eq([EmulatorFiles.read(file, "ControlMapping", "L"), EmulatorFiles.read(file, "ControlMapping", "Fast-forward")], [null, null] if WindowsEmulators.is_here() else [SpeedUp.PPSSPP_FIRST.L, "1-61"], "from the first start on, without shortcuts too")
 
 
 ## The shortcut for fast forward in words.

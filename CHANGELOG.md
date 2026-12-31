@@ -5,6 +5,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Fixed
+
+- **LB** and **RB** work as L and R in PSP games on Linux, and to fast forward them.
+
 ## 0.7.0 - 2027-01-01
 
 ### Added
