@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-31
+
 ### Added
 
 - **Settings > Emulated games > Your games** lists every ROM by system, with its size, play time, cover and the emulator that starts it.
