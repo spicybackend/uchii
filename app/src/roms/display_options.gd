@@ -15,8 +15,8 @@ const SHARP := {"id": "resolution", "icon": "arrows-out", "text": "Resolution"}
 ## `live`: there is a way to change it while a game runs. `says`: for the player.
 const ALL := {
 	"retroarch": [
-		{"is": EFFECTS, "values": [["", "None"], ["Smooth", "Smooth"], ["Handheld-screen", "Handheld screen"], ["Old-TV", "Old TV"]], "usual": "", "live": true,
-			"says": "None, Smooth, Handheld screen or Old TV."},
+		{"is": EFFECTS, "values": [["", "None"], ["Smooth", "Smooth"], ["Handheld-screen", "Handheld"], ["Old-TV", "Old TV"]], "usual": "", "live": true,
+			"says": "Handheld looks like the small screen of the time, Old TV like a television."},
 		{"is": SHAPES, "values": [["22", "As the console"], ["0", "4:3"], ["1", "16:9"], ["24", "Fill the screen"]], "usual": "22", "at": ["", "aspect_ratio_index"],
 			"says": "As the console shows a game the way it was made."},
 		{"is": {"id": "pixels", "icon": "grid-four", "text": "Whole pixels only"}, "values": [["false", "Off"], ["true", "On"]], "usual": "false", "at": ["", "video_scale_integer"],

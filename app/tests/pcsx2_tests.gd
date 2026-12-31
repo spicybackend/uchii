@@ -310,6 +310,10 @@ func starting() -> void:
 ## Starting again for the picture has a place of its own.
 func apart() -> void:
 	_card({OWN: {"save": "1"}})
+	_plays("first", null, KeptState.AGAIN)
+	t.eq([KeptState.promise(WITH, g), KeptStart.to_start(WITH, g), KeptState.made_at(WITH, g)], ["yes", KeptState.again(g), 0], "it can be done, also when the game was never closed with its place")
+	_clean()
+	_card({OWN: {"save": "1"}})
 	_plays("last night")
 	t.eq([_plays("again", null, KeptState.AGAIN, 3).how, _is(KeptState.file(g), "last night"), _is(KeptState.again(g), "again"), FileAccess.file_exists(KeptState.older(g))], ["kept", true, true, false], "it pushes no other place aside")
 	t.eq(KeptStart.to_start(WITH, g), KeptState.again(g), "the game goes on there")

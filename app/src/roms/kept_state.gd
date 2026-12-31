@@ -41,7 +41,8 @@ static func promise(choice: String, game: Game) -> String:
 	var all := notes()
 	if not is_possible(choice) or (Pcsx2State.is_hardcore() if choice == Pcsx2State.ID else _is_hardcore()) or _cannot(all, choice).has(game.key()):
 		return "no"
-	return "yes" if of(all, game).get("now", {}).get("with") == choice else "maybe"
+	# Starting again proves it just as well.
+	return "yes" if ["now", "again"].any(func(part: String) -> bool: return of(all, game).get(part, {}).get("with") == choice) else "maybe"
 
 
 ## In RetroAchievements' hardcore mode a state can be saved but never loaded.
