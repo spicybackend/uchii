@@ -5,6 +5,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Fixed
+
+- With **Keep saves on RomM**, a save that had to wait for your server now goes within a minute after the server is back, while Uchii is open. Before, it waited until you ended another game or restarted Uchii.
+
 ## 0.5.0 - 2026-12-31
 
 ### Added

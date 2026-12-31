@@ -238,7 +238,7 @@ If you connected your server before, Uchii asks you to do that once more, becaus
 
 - **After a game**, Uchii sends its save to your server.
 - **Before a game**, it looks for a newer one for up to a few seconds. Press **B** to skip that.
-- **Without the server**, games start as always. What could not be sent waits, and goes when the server is back.
+- **Without the server**, games start as always. What could not be sent waits, and goes within a minute after the server is back, while Uchii is open and no game runs.
 - **Save states too** sends the state you saved last from the quick settings. With **Start at your last saved state** you go on right where you were. A state only fits the same core, so choose the same one on both devices under **Start with**.
 - **Send and fetch now** does all games at once. Use it before you leave home.
 

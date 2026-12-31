@@ -340,6 +340,30 @@ func nobody_there() -> void:
 	l.ended.emit("ok")
 	await _until(func() -> bool: return told.has(["ended", "ok"]), "the server is back")
 	t.eq([told[0], s.waiting(), (await _current()).save.content_hash], [["sent", ""], 0, SaveUnit.md5(Rules.bytes("two"))], "and it goes by itself")
+	# Uchii stays open meanwhile, and no other game is played.
+	_play("three")
+	OS.set_environment("UCHII_ROMM", "http://127.0.0.1:1")
+	await _close()
+	told.clear()
+	await s.look_for_server()
+	t.eq([told, s.waiting(), s._is_looking], [[], 1, false], "still away: nothing is said")
+	OS.set_environment("UCHII_ROMM", "")
+	running = true
+	await _demo("forget=1")
+	await s.look_for_server()
+	t.eq((await _demo()).asked.size(), 0, "nothing is asked while a game runs")
+	running = false
+	await s.look_for_server()
+	await _until(func() -> bool: return told.has(["ended", "ok"]), "it noticed that the server is back")
+	t.eq([told[0], s.waiting(), (await _current()).save.content_hash], [["sent", ""], 0, SaveUnit.md5(Rules.bytes("three"))], "and sent what waited")
+	await _demo("forget=1")
+	await s.look_for_server()
+	t.eq((await _demo()).asked.size(), 0, "with nothing left to send it asks no more")
+	# Uchii started without a way to the server.
+	var clocks_ := s.get_children().filter(func(n: Node) -> bool: return n is Timer)
+	t.eq([clocks_.size(), clocks_[0].is_stopped(), clocks_[0].wait_time], [1, false, RommSaves.AGAIN], "it looks by the clock")
+	l.ended.emit("offline")
+	t.eq(s._is_away, true, "also when only the list of games found nobody")
 
 
 func lost_answer() -> void:

@@ -30,6 +30,8 @@ const LEFT_OUT := "romm/saves_left_out"
 const PATIENCE := 4.0
 const LITTLE_PATIENCE := 1.5
 const MOMENT := 10 * 60 * 1000
+## Seconds between two looks whether the server is back, while a save waits.
+const AGAIN := 60.0
 ## What is wrong with the server or the way there. The rest can only be about
 ## one game.
 const TROUBLE: Array[String] = ["offline", "unsafe", "moved", "gate", "busy", "refused", "rights", "old", "other", "broken"]
@@ -66,6 +68,9 @@ var _answers := {}
 var _fresh := ""
 var _knows_version := false
 var _again := false
+## The server could not be reached the last time.
+var _is_away := false
+var _is_looking := false
 
 
 func _init(romm: RommLibrary, notes_ := SaveNotes.new()) -> void:
@@ -77,7 +82,14 @@ func _init(romm: RommLibrary, notes_ := SaveNotes.new()) -> void:
 	add_child(api)
 	romm.ended.connect(func(how: String) -> void:
 		if how == "ok":
-			send_waiting())
+			send_waiting()
+		elif how in TROUBLE:
+			_is_away = true)
+	var clock := Timer.new()
+	clock.wait_time = AGAIN
+	clock.autostart = true
+	clock.timeout.connect(look_for_server)
+	add_child(clock)
 
 
 func _ready() -> void:
@@ -294,6 +306,18 @@ func send_waiting(asked := false) -> void:
 		_round(games, "end", asked)
 
 
+## Sends what waits once the server is back, so that nobody has to start or end
+## a game for it. Shows nothing until then.
+func look_for_server() -> void:
+	if not _is_away or _is_looking or _busy or paused or not is_ready() or is_playing.call() or waiting() == 0:
+		return
+	_is_looking = true
+	var got := await _trip.hear(api.hello.bind(Accounts.read("romm", "address")))
+	_is_looking = false
+	if got[0] == "ok":
+		send_waiting()
+
+
 ## Every game here: sends and fetches what is newer.
 func look_at_all(asked := true) -> void:
 	var games := []
@@ -388,12 +412,14 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 func _heard(how: String) -> void:
 	if how in TROUBLE:
 		state = how
+		_is_away = true
 		if how == "offline":
 			_failed_at = Time.get_ticks_msec()
 		if how == "rights":
 			Accounts.note("romm", "saves", "")
 	elif how != "stopped":
 		state = ""
+		_is_away = false
 		_failed_at = -MOMENT
 
 
