@@ -8,6 +8,9 @@ extends RommApi
 ## nothing until it is done.
 const FOR_WHOLE := 900.0
 const FOR_PIECE := 900.0
+## A slow connection still has the end of a piece to send when all of it is
+## handed over.
+const FOR_ANSWER := 120.0
 
 
 static func may(scopes: Array) -> bool:
@@ -54,6 +57,7 @@ func piece(id: String, n: int, path: String, from: int, count: int, done: Callab
 	r.from = from
 	r.count = count
 	r.patience_all = FOR_PIECE
+	r.patience_answer = maxf(patience, FOR_ANSWER)
 	_begin(r)
 	return r
 
@@ -65,7 +69,7 @@ func finish(id: String, done: Callable) -> void:
 
 func cancel(id: String) -> void:
 	if is_id(id):
-		_send(HTTPClient.METHOD_POST, "/api/roms/upload/%s/cancel" % id, {}, [], Callable())
+		_send(HTTPClient.METHOD_POST, "/api/roms/upload/%s/cancel" % id, {}, [], Callable(), 0.0, true)
 
 
 ## RomM only shows a file once it has looked for new ones.
@@ -78,10 +82,12 @@ static func is_id(text: Variant) -> bool:
 	return text is String and RegEx.create_from_string("^[0-9a-fA-F-]{8,64}\\z").search(text) != null
 
 
-## Ends all that is on its way, soon. Each still answers.
+## Ends all that is on its way, soon. Each still answers. Only a cancel goes on,
+## or the server would keep the pieces it has.
 func stop() -> void:
 	for r in _open:
-		r.stop()
+		if not (r as RommPiece).stays:
+			r.stop()
 
 
 func _new(method: HTTPClient.Method, path: String, done: Callable) -> RommPiece:
@@ -97,8 +103,9 @@ func _new(method: HTTPClient.Method, path: String, done: Callable) -> RommPiece:
 	return r
 
 
-func _send(method: HTTPClient.Method, path: String, body: Dictionary, more: Array, done: Callable, wait := 0.0) -> void:
+func _send(method: HTTPClient.Method, path: String, body: Dictionary, more: Array, done: Callable, wait := 0.0, stays := false) -> void:
 	var r := _new(method, path, done)
+	r.stays = stays
 	r.headers.append_array(PackedStringArray(["Content-Type: application/json"] + more))
 	r.raw = JSON.stringify(body).to_utf8_buffer()
 	if wait > 0.0:

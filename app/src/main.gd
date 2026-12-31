@@ -1761,6 +1761,8 @@ func _follow_saves() -> void:
 ## Games on their way to the player's RomM server, see RommSend.
 func _follow_sending() -> void:
 	_send_menus.connect_again = _open_account.bind("romm")
+	_send_menus.open_list = _lists.open.bind(RomShelf.TO_SEND)
+	_send_menus.own = func() -> Array[Game]: return _roms.roms
 	_send_menus.turn_on_saves = func() -> void: _saves_menus.turn_on(_refresh_menu)
 	_send_feed = SendFeed.new(_activity, _feed.trouble, _send, _roms)
 	add_child(_send)
@@ -1771,6 +1773,7 @@ func _follow_sending() -> void:
 	_send.failed.connect(_check_needs.unbind(2))
 	_send.stopped.connect(_check_needs.unbind(1))
 	_send.waits_for_server.connect(_check_needs.unbind(1))
+	_send.needs_changed.connect(_check_needs)
 
 
 ## Nothing disturbs a game: what there is to say waits, and so do the covers.

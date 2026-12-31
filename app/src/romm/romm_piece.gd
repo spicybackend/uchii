@@ -17,6 +17,8 @@ const CODES := {200: "ok", 201: "ok", 202: "ok", 204: "ok", 400: "no", 409: "no"
 var file := ""
 var from := 0
 var count := 0
+## RommSendApi.stop does not end it.
+var stays := false
 
 
 func _outcome(answered: int) -> String:

@@ -18,6 +18,9 @@ var _close: Callable
 var _again: Callable
 ## Opens the account of the server.
 var connect_again := Callable()
+## Opens the list of the games the server does not have, and the ROMs here.
+var open_list := Callable()
+var own := func() -> Array[Game]: return []
 
 ## What the menu that is open is about: `[game, files]` each, and how many of
 ## those that were chosen cannot go, and why the first cannot.
@@ -48,7 +51,10 @@ func rows() -> Array[SettingRow]:
 	if not Accounts.has("romm"):
 		return []
 	var out: Array[SettingRow] = [SettingRow.head("Adding games to your RomM server"), SettingRow.toggle("send", "upload-simple", "Send games to RomM", _send.is_on(), _flip, ABOUT)]
-	if not _send.is_on() or _send.has_right():
+	if not _send.is_on():
+		return out
+	if _send.has_right():
+		out.append(SettingRow.page("to_send", "list", "Games to send", GameSettings.count(_count()) if is_possible() else "", open_list, "Those your server does not have. Open one to send it, or send all of them at once."))
 		return out
 	var r := SettingRow.page("send_right", "cloud", "Connect your server again", "", connect_again, NOT_ALLOWED if _send.is_not_allowed() else AGAIN)
 	# Nothing the player can do alone needs no mark.
@@ -61,7 +67,7 @@ func rows() -> Array[SettingRow]:
 func _flip() -> void:
 	var on := not _send.is_on()
 	Prefs.write(RommSend.SEND, on)
-	_send.changed.emit()
+	_send.switched()
 	if on and not _send.has_right():
 		connect_again.call()
 
@@ -108,6 +114,11 @@ func all_there() -> Dictionary:
 ## Not there, and not on its way.
 func can_go(g: Game, there := all_there()) -> bool:
 	return g.system not in RommSystems.HIDDEN and not there.has(g.key()) and not _send.has(g)
+
+
+func _count() -> int:
+	var there := all_there()
+	return (own.call() as Array[Game]).filter(func(g: Game) -> bool: return can_go(g, there)).size()
 
 
 func _far(j: SendJob) -> String:
@@ -241,11 +252,12 @@ func _asked(id: String) -> void:
 	match id:
 		"connect":
 			Prefs.write(RommSend.SEND, true)
-			_send.changed.emit()
+			_send.switched()
 			connect_again.call()
 		"send":
 			var games: Array[Game] = []
-			games.assign(_some.map(func(one: Array) -> Game: return one[0]).filter(func(g: Game) -> bool: return can_go(g)))
+			var there := all_there()
+			games.assign(_some.map(func(one: Array) -> Game: return one[0]).filter(func(g: Game) -> bool: return can_go(g, there)))
 			_send.add_all(games)
 			# The menu of the game is still open below.
 			_again.call()

@@ -419,8 +419,10 @@ The plan, its rules and what real servers do: [docs/romm-plan.md](docs/romm-plan
 
 What is asked and why: [docs/romm-plan.md](docs/romm-plan.md#sending-games). Built on 31 December 2026.
 
-- `romm_send.gd` has the queue: one game at a time, first its files, then the wait until RomM's list has them all (`_judge`). `send_job.gd` is one game and how far it is, kept after each piece. `send_pack.gd` says which files make up a game. `romm_send_api.gd` asks, and `romm_piece.gd` reads each piece on its thread, so a large game needs no more memory than 8 MB.
+- `romm_send.gd` has the queue: one game at a time, first its files, then the wait until RomM's list has them all (`_judge`). `send_job.gd` is one game and how far it is. After each piece only that one is kept (`sending_now.json`), as a queue can have thousands. `send_pack.gd` says which files make up a game. `romm_send_api.gd` asks, and `romm_piece.gd` reads each piece on its thread, so a large game needs no more memory than 8 MB.
 - When all files of a batch are there, RomM is asked to scan once for all of their systems. A game of several files goes back to the queue for the rest after that.
+- The time a game has to show up in RomM's list only counts once RomM took the request to scan, and starts again while a scan is still on: a large library takes longer than 12 minutes. When it was told that a file is complete and gave no clear yes, it is asked again; "gone" then means the file has its place.
+- A long queue is gone through a few milliseconds per frame (`_looked`), and `RommLibrary.find` has an index.
 - `send_menus.gd` has the question before, the settings and what the player has to do; `send_feed.gd` has one line in Activity and one message at the end.
 - What the account may do is in `accounts.cfg` as `send`: "yes", "no" when the server did not give it, or nothing when it was not asked for.
 - `RommSaves.why_not_there` is the question "could its save be kept there?" for a game that is not there yet. `came_there` sends the save after the game.

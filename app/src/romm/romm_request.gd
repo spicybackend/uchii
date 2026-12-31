@@ -25,6 +25,8 @@ var with_key := false
 ## Seconds without a sign of life, and for all of it.
 var patience := 12.0
 var patience_all := 180.0
+## Seconds until the answer begins, or 0 for `patience`.
+var patience_answer := 0.0
 ## The largest answer we take, in bytes.
 var most := 0
 ## Reads the parsed answer on the thread, see RommApi. Without it the bytes
@@ -102,13 +104,14 @@ func _ask(client: HTTPClient, with: PackedStringArray, end: int) -> String:
 	reached = client.get_status() == HTTPClient.STATUS_CONNECTED
 	if not reached or client.request(method, parts[2] + path, with if raw.is_empty() else with + PackedStringArray(["Content-Length: %d" % raw.size()]), body) != OK or not _pour_out(client, end):
 		return "offline"
-	if not _wait(client, [HTTPClient.STATUS_REQUESTING], end) or not client.has_response():
+	if not _wait(client, [HTTPClient.STATUS_REQUESTING], end, patience_answer if patience_answer > 0.0 else patience) or not client.has_response():
 		return "offline"
 	return ""
 
 
 ## Sends `raw`. Godot would send all of it before it looks at anything else, so
-## a server that stops reading could never be left.
+## a server that stops reading could never be left. True also when the server
+## answers before it has all of it: something in front of it may take less.
 func _pour_out(client: HTTPClient, end: int) -> bool:
 	var at := 0
 	var last := Time.get_ticks_msec()
@@ -116,10 +119,15 @@ func _pour_out(client: HTTPClient, end: int) -> bool:
 		# This sends what comes before it: a few lines, so in one go.
 		client.poll()
 	while at < raw.size():
+		if at > 0:
+			client.poll()
+			if client.get_status() != HTTPClient.STATUS_REQUESTING:
+				return client.has_response()
 		var got := (client.connection as StreamPeer).put_partial_data(raw.slice(at, at + SEND))
 		var now := Time.get_ticks_msec()
 		if got[0] != OK or _stop or now > end or now - last > patience * 1000:
-			return false
+			client.poll()
+			return client.has_response()
 		at += got[1]
 		poured = at
 		if got[1] > 0:
@@ -168,8 +176,8 @@ func _fetch(client: HTTPClient, into: PackedByteArray) -> String:
 
 ## Waits while the client is in one of these states. False when it takes too
 ## long.
-func _wait(client: HTTPClient, states: Array, end: int) -> bool:
-	end = mini(end, Time.get_ticks_msec() + int(patience * 1000))
+func _wait(client: HTTPClient, states: Array, end: int, most_ := patience) -> bool:
+	end = mini(end, Time.get_ticks_msec() + int(most_ * 1000))
 	while client.get_status() in states:
 		if _stop or Time.get_ticks_msec() > end:
 			return false

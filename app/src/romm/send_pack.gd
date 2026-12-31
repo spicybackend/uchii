@@ -35,7 +35,7 @@ static func look(system: String, path: String) -> Array:
 					# Only that one may be missing: few games need it.
 					return ["parts", []]
 		at += 1
-	var top := path.get_base_dir() + "/"
+	var top := folder_of(path)
 	var out := []
 	for one in all:
 		var below := one.trim_prefix(top)
@@ -47,6 +47,11 @@ static func look(system: String, path: String) -> Array:
 			return ["parts", []]
 		out.append([below, one, FileAccess.get_size(one), FileAccess.get_modified_time(one)])
 	return ["", out]
+
+
+## With a slash at the end, which that of a whole drive has already.
+static func folder_of(path: String) -> String:
+	return path.get_base_dir().trim_suffix("/") + "/"
 
 
 static func bytes_of(files: Array) -> int:

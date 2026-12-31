@@ -42,12 +42,19 @@ func run() -> void:
 	await new_system()
 	await broken_off()
 	await answer_lost()
+	await end_refused()
 	await small_pieces()
+	await slow_scan()
+	await folder_of_that_name()
 	await in_the_way()
 	await changed_here()
 	await while_playing()
 	await after_a_restart()
 	await stopped()
+	await two_stopped()
+	await switched_off()
+	await another_user()
+	await many_games()
 	await nobody_may_scan()
 	await key_refused()
 	await with_its_save()
@@ -171,6 +178,7 @@ func packs() -> void:
 	_write("p/Portable/EBOOT.PBP", 100)
 	t.eq([look.call("ps3", "p/Game.ps3")[0], look.call("psp", "p/Portable/EBOOT.PBP")[0], look.call("wiiu", "p/code/game.rpx")[0]], ["folder", "folder", "folder"], "games that are folders")
 	t.eq([look.call("snes", "p/None.sfc")[0], look.call("switch", "p/One (World).sfc")[0]], ["gone", "system"], "one that is gone, and a system Uchii leaves out")
+	t.eq([SendPack.folder_of("D:/a.sfc"), SendPack.folder_of("/a.sfc"), SendPack.folder_of("/b/a.sfc")], ["D:/", "/", "/b/"], "a game right on a drive")
 	for how: String in ["gone", "folder", "parts", "name", "system"]:
 		t.eq(SendPack.WHY.has(how), true, "words for " + how)
 
@@ -190,6 +198,15 @@ func jobs() -> void:
 	var back := SendJob.read_all("http://nas")
 	t.eq([back.size(), back[0].record() if not back.is_empty() else {}], [1, j.record()], "it is kept")
 	t.eq(SendJob.read_all("http://other").size(), 0, "but not for another server")
+	j.next = 2
+	SendJob.keep_now("http://nas", j)
+	t.eq([SendJob.read_all("http://nas")[0].next, SendJob.read_all("http://other").size()], [2, 0], "how far the one on its way is comes from its own note")
+	j.next = 3
+	SendJob.keep_all("http://nas", [j] as Array[SendJob])
+	t.eq([SendJob.read_all("http://nas")[0].next, FileAccess.file_exists(SendJob.NOW)], [3, false], "until the queue is kept again")
+	SendJob.keep_now("http://nas", j)
+	SendJob.keep_all("http://nas", [] as Array[SendJob])
+	t.eq([FileAccess.file_exists(SendJob.FILE), FileAccess.file_exists(SendJob.NOW)], [false, false], "nothing is left of either")
 	for bad: Variant in [null, {}, j.record().merged({"path": "../a"}, true), j.record().merged({"files": []}, true), j.record().merged({"system": "toaster"}, true)]:
 		t.eq(SendJob.from(JSON.parse_string(JSON.stringify(bad))), null, "a broken note")
 	t.eq(SendJob.from(JSON.parse_string(JSON.stringify(j.record().merged({"upload": "../../x"}, true)))).upload, "", "an upload that would lead elsewhere")
@@ -295,6 +312,54 @@ func small_pieces() -> void:
 	await _demo("most=1000")
 	t.eq(await _go([_own("snes/Too Narrow (World).sfc", 2000000)] as Array[Game]), ["Too Narrow (World).sfc", RommSend.WHY.large], "too small even for those")
 	await _demo("most=0")
+	await _demo("early=1000000")
+	t.eq(await _go([_own("snes/Early No (World).sfc", SendJob.PIECE)] as Array[Game]), ["there", "Early No (World).sfc", false], "also when it says so before it has the whole piece")
+	await _demo("early=0")
+
+
+## Something in front of the server answers when all pieces are there, and the
+## server never hears that they are.
+func end_refused() -> void:
+	await _demo("forget=1&failend=1")
+	t.eq(await _go([_own("snes/End (World).sfc")] as Array[Game]), ["there", "End (World).sfc", false], "the end does not come through")
+	t.eq([await _asked("/upload/start"), await _asked("/complete")], [1, 2], "so it is said again, and nothing is sent twice")
+
+
+func slow_scan() -> void:
+	await _demo("slowscan=1&forget=1")
+	d.long = 400
+	news.clear()
+	var g_ := _own("snes/Long Look (World).sfc")
+	d.add_all([g_] as Array[Game])
+	await _until(func() -> bool: return d.find(g_).is_landed, "all of it is there")
+	await t.create_timer(1.5).timeout
+	t.eq([news, d.has(g_)], [[], true], "a scan that takes long is not a failure")
+	var second := _own("snes/Behind It (World).sfc")
+	d.add_all([second] as Array[Game])
+	await _until(func() -> bool: return d.find(second).is_landed, "another one lands while it goes on")
+	await _until(func() -> bool: return not d._busy, "it stops asking after a while")
+	t.eq([news, d.games().size(), d.find(second).waited], [[], 2, 0], "and for that one the time has not begun")
+	await _demo("slowscan=0&scan=1")
+	l.look()
+	await _until(func() -> bool: return d.is_empty(), "the next look finds them")
+	t.eq(news.map(func(n: Array) -> Variant: return n[0]), ["there", "there"], "both arrive")
+	await _demo("blind=1")
+	t.eq(await _go([_own("snes/Unseen (World).sfc")] as Array[Game]), ["Unseen (World).sfc", RommSend.WHY.unseen], "a scan that is over and did not find it")
+	await _demo("blind=0&scan=1")
+	d.long = RommSend.LONG
+
+
+func folder_of_that_name() -> void:
+	await _demo("slowscan=1")
+	news.clear()
+	var g_ := _own("psx/Moon.chd", 5555, "psx")
+	d.add_all([g_] as Array[Game])
+	await _until(func() -> bool: return d.find(g_) and d.find(g_).is_landed, "it is sent")
+	await t.create_timer(0.5).timeout
+	t.eq([news, l.find("psx", "Moon") != null], [[], true], "a folder with its name is another game")
+	await _demo("slowscan=0&scan=1")
+	await _until(func() -> bool: return not news.is_empty(), "RomM finds ours")
+	t.eq(news, [["there", "Moon.chd", false]], "beside it")
 
 
 func in_the_way() -> void:
@@ -326,6 +391,15 @@ func while_playing() -> void:
 	d.paused = false
 	await _until(func() -> bool: return not news.is_empty(), "it goes after that")
 	t.eq(news[0], ["there", "Later (World).sfc", false], "and arrives")
+	await _demo("forget=1")
+	d.add_all([_own("snes/Just Then (World).sfc")] as Array[Game])
+	# It looks at the files on a worker now.
+	d.paused = true
+	await _until(func() -> bool: return not d._busy, "a game starts right after")
+	t.eq(await _asked("/upload/"), 0, "and nothing goes out any more")
+	news.clear()
+	d.paused = false
+	await _until(func() -> bool: return not news.is_empty(), "it goes later")
 
 
 func after_a_restart() -> void:
@@ -355,6 +429,77 @@ func stopped() -> void:
 	await _demo("silent=0")
 	await _until(func() -> bool: return not d._busy, "it ends")
 	t.eq(news, [], "without a word about trouble")
+
+
+func two_stopped() -> void:
+	await _demo("forget=1")
+	var open_: float = (await _sent()).open
+	d.add_all([_own("snes/First Of Two (World).sfc", SendJob.PIECE * 12), _own("snes/Second Of Two (World).sfc")] as Array[Game])
+	await _until(func() -> bool: return d.current().next > 0, "the first is on its way")
+	d.stop_all(d.games().duplicate())
+	await _until(func() -> bool: return not d._busy and d._api.is_idle(), "both are stopped")
+	t.eq([await _asked("/cancel"), (await _sent()).open], [1, open_], "and the server forgets its pieces")
+
+
+func switched_off() -> void:
+	var asked_ := [0]
+	d.needs_changed.connect(func() -> void: asked_[0] += 1)
+	news.clear()
+	var g_ := _own("snes/Off And On (World).sfc", SendJob.PIECE * 12)
+	d.add_all([g_] as Array[Game])
+	await _until(func() -> bool: return d.current().next > 0, "it is on its way")
+	Prefs.write(RommSend.SEND, false)
+	d.switched()
+	await _until(func() -> bool: return not d._busy, "turned off")
+	t.eq([d.find(g_).next < 12, d.find(g_).is_landed, news, d.is_stuck()], [true, false, [], false], "it stops in the middle, without a word")
+	Prefs.write(RommSend.SEND, true)
+	d.switched()
+	await _until(func() -> bool: return not news.is_empty(), "turned on")
+	t.eq([news[0], asked_[0]], [["there", "Off And On (World).sfc", false], 2], "it goes on")
+	d._waits = "offline"
+	d.resume()
+	t.eq(asked_[0], 4, "what the player has to do is looked at again after Try again")
+
+
+## The same server, but the player connected it as somebody else.
+func another_user() -> void:
+	await _demo("forget=1&stopat=1")
+	d.tries.assign([])
+	t.eq(await _go([_own("snes/Handed Over (World).sfc", SendJob.PIECE * 2)] as Array[Game]), ["waits", "offline"], "it stops halfway")
+	d.tries.assign([0.05, 0.05])
+	await _demo("other=1")
+	news.clear()
+	d.resume()
+	await _until(func() -> bool: return not news.is_empty(), "with the key of another user")
+	t.eq([news[0], await _asked("/upload/start"), Accounts.read("romm", "send")], [["there", "Handed Over (World).sfc", false], 2, "yes"], "it begins again")
+
+
+## The picture must not stand still for a long queue.
+func many_games() -> void:
+	d.paused = true
+	var many: Array[Game] = []
+	for i in 2000:
+		var g_ := Game.new()
+		g_.store = "rom"
+		g_.system = "snes"
+		g_.path = home + "/snes/One Of Many %d (World).sfc" % i
+		g_.id = g_.path.md5_text().left(16)
+		many.append(g_)
+	d.add_all(many)
+	var was: RommList = l._list
+	l._list = RommList.new()
+	for i in 5000:
+		l._list.games[i + 1] = {"id": i + 1, "title": "x", "system": "snes", "name": "Other %d.sfc" % i, "folder": false, "files": [[i + 1, "Other %d.sfc" % i, 5, ""]], "cover": ""}
+	for j in d.games():
+		j.is_landed = true
+	var from := Time.get_ticks_msec()
+	d._looked("ok")
+	t.eq(Time.get_ticks_msec() - from < 1000, true, "2000 games are looked for among 5000 without a stop")
+	await _until(func() -> bool: return not d._is_judging, "all of them")
+	t.eq(d.games().size(), 2000, "and still wait")
+	l._list = was
+	d.stop_all(d.games().duplicate())
+	d.paused = false
 
 
 func nobody_may_scan() -> void:
@@ -437,7 +582,21 @@ func menus() -> void:
 	Accounts.note("romm", "send", "no")
 	t.eq([m.rows().map(func(r: SettingRow) -> String: return r.id), m.rows()[-1].needs], [["", "send", "send_right"], 0], "an account that may not: no mark, as the player cannot do it alone")
 	Accounts.note("romm", "send", "yes")
-	t.eq(m.rows().map(func(r: SettingRow) -> String: return r.id), ["", "send"], "all set")
+	m.own = func() -> Array[Game]: return [g, g_] as Array[Game]
+	t.eq(m.rows().map(func(r: SettingRow) -> Array: return [r.id, r.value]).slice(1), [["send", m.rows()[1].value], ["to_send", "1 game"]], "all set: the way to the list, with how many the server does not have")
+	var shelf := RomShelf.new(roms, l, RetroGames.new(), true)
+	roms.roms = [g, g_] as Array[Game]
+	roms._by_system = {"snes": roms.roms}
+	shelf.reload()
+	t.eq([shelf.title, shelf.sift(GameShelf.ALL, RomShelf.NOT_THERE, "", GameShelf.BY_NAME)], ["Games to send", [g_] as Array[Game]], "that list has only those")
+	t.eq(shelf.groups().map(func(o: GameShelf.Group) -> Array: return [o.id, o.count]), [["all", 1], ["snes", 1]], "and counts only those")
+	roms.roms = [g] as Array[Game]
+	roms._by_system = {"snes": roms.roms}
+	shelf.reload()
+	t.eq([shelf.groups().map(func(o: GameShelf.Group) -> Array: return [o.id, o.count]), shelf.about("all")], [[["all", 0]], "Your own files stay on this device as well."], "a system with none left is not in it")
+	var bulk := BulkActions.new(CoverRun.new(Activity.new(), RomCovers.new(), SteamGrid.new(), ArtDownload.new()), null, null, Callable(), Callable(), Callable(), Callable())
+	bulk.send = m
+	t.eq([bulk.rows_to_send([g, g_] as Array[Game]).map(func(r: Array) -> Array: return r.slice(0, 4)), bulk.rows_to_send([g] as Array[Game])[0][0]], [[["send", "upload-simple", "Send to RomM", "1 game"]], "close"], "and sends all of them at once")
 	var broken := _own("psx/Broken.cue", 10, "psx")
 	t.put(broken.path, "FILE \"None.bin\" BINARY\n")
 	m.ask([g_, broken] as Array[Game])

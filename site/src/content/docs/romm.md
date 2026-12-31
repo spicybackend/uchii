@@ -256,7 +256,9 @@ Put a game from your device on the server, for your other devices or as a second
 
 ### Many at once
 
-**Settings > Emulated games > Your games** lists your ROMs. Set **Show** to **Not on your server**, then choose **All of these > Send to RomM**. Uchii shows how many there are and how large they are together, and asks once.
+**Settings > Games and accounts > Games to send** lists the ROMs your server does not have. Search or pick a system to choose fewer, then choose **All of these > Send to RomM**. Uchii shows how many there are and how large they are together, and asks once.
+
+You can open a single game there too, and send just that one.
 
 ### What Uchii may do there
 

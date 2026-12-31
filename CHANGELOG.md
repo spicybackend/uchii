@@ -8,7 +8,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 ### Added
 
 - Put games from this device on your RomM server: open a game's menu and choose **Send to RomM**. With **Keep saves on RomM**, its save goes along, so you can go on with the game on another device. It needs RomM 5.5 or newer, and Uchii asks you to connect your server once more.
-- Send many games at once: in **Your games**, **All of these** has **Send to RomM**. The new filter **Not on your server** shows which ones are missing there.
+- **Settings > Games and accounts > Games to send** lists what your server does not have yet. Open one to send it, or send all of them at once with **All of these**. **Your games** has both too, with the new filter **Not on your server**.
 - A game of several discs or tracks goes to your server as one game.
 - Sending waits while you play, and goes on where it was after a lost connection or a restart. Your own files stay as they are, and nothing on your server is replaced.
 

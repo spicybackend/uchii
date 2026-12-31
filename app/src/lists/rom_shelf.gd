@@ -6,6 +6,8 @@ const NO_COVER := "cover"
 const HAS_ACHIEVEMENTS := "achievements"
 const NEVER := "never"
 const NOT_THERE := "there"
+## This list, opened to send games to the server.
+const TO_SEND := "to_send"
 
 var _roms: RomLibrary
 var _romm: RommLibrary
@@ -17,9 +19,9 @@ var _by := {}
 var _there := {}
 
 
-func _init(roms: RomLibrary, romm: RommLibrary, retro: RetroGames) -> void:
-	id = "roms"
-	title = "Your games"
+func _init(roms: RomLibrary, romm: RommLibrary, retro: RetroGames, to_send := false) -> void:
+	id = TO_SEND if to_send else "roms"
+	title = "Games to send" if to_send else "Your games"
 	_roms = roms
 	_romm = romm
 	_retro = retro
@@ -47,8 +49,13 @@ func reload() -> void:
 func groups() -> Array[Group]:
 	var sizes := {}
 	for system: String in _by:
-		sizes[system] = _by[system].size()
-	return by_system(_all.size(), sizes)
+		sizes[system] = _by[system].size() if id != TO_SEND else _left(_by[system])
+	return by_system(_all.size() if id != TO_SEND else _left(_all), sizes)
+
+
+## How many of these the server does not have.
+func _left(some: Array[Game]) -> int:
+	return some.filter(passes.bind(NOT_THERE)).size()
 
 
 func games(group: String) -> Array[Game]:
@@ -102,6 +109,10 @@ func _server_words(g: Game) -> String:
 
 
 func about(group: String) -> String:
+	if id == TO_SEND:
+		if _left(_all) == 0:
+			return "Your own files stay on this device as well."
+		return "Open a game and choose Send to RomM, or send all in this list with All of these."
 	if group == ALL:
 		return "Every ROM on this device. Uchii never changes your own files."
 	var state := _roms.state_of(group)

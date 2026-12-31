@@ -33,6 +33,7 @@ was asked and changes how it behaves, as do the names after the options:
   add=NAME          a new SNES game, of 4 KB, or of so many with kilo=300 (NAME
                     can end in .zip) (gone=ID: its file is lost, delete=ID: it
                     is no longer in the list, which nothing else tells)
+  early=1000000     a larger piece of a file is refused before all of it came
   forget=1          empties the list of what was asked
   and what demo_saves.py knows about saves, and demo_sending.py about games
   that are sent to it
@@ -246,6 +247,12 @@ class Handler(BaseHTTPRequestHandler):
     def answer(self):
         at = urlsplit(self.path)
         q = {k: v[-1] for k, v in parse_qs(at.query, keep_blank_values=True).items()}
+        if self.command == "PUT" and 0 < now.get("early", 0) < int(self.headers.get("Content-Length") or 0):
+            # As nginx does it: it says no at once, and reads no further.
+            self.send(413, "<html>413 Request Entity Too Large</html>", "text/html")
+            time.sleep(1)
+            self.close_connection = True
+            return None
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         if at.path == "/_demo":
             for k, v in q.items():

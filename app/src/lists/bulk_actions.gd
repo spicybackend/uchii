@@ -34,7 +34,7 @@ static func title(games: Array[Game]) -> String:
 
 func open(shelf: GameShelf, games: Array[Game]) -> void:
 	var is_server := shelf.id == "server"
-	_menu.call(title(games), func() -> Array: return server_rows(games) if is_server else art_rows(games), _picked.bind(games), false,
+	_menu.call(title(games), func() -> Array: return server_rows(games) if is_server else rows_to_send(games) if shelf.id == RomShelf.TO_SEND else art_rows(games), _picked.bind(games), false,
 		"What you pick here is done for every game in the list now. To choose others, search or filter first.")
 
 
@@ -59,6 +59,12 @@ func art_rows(games: Array[Game]) -> Array:
 	if not away.is_empty():
 		out.append(["send", "upload-simple", "Send to RomM", GameShelf.count(away.size()), {"below": "Those your server does not have"}])
 	return out if not out.is_empty() else [["close", "check-circle", "Nothing to do for these", ""]]
+
+
+## Only what the player came for.
+func rows_to_send(games: Array[Game]) -> Array:
+	var out := art_rows(games).filter(func(r: Array) -> bool: return r[0] == "send")
+	return out if not out.is_empty() else [["close", "check-circle", "Nothing to send here", ""]]
 
 
 ## Those of the player's own that the server does not have.

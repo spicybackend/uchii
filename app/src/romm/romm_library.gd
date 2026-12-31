@@ -32,6 +32,9 @@ var paused := false:
 
 var _file: String
 var _list := RommList.new()
+## `{ system and name: number }`, and the list it was made from.
+var _index := {}
+var _index_of: RommList
 ## `{ number: key of the same game on this device }`
 var _here := {}
 ## `{ system: games that are only on the server }`
@@ -103,10 +106,15 @@ func all() -> Array[Game]:
 
 ## The game with this file name on the server, here or not, or null.
 func find(system: String, name_: String) -> RommGame:
-	for r: Dictionary in _list.games.values():
-		if r.name == name_ and r.system == system:
-			return RommGame.from(r)
-	return null
+	if _index_of != _list:
+		_index_of = _list
+		_index = {}
+		for number: int in _list.games:
+			var r: Dictionary = _list.games[number]
+			var at := "%s/%s" % [r.system, r.name]
+			if not _index.has(at):
+				_index[at] = number
+	return numbered(_index.get("%s/%s" % [system, name_], 0))
 
 
 ## `{ number: key of the same game on this device }`

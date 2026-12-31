@@ -66,17 +66,21 @@ func page() -> GamesPage:
 	return _page if is_instance_valid(_page) and not _page.is_queued_for_deletion() else null
 
 
-## `kind`: "roms", "server", "saves" or "stores".
+## `kind`: "roms", "server", "saves", "stores", or "to_send" for the ROMs that
+## the server does not have.
 func open(kind: String) -> void:
 	var shelf: GameShelf
 	match kind:
 		"roms": shelf = RomShelf.new(_roms, _romm, retro)
+		RomShelf.TO_SEND: shelf = RomShelf.new(_roms, _romm, retro, true)
 		"server": shelf = ServerShelf.new(_romm, _roms, _download)
 		"saves":
 			shelf = SavedShelf.new(_roms, _romm, saves, self)
 			_details = SaveDetails.new(shelf, saves_menus, _menu, open_game)
 		_: shelf = StoreShelf.new(store_games)
 	_page = GamesPage.new(shelf, _art)
+	if kind == RomShelf.TO_SEND:
+		_page.filter = RomShelf.NOT_THERE
 	_page.chosen.connect(_chosen)
 	_page.all_chosen.connect(func(games: Array[Game]) -> void:
 		if shelf is SavedShelf:

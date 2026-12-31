@@ -173,7 +173,7 @@ Built on 31 December 2026, tried with RomM 5.5.2. Off at first. A game goes to t
 
 1. The file here is only read. If it changes while it goes, that counts as a failure.
 2. A game is there when RomM's list has every file of it with the right size, and not before. Only then does its save follow.
-3. Each piece that arrived is noted in `user://romm/sending.json`, so it goes on after a restart. RomM forgets an upload after a day; then it begins again.
+3. Each piece that arrived is noted in `user://romm/sending_now.json`, beside the queue in `sending.json`, so it goes on after a restart. RomM forgets an upload after a day; then it begins again.
 4. After a 413 the pieces get smaller than 1 MB, as nginx takes no more unless told.
 5. Without the right to start a scan, Uchii says so once and finds the game with its usual looks.
 

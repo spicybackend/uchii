@@ -9,7 +9,11 @@ game makes it; more files for it turn it into a folder of that name.
   most=1000000      more bytes at once are refused, as nginx does
   lose=1            the next upload is put together, but the answer gets lost
   stopat=3          nothing answers from this piece on, once
-  scan=1            somebody runs a scan
+  scan=1            somebody runs a scan, or the slow one ends
+  slowscan=1        a scan goes on until scan=1, and no other can start
+  blind=1           a scan finds nothing
+  failend=2         so often a proxy answers instead when a file is complete
+  other=1           the uploads that are open now belong to another user
 """
 import json, re, uuid
 
@@ -28,6 +32,7 @@ def allowed(scopes, now):
 
 
 def scan(demo):
+    demo.now.pop("scanning", 0)
     for platform, name, data in waiting:
         n = demo.add(platform, name, size=len(data))
         keep(demo, demo.roms[n]["files"][0], data)
@@ -67,7 +72,12 @@ def answer(h, demo, path, body, scopes):
         demo.PLATFORMS.append((slug, slug, slug, "bin", 0))
         return h.send(201, demo.show_platforms()[-1])
     if path == "/api/tasks/scan":
-        scan(demo)
+        if now.get("scanning"):
+            return h.send(409, {"detail": "A scan is already running"})
+        if now.get("slowscan"):
+            now["scanning"] = 1
+        elif not now.get("blind"):
+            scan(demo)
         return h.send(202, {"task_id": str(uuid.uuid4()), "status": "queued"})
     if path == "/api/roms/upload/start":
         target = json.loads(body)
@@ -84,8 +94,16 @@ def answer(h, demo, path, body, scopes):
         id_ = str(uuid.uuid4())
         uploads[id_] = {"platform": platform, "name": name, "rom": rom, "folder": target.get("folder", ""), "size": int(h.headers["x-upload-total-size"]), "of": int(h.headers["x-upload-total-chunks"]), "parts": {}}
         return h.send(201, {"upload_id": id_})
+    if now.pop("other", 0):
+        for u in uploads.values():
+            u["other"] = True
     m = re.fullmatch(r"/api/roms/upload/([0-9a-f-]+)(/complete|/cancel)?", path)
     job = uploads.get(m[1]) if m else None
+    if job and job.get("other"):
+        return h.send(403, {"detail": "Forbidden"})
+    if m and m[2] == "/complete" and now.get("failend"):
+        now["failend"] -= 1
+        return h.send(502, "<html>502 Bad Gateway</html>", "text/html")
     if job is None:
         return h.send(204, b"") if m and m[2] == "/cancel" else h.send(404, {"detail": "Upload session not found or expired"})
     if method == "PUT":

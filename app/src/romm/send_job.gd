@@ -4,6 +4,8 @@ extends RefCounted
 ## kept, so that it goes on after Uchii was closed or the connection was gone.
 
 const FILE := "user://romm/sending.json"
+## The one that is sent now, as it changes much more often than the others.
+const NOW := "user://romm/sending_now.json"
 const FORMAT := 1
 ## So much goes in one piece. What stands in front of a server often takes only
 ## 1 MB at once, so after a refusal it is a little less than that.
@@ -33,9 +35,10 @@ var is_ending := false
 ## The player was told that RomM has to look first.
 var is_told := false
 
-## Not kept. How often more of it was sent, and when it landed.
+## Not kept. How often more of it was sent, and how long RomM had to find it, in
+## milliseconds.
 var rounds := 0
-var since := 0
+var waited := 0
 
 
 static func of(g: Game) -> SendJob:
@@ -107,18 +110,28 @@ static func from(r: Variant) -> SendJob:
 ## Those for the server at `address`. For another one they mean nothing.
 static func read_all(address: String) -> Array[SendJob]:
 	var out: Array[SendJob] = []
-	var j: Variant = StoreFiles.parse(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else null
-	if j is Dictionary and j.get("format") == float(FORMAT) and j.get("server") == address and j.get("games") is Array:
-		for r: Variant in j.games:
-			var one := from(r)
-			if one:
-				out.append(one)
+	var games: Variant = _read(FILE, address).get("games")
+	var now := from(_read(NOW, address).get("game"))
+	for r: Variant in games if games is Array else []:
+		var one := from(r)
+		if one:
+			out.append(now if now and now.key == one.key else one)
 	return out
 
 
+static func _read(file: String, address: String) -> Dictionary:
+	var j: Variant = StoreFiles.parse(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else null
+	return j if j is Dictionary and j.get("format") == float(FORMAT) and j.get("server") == address else {}
+
+
 static func keep_all(address: String, jobs: Array[SendJob]) -> void:
-	if jobs.is_empty():
-		if FileAccess.file_exists(FILE):
-			DirAccess.remove_absolute(FILE)
-	else:
-		SafeFile.write_text(FILE, JSON.stringify({"format": FORMAT, "server": address, "games": jobs.map(func(j: SendJob) -> Dictionary: return j.record())}))
+	if not jobs.is_empty() and not SafeFile.write_text(FILE, JSON.stringify({"format": FORMAT, "server": address, "games": jobs.map(func(j: SendJob) -> Dictionary: return j.record())})):
+		return
+	# What it says is in the queue now, or about a game that is not in it.
+	for f: String in [NOW] if not jobs.is_empty() else [NOW, FILE]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+
+
+static func keep_now(address: String, j: SendJob) -> void:
+	SafeFile.write_text(NOW, JSON.stringify({"format": FORMAT, "server": address, "game": j.record()}))
