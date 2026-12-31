@@ -346,13 +346,27 @@ Installed from Flathub, with free programs and button presses sent through Input
 
 Built on 31 December 2026: ROMs on the device, games on the RomM server and store games, three times the same page.
 
-- `games_page.gd` moves and draws, and knows nothing about where games are from. A `GameShelf` gives it groups, games, filters and what a row says (`ListRow`). `rom_shelf.gd`, `server_shelf.gd` and `store_shelf.gd` are the three. A list of save files would be a fourth.
+- `games_page.gd` moves and draws, and knows nothing about where games are from. A `GameShelf` gives it groups, games, filters and what a row says (`ListRow`). `rom_shelf.gd`, `server_shelf.gd` and `store_shelf.gd` are the three, and `saved_shelf.gd` is a fourth for saves, see below.
 - `long_list.gd` has nodes only for the rows in sight, and asks for a row's words when it comes into sight. So nothing slow may happen in `row()`. File sizes come from a worker (`rom_facts.gd`), and so does the order of the server's games. `GameSearch.learn` takes titles apart on a worker, as that was what made a search slow.
 - **There are no tick boxes.** What is done for many games is about exactly the games in the list now, and the menu's title says how many. Nothing there removes games.
 - **Covers for many** (`cover_run.gd`): libretro, then the store, then SteamGridDB for what is still missing. "Again" only means pictures Uchii fetched: libretro's own file, `auto.*` from SteamGridDB, and store art in `user://art`. The old file stays until the next is written. After a day the names on libretro's server are asked for again, not after a month, when the player asks.
 - **Many downloads** (`download_batch.gd`) are one line in Activity and one message at the end. While they arrive, Uchii looks for games at most every 5 seconds. More than 3 that still wait at the start are a batch as well.
 - **Achievements of ROMs** (`retro_games.gd`) are found by name, not by the hash of the file, and the page says so. The version may be another one than RetroAchievements knows. The list of a system is asked for when it is opened, and kept for a month.
 - Measured on Jordane's PC, with 3000 ROMs and 5760 server games: 27 ms and 119 ms until the list shows, and at most 43 ms for one frame while scrolling. Not measured on a handheld.
+
+### The list of saves (`saved_shelf.gd`)
+
+Built on 31 December 2026: **Your saves**, one row for each game with something saved here, on the server, or both.
+
+- **Looking changes nothing.** `saves_here.gd` only reads files, on a worker. `saves_ask.gd` only sends `GET /api/channels`. `save_standing.gd` compares both with the same `SaveJudge` and the same rules as `SaveTrip.settle`, and writes no note. A test compares every file before and after, and another that a sync then does what the list said. If `settle` changes, `SaveStanding.live` has to follow.
+- What can be done from it goes through `SavesMenus` with its questions: choosing between two saves, going back to an earlier one, **Keep on RomM**, and **Look at all saves now**. There is no way to delete a save.
+- **What is remembered never looks like it was just checked.** Answers of the server live as long as the page is open. Without one, a row says "On both last time", "Changed here since" or "Not checked yet", from `SaveNotes`. "Waits to be sent" and "Two saves to choose from" are known without the server.
+- **An odd answer is never "no save".** Fifty games go into one question. One bad game spoils the whole answer, so that is asked again in halves until the bad one is alone. After 14 odd answers in a row it is the server, and the page says so.
+- A round of `RommSaves` can end while an answer is on its way. When the notes of any game change, what is on its way is dropped and those games are asked about again.
+- Only one question goes out for each picture, and the list is drawn anew at most every 0.15 seconds. A fast server otherwise kept the main thread busy for 2 seconds, as each answer came in before the last one was worked through.
+- **Whose save it is.** RetroArch names saves after the game, but for the systems that `SaveUnit.ENDS` leaves out. melonDS does so too. PCSX2's slots are named after the disc, which is known once Uchii has kept a place for the game. The others keep all games together: such a system has a group without a number, and says so there.
+- When both are the same and the save came from another device, the row shows the time of that device, as the file here only has the time it was fetched.
+- Measured on Jordane's PC, with 3000 ROMs, 500 of them with a save and 300 of those with a state of 2 MB, and 5760 server games: about 0.2 seconds until the list shows, under 2 seconds until all is compared, and at most 77 ms for one frame. Not measured on a handheld, and not tried with a real RomM server.
 
 ## Games from a RomM server (`app/src/romm`)
 

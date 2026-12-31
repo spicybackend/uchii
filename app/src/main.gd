@@ -473,6 +473,9 @@ func _set_up_lists() -> void:
 	_lists.open_game = _open_game_menu.bind(false)
 	_lists.show_hints = _show_focus
 	_lists.store_games = func() -> Array[Game]: return _shown_games
+	_lists.saves = _saves
+	_lists.saves_menus = _saves_menus
+	_saves_menus.open_list = _lists.open.bind("saves")
 	_lists.set_up(_activity, _covers, _sgdb, _feed.batch, _open_menu_of, func() -> void: _drop(_layers[-1]), _open_accounts, _romm_menus.folder, _web)
 	_lists.runs.dressed = _got_cover
 	_lists.runs.changed.connect(_refresh_menu)

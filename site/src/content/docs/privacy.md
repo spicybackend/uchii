@@ -40,6 +40,7 @@ Uchii goes online only for these.
 | You open a system of emulated games, choose **Find missing covers** or **Fetch covers again**, or have one of its games on the home screen, with **Covers from libretro** on | libretro's picture server | Covers for its games. The server sees the names of the games it is asked for |
 | You connected your own RomM server | Your server, and nobody else | The list of its games, at the start and after a game, at most every half hour. Covers of the games on screen, and the games you download |
 | You turned on **Keep saves on RomM** | Your server, and nobody else | The saves of your games in RetroArch, and your save states if you want: sent after a game, and fetched before one |
+| You open **Your saves** with **Keep saves on RomM** on | Your server, and nobody else | Which saves it has, when they were made and by which device. Nothing is sent or fetched for that |
 | You start the first game of a system in RetroArch | libretro | The core that plays that system |
 | You open **Change artwork > Border** | GitHub | The borders made by the community |
 | You look at an emulator to install, and when you install it | Flathub | Its size first, then the emulator. On Windows, winget fetches it from its makers |
