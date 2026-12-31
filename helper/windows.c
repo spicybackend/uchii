@@ -175,7 +175,7 @@ static void tell_battery(void) {
 	/* 128: there is none. 255: nobody knows. */
 	if (!GetSystemPowerStatus(&s) || s.BatteryFlag == 255 || (s.BatteryFlag & 128) || s.BatteryLifePercent > 100)
 		return;
-	printf("battery %d %s %ld\n", s.BatteryLifePercent, s.ACLineStatus == 1 ? "plugged" : "used",
+	printf("battery %d %s %ld\n", s.BatteryLifePercent, s.ACLineStatus != 1 ? "used" : s.BatteryFlag & 8 ? "charging" : "plugged",
 		s.BatteryLifeTime == (DWORD)-1 ? -1L : (long)(s.BatteryLifeTime / 60));
 }
 
@@ -527,6 +527,11 @@ int main(int count, char **said) {
 		tell_power();
 		if (sleeps())
 			printf("sleep\n");
+		return 0;
+	}
+	/* Asked for every few seconds, so without the rest. */
+	if (!strcmp(what, "battery")) {
+		tell_battery();
 		return 0;
 	}
 	if (!strcmp(what, "sleep"))

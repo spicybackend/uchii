@@ -20,6 +20,7 @@ func _init() -> void:
 	launcher()
 	heroic()
 	battery()
+	await power_watch()
 	navigation()
 	widgets()
 	play_log()
@@ -174,10 +175,10 @@ func late_art() -> void:
 ## What the program beside Uchii says on Windows.
 func helper() -> void:
 	var all := WindowsHelper.read("battery 82 used 135\r\nvolume 0.55 muted\r\nbrightness 40\r\npower balanced\r\nsleep\r\n")
-	eq([all.volume, all.muted, all.brightness, all.power, all.powers, all.sleeps, all.battery], [0.55, true, 0.4, "balanced", ["low-power", "balanced", "performance"], true, [82, false, 135]], "all Windows tells")
-	eq(WindowsHelper.read("battery 100 plugged -1").battery, [100, true, -1], "plugged in")
+	eq([all.volume, all.muted, all.brightness, all.power, all.powers, all.sleeps, all.battery], [0.55, true, 0.4, "balanced", ["low-power", "balanced", "performance"], true, [82, false, false, 135]], "all Windows tells")
+	eq([WindowsHelper.read("battery 64 charging -1").battery, WindowsHelper.read("battery 100 plugged -1").battery], [[64, true, true, -1], [100, false, true, -1]], "charging, and plugged in with nothing to charge")
 	var none := WindowsHelper.read("")
-	eq([none.volume, none.brightness, none.powers, none.sleeps, none.battery], [-1.0, -1.0, [], false, [-1, false, -1]], "a computer without any of it")
+	eq([none.volume, none.brightness, none.powers, none.sleeps, none.battery], [-1.0, -1.0, [], false, [-1, false, false, -1]], "a computer without any of it")
 	eq([WindowsButtons.read("right 65552"), WindowsButtons.read("shortcut ready"), WindowsButtons.read("device 0b05:1abe"), WindowsButtons.read("")], [["right", "65552"], [], [], []], "presses among what the listener says")
 	var does := func(now: String) -> Array: return ["left", "right", "shortcut"].map(func(b: String) -> String: return WindowsButtons.meaning(b, now))
 	eq([does.call("front"), does.call("game"), does.call("combo"), does.call("away")], [["menu", "quick", "quick"], ["", "panel", "panel"], ["", "panel", "panel"], ["", "", ""]], "what they do on Windows")
@@ -337,20 +338,73 @@ func heroic() -> void:
 func battery() -> void:
 	var base := OS.get_user_data_dir() + "/test-power"
 	_wipe(base)
-	eq(SystemStatus.battery(base), [-1, false], "no battery")
+	eq(SystemStatus.power(base), [-1, false, false, -1], "no battery")
 	put(base + "/AC/type", "Mains\n")
+	put(base + "/AC/online", "1\n")
 	put(base + "/pad/type", "Battery\n")
 	put(base + "/pad/scope", "Device\n")
 	put(base + "/pad/capacity", "11\n")
-	eq(SystemStatus.battery(base), [-1, false], "a controller's battery is not the console's")
-	put(base + "/BAT0/type", "Battery\n")
-	put(base + "/BAT0/capacity", "82\n")
-	put(base + "/BAT0/status", "Charging\n")
+	eq(SystemStatus.power(base), [-1, false, false, -1], "a controller's battery is not the console's")
 	if not WindowsEmulators.is_here():
-		eq(SystemStatus.battery(base), [82, true], "the console's battery")
+		var with := func(percent: int, status: String, plug: String) -> Array:
+			put(base + "/BAT0/type", "Battery\n")
+			put(base + "/BAT0/capacity", "%d\n" % percent)
+			put(base + "/BAT0/status", status + "\n")
+			put(base + "/BAT0/energy_now", "30000000\n")
+			put(base + "/BAT0/power_now", "10000000\n")
+			put(base + "/AC/online", plug + "\n")
+			return SystemStatus.power(base)
+		eq(with.call(82, "Charging", "1"), [82, true, true, -1], "the console's battery")
+		eq([with.call(100, "Full", "1"), with.call(100, "Not charging", "1"), with.call(80, "Not charging", "1")], [[100, false, true, -1], [100, false, true, -1], [80, false, true, -1]], "full, or held at a limit, it is still plugged in")
+		eq(with.call(60, "Discharging", "1"), [60, false, true, -1], "the charger says so before the battery does")
+		eq([with.call(60, "Discharging", "0"), with.call(100, "Full", "0")], [[60, false, false, 180], [100, false, false, -1]], "and when it is gone")
+		put(base + "/usb/type", "USB\n")
+		put(base + "/usb/online", "1\n")
+		eq(with.call(60, "Discharging", "0")[2], false, "something else in a USB port is no charger")
+		_wipe(base + "/AC")
+		eq(SystemStatus.power(base)[2], true, "a USB port counts where there is nothing else")
+		_wipe(base + "/usb")
+		put(base + "/BAT0/status", "Full\n")
+		eq(SystemStatus.power(base)[2], true, "with no word of a charger the battery is believed")
 	put(base + "/light/max_brightness", "400\n7 left over\n")
 	eq(SystemControl.brightest(base + "/light"), 400, "only the first line counts")
 	_wipe(base)
+
+
+func power_watch() -> void:
+	var w := PowerWatch.new()
+	var said := [[82, false, false, 90]]
+	var told := [0]
+	w.look = func() -> Array: return said[0]
+	w.changed.connect(func() -> void: told[0] += 1)
+	root.add_child(w)
+	var looked := func() -> void:
+		w.ask()
+		for i in 200:
+			if not w._looking:
+				return
+			await create_timer(0.01).timeout
+	await looked.call()
+	eq([w.now, told[0]], [[82, false, false, 90], 1], "the battery is known from the start")
+	said[0] = [82, false, false, 89]
+	await looked.call()
+	eq([w.now[3], told[0]], [89, 1], "another guess of the time left is not news")
+	said[0] = [82, false, true, -1]
+	await looked.call()
+	eq([w.now[2], told[0]], [true, 2], "a plug that goes in is")
+	w.may = func() -> bool: return false
+	said[0] = [82, false, false, 90]
+	await looked.call()
+	eq(w.now[2], true, "nobody looks during a game")
+	eq(PowerWatch.EVERY <= 2.0, true, "it shows within two seconds")
+	w.free()
+	var p := StatusPill.new()
+	root.add_child(p)
+	var icon := func(percent: int, charging: bool, plugged: bool) -> Texture2D:
+		p.show_status("10:29 pm", percent, charging, plugged)
+		return p._power.get_child(0).texture
+	eq(icon.call(100, false, true) != icon.call(100, false, false) and icon.call(100, false, true) != icon.call(60, true, true), true, "a full battery on the charger has a picture of its own")
+	p.free()
 
 
 func widget(kind: String, size: String, at: Dictionary) -> HomeWidget:

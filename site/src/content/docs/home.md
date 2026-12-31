@@ -45,7 +45,7 @@ Press **A** on an empty slot, or choose **Add a widget** in the menu. The new wi
 | Achievements | Wide, Large | Games where you have some achievements, the closest to all first |
 | RetroAchievements | Wide, Large | Your points and recent games. Needs your [key](/docs/accounts/) |
 | Photo frame | Wide, Large | Your Steam screenshots, or ones from Steam's store until you have some |
-| Battery | Small | How full it is, and the time left. Only on a device with a battery |
+| Battery | Small | How full it is, and the time left, or that it charges or is plugged in. Only on a device with a battery |
 | Surprise me | Small | Press **A** to jump to a random game |
 
 A new home starts with Continue playing, Most played and Clock, and Uchii opens on Continue playing.

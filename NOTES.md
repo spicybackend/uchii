@@ -162,6 +162,7 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 
 - Godot has no way to ask Windows, so a small program beside `uchii.exe` does. It is started for each thing and ends at once; `scripts/helper.sh` builds it with a pinned Zig.
 - Tried on Windows 11 in a virtual machine: volume and power mode, from the panel and by itself. Not tried, as that machine has none of them: brightness, battery, sleep.
+- `PowerWatch` asks `uchii-helper battery` every two seconds while Uchii is in front, and on Linux reads `/sys/class/power_supply`. Plugged in and charging are two things: a full battery reports `Full` or `Not charging`, so the charger's own `online` decides.
 - The power mode uses two calls of `powrprof.dll` that Microsoft does not document. Without them the row is not there.
 - Handhelds have modern standby, where turning the screen off is what starts sleep.
 

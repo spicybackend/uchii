@@ -96,6 +96,7 @@ var _on_pill := false
 ## The banner and the hints wait until the mouse stays on something, as it
 ## passes over many tiles on its way.
 var _calm := Timer.new()
+var _power := PowerWatch.new()
 const CALM := 0.07
 var _widgets: Array[HomeWidget] = []
 var _log := PlayLog.new()
@@ -242,6 +243,12 @@ func _ready() -> void:
 	minute.autostart = true
 	minute.timeout.connect(_tick)
 	add_child(minute)
+	# On Windows each look starts a program, so only while Uchii is in front.
+	_power.may = func() -> bool: return state != PLAYING and (OS.get_name() != "Windows" or get_window().has_focus())
+	_power.changed.connect(func() -> void:
+		if _grid:
+			_tick_status())
+	add_child(_power)
 	var watch := Timer.new()
 	watch.wait_time = 1.0
 	watch.autostart = true
@@ -858,13 +865,13 @@ func _tick() -> void:
 
 
 func _tick_status() -> void:
-	var b := SystemStatus.battery()
+	var b := _power.now
 	var now := Time.get_datetime_dict_from_system()
-	_pill.show_status(SystemStatus.clock(now), b[0], b[1])
+	_pill.show_status(SystemStatus.clock(now), b[0], b[1], b[2])
 	# The use of the moment jumps about, so only a part of each step counts.
-	var left := SystemStatus.minutes_left()
+	var left: int = b[3]
 	_minutes_left = float(left) if left < 0 or _minutes_left < 0 else lerpf(_minutes_left, left, 0.1)
-	_grid.facts.battery = b
+	_grid.facts.battery = b.slice(0, 3)
 	_grid.facts.minutes_left = roundi(_minutes_left)
 	_grid.tick(now)
 
@@ -1634,7 +1641,7 @@ func _open_system(id: String, on := "") -> void:
 
 
 func _open_quick() -> void:
-	var q := QuickPanel.new(_system, SystemStatus.battery(), _buttons.is_here(), false, _activity)
+	var q := QuickPanel.new(_system, _power.now, _buttons.is_here(), false, _activity)
 	q.picked.connect(func(id: String) -> void:
 		_sound("pick")
 		_drop(q)
@@ -1852,7 +1859,7 @@ func _save_widgets() -> void:
 
 func _open_add_menu() -> void:
 	_open_menu_of("Add a widget", func() -> Array: return HomeWidget.KINDS.keys().filter(func(kind: String) -> bool:
-		return kind != "battery" or SystemStatus.battery()[0] >= 0).map(func(kind: String) -> Array:
+		return kind != "battery" or _power.now[0] >= 0).map(func(kind: String) -> Array:
 		return [kind, HomeWidget.KINDS[kind].icon, HomeWidget.KINDS[kind].name, ""]), _add_widget)
 
 

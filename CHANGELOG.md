@@ -16,6 +16,9 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 ### Fixed
 
 - **LB** and **RB** work as L and R in PSP games on Linux, and to fast forward them.
+- The battery at the top right shows within about two seconds that you plugged the charger in or pulled it out. It could take ten seconds, and longer on Windows.
+- With the charger in and the battery full, or held at a limit such as 80%, a plug now shows beside the percentage. The **Battery** widget says **plugged in**.
+- The quick settings over a game show the battery level on Windows too.
 
 ## 0.7.0 - 2027-01-01
 

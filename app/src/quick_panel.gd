@@ -27,7 +27,7 @@ var _ids: Array[String] = []
 var _rows: Array[PanelContainer] = []
 
 
-## `battery` as SystemStatus gives it. `with_steam`: offer Steam's own menus.
+## `battery` as SystemStatus.power gives it. `with_steam`: offer Steam's own menus.
 func _init(system: SystemControl, battery: Array, with_steam: bool, over_game := false, activity: Activity = null, game := {"rows": []}) -> void:
 	super()
 	_system = system
