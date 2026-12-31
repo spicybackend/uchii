@@ -55,10 +55,11 @@ func what_counts() -> void:
 
 
 func target(map: String, button: String) -> String:
+	var out := ""
 	for block in map.split("\n- name: "):
 		if block.get_slice("target_events:", 0).contains("button: " + button + "\n"):
-			return block.get_slice("target_events:", 1)
-	return ""
+			out += block.get_slice("target_events:", 1)
+	return out
 
 
 func layer(right := true, what := "fast") -> ShortcutLayer:

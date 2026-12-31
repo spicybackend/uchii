@@ -30,6 +30,8 @@ class Start:
 	var fast := {}
 	## The button all shortcuts are held with, "" when all are off.
 	var hold := ""
+	## The buttons that save and load together with it.
+	var states: Array = []
 	## And how fast, see FastSpeed.
 	var speed := FastSpeed.FASTEST
 	## The state to start with, see RomResume, or -1.
@@ -101,20 +103,28 @@ static func _ppsspp(s: Start) -> PackedStringArray:
 	var controls := stick + "/PSP/SYSTEM/controls.ini"
 	var limited := s.speed != FastSpeed.FASTEST
 	_mend_ppsspp(controls)
-	if SpeedUp.is_due(s.dir, s.fast):
-		EmulatorFiles.ini(controls, {"ControlMapping": SpeedUp.ppsspp_first()}, {"ControlMapping": SpeedUp.ppsspp(s.fast, limited)})
+	var is_due := SpeedUp.is_due(s.dir, s.fast)
+	if is_due or not WindowsEmulators.is_here():
+		var first := SpeedUp.ppsspp_first()
+		first.merge(SpeedUp.ppsspp({}))
+		EmulatorFiles.ini(controls, {"ControlMapping": first}, {})
+	if is_due:
+		EmulatorFiles.ini(controls, {}, {"ControlMapping": SpeedUp.ppsspp(s.fast, limited)})
 	FastSpeed.keep(s.dir + FastSpeed.NOTE_BUTTONS, controls, SpeedUp.ppsspp_limited(s.fast) if limited else {})
 	return PackedStringArray(["--fullscreen", "--pause-menu-exit", "--memstick=" + stick, s.rom])
 
 
-## Uchii 0.4.0 wrote Linux's numbers on Windows, and no controller worked.
+## Uchii 0.4.0 wrote Linux's numbers on Windows, and no controller worked. And
+## L and R as PPSSPP has them on Linux do nothing.
 static func _mend_ppsspp(controls: String) -> void:
-	if not WindowsEmulators.is_here() or not FileAccess.file_exists(controls):
+	if not FileAccess.file_exists(controls):
 		return
 	var good := {}
 	for key: String in SpeedUp.PPSSPP_FIRST:
-		if EmulatorFiles.read(controls, "ControlMapping", key) == SpeedUp.PPSSPP_FIRST[key] and SpeedUp.PPSSPP_FIRST[key] != SpeedUp.ppsspp_here(SpeedUp.PPSSPP_FIRST[key]):
-			good[key] = SpeedUp.ppsspp_here(SpeedUp.PPSSPP_FIRST[key])
+		var here := SpeedUp.ppsspp_here(SpeedUp.PPSSPP_FIRST[key])
+		var now: Variant = EmulatorFiles.read(controls, "ControlMapping", key)
+		if now != null and now != here and now in [SpeedUp.PPSSPP_FIRST[key], SpeedUp.PPSSPP_DEAF.get(key)]:
+			good[key] = here
 	if not good.is_empty():
 		EmulatorFiles.ini(controls, {}, {"ControlMapping": good})
 
@@ -181,8 +191,11 @@ static func _dolphin(s: Start) -> PackedStringArray:
 			if EmulatorFiles.read(hotkeys, "Hotkeys", key) not in [null, was[key]]:
 				all.erase(key)
 		EmulatorFiles.ini(hotkeys, {}, {"Hotkeys": all})
-	if SpeedUp.is_due(s.dir, s.fast):
-		EmulatorFiles.ini(hotkeys, {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": SpeedUp.dolphin(s.fast, s.pad)})
+	var now: Variant = EmulatorFiles.read(hotkeys, "Hotkeys", SpeedUp.DOLPHIN_FAST)
+	# Without fast forward a key the player set for it stays.
+	var is_theirs: bool = s.fast.is_empty() and now != null and not now.begins_with(SpeedUp.dolphin({}, "")[SpeedUp.DOLPHIN_FAST])
+	if not is_theirs and SpeedUp.is_due(s.dir, s.fast if s.hold == "" else {"with": s.hold}):
+		EmulatorFiles.ini(hotkeys, {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": SpeedUp.dolphin(s.fast, s.pad, s.hold, s.states)})
 	return PackedStringArray(["-u", user, "-b"]) + controller + PackedStringArray(["-e", s.rom])
 
 

@@ -14,6 +14,8 @@ const USUAL := "usual"
 const OFF := "off"
 ## Where to look for a button nothing else has.
 const FREE := {"fast": ["rt", "rb", "lb", "a", "b", "x", "y"], "save": ["x", "y", "rb", "lb", "rt", "b", "a"], "load": ["y", "x", "rb", "lb", "rt", "b", "a"]}
+## These emulators cannot keep a button from the game while another is held.
+const LETS_THROUGH := ["pcsx2", "melonds"]
 const NAMES := {"fast": "Fast forward", "save": "Save state", "load": "Load state"}
 const FOR := {"fast": "for fast forward", "save": "for saving", "load": "for loading"}
 
@@ -54,6 +56,11 @@ static func here(c: Dictionary, choice: String) -> Dictionary:
 ## The buttons that do something together with the one that is held.
 static func used(c: Dictionary) -> Array:
 	return [c.fast.get("button", ""), c.save, c.load].filter(func(b: String) -> bool: return b != "")
+
+
+## The buttons of `c` that save and load.
+static func states(c: Dictionary) -> Array:
+	return STATES.keys().map(func(what: String) -> String: return c[what]).filter(func(b: String) -> bool: return b != "")
 
 
 ## Which of the three has this button now, or "".
@@ -128,6 +135,15 @@ static func _take_free(what: String, first: String, taken: Array) -> void:
 static func where() -> String:
 	var all := InGame.ALL.keys().filter(func(id: String) -> bool: return InGame.ALL[id].has("save")).map(func(id: String) -> String: return Emulators.ALL[id].name)
 	return ", ".join(all.slice(0, -1)) + " and " + all[-1]
+
+
+## What a game still gets when `button` is pressed for a state. It never sees the
+## button beside the screen, but View and Menu are its own too.
+static func also_hears(with: String, button: String, called: Dictionary) -> String:
+	var names := " and ".join(LETS_THROUGH.map(func(id: String) -> String: return Emulators.ALL[id].name))
+	if with == "right":
+		return "In %s the game reacts to %s too." % [names, SpeedUp.button_name(button)]
+	return "The game reacts to %s too, and in %s also to %s." % [Handheld.brief(called[with]), names, SpeedUp.button_name(button)]
 
 
 ## `called`: see SpeedUp.names.

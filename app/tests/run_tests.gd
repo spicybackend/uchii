@@ -482,6 +482,7 @@ func button_map() -> void:
 	eq([sent(play, "Guide"), sent(play, "QuickAccess"), sent(play, "Select"), sent(play, "Start")], ["Select", "Start", "Guide", "ui_r3"], "in a game, swapped")
 	var combo := ButtonMap.remapped(was, "combo", false)
 	eq([sent(combo, "Guide"), sent(combo, "QuickAccess"), ButtonMap.name_of(combo)], ["Guide", "ui_r3 KeyPause", "Uchii combo"], "with a key that emulators see")
+	eq(Array(combo.split("\n- name:")).any(func(m: String) -> bool: return m.contains("ui_r3") and m.contains("KeyPause")), false, "each in a mapping of its own, or the key comes later")
 	var panel := ButtonMap.remapped(was, "panel", true)
 	eq([sent(panel, "South"), sent(panel, "DPadUp"), sent(panel, "QuickAccess"), sent(panel, "Start"), sent(panel, "West")], ["KeyF15", "KeyUp", "KeyF13", "KeyF13", "KeyF24"], "with the panel open")
 	eq(panel.count("axis:") - was.count("axis:"), 8, "the sticks too")
@@ -498,14 +499,13 @@ func button_map() -> void:
 
 ## What a map sends for a button.
 func sent(profile: String, button: String) -> String:
+	var out: Array[String] = []
 	for block in profile.split("\n- name:"):
 		if block.contains("button: %s\n  target_events:" % button):
-			var out: Array[String] = []
 			for line in block.get_slice("target_events:", 1).split("\n"):
 				if line.contains("button: ") or line.contains("keyboard: ") or line.contains("dbus: "):
 					out.append(line.get_slice(": ", 1))
-			return " ".join(out)
-	return "itself"
+	return "itself" if out.is_empty() else " ".join(out)
 
 
 func search() -> void:

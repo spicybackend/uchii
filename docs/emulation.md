@@ -128,8 +128,9 @@ Saves of one emulator may not work in another.
 - **Save and load with two buttons:** hold the same button as for fast forward and press **X** to save or **Y** to load. You can choose others on the same page.
   - It is always the slot that the quick settings show. PCSX2 has its own, which you choose in its menu.
   - It works in RetroArch, Dolphin, melonDS and PCSX2, with Uchii's settings for them.
-  - Where you hold **View** or **Menu** it is off at first, because the game sees those presses too.
-  - RetroArch saves or loads when you let go of the held button, and keeps the other presses from the game. In the others it happens at once, and the game sees X or Y as well.
+  - Where you hold **View** or **Menu** it is off at first, because the game gets those two as well.
+  - RetroArch saves or loads when you let go of the held button. In the others it happens at once.
+  - RetroArch and Dolphin keep X and Y from the game as long as the first button is held, PCSX2 and melonDS do not. The same goes for the button that fast forwards, which PPSSPP keeps back too. A button that is still down when you let go of the first one reaches the game.
   - Loading this way does not ask first. **Undo load** in the quick settings takes it back in Dolphin and melonDS, and RetroArch's menu has **Save States > Undo Load State**. PCSX2 has nothing for that.
   - The state you replace is kept once: in `saves/<system>/replaced` for RetroArch and melonDS. Dolphin calls it `lastState.sav`, PCSX2 adds `.backup`.
 - **RetroArch's own menu** opens when you press both sticks in.

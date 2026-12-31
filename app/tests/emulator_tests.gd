@@ -499,7 +499,7 @@ func speed_up() -> void:
 	t.eq([SpeedUp.ppsspp_first().Cross, SpeedUp.ppsspp_first().Pause, SpeedUp.ppsspp(view)["Fast-forward"]], ["1-54,20-96", "1-111,20-3,20-4034", "1-61,20-109:20-4036"] if WindowsEmulators.is_here() else ["1-54,10-189", "1-111,10-109,10-104,10-4034", "1-61,10-196:10-4036"], "with the numbers of this system")
 	mending()
 	var tab := "TAB" if WindowsEmulators.is_here() else "Tab"
-	t.eq(SpeedUp.dolphin(right, "Pad").values()[0], tab + " | toggle(Pause & `SDL/0/Pad:Button W`)", "Dolphin")
+	t.eq(SpeedUp.dolphin(right, "Pad").values()[0], tab + " | toggle(@(Pause+`SDL/0/Pad:Button W`))", "Dolphin")
 	t.eq(SpeedUp.dolphin(view, "XInput Controller").values()[0].contains("XInput/0/Gamepad:Back"), WindowsEmulators.is_here(), "an Xbox controller on Windows")
 	t.eq(SpeedUp.dolphin_here("`Button S`", "XInput Controller"), "`Button A`" if WindowsEmulators.is_here() else "`Button S`", "and its buttons")
 	for pair: Array in [["`Button S` | `Shoulder L`", "`Button A` | `Shoulder L`"], ["Motor", "`Motor L` | `Motor R`"]]:
@@ -552,6 +552,17 @@ func mending() -> void:
 	EmulatorFiles.ini(file, {}, {"ControlMapping": {"Cross": SpeedUp.PPSSPP_FIRST.Cross, "Circle": "1-52,10-999"}})
 	EmulatorSetup._mend_ppsspp(file)
 	t.eq([EmulatorFiles.read(file, "ControlMapping", "Cross"), EmulatorFiles.read(file, "ControlMapping", "Circle")], [SpeedUp.ppsspp_here(SpeedUp.PPSSPP_FIRST.Cross), "1-52,10-999"], "the wrong numbers are put right, and what the player chose stays")
+	EmulatorFiles.ini(file, {}, {"ControlMapping": SpeedUp.PPSSPP_DEAF})
+	EmulatorSetup._mend_ppsspp(file)
+	t.eq([EmulatorFiles.read(file, "ControlMapping", "L"), EmulatorFiles.read(file, "ControlMapping", "R")], ["1-45,20-102", "1-51,20-103"] if WindowsEmulators.is_here() else ["1-45,10-193,10-194", "1-51,10-192,10-195"], "L and R work, also with a file PPSSPP wrote itself")
+	EmulatorFiles.ini(file, {}, {"ControlMapping": {"L": "1-45"}})
+	EmulatorSetup._mend_ppsspp(file)
+	t.eq(EmulatorFiles.read(file, "ControlMapping", "L"), "1-45", "but not over the player's own")
+	var s := start_of("psp", "ppsspp")
+	s.dir = base + "/psp-new"
+	EmulatorSetup.arguments("ppsspp", s)
+	file = s.dir + "/memstick/PSP/SYSTEM/controls.ini"
+	t.eq([EmulatorFiles.read(file, "ControlMapping", "L"), EmulatorFiles.read(file, "ControlMapping", "Fast-forward")], [null, null] if WindowsEmulators.is_here() else [SpeedUp.PPSSPP_FIRST.L, "1-61"], "from the first start on, without shortcuts too")
 
 
 ## The shortcut for fast forward in words.

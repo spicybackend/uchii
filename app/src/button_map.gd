@@ -532,6 +532,10 @@ static func remapped(original: String, mode: String, swap: bool) -> String:
 	if at < 0 or (mode == "away" and not swap):
 		return original
 	var ours := {}
+	# The same button a second time. With both in one mapping InputPlumber takes
+	# them for a chord: it sends the key 80 ms after the signal, and until then
+	# the emulator would let the other button through.
+	var more := ""
 	if mode == "panel":
 		for b: String in PANEL_REST:
 			ours[b] = "keyboard: " + NOBODY
@@ -543,7 +547,9 @@ static func remapped(original: String, mode: String, swap: bool) -> String:
 		var left := "Select" if swap else "Guide"
 		var right := "Start" if swap else "QuickAccess"
 		ours[left] = "keyboard: KeyF14" if mode == "front" else _button("Guide")
-		ours[right] = {"front": "keyboard: KeyF13", "game": "dbus: " + SIGNAL, "combo": "dbus: %s\n  - keyboard: %s" % [SIGNAL, SpeedUp.KEY]}.get(mode, _button("QuickAccess"))
+		ours[right] = {"front": "keyboard: KeyF13", "game": "dbus: " + SIGNAL, "combo": "dbus: " + SIGNAL}.get(mode, _button("QuickAccess"))
+		if mode == "combo":
+			more = _mapping(right + " key", right, "keyboard: " + SpeedUp.KEY)
 		if swap:
 			ours["Guide"] = _button("Select")
 			ours["QuickAccess"] = _button("Start")
@@ -563,7 +569,8 @@ static func remapped(original: String, mode: String, swap: bool) -> String:
 		if not mine:
 			out += "- " + block.strip_edges(false, true) + "\n"
 	for b: String in ours:
-		out += "- name: %s\n  source_event:\n    gamepad:\n      button: %s\n  target_events:\n  - %s\n" % [b, b, ours[b]]
+		out += _mapping(b, b, ours[b])
+	out += more
 	if mode == "panel":
 		for stick: String in ["LeftStick", "RightStick"]:
 			for way: String in ["up", "down", "left", "right"]:
@@ -572,6 +579,10 @@ static func remapped(original: String, mode: String, swap: bool) -> String:
 		for trigger: String in ["LeftTrigger", "RightTrigger"]:
 			out += "- name: %s\n  source_event:\n    gamepad:\n      trigger:\n        name: %s\n        deadzone: 0.3\n  target_events:\n  - keyboard: %s\n" % [trigger, trigger, NOBODY]
 	return out
+
+
+static func _mapping(name_: String, button: String, to: String) -> String:
+	return "- name: %s\n  source_event:\n    gamepad:\n      button: %s\n  target_events:\n  - %s\n" % [name_, button, to]
 
 
 static func _button(name_: String) -> String:
