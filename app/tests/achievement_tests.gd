@@ -230,6 +230,8 @@ func after_a_game() -> void:
 	for answer: Array in [[200, []], [0, null], [500, null], [200, null]]:
 		look.call(answer[0], answer[1])
 	t.eq([a.earlier.size(), said], [2, []], "nothing new, no internet and trouble there are no message")
+	look.call(404, {"message": "x"})
+	t.eq(said, [], "a question it does not like says nothing about the key")
 	look.call(401, {"message": "Unauthenticated."})
 	t.eq([a.earlier.size(), said], [2, ["refused"]], "a key that is refused is told as always")
 	Accounts.forget("retro")

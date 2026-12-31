@@ -11,6 +11,8 @@ signal changed
 signal arrived(game: RommGame)
 ## This one did not work. `why` is for the player.
 signal failed(game: RommGame, why: String)
+## The player does not want it any more.
+signal stopped(game: RommGame)
 ## Nothing can be fetched now, see RommApi. All of them wait.
 signal waits_for_server(how: String)
 
@@ -20,12 +22,16 @@ const TRIES: Array[float] = [1.0, 3.0, 10.0, 30.0]
 const WEEK := 7 * 24 * 3600
 ## Some room is left, for the system and for saves.
 const SPARE := 64 << 20
+## By then, in milliseconds, a look for games has found what arrived, or it is
+## gone again.
+const FOUND := 60000
 
 const THERE := "Another file with its name is there. Uchii leaves that one alone."
 const FOLDER := "Uchii cannot write there. Choose another folder in Settings, under Emulated games."
 const NAME := "Windows does not allow its name. Rename it on your server, then scan your library in RomM."
 const NO_FOLDER := "The folder for it is not here now. Is the card or drive plugged in?"
 const FULL := "The drive is full. What had come of it was removed again."
+const NO_ROOM := "There is not enough room"
 const TOO_LARGE := "The drive does not take a file this large."
 const OTHER := "The file on your server is not the one RomM knows. Scan your library in RomM, then try again."
 const GONE := "It is no longer on your server."
@@ -72,6 +78,12 @@ var tries := TRIES
 
 var _romm: RommLibrary
 var _queue: Array[Job] = []
+## `{ system and name: Job }` of all in the queue, as a list asks for each row.
+var _jobs := {}
+static var _not_on_windows := RegEx.create_from_string("[<>:\"|?*]|[. ]$")
+## `{ system and name: when }` of those that arrived and may not have been
+## found yet by the look for games that follows.
+var _came_at := {}
 ## The file that comes now, or that is just being stopped.
 var _file: RommFile
 ## Why nothing moves: "start" until the server answered once, or see RommApi.
@@ -91,6 +103,7 @@ func _init(romm: RommLibrary) -> void:
 	_beat.timeout.connect(_on_beat)
 	add_child(_beat)
 	romm.ended.connect(_looked)
+	romm.settled.connect(_forget_found)
 
 
 func _ready() -> void:
@@ -102,7 +115,16 @@ func _ready() -> void:
 		job.game = RommGame.from(one.game)
 		job.dir = one.dir
 		job.placing = one.placing
-		_queue.append(job)
+		_put_in(job)
+
+
+func _put_in(job: Job) -> void:
+	_queue.append(job)
+	_jobs[_id_of(job.game)] = job
+
+
+static func _id_of(g: RommGame) -> String:
+	return g.system + "/" + g.name_there
 
 
 # ---- what the rest of Uchii asks
@@ -143,6 +165,18 @@ func has(g: Game) -> bool:
 	return _find(g) != null
 
 
+## Whether it is on this device, also right after it arrived.
+func is_here(g: RommGame) -> bool:
+	return _romm.is_here(g) or _came_at.has(_id_of(g))
+
+
+func _forget_found() -> void:
+	var found := _romm.names_here() if not _came_at.is_empty() else {}
+	for id: String in _came_at.keys():
+		if Time.get_ticks_msec() - _came_at[id] > FOUND or found.has(id):
+			_came_at.erase(id)
+
+
 ## The connection broke, and it will try again by itself soon.
 func is_waiting() -> bool:
 	return not _rest.is_stopped()
@@ -154,10 +188,7 @@ func is_stuck() -> bool:
 
 
 func _find(g: Game) -> Job:
-	for job in _queue:
-		if g is RommGame and job.game.system == g.system and job.game.name_there == g.name_there:
-			return job
-	return null
+	return _jobs.get(_id_of(g)) if g is RommGame else null
 
 
 ## Why `g` could not be fetched now, for the player, or "".
@@ -170,16 +201,34 @@ func problem_with(g: RommGame) -> String:
 	return _room_for(g.size, dir)
 
 
+## The same for many at once, together with what is on its way already.
+func problem_with_all(games: Array[Game]) -> String:
+	var dir := RommPlaces.folder()
+	if not DirAccess.dir_exists_absolute(dir) and dir != RommPlaces.usual():
+		return NO_FOLDER
+	var bytes := -got()
+	for job in _queue:
+		bytes += job.game.size
+	for g: RommGame in games:
+		bytes += g.size
+	return _room_for(bytes, dir)
+
+
 ## Whether Windows can have files with the names of this game.
 static func fits_windows(g: RommGame) -> bool:
 	return ([g.name_there] + g.files.map(func(f: Array) -> String: return f[1])).all(func(path: String) -> bool:
-		return Array(path.split("/")).all(func(n: String) -> bool: return RegEx.create_from_string("[<>:\"|?*]|[. ]$").search(n) == null))
+		return Array(path.split("/")).all(func(n: String) -> bool: return _not_on_windows.search(n) == null))
+
+
+## Whether a reason that `failed` gave is about room on the drive.
+static func is_full(why: String) -> bool:
+	return why == FULL or why.begins_with(NO_ROOM)
 
 
 func _room_for(bytes: int, dir: String) -> String:
 	var needs := bytes + mini(bytes, SPARE)
 	var free: int = free_in.call(dir)
-	return "" if free >= needs else "There is not enough room: it needs %s, and %s are free." % [RommWords.size(needs), RommWords.size(free)]
+	return "" if free >= needs else (NO_ROOM + ": it needs %s, and %s are free.") % [RommWords.size(needs), RommWords.size(free)]
 
 
 # ---- what the player does
@@ -188,9 +237,16 @@ func _room_for(bytes: int, dir: String) -> String:
 func add(g: RommGame) -> void:
 	if has(g):
 		return
-	var job := Job.new()
-	job.game = g
-	_queue.append(job)
+	add_all([g] as Array[Game])
+
+
+## They come in this order, after what waits already.
+func add_all(games: Array[Game]) -> void:
+	for g: RommGame in games:
+		if not has(g):
+			var job := Job.new()
+			job.game = g
+			_put_in(job)
 	_keep()
 	resume()
 
@@ -198,10 +254,19 @@ func add(g: RommGame) -> void:
 ## Takes one off the queue. What is here of it stays until Uchii ends, should
 ## the player want it after all.
 func stop(g: RommGame) -> void:
-	var job := _find(g)
-	if job:
-		_leave(job, 0)
-		_next()
+	stop_all([g] as Array[Game])
+
+
+func stop_all(games: Array[Game]) -> void:
+	var gone := games.map(_find).filter(func(job: Job) -> bool: return job != null)
+	for job: Job in gone:
+		_take_off(job, 0)
+	if gone.is_empty():
+		return
+	_keep()
+	for job: Job in gone:
+		stopped.emit(job.game)
+	_next()
 
 
 ## Tries again with all that wait.
@@ -214,21 +279,32 @@ func resume() -> void:
 
 ## Another server, or none.
 func clear() -> void:
-	for job: Job in _queue.duplicate():
-		_leave(job, 0)
+	stop_all(waiting_games())
+
+
+func waiting_games() -> Array[Game]:
+	var out: Array[Game] = []
+	for job in _queue:
+		out.append(job.game)
+	return out
 
 
 ## `until`: how long its parts are kept, or -1 to drop them now.
 func _leave(job: Job, until: int) -> void:
+	_take_off(job, until)
+	_keep()
+
+
+func _take_off(job: Job, until: int) -> void:
 	if job == _queue[0] and _file:
 		_file.stop()
 	_queue.erase(job)
+	_jobs.erase(_id_of(job.game))
 	if job.dir != "" and until < 0:
 		RommPlaces.drop_parts(job.parts())
 		RommRecord.forget_parts(job.parts())
 	elif job.dir != "":
 		RommRecord.keep_parts(job.parts(), until)
-	_keep()
 
 
 func _keep() -> void:
@@ -259,6 +335,7 @@ func _next() -> void:
 	if why != "":
 		_fail(job, why)
 		return
+	_came_at[_id_of(job.game)] = Time.get_ticks_msec()
 	_leave(job, -1)
 	arrived.emit(job.game)
 	_next()

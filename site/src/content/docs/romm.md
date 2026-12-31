@@ -202,6 +202,14 @@ You can choose several: they come one after the other. To stop one, choose it ag
 
 New games on the server show up after a while. To see them at once, choose RomM in **Settings > Games and accounts** and **Check again**.
 
+### All of them in a list
+
+**Settings > Games and accounts > Games on your server** lists every game by system, with its size and whether it is here already. Below the list Uchii says how many games it left out, and why.
+
+- Search in it, or show only the games that are **Not here** or **Here**.
+- Open a game to download it or to stop its download.
+- **All of these** does something for every game in the list now. **Download these** first shows how many are not here yet, how large they are together and how much space is free. If they do not fit, nothing starts.
+
 ### Where it goes
 
 Into the folder for that system, in the first ROM folder Uchii finds. If you have none, it makes `ROMs` in your home folder. If the system already has a folder there, such as `sfc` or `Super Nintendo`, Uchii uses that one.

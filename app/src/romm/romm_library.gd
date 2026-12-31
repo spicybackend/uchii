@@ -114,6 +114,41 @@ func all_here() -> Dictionary:
 	return _here
 
 
+## What `whole` needs. Each is another object once it differs.
+func parts() -> Array:
+	return [_list, _here, _missing]
+
+
+## Every game there is, here or not: `[all of them by title, { system: [game] }]`.
+## Thousands take a moment, so on a worker.
+static func whole(parts_: Array) -> Array:
+	var list: RommList = parts_[0]
+	var by := {}
+	for system: String in parts_[2]:
+		by[system] = (parts_[2][system] as Array[Game]).duplicate()
+	for number: int in parts_[1]:
+		if list.games.has(number):
+			var g := RommGame.from(list.games[number])
+			if not by.has(g.system):
+				by[g.system] = [] as Array[Game]
+			by[g.system].append(g)
+	var all: Array[Game] = []
+	for system: String in by:
+		RomLibrary.sort(by[system])
+		all.append_array(by[system])
+	RomLibrary.sort(all)
+	return [all, by]
+
+
+## `{ system and name: true }` of those that are here.
+func names_here() -> Dictionary:
+	var out := {}
+	for number: int in _here:
+		if _list.games.has(number):
+			out[_list.games[number].system + "/" + _list.games[number].name] = true
+	return out
+
+
 func numbered(number: int) -> RommGame:
 	return RommGame.from(_list.games[number]) if _list.games.has(number) else null
 

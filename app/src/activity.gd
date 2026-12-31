@@ -53,6 +53,8 @@ class Past:
 	var can := Callable()
 	## No dot stays for this one.
 	var is_mild := false
+	## Only the player can solve it, so it is said whatever they chose.
+	var is_yours := false
 	## The player has not looked at it, and a dot says so.
 	var is_new := false
 
@@ -182,10 +184,12 @@ func say(id: String, how: String, title: String) -> void:
 	_moved()
 
 
-## A message the player does not want leaves its dot all the same.
+## A message the player does not want leaves its dot all the same. Two parts of
+## Uchii can run into the same trouble: that is said once.
 func _tell(p: Past, id: String) -> void:
 	if not is_open:
-		if MessageKinds.wants(id, p):
+		var is_said := _news.any(func(o: Past) -> bool: return o.how == "bad" and o.how == p.how and o.title == p.title)
+		if MessageKinds.wants(id, p) and not is_said:
 			_news.append(p)
 		p.is_new = p.how == "bad" and not p.is_mild and p.id != ""
 		unseen = unseen or p.is_new

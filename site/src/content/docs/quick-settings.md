@@ -101,6 +101,20 @@ The word at the end of a row says what **A** does there: **Answer**, **Fix**, **
 
 Nothing is told while you play. It waits until you are back.
 
+### Which messages appear
+
+**Settings > Sounds and messages** has a row for each kind: new games, covers and artwork, downloads, saves, emulators, achievements and new versions.
+
+| Choice | What the status bar says |
+|---|---|
+| **All** | Everything, as at first |
+| **Only problems** | Only what went wrong or has to wait |
+| **Off** | Nothing of that kind |
+
+**Activity** still keeps every line. What only you can solve always shows: two saves to choose from, a key that is not accepted, a full drive, a game that did not start, or a place in a game that could not be saved.
+
+**Ring while Uchii works by itself** turns off the small ring. What you started yourself still says how far it is.
+
 ## Steam's menus
 
 Uchii's quick settings do not replace Steam's. Choose **Steam menu** or **Steam quick access** to open them, whatever the buttons are set to. Over a game that is not from Steam they are left out, and the Steam button still opens them. To give the buttons back to Steam altogether, see [Controls](/docs/controls/#see-and-change-what-they-do).

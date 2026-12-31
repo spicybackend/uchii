@@ -58,8 +58,9 @@ func _ask(from: float) -> void:
 func _answered(code: int, json: Variant) -> void:
 	if code != 200 or not json is Array:
 		# Without internet nothing is said: the emulator could not unlock
-		# anything either.
-		if Retro.outcome(code, json) == "refused":
+		# anything either. As in RetroGames, a question that the service does
+		# not like says nothing about the key.
+		if code == 401 or (code == 403 and json != null):
 			_retro.answered.emit("refused")
 		return
 	var told := _told()

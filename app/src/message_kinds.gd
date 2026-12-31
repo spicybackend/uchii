@@ -44,7 +44,7 @@ static func is_known(id: String) -> bool:
 ## many than one that is missed.
 static func wants(id: String, p: Activity.Past) -> bool:
 	var key := of(id)
-	if key == "" or _loses_something(id, p):
+	if key == "" or p.is_yours or _loses_something(id, p):
 		return true
 	match Prefs.read(key):
 		OFF: return false

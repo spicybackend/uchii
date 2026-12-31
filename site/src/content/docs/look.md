@@ -67,7 +67,7 @@ Each widget has a colour of its own too: Plain, Peach, Butter, Mint or Sky. Chan
 
 ## Sounds
 
-Uchii makes a small sound when you move, choose and go back. Turn it on or off with **Settings > Sounds and messages > Sounds**. Sounds are on at first.
+Uchii makes a small sound when you move, choose and go back. Turn it on or off with **Settings > Sounds and messages > Sounds**. Sounds are on at first. Which messages appear is [set there too](/docs/quick-settings/#which-messages-appear).
 
 ## Next
 

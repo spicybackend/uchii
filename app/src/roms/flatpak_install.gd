@@ -8,6 +8,7 @@ signal changed
 ## `problem` is "" when it worked. Not sent after cancel().
 signal done(id: String, problem: String)
 
+const NO_ROOM := "There is not enough free space for it."
 const HOME_PAGE := "https://dl.flathub.org/repo/flathub.flatpakrepo"
 ## The words it prints are read, so they have to be English.
 const FLATPAK: Array[String] = ["env", "-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "LC_ALL=C.UTF-8", "flatpak"]
@@ -201,7 +202,7 @@ static func _read(f: FileAccess) -> String:
 
 static func reason(said: String) -> String:
 	if said.containsn("space"):
-		return "There is not enough free space for it."
+		return NO_ROOM
 	return "It could not be downloaded. Check the internet connection and try again."
 
 

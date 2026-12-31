@@ -16,6 +16,7 @@ func run() -> void:
 	by_kind()
 	always()
 	ring()
+	many()
 	rows()
 	_clean()
 
@@ -139,6 +140,50 @@ func ring() -> void:
 	a.go("install/x", "Installing", "", "5%", 0.05)
 	now = 1200
 	t.eq([a.look().mark, a.look().text], ["ring", "Installing"], "what the player started has ring and words")
+	a.free()
+	_clean()
+
+
+## One line and one message for many downloads, and for the covers of a list.
+func many() -> void:
+	var a := _activity()
+	var feed := ActivityFeed.new(a, null)
+	Prefs.write("messages/downloads", MessageKinds.OFF)
+	Prefs.write("messages/covers", MessageKinds.OFF)
+	var g := RommGame.new()
+	g.system = "snes"
+	g.name_there = "Moss Hollow.sfc"
+	var end := func(why: String) -> Array:
+		feed.batch.begin([g] as Array[Game])
+		if why == "":
+			feed.batch.arrived(g)
+		else:
+			feed.batch.failed(g, why)
+		feed._batch_moved()
+		return [a.look().text, a.earlier[0].id]
+	t.eq(end.call(""), ["", ActivityFeed.BATCH], "many downloads: off")
+	t.eq(end.call(RommDownload.GONE), ["", ActivityFeed.BATCH], "and their problems")
+	t.eq(end.call(RommDownload.FULL), ["1 game did not arrive", ActivityFeed.BATCH], "but a full drive is always said")
+	t.eq([RommDownload.is_full(RommDownload.NO_ROOM + ": it needs 2 GB, and 1 GB are free."), RommDownload.is_full(RommDownload.TOO_LARGE)], [true, false], "what is about room")
+	a.see()
+	Prefs.write("messages/downloads", MessageKinds.PROBLEMS)
+	t.eq(end.call("")[0], "", "many downloads: only problems")
+	t.eq(end.call(RommDownload.GONE)[0], "1 game did not arrive", "and one")
+	a.see()
+	for one: Array in [[CoverRun.ID, "good", "covers"], [CoverRun.ID, "bad", "covers"], [ActivityFeed.BATCH, "good", "downloads"]]:
+		t.eq(MessageKinds.of(one[0]), "messages/" + one[2], one[0] + " belongs to " + one[2])
+	t.eq(_pill(CoverRun.ID, "bad"), "", "covers of a list: off")
+	var p := Activity.past("bad", "This device is full")
+	p.is_yours = true
+	a.add(CoverRun.ID, p)
+	feed.trouble.unwritten(true)
+	t.eq([a.look().text, a._news.size(), a.earlier.size()], ["This device is full", 1, 3], "a full device is said, and only once for two parts of Uchii")
+	a.see()
+	Accounts.write("retro", {"user": "Ann", "key": "k"})
+	feed.trouble.key("retro", "refused")
+	feed.trouble.key("retro", "refused")
+	t.eq([a._news.size(), RetroGames.can_ask()], [1, false], "a refused key is said once, whoever asked, and nobody asks again")
+	Accounts.forget("retro")
 	a.free()
 	_clean()
 

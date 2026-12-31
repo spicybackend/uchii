@@ -87,6 +87,25 @@ A game in RetroArch or PCSX2 starts at the state you saved last from the quick s
 - It does not work for Dreamcast, Mega CD and Saturn, where games can share one save. There you can still load it by hand.
 - In the hardcore mode of RetroAchievements no state can be loaded, so every game starts as usual, and closing one has only the one row.
 
+## Achievements
+
+RetroArch, PCSX2, PPSSPP and Dolphin can unlock [RetroAchievements](https://retroachievements.org) in your emulated games, and show it over the game. You sign in once, in each emulator itself. **Settings > Achievements** shows which ones are signed in, and choosing one shows how, step by step.
+
+The same page sets what they show while you play, in the emulators that run with Uchii's settings:
+
+- **Unlocked achievements**. Dolphin always shows these.
+- **Progress and challenges**
+- **Leaderboards**
+- **Sound**
+
+**As it is** leaves each emulator the way it is set up. A change counts from the next game you start.
+
+RetroArch, PPSSPP and Dolphin turn on **hardcore mode** together with achievements. In it no saved state can be loaded, so **Save and close** cannot take you back to your place. The page tells you when it is on. You can turn it off in the emulator.
+
+With a [RetroAchievements key](/docs/accounts/) in Uchii, it also tells you after a game what you unlocked. That key can only read, so it does not sign you in to an emulator.
+
+Steam shows the achievements of its own games by itself. Uchii cannot change that.
+
 ## Fast forward
 
 Hold the button that opens [quick settings over a game](/docs/quick-settings/#over-a-game) and press **RT** to speed a game up. Let go, and it runs as usual again. A short press of that button alone still opens the quick settings.

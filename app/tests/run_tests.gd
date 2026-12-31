@@ -46,6 +46,7 @@ func _init() -> void:
 	load("res://tests/speed_tests.gd").new(self).run()
 	load("res://tests/border_tests.gd").new(self).run()
 	load("res://tests/cover_tests.gd").new(self).run()
+	await load("res://tests/lists_tests.gd").new(self).run()
 	load("res://tests/epic_tests.gd").new(self).run()
 	load("res://tests/xbox_tests.gd").new(self).run()
 	helper()

@@ -20,6 +20,8 @@ const WHEEL := 62.0
 
 ## What is in it goes in here, from the top left.
 var strip := Control.new()
+## What it stands on, a colour of Look: its ends fade into that.
+var behind := "panel"
 var scroll := 0.0
 ## Where the wheel is taking it.
 var _goal := 0.0
@@ -57,7 +59,7 @@ func recolour() -> void:
 		fade.fill_to = Vector2(0, 0 if down else 1)
 		fade.gradient = Gradient.new()
 		fade.gradient.offsets = [0.0, 0.35, 1.0]
-		fade.gradient.colors = [Look.c.panel, Color(Look.c.panel, 0.85), Color(Look.c.panel, 0.0)]
+		fade.gradient.colors = [Look.c[behind], Color(Look.c[behind], 0.85), Color(Look.c[behind], 0.0)]
 		edge.texture = fade
 		edge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		edge.mouse_filter = MOUSE_FILTER_IGNORE
