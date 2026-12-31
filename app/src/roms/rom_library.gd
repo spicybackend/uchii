@@ -95,7 +95,7 @@ func _take(s: RomScan, list: Array[Bios.Entry], found: Dictionary, emulators: Di
 	bios = found
 	installed = emulators
 	plays.dress(roms)
-	roms.sort_custom(func(a: Game, b: Game) -> bool: return a.title.naturalnocasecmp_to(b.title) < 0)
+	sort(roms)
 	_by_system.clear()
 	for g in roms:
 		if not _by_system.has(g.system):
@@ -103,6 +103,11 @@ func _take(s: RomScan, list: Array[Bios.Entry], found: Dictionary, emulators: Di
 		_by_system[g.system].append(g)
 	ready_once = true
 	changed.emit()
+
+
+## By title.
+static func sort(games: Array[Game]) -> void:
+	games.sort_custom(func(a: Game, b: Game) -> bool: return a.title.naturalnocasecmp_to(b.title) < 0)
 
 
 ## The systems with games, in the order of RomSystems.

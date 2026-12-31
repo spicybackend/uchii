@@ -47,7 +47,7 @@ To change a key, send a new one from your phone.
 ## What the keys do
 
 - **SteamGridDB**: Uchii fetches the best-liked SteamGridDB cover for each game, where there is one. Switch back to Uchii's own covers in **Settings > Home screen > Covers for store games**. On any game or system, **X** > **Change artwork** lets you pick another cover, banner or logo, and search by another name with **Y**.
-- **RetroAchievements** fills the RetroAchievements widget with your points and recent games. Uchii asks for new numbers about every half hour.
+- **RetroAchievements** fills the RetroAchievements widget with your points and recent games. Uchii asks for new numbers about every half hour. It also shows the achievements of your ROMs in **Settings > Emulated games > Your games**.
 
 ## Where your keys are kept
 

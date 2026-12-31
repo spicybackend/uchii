@@ -5,6 +5,20 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Added
+
+- **Settings > Emulated games > Your games** lists every ROM by system, with its size, play time, cover and the emulator that starts it.
+- **Settings > Games and accounts > Games on your server** lists every game on your RomM server that Uchii can use, and whether it is on this device already. Open one to download it.
+- **Settings > Games and accounts > Your store games** lists your installed games by store, with play time, achievements and which artwork is missing.
+- All three lists have a search, and a filter such as **No cover**, **Not here** or **Never played**.
+- Get covers for many games at once: **All of these** in a list has **Find missing covers** and **Fetch covers again**. A picture you chose yourself always stays.
+- Download many games from your RomM server at once with **Download these**. Uchii first shows how many there are, how large they are together and how much space is free.
+- With a RetroAchievements key, the list of your emulated games shows how many achievements each game has and how many you have earned. Games are found by name.
+
+### Fixed
+
+- A sign-in page on a hotel's or train's Wi-Fi is no longer kept as the artwork of a game.
+
 ## 0.5.1 - 2026-12-31
 
 ### Fixed

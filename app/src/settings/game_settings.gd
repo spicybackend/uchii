@@ -39,7 +39,10 @@ func rows() -> Array[SettingRow]:
 		if source == "xbox" and not found.has(source) and OS.get_name() != "Windows":
 			continue
 		out.append(_source(source, found.get(source, -1)))
+	out.append(SettingRow.page("mine", "list", "Your store games", count(_tools.store_games.call()), func() -> void: _tools.lists.call("stores"), "All of them in a list, with their artwork, play time and achievements."))
 	out.append(_romm_row())
+	if Accounts.has("romm"):
+		out.append(SettingRow.page("there", "list", "Games on your server", "%d of %d here" % [_romm.count_here(), _romm.count()] if _romm.count() > 0 else "", func() -> void: _tools.lists.call("server"), "All of them in a list, to look through and download."))
 	out.append_array(_saves_rows())
 	out.append(SettingRow.head("Accounts"))
 	for service: String in ["steamgriddb", "retro"]:

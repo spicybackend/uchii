@@ -1,0 +1,77 @@
+class_name DownloadBatch
+extends RefCounted
+## Many downloads the player asked for at once. Activity has one line for them
+## and one message at the end, not one for each.
+
+## So many that wait when Uchii opens count as one batch too.
+const MANY := 3
+
+var of := 0
+var came := 0
+## Those that did not work, and why the first one did not.
+var lost: Array[Game] = []
+var why := ""
+
+## `{ name of the download: its game }`
+var _waits := {}
+
+
+func begin(games: Array[Game]) -> void:
+	if _waits.is_empty():
+		of = 0
+		came = 0
+		lost = []
+		why = ""
+	for g in games:
+		if not has(g):
+			_waits[_id(g)] = g
+			of += 1
+
+
+static func _id(g: RommGame) -> String:
+	return g.system + "/" + g.name_there
+
+
+func has(g: Game) -> bool:
+	return g is RommGame and _waits.has(_id(g))
+
+
+func is_over() -> bool:
+	return _waits.is_empty()
+
+
+func done() -> int:
+	return of - _waits.size()
+
+
+func games() -> Array[Game]:
+	var out: Array[Game] = []
+	out.assign(_waits.values())
+	return out
+
+
+## Each gives true when the game was one of these.
+func arrived(g: Game) -> bool:
+	came += 1 if has(g) else 0
+	return _waits.erase(_id(g))
+
+
+func failed(g: Game, reason: String) -> bool:
+	if not has(g):
+		return false
+	lost.append(g)
+	why = reason if why == "" else why
+	return _waits.erase(_id(g))
+
+
+func stopped(g: Game) -> bool:
+	of -= 1 if has(g) else 0
+	return _waits.erase(_id(g))
+
+
+## `[how, title, detail]` once it is over, or empty when there is nothing to say.
+func words() -> Array:
+	var here := "%s %s here" % [GameShelf.count(came), "is" if came == 1 else "are"]
+	if not lost.is_empty():
+		return ["bad", "%s did not arrive" % GameShelf.count(lost.size()), (here + ". " if came > 0 else "") + why]
+	return ["good", here, "From your server"] if came > 0 else []

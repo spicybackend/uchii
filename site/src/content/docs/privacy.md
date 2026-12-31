@@ -36,7 +36,8 @@ Uchii goes online only for these.
 | You open a game's achievements | The addresses in Steam's own files | The pictures of its achievements |
 | You added a SteamGridDB key | SteamGridDB | Covers, banners and logos |
 | You added a RetroAchievements key | RetroAchievements | Your points, rank and recent games, about every half hour, and their pictures |
-| You open a system of emulated games, or have one of its games on the home screen, with **Covers from libretro** on | libretro's picture server | Covers for its games. The server sees the names of the games it is asked for |
+| You added a RetroAchievements key and open a system in **Your games** | RetroAchievements | The list of its games with achievements, once a month, and your progress. It learns which system you look at, not which games you have |
+| You open a system of emulated games, choose **Find missing covers** or **Fetch covers again**, or have one of its games on the home screen, with **Covers from libretro** on | libretro's picture server | Covers for its games. The server sees the names of the games it is asked for |
 | You connected your own RomM server | Your server, and nobody else | The list of its games, at the start and after a game, at most every half hour. Covers of the games on screen, and the games you download |
 | You turned on **Keep saves on RomM** | Your server, and nobody else | The saves of your games in RetroArch, and your save states if you want: sent after a game, and fetched before one |
 | You start the first game of a system in RetroArch | libretro | The core that plays that system |

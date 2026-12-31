@@ -211,6 +211,12 @@ static func _mips(i: Image) -> Image:
 	return i
 
 
+## Whether these bytes begin as a picture does. A page of a hotel's network can
+## come in place of one.
+static func is_picture(bytes: PackedByteArray) -> bool:
+	return bytes.size() >= 12 and ((bytes[0] == 0xFF and bytes[1] == 0xD8) or (bytes[0] == 0x89 and bytes[1] == 0x50) or bytes.slice(8, 12).get_string_from_ascii() == "WEBP")
+
+
 static func read(path: String) -> Image:
 	return decode(FileAccess.get_file_as_bytes(path)) if path != "" else null
 

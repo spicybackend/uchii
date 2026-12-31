@@ -100,6 +100,13 @@ static func dress(games: Array[Game]) -> void:
 		var r := _find(all, g)
 		if not r.is_empty() and RomCovers._save(RomCovers.file_of(g), FileAccess.get_file_as_bytes(RommCovers.file_of(r.cover))):
 			g.cover = RomCovers.file_of(g)
+			SafeFile.write(mark_of(g), PackedByteArray())
+
+
+## Beside a cover that came along from the server, so that the player can be
+## told where it is from. It goes when Uchii fetches another one.
+static func mark_of(g: Game) -> String:
+	return RomCovers.file_of(g).get_basename() + ".server"
 
 
 # ---- what is on its way

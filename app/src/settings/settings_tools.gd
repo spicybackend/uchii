@@ -25,6 +25,10 @@ var sources := func() -> Dictionary: return {}
 var sources_changed := func() -> void: pass
 ## Opens the accounts, at the service it is given.
 var accounts := func(_service: String) -> void: pass
+## Opens one of the long lists, see GameLists, and how many games of the stores
+## are in theirs.
+var lists := func(_kind: String) -> void: pass
+var store_games := func() -> int: return 0
 var activity := func() -> void: pass
 ## A few words about what is in it.
 var activity_words := func() -> String: return ""

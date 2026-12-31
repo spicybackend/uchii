@@ -84,6 +84,7 @@ var _looks := GameLooks.new(_activity)
 var _watch := LibraryWatch.new()
 var _start_watch := StartWatch.new()
 var _pill := StatusPill.new()
+var _lists := GameLists.new(_roms, _romm, _romm_covers, _romm_download, _art)
 var _news := NewVersion.new()
 var _settings: SettingsDesk
 ## The player is on the status pill, not on a tile.
@@ -173,7 +174,8 @@ func _ready() -> void:
 	add_child(_romm_covers)
 	add_child(_romm_download)
 	_connect_activity()
-	_romm_covers.is_seen = func(g: Game) -> bool: return _layers.any(func(l: Layer) -> bool: return l is RomPage and l.is_showing(g))
+	_set_up_lists()
+	_romm_covers.is_seen = func(g: Game) -> bool: return _lists.is_showing(g) or _layers.any(func(l: Layer) -> bool: return l is RomPage and l.is_showing(g))
 	_covers.is_seen = func(g: Game) -> bool: return games.any(func(one: Game) -> bool: return one.key() == g.key()) or _layers.any(func(l: Layer) -> bool: return l is RomPage and l.is_showing(g))
 	_covers.got.connect(_got_cover)
 	_romm_covers.got.connect(_got_cover)
@@ -448,11 +450,33 @@ func _use_library() -> void:
 
 func _got_cover(g: Game) -> void:
 	_art.forget(g)
-	if g in games:
+	# After another look at the library these are other objects.
+	var now := _find_game(g.key()) if g.store != "romm" else null
+	if now and now != g:
+		for part: String in ["cover", "square", "hero", "logo"]:
+			if g.get(part) != "":
+				now.set(part, g.get(part))
+	if now and now in games:
+		_grid.refresh(now)
+	elif g in games:
 		_grid.refresh(g)
 	for l in _layers:
 		if l is RomPage:
 			l.refresh_game(g)
+	_lists.refresh_game(g)
+
+
+## The long lists of games, and what is done for many of them at once.
+func _set_up_lists() -> void:
+	add_child(_lists)
+	_lists.open_layer = _open
+	_lists.open_game = _open_game_menu.bind(false)
+	_lists.show_hints = _show_focus
+	_lists.store_games = func() -> Array[Game]: return _shown_games
+	_lists.set_up(_activity, _covers, _sgdb, _feed.batch, _open_menu_of, func() -> void: _drop(_layers[-1]), _open_accounts, _romm_menus.folder, _web)
+	_lists.runs.dressed = _got_cover
+	_lists.runs.changed.connect(_refresh_menu)
+	_lists.retro.answered.connect(func(how: String) -> void: _feed.trouble.key("retro", how))
 
 
 ## The list of the server and the games here often change together: once is
@@ -1255,7 +1279,7 @@ func _layers_changed() -> void:
 		_banner.stop_video()
 	_grid.visible = not covered
 	_place_pill()
-	_pad.writing = not _layers.is_empty() and (_layers[-1] is SearchLayer or _layers[-1] is ArtSearch)
+	_pad.writing = not _layers.is_empty() and (_layers[-1] is SearchLayer or _layers[-1] is ArtSearch or _layers[-1] is ListSearch)
 	_show_focus()
 
 
@@ -1363,6 +1387,8 @@ func _settings_tools() -> SettingsTools:
 		_photos.now = {}
 		_use_sources()
 	t.accounts = _open_accounts
+	t.lists = _lists.open
+	t.store_games = func() -> int: return _shown_games.size()
 	t.activity = _open_activity
 	t.activity_words = _activity.summary
 	return t
@@ -1452,8 +1478,10 @@ func _open_accounts(on := "") -> void:
 			else:
 				_romm_download.clear()
 				_romm.forget()
-		elif not Accounts.has("retro"):
-			_retro.forget())
+		else:
+			_lists.retro.forget()
+			if not Accounts.has("retro"):
+				_retro.forget())
 	_open(a)
 
 

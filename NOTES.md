@@ -342,6 +342,18 @@ Installed from Flathub, with free programs and button presses sent through Input
 - **Proved in Dolphin 2612 (Flatpak)** with a small Wii program of our own that says what it receives: all 24 presses with each kind, compared with the table by a script, with changed buttons, with rumble, with fast forward, and with several held at once. A state saved with one kind and loaded with another keeps the kind of this start. The same on Windows, started from its tile in Uchii, with Dolphin 2612 and a simulated Xbox controller in the virtual machine. Not tried: commercial games, the Legion Go, and a controller of another kind on Windows.
 - A Wii program from the newest libogc sees no Nunchuk in Dolphin, one from devkitPPC's image of February 2024 does.
 
+## The long lists of games (`app/src/lists`)
+
+Built on 31 December 2026: ROMs on the device, games on the RomM server and store games, three times the same page.
+
+- `games_page.gd` moves and draws, and knows nothing about where games are from. A `GameShelf` gives it groups, games, filters and what a row says (`ListRow`). `rom_shelf.gd`, `server_shelf.gd` and `store_shelf.gd` are the three. A list of save files would be a fourth.
+- `long_list.gd` has nodes only for the rows in sight, and asks for a row's words when it comes into sight. So nothing slow may happen in `row()`. File sizes come from a worker (`rom_facts.gd`), and so does the order of the server's games. `GameSearch.learn` takes titles apart on a worker, as that was what made a search slow.
+- **There are no tick boxes.** What is done for many games is about exactly the games in the list now, and the menu's title says how many. Nothing there removes games.
+- **Covers for many** (`cover_run.gd`): libretro, then the store, then SteamGridDB for what is still missing. "Again" only means pictures Uchii fetched: libretro's own file, `auto.*` from SteamGridDB, and store art in `user://art`. The old file stays until the next is written. After a day the names on libretro's server are asked for again, not after a month, when the player asks.
+- **Many downloads** (`download_batch.gd`) are one line in Activity and one message at the end. While they arrive, Uchii looks for games at most every 5 seconds. More than 3 that still wait at the start are a batch as well.
+- **Achievements of ROMs** (`retro_games.gd`) are found by name, not by the hash of the file, and the page says so. The version may be another one than RetroAchievements knows. The list of a system is asked for when it is opened, and kept for a month.
+- Measured on Jordane's PC, with 3000 ROMs and 5760 server games: 27 ms and 119 ms until the list shows, and at most 43 ms for one frame while scrolling. Not measured on a handheld.
+
 ## Games from a RomM server (`app/src/romm`)
 
 The plan, its rules and what real servers do: [docs/romm-plan.md](docs/romm-plan.md). Built on 30 December 2026.

@@ -179,7 +179,7 @@ func groups() -> void:
 	var library := RomLibrary.new()
 	var menus := RomMenus.new(library, FlatpakInstall.new(), Callable(), Callable(), Callable())
 	var emulated := EmulatedSettings.new(tools, library, menus)
-	t.eq([emulated.needs(), emulated.rows()[0].id, _find(emulated.rows(), "server")], [0, "roms", null], "nothing to ask, no server")
+	t.eq([emulated.needs(), emulated.rows()[0].id, _find(emulated.rows(), "server")], [0, "mine", null], "nothing to ask, no server")
 	library.unclear = {"/x/one": ["a"], "/x/two": ["b"]}
 	t.eq([emulated.needs(), emulated.rows()[0].id, emulated.rows()[0].needs], [2, "ask", 2], "folders nobody knows come first")
 	library.free()
