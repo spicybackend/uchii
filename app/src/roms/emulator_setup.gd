@@ -30,6 +30,8 @@ class Start:
 	var fast := {}
 	## The button all shortcuts are held with, "" when all are off.
 	var hold := ""
+	## The buttons that save and load together with it.
+	var states: Array = []
 	## And how fast, see FastSpeed.
 	var speed := FastSpeed.FASTEST
 	## The state to start with, see RomResume, or -1.
@@ -189,8 +191,11 @@ static func _dolphin(s: Start) -> PackedStringArray:
 			if EmulatorFiles.read(hotkeys, "Hotkeys", key) not in [null, was[key]]:
 				all.erase(key)
 		EmulatorFiles.ini(hotkeys, {}, {"Hotkeys": all})
-	if SpeedUp.is_due(s.dir, s.fast):
-		EmulatorFiles.ini(hotkeys, {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": SpeedUp.dolphin(s.fast, s.pad)})
+	var now: Variant = EmulatorFiles.read(hotkeys, "Hotkeys", SpeedUp.DOLPHIN_FAST)
+	# Without fast forward a key the player set for it stays.
+	var is_theirs: bool = s.fast.is_empty() and now != null and not now.begins_with(SpeedUp.dolphin({}, "")[SpeedUp.DOLPHIN_FAST])
+	if not is_theirs and SpeedUp.is_due(s.dir, s.fast if s.hold == "" else {"with": s.hold}):
+		EmulatorFiles.ini(hotkeys, {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": SpeedUp.dolphin(s.fast, s.pad, s.hold, s.states)})
 	return PackedStringArray(["-u", user, "-b"]) + controller + PackedStringArray(["-e", s.rom])
 
 

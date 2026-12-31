@@ -97,8 +97,8 @@ func _about_state(what: String) -> String:
 	var out := "Uses the save slot that the quick settings show over a game."
 	if what == "load":
 		out += " It does not ask first, so what you did since you saved is gone."
-	if c.with != "right" and c[what] != "":
-		out += " Some games react to these buttons too."
+	if c[what] != "":
+		out += " " + Shortcuts.also_hears(c.with, c[what], hold_names())
 	return out
 
 

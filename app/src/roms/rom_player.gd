@@ -212,6 +212,7 @@ func _launch(with_state := true) -> void:
 		s.display.erase("pixels")
 	keys = Shortcuts.here(shortcuts.call(), _choice)
 	s.hold = keys.with
+	s.states = Shortcuts.states(keys)
 	s.fast = keys.fast
 	_loaded = false
 	s.speed = FastSpeed.chosen()

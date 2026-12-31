@@ -39,8 +39,9 @@ You can do the same without opening the quick settings. Hold the button that ope
 It always uses the slot that the quick settings show, and the emulator says on screen what it did. It works in RetroArch, Dolphin, melonDS and PCSX2. PCSX2 has a slot of its own, which you choose in its menu; at first it is slot 1.
 
 - **On a handheld where the quick settings open over games** it is on from the start.
-- **With View or Menu as the button to hold** it is off at first, because the game sees those presses too. Turn it on in **Settings > Controls > Shortcuts in emulated games**, under **Save state** and **Load state**.
-- **RetroArch** saves or loads when you let go of the button you hold. Until then it keeps the other buttons from the game. In the other emulators it happens at once, and the game notices the X or Y too.
+- **With View or Menu as the button to hold** it is off at first, because View and Menu are buttons of the game as well, and it reacts to them. Turn it on in **Settings > Controls > Shortcuts in emulated games**, under **Save state** and **Load state**.
+- **RetroArch** saves or loads when you let go of the button you hold. In the other emulators it happens at once.
+- **The game does not react to the X or Y** in RetroArch and Dolphin, as long as you hold the first button. Hold the first button a moment before you press the other, and let go of X or Y first: the game gets a button that is still down after that. In PCSX2 and melonDS the game reacts to them too, because these emulators cannot hold a button back.
 - Presses within a second count once, and nothing happens while the last one is still going on.
 
 ### Loaded or saved by mistake?
@@ -121,7 +122,7 @@ Steam shows the achievements of its own games by itself. Uchii cannot change tha
 
 ## Fast forward
 
-Hold the button that opens [quick settings over a game](/docs/quick-settings/#over-a-game) and press **RT** to speed a game up. Let go, and it runs as usual again. A short press of that button alone still opens the quick settings.
+Hold the button that opens [quick settings over a game](/docs/quick-settings/#over-a-game) and press **RT** to speed a game up. Let go, and it runs as usual again. A short press of that button alone still opens the quick settings. RetroArch, Dolphin and PPSSPP keep the second button from the game meanwhile, if you let go of it first. In PCSX2 the game reacts to it too.
 
 | Where you play | Hold | And press |
 |---|---|---|

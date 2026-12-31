@@ -111,9 +111,11 @@ static func is_due(dir: String, c: Dictionary) -> bool:
 
 
 ## `hold`: the button to hold, also when only Uchii's own shortcuts use it.
-## While it is down RetroArch keeps all buttons from the game.
+## While it is down RetroArch keeps all buttons from the game. It waits some
+## pictures before that, so that the held button itself still works in the game.
+## A game never sees the one beside the screen, so there it need not wait.
 static func retroarch(c: Dictionary, hold: String) -> Dictionary:
-	var out := {"input_enable_hotkey": "nul", "input_enable_hotkey_btn": "nul", "input_hotkey_device_merge": "false"}
+	var out := {"input_enable_hotkey": "nul", "input_enable_hotkey_btn": "nul", "input_hotkey_device_merge": "false", "input_hotkey_block_delay": "0" if hold == "right" else "5"}
 	for how: String in ["hold", "toggle"]:
 		for kind: String in ["btn", "axis"]:
 			out["input_%s_fast_forward_%s" % [how, kind]] = "nul"
@@ -212,20 +214,28 @@ static func dolphin_names(value: String, xinput: bool) -> String:
 	return value
 
 
-## `pad`: what Dolphin calls the controller.
-static func dolphin(c: Dictionary, pad: String) -> Dictionary:
-	var tab := "TAB" if WindowsEmulators.is_here() else "Tab"
-	var keys := tab
-	if not c.is_empty() and pad != "":
+## `pad`: what Dolphin calls the controller. `hold`: see `retroarch`. `quiet`:
+## the buttons that Uchii itself listens to while that one is held.
+##
+## "@(A+B)" also keeps B from the game as long as A is down. For the quiet ones
+## that is all it should do, so they are here too, and "& 0" makes them nothing
+## for the speed. That way no other key of Dolphin's is needed for them.
+static func dolphin(c: Dictionary, pad: String, hold := "", quiet: Array = []) -> Dictionary:
+	var keys := "TAB" if WindowsEmulators.is_here() else "Tab"
+	if pad != "":
 		var on := func(button: String) -> String: return dolphin_here("`%s:%s`" % [dolphin_pad(pad), DOLPHIN[button]], pad)
-		var both := "(%s & %s)" % ["Pause" if c.with == "right" else on.call(c.with), on.call(c.button)]
-		keys = tab + " | " + (both if c.how == "hold" else "toggle%s" % both)
-	return {"Emulation Speed/Disable Emulation Speed Limit": keys}
+		var both := func(with: String, button: String) -> String: return "@(%s+%s)" % ["Pause" if with == "right" else on.call(with), on.call(button)]
+		if not c.is_empty():
+			keys += " | " + (both.call(c.with, c.button) if c.how == "hold" else "toggle(%s)" % both.call(c.with, c.button))
+		for button: String in quiet if hold != "" else []:
+			keys += " | (%s & 0)" % both.call(hold, button)
+	return {DOLPHIN_FAST: keys}
 
 
 ## What it calls the keyboard.
 const DOLPHIN_LINUX := "XInput2/0/Virtual core pointer"
 const DOLPHIN_WINDOWS := "DInput/0/Keyboard Mouse"
+const DOLPHIN_FAST := "Emulation Speed/Disable Emulation Speed Limit"
 const DOLPHIN_UNDO := "Other State Hotkeys/Undo Load State"
 
 

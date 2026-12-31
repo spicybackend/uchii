@@ -135,10 +135,13 @@ func page() -> void:
 	p.open()
 	t.eq(opened[-1][2].ends_with("Save and load: RetroArch, Dolphin, melonDS and PCSX2."), true, "it says where states work")
 	p.picked("save")
+	t.eq(opened[-1][2].contains("reacts"), false, "nothing about the game while it is off")
 	t.eq([opened[-1][0], opened[-1][1].size()], ["Save state", 1], "off, there are no buttons to set")
 	p.state_picked("on", "save")
 	t.eq([p.rows()[2][3], p.state_rows("save").size(), p.rows()[-1][0]], ["View + X", 2, "usual"], "turned on")
-	t.eq(p._about_state("save").contains("Some games react"), true, "and a word about the game")
+	t.eq(p._about_state("save").ends_with("The game reacts to View too, and in PCSX2 and melonDS also to X."), true, "and a word about what the game gets")
+	t.eq(Shortcuts.also_hears("right", "y", {}), "In PCSX2 and melonDS the game reacts to Y too.", "less with the button a game never sees")
+	t.eq(Shortcuts.LETS_THROUGH.all(func(id: String) -> bool: return InGame.ALL[id].has("save")), true, "only emulators where it can happen")
 	p.state_picked("on", "save")
 	t.eq(p.rows()[2][3], "Off", "and off")
 	p.fast_picked("how")
@@ -182,6 +185,13 @@ func settings_files() -> void:
 	var off := SpeedUp.retroarch({}, "right")
 	t.eq([off.input_enable_hotkey, off.input_hold_fast_forward_axis], ["pause", "nul"], "RetroArch keeps the buttons from the game without fast forward too")
 	t.eq(SpeedUp.retroarch({}, "").input_enable_hotkey, "nul", "and leaves them alone when all are off")
+	t.eq(["right", "view", "menu", ""].map(func(hold: String) -> String: return SpeedUp.retroarch({}, hold).input_hotkey_block_delay), ["0", "5", "5", "5"], "from the first picture on, unless the held button is the game's too")
+	var tab := "TAB" if WindowsEmulators.is_here() else "Tab"
+	var fast := {"how": "hold", "with": "right", "button": "rt"}
+	t.eq(SpeedUp.dolphin(fast, "Pad", "right", ["x", "y"]).values(), [tab + " | @(Pause+`SDL/0/Pad:Trigger R`) | (@(Pause+`SDL/0/Pad:Button W`) & 0) | (@(Pause+`SDL/0/Pad:Button N`) & 0)"], "Dolphin keeps all of them from the game")
+	t.eq(SpeedUp.dolphin({}, "Pad", "view", ["lb"]).values(), [tab + " | (@(`SDL/0/Pad:Back`+`SDL/0/Pad:Shoulder L`) & 0)"], "without fast forward too")
+	t.eq(SpeedUp.dolphin({}, "Pad", "", []).values(), [tab], "and none when all are off")
+	t.eq(Shortcuts.states({"with": "right", "fast": fast, "save": "", "load": "y"}), ["y"], "only those that are on")
 	t.eq([InGame.keys("dolphin", "undo", 4), InGame.keys("melonds", "undo", 1)], [[96], [96]], "undo has one key, whatever the slot")
 	t.eq(SpeedUp.dolphin_first()[SpeedUp.DOLPHIN_UNDO], "F12", "and Dolphin knows it")
 	var s := EmulatorSetup.Start.new()
@@ -196,6 +206,21 @@ func settings_files() -> void:
 	EmulatorFiles.ini(file, {}, {"Hotkeys": {SpeedUp.DOLPHIN_UNDO: "F11"}})
 	EmulatorSetup.arguments("dolphin", s)
 	t.eq(EmulatorFiles.read(file, "Hotkeys", SpeedUp.DOLPHIN_UNDO), "F11", "but not over the player's own")
+	const SPEED := SpeedUp.DOLPHIN_FAST
+	s.pad = "Pad"
+	s.hold = "right"
+	s.states = ["x"]
+	EmulatorSetup.arguments("dolphin", s)
+	t.eq(str(EmulatorFiles.read(file, "Hotkeys", SPEED)).contains("Button W"), true, "saving stays out of the game without fast forward")
+	s.hold = ""
+	s.states = []
+	EmulatorSetup.arguments("dolphin", s)
+	t.eq(str(EmulatorFiles.read(file, "Hotkeys", SPEED)).contains("Pad"), false, "and is taken out when all are off")
+	EmulatorFiles.ini(file, {}, {"Hotkeys": {SPEED: "F7"}})
+	s.hold = "right"
+	s.states = ["x"]
+	EmulatorSetup.arguments("dolphin", s)
+	t.eq(EmulatorFiles.read(file, "Hotkeys", SPEED), "F7", "a key of the player's own stays")
 
 
 ## The state that is replaced stays, one step back.

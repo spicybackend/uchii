@@ -256,7 +256,7 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
   - With `files.late` it is about a time whose end Uchii did not see. It comes after the first look for ROMs, or when that game starts again.
   - The paths can change with the next start of the same game, so read them soon, or copy them.
 - **Fast forward by button** (`speed_up.gd`): each emulator watches for the two buttons itself, with Xbox 360 numbers.
-  - InputPlumber maps one button at a time, so the right button beside the screen sends its D-Bus signal and also holds down Pause (map "Uchii combo"). The emulators combine that key with a controller button. Uchii opens its panel only after a short press without another button of a shortcut.
+  - InputPlumber maps one button at a time, so the right button beside the screen sends its D-Bus signal and also holds down Pause (map "Uchii combo"). These are two mappings of the same button. In one mapping InputPlumber 0.86.1 takes them for a chord: Pause goes down 80 ms after the signal and up 160 ms after the button. Measured with the real one in the virtual machine: 80 ms before, 1 ms now. The emulators combine that key with a controller button. Uchii opens its panel only after a short press without another button of a shortcut.
   - For that it has to see the controller behind the game, which is off otherwise (`Input.ignore_joypad_on_unfocused_application`). `Pad.keys_only` keeps the menus still meanwhile.
   - PCSX2, PPSSPP and Dolphin do not add their own shortcuts to a file that has some, so all of them are written for a new one.
   - Tried on the PC, all but PCSX2, where saving and loading by button was tried on a Legion Go. The map with two targets was not tried on a Legion Go yet.
@@ -272,11 +272,34 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
   - If both buttons came since the last look, only saving counts: Y may have been meant for the game.
   - RetroArch takes the held button as its "hotkey". After five pictures it keeps all buttons from the game, and reads no commands either, until it is let go. So Uchii waits for that too (`RomPlayer.hears_later`). Raising `input_hotkey_block_delay` would make it save at once, but then games get RT while they fast forward.
   - From the press to the finished file, on the PC: RetroArch 90 to 190 ms with a usual hand, 80 ms after letting go; melonDS 170 to 210 ms, Dolphin 250 ms.
-  - The game sees nothing of X in RetroArch if the first button was down for 0.1 s before, else for one to three pictures. Whatever is still held after that one is let go is the game's again. In Dolphin, melonDS and PCSX2 the game sees X and Y each time.
+  - Which of the buttons the game sees: next point.
   - What gets lost by accident: RetroArch, Dolphin and melonDS remember in memory where the player was before a load. F12 undoes it in the last two (**Undo load**), RetroArch has no command for it, only its menu. Loading an empty slot in Dolphin overwrites that memory. The state that is replaced is copied to `saves/<system>/replaced` (`state_before.gd`), or kept by Dolphin and PCSX2 themselves.
   - The words on screen are the emulator's own and name the slot. melonDS says nothing about an empty one.
   - Keys go to the window in front, so Uchii asks the X server whose that is (`XWindows.front`).
   - Tried with PCSX2 on a Legion Go in Game Mode, with a real game (30 December 2026), and on the PC. Its slot 1 is the first; it shows no slot in the quick settings, as it keeps its own.
+- **The second button stays out of the game** (Jordane, 1 January 2027: "Can we make it so the shortcut key, or when shortcuts are detected, the inputs don't go through to the emulator?"). Each emulator does it itself:
+  - **RetroArch** keeps all buttons back while its hotkey is held, but only after `input_hotkey_block_delay` pictures, 5 by itself. With the quick settings button that is 0. With View or Menu it stays 5: those are the game's own, and with 0 a game would never get them again.
+  - **Dolphin:** `@(A+B)` in a hotkey also keeps B from the emulated controllers while A is down; `(A & B)` does not. Uchii itself does the saving and loading, so X and Y stand in the hotkey for the speed as `(@(A+X) & 0)`: they are kept back and do nothing there. So no other hotkey is needed, and none of the player's is touched.
+  - **PPSSPP 2.0.2** does it by itself for two buttons that are mapped together. Older versions may not.
+  - **PCSX2 2.8.2 and melonDS 1.1** have nothing for it, see below.
+  - Whatever is still down when the held button is let go is the game's from then on, in all of them.
+  - RetroArch looks at the buttons once for each picture. If both come within the same picture (17 ms), the game gets the second one for that picture.
+  - Measured on 1 January 2027 with test games that log every button they get, a made-up controller and the stand-in for InputPlumber. How many of 30 presses (10 each of RT, X and Y) the game saw, 0.7.0 first, then now:
+
+    | Held | Emulator | Held 0.12 to 0.25 s before | Both within 0.025 s |
+    |---|---|---|---|
+    | Quick settings | RetroArch 1.22.2 | 0, 0 | 30, 10 (for one picture) |
+    | Quick settings | Dolphin 2612 | 30, 0 | 30, 1 (for one picture) |
+    | View | RetroArch | 0, 0 | 30, 30 |
+    | View | Dolphin | 30, 0 | 30, 0 (up to 3 in other rounds) |
+
+    PPSSPP 2.0.2, only fast forward: 0 of 10 each, before and now. When the held button was let go first, the game saw the second one nearly every time, in all of them, before and now. RetroArch's own keys on the keyboard do the same with 0 pictures as with 5.
+  - **Open:** Dolphin ended by itself in 2 of 4 rounds with View and the new hotkeys, at the moment of a load (load 8 and load 30 of a round). No core dump, no message. In 5 rounds of 0.7.0 with 150 loads it did not, nor in the other rounds now. That is 2 in 176 loads against 0 in 150: too few to say whether it is new.
+  - **Not for PCSX2 and melonDS, on purpose.** InputPlumber can send all input to D-Bus instead of the game (`InterceptMode`). Tried with the real 0.86.1 in the virtual machine, and left out, as input could stay cut off:
+    - It stays cut off until some program ends it: also after the controller was away and came back, and after InputPlumber's steps for sleep and waking. If the button is let go meanwhile, nobody hears of it. That looks the same as a player who fast forwards for a minute, so a time limit would be either too long or too short.
+    - The button that starts it by itself (`SetInterceptActivation`) can be set but not read. Bazzite's OpenGamepadUI sets it to Guide and B for its own menu, and we could not put that back.
+    - Without that, Uchii would start it on the signal, 8 to 14 ms later there. But OpenGamepadUI listens to the same D-Bus events. By its source it takes the stick, A, B, LB and RB there as meant for its own menu, also while that is hidden. Not tried.
+    - PCSX2 would no longer hear its own two buttons for fast forward. Uchii would have to hold down a key for it, and that would stay down if Uchii was killed.
   - **L and R in PPSSPP on Linux:** its controller code sends 193 and 192 for them, its own settings wait for 194 and 195 (2.0.2). So `PPSSPP_FIRST` has both, and a file with only the wrong ones is put right at a start.
 - **Covers** (`rom_covers.gd`): libretro's list of names for a system is fetched once a month and compared without spelling, so other regions and older names are found.
 - **Art for systems**: SteamGridDB has a page for each machine; `RomSystems.ART` holds their numbers, as a search by name finds games instead.
