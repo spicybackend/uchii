@@ -5,13 +5,13 @@ Get(pg, (n, c) => { if (c.depth === 1) { c.skipChildren(); Delete(n.id); } });
 const at = (i) => [(i % 3) * 1360, Math.floor(i / 3) * 900];
 const ids = {};
 const turn = (icon, text, value, on) => ({ icon, text, value, on, kind: "turn" });
-const reset = { icon: "arrow-counter-clockwise", text: "Back to the usual picture" };
+const reset = { icon: "arrow-counter-clockwise", text: "Back to the usual settings" };
 const forAll = (v) => turn("stack", "Use for", v || "This game");
 const menu = (n) => ({ icon: "list", text: n + " menu", value: "All settings", kind: "go" });
 
 { const [x, y] = at(0); const s = P.frame(pg, "1 Quick settings, the new row", x, y, "ollie-outlaws", false); const c = P.card(s, "Quick settings", "82%"); const h = 41;
   P.bar(c, "speaker-high", "Volume", .8, h); P.bar(c, "sun-dim", "Brightness", .58, h); P.line(c);
-  P.line1(c, { icon: "monitor", text: "Picture", value: "3x, scanlines", on: true, kind: "go" }, h);
+  P.line1(c, { icon: "monitor", text: "Display", value: "3x, scanlines", on: true, kind: "go" }, h);
   P.line1(c, { icon: "floppy-disk", text: "Save state" }, h); P.line1(c, { icon: "clock-counter-clockwise", text: "Load state" }, h);
   P.line(c);
   P.line1(c, { icon: "moon-stars", text: "Sleep" }, h); P.line1(c, { icon: "floppy-disk", text: "Save and close" }, h); P.line1(c, { icon: "x-circle", text: "Close without saving" }, h);
@@ -28,18 +28,18 @@ const pages = [
 ];
 pages.forEach((q, i) => { const [x, y] = at(i + 1); ids[q[0]] = P.page(pg, q[1], x, y, q[2]); });
 
-{ const [x, y] = at(8); const s = P.frame(pg, "9 Something waits for a new start", x, y, "the-hush-ward", false, [.46, .98]); const c = P.card(s, "Picture", "RetroArch", true);
+{ const [x, y] = at(8); const s = P.frame(pg, "9 Something waits for a new start", x, y, "the-hush-ward", false, [.46, .98]); const c = P.card(s, "Display", "RetroArch", true);
   P.line1(c, turn("television-simple", "Screen effect", "None"), 52); P.line(c); P.part(c, "From the next start");
   P.line1(c, turn("arrows-out", "Resolution", "4x"), 52); P.line1(c, turn("frame-corners", "Shape", "As the console"), 52);
   P.line1(c, { icon: "arrows-clockwise", text: "Save and start again now", on: true }, 52); P.line(c); P.line1(c, forAll(), 52); P.line1(c, reset, 52);
-  P.says(c, "Uchii saves your place, starts the game again with the new picture, and goes on there.");
+  P.says(c, "Uchii saves your place, starts the game again with your changes, and goes on there.");
   P.foot(s, [["B", "Back"], ["A", "Start again"]]); ids["9-start-again"] = s; }
 { const [x, y] = at(9); const s = P.frame(pg, "10 Quick settings, the fullest", x, y, "fuse-fox", false, [.42, .94]); const c = P.card(s, "Quick settings", "82%"); const h = 38;
   P.bar(c, "speaker-high", "Volume", .8, h); P.bar(c, "sun-dim", "Brightness", .58, h); P.line(c);
   P.line1(c, { icon: "stack", text: "Save slot", value: "3", kind: "turn" }, h); P.line1(c, { icon: "floppy-disk", text: "Save state" }, h);
   P.line1(c, { icon: "clock-counter-clockwise", text: "Load state", value: "12 min ago" }, h); P.line1(c, { icon: "fast-forward", text: "Fast forward", value: "Off" }, h);
   P.line1(c, { icon: "arrow-counter-clockwise", text: "Restart game" }, h);
-  P.line1(c, { icon: "monitor", text: "Picture", value: "Old TV", on: true, kind: "go" }, h); P.line(c);
+  P.line1(c, { icon: "monitor", text: "Display", value: "Old TV", on: true, kind: "go" }, h); P.line(c);
   P.line1(c, { icon: "moon-stars", text: "Sleep" }, h); P.line1(c, { icon: "floppy-disk", text: "Save and close" }, h); P.line1(c, { icon: "x-circle", text: "Close without saving" }, h);
   P.foot(s, [["B", "Close"], ["A", "Open"]]); ids["10-fullest"] = s; }
 WriteAsset("names.json", JSON.stringify(ids));

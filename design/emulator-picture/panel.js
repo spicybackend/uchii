@@ -1,4 +1,4 @@
-// Picture page of the quick settings. Sizes are those of quick_panel.gd and layer.gd at 1280x800.
+// Display page of the quick settings. Sizes are those of quick_panel.gd and layer.gd at 1280x800.
 const backdrop = (p, art, x0, x1) => {
   const w = x1 - x0;
   Insert(p, { type: "rectangle", name: "Game", x: 1280, y: 0, width: 1280, height: 800, flipX: true, fill: [{ type: "image", url: "../demo/" + art + ".jpg", mode: "cover", transform: [1 / w, 0, 0, 1, -x0 / w, 0] }] });
@@ -50,7 +50,7 @@ const says = (c, text) => {
 };
 const page = (p, name, x, y, o) => {
   const s = frame(p, name, x, y, o.art, o.dark, o.crop);
-  const c = card(s, "Picture", o.emulator, true);
+  const c = card(s, "Display", o.emulator, true);
   const tall = o.tall || 52;
   if (o.now.length) { o.now.forEach((r) => line1(c, r, tall)); }
   if (o.later && o.later.length) { if (o.now.length) line(c); part(c, "From the next start"); o.later.forEach((r) => line1(c, r, tall)); }
