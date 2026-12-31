@@ -61,7 +61,7 @@ func _row(g: GameShelf.Group) -> PanelContainer:
 		var i := Look.icon(g.icon, 28)
 		i.custom_minimum_size.x = 32
 		line.add_child(i)
-	var number := str(g.count)
+	var number := str(g.count) if g.count != GameShelf.Group.UNKNOWN else ""
 	var font := Look.font(800)
 	var room := size.x - 38 - 32 - 24 - font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	var text := Look.label(g.name if font.get_string_size(g.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x <= room else g.short, 19)

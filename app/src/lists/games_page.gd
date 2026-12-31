@@ -116,8 +116,8 @@ func current() -> Game:
 
 func hints() -> Array:
 	var out := [["page_left", ""], ["page_right", "Other group"]] if _groups.size() > 1 else []
-	if not shown.is_empty():
-		out.append(["options", "All of these"])
+	if shelf.for_all(shown.size()) != "":
+		out.append(["options", shelf.for_all(shown.size())])
 	out.append(["back", "Clear search" if text != "" else "Back" if _inside else "Close"])
 	if not _inside and not shown.is_empty():
 		out.append(["accept", "Choose"])
@@ -167,7 +167,7 @@ func press(action: String) -> void:
 			elif current():
 				chosen.emit(current())
 		"options":
-			if not shown.is_empty():
+			if shelf.for_all(shown.size()) != "":
 				all_chosen.emit(shown.duplicate())
 		"search": _open_search(text)
 		"smaller": _next_filter()

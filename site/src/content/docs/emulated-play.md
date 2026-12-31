@@ -87,6 +87,19 @@ A game in RetroArch or PCSX2 starts at the state you saved last from the quick s
 - It does not work for Dreamcast, Mega CD and Saturn, where games can share one save. There you can still load it by hand.
 - In the hardcore mode of RetroAchievements no state can be loaded, so every game starts as usual, and closing one has only the one row.
 
+## See all your saves
+
+**Settings > Emulated games > Your saves** lists every game that has something saved, by system, and when that was. Search in it, or open a game to see:
+
+- **On this device**: the save the game made itself, when that was, and how large it is.
+- **Where you closed it**: the place Uchii kept when you closed the game.
+- **Save states**: the slots you used.
+- **Earlier saves**: copies from before another save took their place. You can go back to one.
+
+The list only shows what there is, and changes nothing. If you [keep your saves on your RomM server](/docs/romm/#see-how-your-saves-stand), the list also shows what is there.
+
+Some emulators keep the saves of all their games together, on a memory card or in one folder, so Uchii cannot tell which game has one. That is so for PlayStation 2, PSP, GameCube, Wii, Wii U, 3DS, Dreamcast, Mega CD, Saturn, Neo Geo and arcade games. Their system says so in the list, and only a place or a slot that Uchii knows shows up there. With **Your own** settings for an emulator, Uchii does not know where its saves are.
+
 ## Achievements
 
 RetroArch, PCSX2, PPSSPP and Dolphin can unlock [RetroAchievements](https://retroachievements.org) in your emulated games, and show it over the game. You sign in once, in each emulator itself. **Settings > Achievements** shows which ones are signed in, and choosing one shows how, step by step.

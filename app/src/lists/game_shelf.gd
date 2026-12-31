@@ -16,6 +16,9 @@ const BY_SIZE := "size"
 
 
 class Group:
+	## There is something in it, but nobody can say how much.
+	const UNKNOWN := -1
+
 	var id := ""
 	var name := ""
 	## Where there is no room for the name.
@@ -90,6 +93,12 @@ func size_of(_g: Game) -> int:
 
 func row(_g: Game, _group: String) -> ListRow:
 	return ListRow.new()
+
+
+## What the button for all games in the list is called, with so many in it, or ""
+## when there is nothing to do.
+func for_all(shown: int) -> String:
+	return "All of these" if shown > 0 else ""
 
 
 ## For the bottom of the page, while the player is on a group.

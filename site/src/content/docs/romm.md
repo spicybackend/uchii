@@ -250,6 +250,26 @@ If you connected your server before, Uchii asks you to do that once more, becaus
 - **Save states too** sends the state you saved last from the quick settings. With **Start at your last saved state** you go on right where you were. A state only fits the same core, so choose the same one on both devices under **Start with**.
 - **Send and fetch now** does all games at once. Use it before you leave home.
 
+### See how your saves stand
+
+**Your saves**, in the same place and in **Settings > Emulated games**, lists every game with a save, here or on your server. Uchii asks your server when you open it. The list only shows how things stand, and changes nothing.
+
+| The list says | What it means |
+|---|---|
+| **The same on both** | Nothing to do |
+| **Newer on your server** | Uchii fetches it before the game starts |
+| **Newer here** | It goes to your server after you play |
+| **Waits to be sent** | It goes when your server can be reached |
+| **Two saves to choose from** | You played on both. Open the game to choose one |
+| **Only here** | Your server has none. It goes there after you play |
+| **Only on your server** | From another device. The game itself may not be here either |
+| **Not kept on your server** | Open the game to see why |
+| **On both last time**, **Changed here since**, **Not checked yet** | Your server has not answered, so this is only what Uchii remembers |
+
+- **Show** narrows the list down to one of these.
+- Open a game to see when and how large each save is, and which device it is from.
+- **All saves > Look at all saves now** sends and fetches what is newer for every game, the same as **Send and fetch now**.
+
 ### When you played on both
 
 If both devices went on without the server in between, Uchii asks which save you want before the game starts, with the device and the time of each. **The other one is kept**, on your device and on your server.

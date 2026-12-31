@@ -1,9 +1,9 @@
 class_name GameLists
 extends Node
-## The three long lists of games: the ROMs on this device, the games on the
-## player's RomM server, and those of the stores. It opens their page, keeps it
-## up to date and runs what is done for many games at once. main.gd opens its
-## layers.
+## The long lists of games: the ROMs on this device, the games on the player's
+## RomM server, those of the stores, and what is saved. It opens their page,
+## keeps it up to date and runs what is done for many games at once. main.gd
+## opens its layers.
 
 ## Opens any other layer, and the menu of a game.
 var open_layer := Callable()
@@ -12,6 +12,10 @@ var open_game := Callable()
 var show_hints := func() -> void: pass
 ## The games of the stores the player does not hide.
 var store_games := func() -> Array[Game]: return []
+
+## For the list of saves.
+var saves: RommSaves
+var saves_menus: SavesMenus
 
 var retro := RetroGames.new()
 var runs: CoverRun
@@ -24,6 +28,9 @@ var _download: RommDownload
 var _art: Art
 var _page: GamesPage
 var _store_art := ArtDownload.new()
+## Opens a menu, see BulkActions.
+var _menu: Callable
+var _details: SaveDetails
 
 
 func _init(roms: RomLibrary, romm: RommLibrary, romm_covers: RommCovers, download: RommDownload, art: Art) -> void:
@@ -42,6 +49,7 @@ func _init(roms: RomLibrary, romm: RommLibrary, romm_covers: RommCovers, downloa
 ## What it needs to do something for many games at once.
 func set_up(activity: Activity, covers: RomCovers, grid: SteamGrid, batch: DownloadBatch, menu: Callable, close: Callable, account: Callable, folder: Callable, web: Web) -> void:
 	retro.web = web
+	_menu = menu
 	# Nothing is fetched while a game runs.
 	_store_art.is_paused = func() -> bool: return activity.quiet
 	grid.is_paused = _store_art.is_paused
@@ -55,16 +63,23 @@ func page() -> GamesPage:
 	return _page if is_instance_valid(_page) and not _page.is_queued_for_deletion() else null
 
 
-## `kind`: "roms", "server" or "stores".
+## `kind`: "roms", "server", "saves" or "stores".
 func open(kind: String) -> void:
 	var shelf: GameShelf
 	match kind:
 		"roms": shelf = RomShelf.new(_roms, _romm, retro)
 		"server": shelf = ServerShelf.new(_romm, _roms, _download)
+		"saves":
+			shelf = SavedShelf.new(_roms, _romm, saves, self)
+			_details = SaveDetails.new(shelf, saves_menus, _menu, open_game)
 		_: shelf = StoreShelf.new(store_games)
 	_page = GamesPage.new(shelf, _art)
 	_page.chosen.connect(_chosen)
-	_page.all_chosen.connect(func(games: Array[Game]) -> void: bulk.open(shelf, games))
+	_page.all_chosen.connect(func(games: Array[Game]) -> void:
+		if shelf is SavedShelf:
+			saves_menus.all()
+		else:
+			bulk.open(shelf, games))
 	_page.opens.connect(open_layer)
 	_page.moved_on.connect(show_hints)
 	_page.seen.connect(func(games: Array) -> void:
@@ -75,6 +90,9 @@ func open(kind: String) -> void:
 
 ## A game of the server that is here has the menu of the one here.
 func _chosen(g: Game) -> void:
+	if _page.shelf is SavedShelf:
+		_details.open(g)
+		return
 	var here: Game = (_page.shelf as ServerShelf).local(g) if _page.shelf is ServerShelf else null
 	open_game.call(here if here else g)
 

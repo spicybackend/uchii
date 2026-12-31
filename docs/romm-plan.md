@@ -126,6 +126,8 @@ It asks before a game starts, with a few seconds of patience, and sends after it
 8. A state that is too large for the server, or for what stands in front of it, stays here, and the save goes without it.
 9. What is wrong with one game never holds up the others: it is told once, and the round goes on.
 
+**Your saves** in the settings shows how each game stands by the same table, without doing any of it: see "The list of saves" in [NOTES.md](../NOTES.md).
+
 ### Which games
 
 Games on the device that RomM knows, by the same match as for the cloud mark (system, name, size), started in RetroArch with Uchii's settings.

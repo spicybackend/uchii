@@ -33,6 +33,8 @@ var _close: Callable
 var _again: Callable
 ## Opens the account of the server.
 var connect_again := Callable()
+## Opens the list of all saves.
+var open_list := Callable()
 ## How turning it on went.
 var _how := ""
 
@@ -80,7 +82,21 @@ func rows() -> Array[SettingRow]:
 	if _saves.state != "":
 		now.says = RommWords.long(_saves.state)
 	out.append(now)
+	out.append(SettingRow.page("saves_list", "list", "Your saves", "", open_list, "What each game saved, here and on your server, and whether both are the same."))
 	return out
+
+
+## For every game at once, from the list of saves.
+func all() -> void:
+	_menu.call("All saves", func() -> Array: return [["now", "arrows-clockwise", "Look at all saves now", last(), {"below": "Sends and fetches what is newer"}]], func(_id: String) -> void:
+		_close.call()
+		_saves.look_at_all()
+	, false, "This is for every game, not only those in the list. " + NOW)
+
+
+## Shows the menu on top again.
+func refresh() -> void:
+	_again.call()
 
 
 func last() -> String:
@@ -181,6 +197,11 @@ func note(g: Game) -> String:
 	if n.waits:
 		return "It goes to your server when that can be reached."
 	return "Your server has it." if n.id > 0 else "It goes to your server after you play."
+
+
+## What a row of `of` does, for another menu that has it too.
+func pick(id: String, g: Game) -> void:
+	_picked(id, g)
 
 
 func _picked(id: String, g: Game) -> void:

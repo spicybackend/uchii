@@ -28,6 +28,7 @@ func rows() -> Array[SettingRow]:
 		ask.needs = needs()
 		out.append(ask)
 	out.append(SettingRow.page("mine", "disc", "Your games", GameSettings.count(_library.roms.size()), func() -> void: _tools.lists.call("roms"), "All of them in a list, with their covers, size, play time and achievements."))
+	out.append(SettingRow.page("saves", "floppy-disk", "Your saves", "", func() -> void: _tools.lists.call("saves"), "What each game saved, on this device and on your RomM server." if Accounts.has("romm") and Prefs.read(RommSaves.KEEP) else "What each game saved on this device, and when."))
 	out.append(SettingRow.page("roms", "folder", "ROM folders", RomMenus.count(RomPlaces.games().size(), "folder"), _menus.folders.bind("roms"), "Where Uchii looks for games. It never changes your own files."))
 	var answers := RomAnswers.all().size()
 	if answers > 0:
