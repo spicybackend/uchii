@@ -388,7 +388,8 @@ Built on 31 December 2026: **Your saves**, one row for each game with something 
 - Only one question goes out for each picture, and the list is drawn anew at most every 0.15 seconds. A fast server otherwise kept the main thread busy for 2 seconds, as each answer came in before the last one was worked through.
 - **Whose save it is.** RetroArch names saves after the game, but for the systems that `SaveUnit.ENDS` leaves out. melonDS does so too. PCSX2's slots are named after the disc, which is known once Uchii has kept a place for the game. The others keep all games together: such a system has a group without a number, and says so there.
 - When both are the same and the save came from another device, the row shows the time of that device, as the file here only has the time it was fetched.
-- Measured on Jordane's PC, with 3000 ROMs, 500 of them with a save and 300 of those with a state of 2 MB, and 5760 server games: about 0.2 seconds until the list shows, under 2 seconds until all is compared, and at most 77 ms for one frame. Not measured on a handheld, and not tried with a real RomM server.
+- Measured on Jordane's PC, with 3000 ROMs, 500 of them with a save and 300 of those with a state of 2 MB, and 5760 server games: about 0.2 seconds until the list shows, under 2 seconds until all is compared, and at most 77 ms for one frame. Not measured on a handheld.
+- Tried with a real RomM 5.5.2 on 31 December 2026: only there, newer there, the same on both and two to choose from were all told rightly, and looking changed nothing here or there.
 
 ## Games from a RomM server (`app/src/romm`)
 
