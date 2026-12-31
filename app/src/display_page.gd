@@ -236,15 +236,12 @@ func _row(i: int, item: Array) -> Control:
 	row.add_child(Look.icon(item[1], 28))
 	var text := Look.label(item[2], 20)
 	row.add_child(text)
-	var room := Control.new()
-	room.size_flags_horizontal = SIZE_EXPAND_FILL
-	room.mouse_filter = MOUSE_FILTER_IGNORE
-	row.add_child(room)
+	text.size_flags_horizontal = SIZE_EXPAND_FILL
 	var value := Look.label(item[3], 19, 700, Look.c.text if i == _at and item[4] else Look.c.muted)
 	value.name = "Value"
 	# A long name gives way, not what the row is about.
-	var most := SIDE - 52 - 38 - 28 - 14 * 3 - text.get_minimum_size().x - (2 * ARROW + 12 if item[4] else 18.0)
-	value.custom_minimum_size.x = minf(value.get_minimum_size().x, most)
+	var most := SIDE - 52 - 38 - 28 - 14 * 2 - _wide(item[2], 800, 20) - (2 * ARROW + 12 if item[4] else 18.0)
+	value.custom_minimum_size.x = minf(_wide(item[3], 700, 19), most)
 	value.clip_text = true
 	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if item[4]:
@@ -269,6 +266,10 @@ func _row(i: int, item: Array) -> Control:
 	on_hover(p, _go.bind(i))
 	_rows.append(p)
 	return p
+
+
+static func _wide(text: String, weight: int, size_: int) -> float:
+	return ceilf(Look.font(weight).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x) + 1
 
 
 ## For a finger or the mouse: one step that way.

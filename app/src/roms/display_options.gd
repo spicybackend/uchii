@@ -47,7 +47,7 @@ const ALL := {
 	],
 	"melonds": [
 		{"is": {"id": "large", "icon": "arrows-down-up", "text": "Large screen"}, "values": [["0", "Both the same"], ["1", "Top"], ["2", "Bottom"]], "usual": "0", "at": ["Instance0.Window0", "ScreenSizing"], "live": true,
-			"says": "Swap the large screen when a game moves to the other one."},
+			"says": "With one large screen you can swap the two while you play."},
 		{"is": {"id": "first", "icon": "swap", "text": "Screens"}, "values": [["false", "Top first"], ["true", "Bottom first"]], "usual": "false", "at": ["Instance0.Window0", "ScreenSwap"], "live": true,
 			"says": "Which of the two screens comes first, from above or from the left."},
 		{"is": {"id": "layout", "icon": "squares-four", "text": "Layout"}, "values": [["0", "Above each other"], ["2", "Side by side"]], "usual": "0", "at": ["Instance0.Window0", "ScreenLayout"],

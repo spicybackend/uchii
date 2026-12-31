@@ -64,6 +64,9 @@ static func of(s: EmulatorSetup.Start, pid: int, door: String) -> DisplayLive:
 		if s.border != "":
 			l._out = ["shape", "pixels"]
 			l._why = "The border around this game sets its shape and size. Without a border you can choose them here."
+		elif s.game.system in ["nds", "n3ds"]:
+			# Two screens in one picture: another shape would only squash them.
+			l._out = ["shape"]
 	if l.id == "melonds" and l._now.large == "0":
 		# Its key only goes from one large screen to the other.
 		l._live.erase("large")
