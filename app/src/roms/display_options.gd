@@ -20,7 +20,7 @@ const ALL := {
 		{"is": SHAPES, "values": [["22", "As the console"], ["0", "4:3"], ["1", "16:9"], ["24", "Fill the screen"]], "usual": "22", "at": ["", "aspect_ratio_index"],
 			"says": "As the console shows a game the way it was made."},
 		{"is": {"id": "pixels", "icon": "grid-four", "text": "Whole pixels only"}, "values": [["false", "Off"], ["true", "On"]], "usual": "false", "at": ["", "video_scale_integer"],
-			"says": "On makes every pixel the same size. The picture gets a little smaller."},
+			"says": "Keeps the lines of a game even. The picture gets a little smaller."},
 	],
 	"pcsx2": [
 		{"is": SHARP, "values": [["1", "1x"], ["2", "2x, 720p"], ["3", "3x, 1080p"], ["4", "4x, 1440p"], ["5", "5x"], ["6", "6x, 4K"], ["8", "8x"]], "usual": "1", "at": ["EmuCore/GS", "upscale_multiplier"], "live": true},
