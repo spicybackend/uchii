@@ -7,10 +7,17 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Added
 
+- **Display** in the quick settings over an emulated game changes its picture: resolution, shape, screen effects such as **Scanlines** or **Old TV**, and the two screens of DS and 3DS games. Each emulator shows what it can do, and what changes right away stands on top.
+- Choose there whether a change is for this game or for all games of its system. **Back to the usual settings** takes it back. If you never open the page, your games look as before.
+- In RetroArch and PCSX2, **Save and start again now** on that page brings in what else you changed, and goes on where you were.
 - Put games from this device on your RomM server: open a game's menu and choose **Send to RomM**. With **Keep saves on RomM**, its save goes along, so you can go on with the game on another device. It needs RomM 5.5 or newer, and Uchii asks you to connect your server once more.
 - **Settings > Games and accounts > Games to send** lists what your server does not have yet. Open one to send it, or send all of them at once with **All of these**. **Your games** has both too, with the new filter **Not on your server**.
 - A game of several discs or tracks goes to your server as one game.
 - Sending waits while you play, and goes on where it was after a lost connection or a restart. Your own files stay as they are, and nothing on your server is replaced.
+
+### Changed
+
+- The row for the emulator's own menu, such as **RetroArch menu**, is on the new **Display** page now, one press further in.
 
 ## 0.6.0 - 2026-12-31
 

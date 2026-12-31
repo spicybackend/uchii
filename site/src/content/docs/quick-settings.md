@@ -61,7 +61,7 @@ Over an emulated game there are rows for what the emulator can do. RetroArch has
 | **Undo load** | Goes back to where you were before you loaded, in Dolphin and melonDS. Shows after you loaded a state |
 | **Fast forward** | **On** or **Off** |
 | **Restart game** | Starts it from the beginning, after asking once more |
-| **RetroArch menu** | The emulator's own menu, with its name |
+| **Display** | [The picture of the game](/docs/emulated-play/#display): resolution, shape, screen effects and more. The emulator's own menu, such as **RetroArch menu**, is on that page too |
 
 Below them it says which buttons do this [without the panel](/docs/emulated-play/#with-two-buttons).
 

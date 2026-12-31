@@ -1,6 +1,6 @@
 ---
 title: Playing emulated games
-description: Save where you are, at any time or as you close a game, go straight back to it, speed a game up, and choose covers and borders.
+description: Save where you are, at any time or as you close a game, go straight back to it, speed a game up, change its picture, and choose covers and borders.
 order: 6
 ---
 
@@ -45,7 +45,7 @@ It always uses the slot that the quick settings show, and the emulator says on s
 
 ### Loaded or saved by mistake?
 
-- **Loaded:** in Dolphin and melonDS, choose **Undo load** in the quick settings. In RetroArch, open **RetroArch menu** there, then **Save States > Undo Load State**. Both only work until you load again or close the game. PCSX2 cannot undo a load.
+- **Loaded:** in Dolphin and melonDS, choose **Undo load** in the quick settings. In RetroArch, open **Display > RetroArch menu** there, then **Save States > Undo Load State**. Both only work until you load again or close the game. PCSX2 cannot undo a load.
 - **Saved:** the state that was in the slot before is kept once. In RetroArch, **Save States > Undo Save State** brings it back while the game runs. After that, it is a file in `~/.local/share/uchii/saves`, in the folder `replaced` of the system. melonDS has it there too.
 
 ### Saved when you close a game
@@ -172,6 +172,33 @@ The same choice is in **Settings > Emulated games > Systems**: pick the system, 
 They come from libretro, without a key, when you open a system. Its server sees the names of the games it is asked for. Turn this off with **Settings > Emulated games > Covers from libretro**. How far it is shows in [Activity](/docs/quick-settings/#activity).
 
 With a [SteamGridDB key](/docs/accounts/), any game or system can have another cover, banner or logo: choose **More** on its tile, then **Change artwork**. If it finds the wrong game, [search by another name](/docs/home/#achievements-and-artwork).
+
+## Display
+
+Make a game sharper, change its shape, or let it look like on an old television. Open the [quick settings](/docs/quick-settings/#over-a-game) over the game and choose **Display**. Left and right change a value.
+
+What stands on top changes while you play. What stands under **From the next start** shows when you start the game again.
+
+| Emulator | While you play | From the next start |
+|---|---|---|
+| RetroArch | Screen effect | Shape, whole pixels only, and the resolution for PlayStation, Nintendo 64 and Dreamcast |
+| PCSX2 | Resolution, shape, screen effect, flicker fix | |
+| Dolphin | Resolution, shape | Smooth edges, screen effect |
+| melonDS | Which screen comes first, and which one is large | Layout, resolution |
+| Azahar | Layout, and which screen is large | Resolution, smoother textures |
+| PPSSPP | Only in its own menu | Resolution, screen effect, smoother textures |
+| Cemu | | Shape, scaling |
+
+- **The first time**, some of these wait for the next start too, as the emulator only then gets the keys Uchii uses for them. In melonDS, choose a **Large screen** once before you can swap it while you play.
+- **Resolution:** 1x is what the console had. Go higher for a sharper picture, and one lower again if the game slows down.
+- **Use for** chooses whether your changes count for this game or for all games of its system. What you chose for one game counts for more.
+- **Save and start again now** shows in RetroArch and PCSX2 when something waits. Uchii saves your place, starts the game with your changes and goes on there. Dreamcast, Saturn and Sega CD games cannot do that.
+- **Back to the usual settings** takes back what you chose for whatever **Use for** shows.
+- **The emulator's own menu** is on this page too, with everything else it can do.
+
+A game with a [border](#borders) gets its shape from that. In PCSX2, a game you gave settings of its own there keeps those, and has no Display page.
+
+**On Windows**, a change shows when you close the panel. RetroArch's screen effect waits for the next start there. melonDS, Azahar and Cemu run with your own settings on Windows, so they have no Display page.
 
 ## Borders
 
