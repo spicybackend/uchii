@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+## 0.7.0 - 2027-01-01
+
 ### Added
 
 - **Display** in the quick settings over an emulated game changes its picture: resolution, shape, screen effects such as **Scanlines** or **Old TV**, and the two screens of DS and 3DS games. Each emulator shows what it can do, and what changes right away stands on top.
