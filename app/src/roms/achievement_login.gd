@@ -31,16 +31,16 @@ const STEPS := {
 6. Close the game and start it again. RetroArch signs in when a game starts.",
 	"pcsx2": "1. Start any PlayStation 2 game.
 2. Open Uchii's quick settings over it and choose “PCSX2 menu”. On a keyboard that is Esc.
-3. Choose Settings, then go to Achievements with the shoulder buttons.
-4. Choose Login, and put in your name and password. PCSX2 has no keyboard for the controller. " + KEYBOARD + "
-5. Choose Login below them, then Dismiss.
+3. Choose Settings, near the bottom. Press right until you are at Achievements.
+4. Choose Login. Choose the first field and put in your name, then the second one for your password. PCSX2 has no keyboard for the controller. " + KEYBOARD + "
+5. Choose Login below them. When it says that you are logged in, go left to Dismiss.
 6. Say yes when it asks whether to turn on achievements. It asks about hardcore mode too.",
 	"ppsspp": "1. Start any PSP game.
 2. Open Uchii's quick settings over it and choose “PPSSPP menu”. LT opens it too.
 3. Choose Settings, then Tools, then RetroAchievements.
 4. Turn on “Achievements enabled”.
 5. Choose Username, then Password. The keyboard sign beside the text shows one for the controller.
-6. Choose Log in.",
+6. Choose Log in. On Windows there is only this row, and it asks for both in a small window.",
 	"dolphin": "Dolphin has no menu for the controller while a game runs. This needs a mouse or a touch screen, and a keyboard, on the desktop.
 
 1. Close every game that runs in Dolphin.
