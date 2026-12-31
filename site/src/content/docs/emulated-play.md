@@ -99,7 +99,7 @@ An emulated game goes on under the [quick settings](/docs/quick-settings/#over-a
 - In the hardcore mode of RetroAchievements, RetroArch, PCSX2 and Dolphin do not let you pause again too soon. Then the game goes on.
 - If you gave the emulator's pause key to something else in its own settings, that stays, and the game may go on.
 
-**On Windows** it works in RetroArch, PCSX2, Dolphin and PPSSPP, and the game then also pauses when any other window is in front.
+**On Windows** it works in RetroArch, PCSX2, Dolphin and PPSSPP, and the game then also pauses when any other window is in front. RetroArch goes on there when its window comes back, also if you had paused the game yourself.
 
 ## See all your saves
 
