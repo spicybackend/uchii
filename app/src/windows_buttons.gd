@@ -100,10 +100,12 @@ func _show() -> void:
 				pick = line.trim_prefix("pick ")
 			if line.begins_with("slot "):
 				slot = int(line.trim_prefix("slot "))
+			_map.hear(line)
 			if line.begins_with("panel: "):
 				print(line)
 	_panel = 0
 	_opening = false
+	_map.panel_shown.emit.call_deferred(false)
 	if pick == "close_game":
 		_map.close_wanted.emit.call_deferred()
 	elif pick != "" or slot >= 0:

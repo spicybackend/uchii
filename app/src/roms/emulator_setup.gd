@@ -38,16 +38,24 @@ class Start:
 	var keeps := false
 	## The file PCSX2 starts with, see Pcsx2State, or "".
 	var state := ""
+	## The way to start the game, see Emulators.
+	var choice := ""
+	## What was chosen on the Display page, `{ option: value }`.
+	var display := {}
+	## Filled in here: those of its options that can change during the game.
+	var live: Array = []
 
 
 const SYSTEMS := {"ppsspp": ["psp"], "pcsx2": ["ps2"], "dolphin": ["gc", "wii"], "azahar": ["n3ds"], "cemu": ["wiiu"], "melonds": ["nds"]}
 
 
 static func arguments(id: String, s: Start) -> PackedStringArray:
+	var wants := DisplayFiles.before(id, s)
 	var out := _arguments(id, s)
 	FastSpeed.set_up(id, s.dir, s.speed)
 	AchievementPopups.set_up(id, s.dir)
-	return out
+	s.live = DisplayKeys.set_up(id, s.dir)
+	return DisplayFiles.after(id, s, out, wants)
 
 
 static func _arguments(id: String, s: Start) -> PackedStringArray:

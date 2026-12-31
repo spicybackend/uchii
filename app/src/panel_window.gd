@@ -17,6 +17,10 @@ var _others: PackedStringArray = []
 var _system := SystemControl.new()
 var _pad := Pad.new()
 var _panel: QuickPanel
+## The page about the picture, while it is open.
+var _page: DisplayPage
+var _about := {}
+var _foot := HBoxContainer.new()
 var _closing := false
 
 
@@ -37,11 +41,17 @@ func _ready() -> void:
 	var under := ButtonMap.read_game()
 	_panel = QuickPanel.new(_system, SystemStatus.battery(), under.steam, true, null, under.about)
 	add_child(_panel)
-	add_child(_hints())
-	_pad.moved.connect(func(way: Vector2i) -> void: _panel.move(way))
-	_pad.pressed.connect(func(action: String) -> void: _panel.press(action))
+	_about = under.about
+	add_child(_foot)
+	_show_hints()
+	_pad.moved.connect(func(way: Vector2i) -> void: _top().move(way))
+	_pad.pressed.connect(_press)
 	_panel.closed.connect(_close.bind(""))
-	_panel.picked.connect(_close)
+	_panel.picked.connect(func(id: String) -> void:
+		if id == "display":
+			_open_page()
+		else:
+			_close(id))
 	# Shown once it is drawn, never half made.
 	await RenderingServer.frame_post_draw
 	_show_over_game()
@@ -51,6 +61,47 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_pad.release()
+
+
+func _top() -> Layer:
+	return _page if _page else _panel
+
+
+## The button that opened all this closes all of it.
+func _press(action: String) -> void:
+	if _page and action == "quick":
+		_close("")
+	else:
+		_top().press(action)
+
+
+func _open_page() -> void:
+	if _page:
+		return
+	_page = DisplayPage.new(_panel.display, _about)
+	_page.changed.connect(_tell.bind(false))
+	_page.picked.connect(_close)
+	_page.closed.connect(_close_page)
+	_panel.visible = false
+	add_child(_page)
+	# The hints stay in front.
+	move_child(_foot, -1)
+	_show_hints()
+	_tell(true)
+
+
+func _close_page() -> void:
+	_page.queue_free()
+	remove_child(_page)
+	_page = null
+	_panel.come_back()
+	_show_hints()
+
+
+## Uchii reads this while the panel is open, see ButtonMap.hear.
+func _tell(is_only_open: bool) -> void:
+	var c := _panel.display
+	print(ButtonMap.DISPLAY + JSON.stringify({} if is_only_open else {"own": c.own, "every": c.every}))
 
 
 func _show_over_game() -> void:
@@ -83,6 +134,8 @@ func _close(pick: String) -> void:
 		return
 	_closing = true
 	_panel.visible = false
+	if _page:
+		_page.visible = false
 	if _panel.slot >= 0:
 		print("slot %d" % _panel.slot)
 	if pick == "sleep":
@@ -97,16 +150,17 @@ func _close(pick: String) -> void:
 	get_tree().quit()
 
 
-func _hints() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.alignment = BoxContainer.ALIGNMENT_END
-	row.set_anchors_preset(PRESET_BOTTOM_WIDE)
-	row.offset_top = -72
-	row.offset_bottom = -12
-	row.offset_right = -36
-	row.mouse_filter = MOUSE_FILTER_IGNORE
-	for h: Array in _panel.hints():
-		row.add_child(Look.glyph(Pad.glyph(h[0]), Color.WHITE, Color("#120E14")))
-		row.add_child(Look.label(h[1] + "   ", 17, 800, Color.WHITE))
-	return row
+func _show_hints() -> void:
+	for n in _foot.get_children():
+		_foot.remove_child(n)
+		n.queue_free()
+	_foot.add_theme_constant_override("separation", 8)
+	_foot.alignment = BoxContainer.ALIGNMENT_END
+	_foot.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	_foot.offset_top = -72
+	_foot.offset_bottom = -12
+	_foot.offset_right = -36
+	_foot.mouse_filter = MOUSE_FILTER_IGNORE
+	for h: Array in _top().hints():
+		_foot.add_child(Look.glyph(Pad.glyph(h[0]), Color.WHITE, Color("#120E14")))
+		_foot.add_child(Look.label(h[1] + "   ", 17, 800, Color.WHITE))

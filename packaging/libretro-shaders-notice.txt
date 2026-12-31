@@ -1,0 +1,22 @@
+Uchii brings three screen effects for RetroArch, unchanged from the libretro
+project. RetroArch loads them; they are not part of Uchii's own program.
+
+From https://github.com/libretro/glsl-shaders at 5d06afcc1ec8e17358b7cd09116f2e6157735f93
+  crt/shaders/crt-easymode.glsl, handheld/shaders/lcd1x.glsl, cubic/shaders/bicubic.glsl
+From https://github.com/libretro/slang-shaders at b928704cf8fc74e815509045270bcdbbfce24b29
+  crt/shaders/crt-easymode.slang, handheld/shaders/lcd1x.slang, interpolation/shaders/bicubic.slang
+
+crt-easymode ("Old TV"): CRT Shader by EasyMode. License: GPL. It names no
+version, so any version can be chosen (section 14 of the GPL-3.0).
+
+lcd1x ("Handheld screen"): a tweaked version of lcd3x, original code written by
+Gigaherz and released into the public domain, edited by jdgleaver. GPL, version
+2 or any later version.
+
+bicubic ("Smooth"): Copyright (C) 2010 Team XBMC, http://www.xbmc.org.
+Copyright (C) 2011 Stefanos A., http://www.opentk.com. GPL, version 2 or any
+later version.
+
+Uchii passes all three on under the GPL-3.0, whose text is beside this file as
+Uchii-GPL-3.0.txt. They come without any warranty. In the source code of Uchii
+they are in app/effects.

@@ -23,7 +23,7 @@ licences() { # <folder>
   cp LICENSE "$1/licences/Uchii-GPL-3.0.txt"
   cp app/fonts/OFL.txt "$1/licences/Nunito-OFL.txt"
   cp app/icons/LICENSE "$1/licences/Phosphor-MIT.txt"
-  cp packaging/Godot-MIT.txt packaging/EIRTeam-MIT.txt packaging/FFmpeg-notice.txt packaging/ES-DE-MIT.txt packaging/libretro-database-notice.txt packaging/CC-BY-SA-4.0.txt "$1/licences/"
+  cp packaging/Godot-MIT.txt packaging/EIRTeam-MIT.txt packaging/FFmpeg-notice.txt packaging/ES-DE-MIT.txt packaging/libretro-database-notice.txt packaging/libretro-shaders-notice.txt packaging/CC-BY-SA-4.0.txt "$1/licences/"
 }
 
 if [[ $WHAT == linux || $WHAT == all ]]; then

@@ -21,6 +21,8 @@ signal closing(g: Game)
 ## too. `state` is only there when it is new, `saves` whenever the game has some.
 ## With `late` in it that was an earlier time, which Uchii did not see end.
 signal kept(g: Game, choice: String, files: Dictionary)
+## It has ended with the player's place saved, to start again and go on there.
+signal again(g: Game)
 
 ## Shorter than this and it never got to the game.
 const TOO_SHORT := 4000
@@ -65,6 +67,10 @@ var _busy := false
 var _loaded := false
 ## The game runs faster than it should.
 var _fast := false
+## The picture of the game that runs, or null, see DisplayLive.
+var _display: DisplayLive
+## It ends only to start again, see `again`.
+var _comes_back := false
 ## The slot for states the player chose, and the one RetroArch is at.
 var _slot := 0
 var _ra_slot := 0
@@ -109,6 +115,7 @@ func start(g: Game) -> void:
 	game = g
 	_choice = choice_for(g, library)
 	_stopping = false
+	_comes_back = false
 	_preparing = true
 	if not (FileAccess.file_exists(g.path) or DirAccess.dir_exists_absolute(g.path)):
 		_fail("Its file is not here now. Is the card or drive plugged in?")
@@ -196,6 +203,13 @@ func _launch(with_state := true) -> void:
 	s.known = library.known
 	s.bios = needed_bios(id)
 	s.border = _border
+	s.choice = _choice
+	if Emulators.uses_ours(id):
+		s.display = DisplayChoice.for_game(_choice, game).applied()
+	if _border != "":
+		# It has a place for the game of its own.
+		s.display.erase("shape")
+		s.display.erase("pixels")
 	keys = Shortcuts.here(shortcuts.call(), _choice)
 	s.hold = keys.with
 	s.fast = keys.fast
@@ -224,6 +238,7 @@ func _launch(with_state := true) -> void:
 	if s.slot >= 0:
 		says.emit("Going back to where you saved")
 		print("starting at slot %d" % s.slot)
+	RomResume.once = ""
 	var c := EmulatorRun.command(_choice, library.installed, s)
 	_fast = false
 	_slot = InGame.first_slot(_choice, game)
@@ -241,6 +256,9 @@ func _launch(with_state := true) -> void:
 	else:
 		KeptState.is_run_by(game, _pid)
 		_watch.start()
+		if Emulators.uses_ours(id):
+			_display = DisplayLive.of(s, _pid, _door)
+			_display.start_effect()
 
 
 ## Only the files for this emulator's systems: it needs to see no others.
@@ -302,6 +320,7 @@ static func _hand_over(id: int, files: Dictionary) -> void:
 func _over(files: Dictionary) -> void:
 	_settling = false
 	_pid = 0
+	_forget_display()
 	var took := Time.get_ticks_msec() - _since
 	print("kept: %s" % (files.how if files.how != "" else "nothing new"))
 	kept.emit(game, _choice, files)
@@ -314,6 +333,9 @@ func _over(files: Dictionary) -> void:
 		_fail("%s closed again right away. %s" % [emulator(), why])
 	else:
 		ended.emit()
+		if _comes_back and files.how == "kept":
+			RomResume.once = game.key()
+			again.emit(game)
 
 
 ## Whether the emulator runs with Uchii's settings.
@@ -334,6 +356,9 @@ func about() -> Dictionary:
 	if not _loaded:
 		out.rows.erase("undo")
 	out.closing = promise()
+	var picture := _display.about() if _display else {}
+	if not picture.is_empty():
+		out.display = picture
 	out.advice = InGame.advice([] if KeptState.is_possible(_choice) else out.rows)
 	return out
 
@@ -383,7 +408,8 @@ func catch_up() -> void:
 
 ## One of those, in this slot.
 func do(what: String, slot: int, by_buttons := false) -> void:
-	if what == "save_close":
+	if what in ["save_close", "again"]:
+		_comes_back = what == "again" and promise() != "no"
 		quit_game(KeptState.SAVE)
 		return
 	var id := Emulators.program_of(_choice)
@@ -458,6 +484,26 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 			set_deferred("_busy", false))
 
 
+func _forget_display() -> void:
+	if _display:
+		_display.end()
+	_display = null
+
+
+## The page about the picture was opened, or something was changed there.
+func change_display(d: Dictionary) -> void:
+	if not Prefs.read(DisplayKeys.OPENED):
+		# From now on emulators start with keys for it.
+		Prefs.write(DisplayKeys.OPENED, true)
+	if _display and not d.is_empty():
+		_display.change(d)
+
+
+func panel_shown(on: bool) -> void:
+	if _display:
+		_display.panel(on)
+
+
 ## Ends the game that runs, gently, so that saves are written. Returns at
 ## once; `ended` follows when it is gone. Does nothing when nothing runs, and
 ## stops a download for a game that has not started.
@@ -472,6 +518,7 @@ func quit_game(choice := "") -> void:
 		_fetch = null
 	if is_running() and not _stopping:
 		_stopping = true
+		_forget_display()
 		var pid := _pid
 		if choice != "" and _keeps:
 			KeptState.choose(game, choice)
@@ -498,6 +545,7 @@ static func _note_end(id: int, how: String) -> void:
 	var p := instance_from_id(id) as RomPlayer
 	if p and how == "busy":
 		p._stopping = false
+		p._comes_back = false
 		KeptState.choose(p.game, "")
 		p.still_saves.emit()
 	elif p:

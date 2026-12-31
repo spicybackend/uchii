@@ -11,6 +11,11 @@ extends Node
 
 ## The player wants the game under our panel to end.
 signal close_wanted
+## The panel changed the picture of the game under it, or opened the page for
+## that and says nothing yet, see DisplayChoice.
+signal display_wanted(what: Dictionary)
+## The panel is there now, or gone.
+signal panel_shown(on: bool)
 ## Something for the emulator under our panel, see InGame.
 ## `slot`: where to save or load, -1 for none.
 signal game_wanted(what: String, slot: int)
@@ -43,6 +48,8 @@ const SHORT := 400
 const LOOK_AGAIN: Array[float] = [2.0, 5.0, 10.0, 20.0, 40.0]
 ## Tells the panel, which is a program of its own, what game it is over.
 const GAME := "user://panel.json"
+## How a line about the picture begins.
+const DISPLAY := "display "
 ## Ends with Uchii, even when that is killed: Steam would wait for it and not
 ## start Uchii again.
 const LISTEN_SCRIPT := """
@@ -445,6 +452,7 @@ static func meaning(line: String) -> String:
 
 ## For the panel, just before it opens.
 func _tell_panel() -> void:
+	panel_shown.emit.call_deferred(true)
 	var f := FileAccess.open(GAME, FileAccess.WRITE)
 	if f:
 		var its: Dictionary = game.call()
@@ -452,6 +460,18 @@ func _tell_panel() -> void:
 			# Steam's menus are not in reach there.
 			its.steam = false
 		f.store_string(JSON.stringify(its))
+
+
+## What the panel says while it is open.
+func hear(line: String) -> void:
+	var d: Variant = StoreFiles.parse(line.trim_prefix(DISPLAY)) if line.begins_with(DISPLAY) else null
+	if d is Dictionary:
+		# This is a worker.
+		_pass_on.call_deferred(d)
+
+
+func _pass_on(d: Dictionary) -> void:
+	display_wanted.emit(d)
 
 
 ## What `_tell_panel` wrote. Steam's menus are offered when that is unclear.
@@ -487,9 +507,11 @@ func _show_panel() -> void:
 				pick = line.trim_prefix("pick ")
 			if line.begins_with("slot "):
 				slot = int(line.trim_prefix("slot "))
+			hear(line)
 			if line.begins_with("panel: "):
 				print(line)
 	_panel_open = false
+	panel_shown.emit.call_deferred(false)
 	_work(_want)
 	if pick in ["steam", "steam_quick"]:
 		steam_menu.call_deferred(pick == "steam_quick")
