@@ -179,7 +179,7 @@ static func to_start(game: Game) -> String:
 	var best := ""
 	var best_at := 0
 	var newest_slot := 0
-	for pair: Array in [["now", KeptState.file(game)], ["before", KeptState.older(game)], ["slot", ""]]:
+	for pair: Array in [["again", KeptState.again(game)], ["now", KeptState.file(game)], ["before", KeptState.older(game)], ["slot", ""]]:
 		var n: Variant = its.get(pair[0])
 		if not n is Dictionary or not n.get("disc") is String:
 			continue

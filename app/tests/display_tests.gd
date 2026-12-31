@@ -27,6 +27,7 @@ func run() -> void:
 	the_log()
 	page()
 	coming_back()
+	restarting()
 	await panel()
 	effects()
 	for key: String in ["emulators/settings", "display/for_game", "display/for_system", "display/opened"]:
@@ -174,6 +175,8 @@ func nothing_chosen() -> void:
 		var plain := EmulatorSetup._arguments(id, was)
 		FastSpeed.set_up(id, was.dir, was.speed)
 		AchievementPopups.set_up(id, was.dir)
+		if id == "pcsx2":
+			Pcsx2Pads.spread(was.dir + DisplayFiles.FILES.pcsx2)
 		var now := a_start(id, {}, "-now")
 		var args := EmulatorSetup.arguments(id, now)
 		t.eq(" ".join(args).replace("-now", ""), " ".join(plain).replace("-was", ""), id + ": the same command")
@@ -439,6 +442,45 @@ func coming_back() -> void:
 	p.free()
 
 
+## Stays with what it is told, instead of ending a program.
+class Told extends RomPlayer:
+	var quits: Array = []
+	func quit_game(choice := "") -> void:
+		quits.append(choice)
+
+
+## RetroArch does it by itself. All others end, without the player's place, and
+## start from the beginning.
+func restarting() -> void:
+	var was: Dictionary = Prefs.read("emulators/settings")
+	Prefs.write("emulators/settings", {"retroarch": "ours", "pcsx2": "ours", "dolphin": "ours", "ppsspp": "ours", "cemu": "own"})
+	var p := Told.new()
+	p._pid = 1
+	var rows := func(choice: String, system: String) -> Array:
+		p._choice = choice
+		p.game = a_game(system)
+		return p.about().rows
+	t.eq([rows.call("dolphin", "gc"), rows.call("ppsspp", "psp"), rows.call("cemu", "wiiu")], [["slot", "save", "load", "restart"], ["restart", "menu"], ["restart"]], "each of them has it, also with the player's own settings")
+	t.eq(rows.call("ra:genesis_plus_gx", "megadrive").count("restart"), 1, "RetroArch has it once")
+	p.do("restart", -1)
+	t.eq([p.quits, p._then], [[], ""], "and does it without ending")
+	rows.call("pcsx2", "ps2")
+	p.do("restart", -1)
+	t.eq([p.quits, p._then], [[KeptState.DROP], "restart"], "PCSX2 ends, and the place from before stays")
+	p._then = ""
+	p._stopping = true
+	p.do("restart", -1)
+	t.eq([p.quits.size(), p._then], [1, ""], "a game that is closing already stays closed")
+	var g := p.game
+	RomResume.anew = g.key()
+	t.eq([Prefs.read(RomResume.PREF), RomResume.is_on(g), RomResume.is_on(a_game("gc"))], [true, false, true], "it starts from the beginning, though others go on where they were")
+	RomResume.settle()
+	t.eq(RomResume.is_on(g), true, "for that one time")
+	p._pid = 0
+	p.free()
+	Prefs.write("emulators/settings", was)
+
+
 func panel() -> void:
 	var system := Still.new()
 	var about := {"rows": ["save", "load", "menu"], "menu": "PCSX2", "fast": false, "slot": 0, "slots": [], "saved": [-1], "closing": "no"}
@@ -474,8 +516,10 @@ func effects() -> void:
 			var f := DisplayFiles.effect_file(dir, v[0], new)
 			var shader: String = EmulatorFiles.values(f, ["shader0"]).get("shader0", "")
 			t.eq([FileAccess.file_exists(f), shader != "" and FileAccess.file_exists(f.get_base_dir() + "/" + shader)], [true, true], f.get_file() + " is whole")
-	t.eq(FileAccess.get_file_as_string("res://../packaging/libretro-shaders-notice.txt").contains("crt-easymode"), true, "with where they come from")
+	if not WindowsEmulators.is_here():
+		# Only the folder of the app is there.
+		t.eq(FileAccess.get_file_as_string("res://../packaging/libretro-shaders-notice.txt").contains("crt-easymode"), true, "with where they come from")
 	var s := a_start("retroarch", {"effect": "Old-TV"})
 	var args := EmulatorSetup.arguments("retroarch", s)
-	t.eq([args[args.find("--set-shader") + 1].get_file(), args.find("--set-shader") < args.find("-L")], ["Old-TV.glslp", true], "it starts with the effect")
+	t.eq([args[args.find("--set-shader") + 1].get_file(), args.find("--set-shader") < args.find("-L")], ["Old-TV.slangp" if WindowsEmulators.is_here() else "Old-TV.glslp", true], "it starts with the effect")
 	t.eq(EmulatorFiles.values(s.dir + "/game.cfg", ["video_driver", "video_shader_enable"]), {"video_shader_enable": "true"}, "and draws the way it did before")

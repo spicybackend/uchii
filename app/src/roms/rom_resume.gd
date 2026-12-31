@@ -39,10 +39,18 @@ static func forget(game: Game) -> void:
 ## The game that starts again at once, to go on where it was. That was asked for
 ## then and there, so it counts for more than the setting.
 static var once := ""
+## The one that starts again from the beginning, for the same reason.
+static var anew := ""
 
 
 static func is_on(game: Game) -> bool:
-	return Prefs.read(PREF) or (once != "" and once == game.key())
+	return anew != game.key() and (Prefs.read(PREF) or once == game.key())
+
+
+## Both count for one start only.
+static func settle() -> void:
+	once = ""
+	anew = ""
 
 
 ## The player wants it, and the game's own save can be compared.

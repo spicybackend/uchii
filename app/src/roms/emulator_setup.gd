@@ -50,12 +50,16 @@ const SYSTEMS := {"ppsspp": ["psp"], "pcsx2": ["ps2"], "dolphin": ["gc", "wii"],
 
 
 static func arguments(id: String, s: Start) -> PackedStringArray:
+	var pads: String = s.dir + DisplayFiles.FILES.pcsx2 if id == Pcsx2State.ID else ""
+	Pcsx2Pads.fold(pads)
 	var wants := DisplayFiles.before(id, s)
 	var out := _arguments(id, s)
 	FastSpeed.set_up(id, s.dir, s.speed)
 	AchievementPopups.set_up(id, s.dir)
 	s.live = DisplayKeys.set_up(id, s.dir)
-	return DisplayFiles.after(id, s, out, wants)
+	out = DisplayFiles.after(id, s, out, wants)
+	Pcsx2Pads.spread(pads)
+	return out
 
 
 static func _arguments(id: String, s: Start) -> PackedStringArray:

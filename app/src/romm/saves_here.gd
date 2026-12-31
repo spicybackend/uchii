@@ -209,7 +209,7 @@ static func _slots(files: Dictionary, stems: Dictionary, dir: String) -> Diction
 ## ran, and only then is it known.
 static func _discs(files: Dictionary, its: Dictionary, dir: String) -> Array:
 	var discs := {}
-	for part: String in ["now", "before", "slot"]:
+	for part: String in ["now", "before", "slot", "again"]:
 		var n: Variant = its.get(part)
 		if n is Dictionary and n.get("disc") is String and n.disc != "" and n.get("fits") == "yes":
 			discs[n.disc] = true

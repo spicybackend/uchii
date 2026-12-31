@@ -21,7 +21,7 @@ signal closing(g: Game)
 ## too. `state` is only there when it is new, `saves` whenever the game has some.
 ## With `late` in it that was an earlier time, which Uchii did not see end.
 signal kept(g: Game, choice: String, files: Dictionary)
-## It has ended with the player's place saved, to start again and go on there.
+## It has ended to start again: at the player's place, or from the beginning.
 signal again(g: Game)
 
 ## Shorter than this and it never got to the game.
@@ -69,8 +69,8 @@ var _loaded := false
 var _fast := false
 ## The picture of the game that runs, or null, see DisplayLive.
 var _display: DisplayLive
-## It ends only to start again, see `again`.
-var _comes_back := false
+## What comes after it has ended, see `again`: "again", "restart" or "".
+var _then := ""
 ## The slot for states the player chose, and the one RetroArch is at.
 var _slot := 0
 var _ra_slot := 0
@@ -115,7 +115,7 @@ func start(g: Game) -> void:
 	game = g
 	_choice = choice_for(g, library)
 	_stopping = false
-	_comes_back = false
+	_then = ""
 	_preparing = true
 	if not (FileAccess.file_exists(g.path) or DirAccess.dir_exists_absolute(g.path)):
 		_fail("Its file is not here now. Is the card or drive plugged in?")
@@ -238,7 +238,7 @@ func _launch(with_state := true) -> void:
 	if s.slot >= 0:
 		says.emit("Going back to where you saved")
 		print("starting at slot %d" % s.slot)
-	RomResume.once = ""
+	RomResume.settle()
 	var c := EmulatorRun.command(_choice, library.installed, s)
 	_fast = false
 	_slot = InGame.first_slot(_choice, game)
@@ -272,6 +272,7 @@ func needed_bios(id: String) -> Dictionary:
 
 
 func _fail(text: String) -> void:
+	RomResume.settle()
 	_preparing = false
 	_pid = 0
 	failed.emit(text)
@@ -296,6 +297,13 @@ func _look() -> void:
 ## now. The player gets into the game all the same.
 func _without_state() -> void:
 	print("PCSX2 did not take the state")
+	if _with == KeptState.again(game):
+		# The last place is still there.
+		KeptState.forget_again(game)
+		_pid = 0
+		_settling = false
+		_launch()
+		return
 	KeptState.forget(game, true)
 	_pid = 0
 	_settling = false
@@ -333,7 +341,10 @@ func _over(files: Dictionary) -> void:
 		_fail("%s closed again right away. %s" % [emulator(), why])
 	else:
 		ended.emit()
-		if _comes_back and files.how == "kept":
+		if _then == "restart":
+			RomResume.anew = game.key()
+			again.emit(game)
+		elif _then == "again" and files.how == "kept":
 			RomResume.once = game.key()
 			again.emit(game)
 
@@ -360,6 +371,9 @@ func about() -> Dictionary:
 	var out := InGame.about(_choice, game, _fast, _slot)
 	if not _loaded:
 		out.rows.erase("undo")
+	if "restart" not in out.rows:
+		# Uchii can do that for any of them, see `do`.
+		out.rows.insert(out.rows.find("menu") if "menu" in out.rows else out.rows.size(), "restart")
 	out.closing = promise()
 	out.again = can_come_back()
 	var picture := _display.about() if _display else {}
@@ -415,10 +429,16 @@ func catch_up() -> void:
 ## One of those, in this slot.
 func do(what: String, slot: int, by_buttons := false) -> void:
 	if what in ["save_close", "again"]:
-		_comes_back = what == "again" and can_come_back()
-		quit_game(KeptState.SAVE)
+		var is_again := what == "again" and can_come_back()
+		_then = "again" if is_again else ""
+		quit_game(KeptState.AGAIN if is_again else KeptState.SAVE)
 		return
 	var id := Emulators.program_of(_choice)
+	if what == "restart" and is_running() and not _stopping and not (id == "retroarch" and is_ours()):
+		# Only RetroArch has a command for it. The others end and start again.
+		quit_game(KeptState.DROP)
+		_then = what
+		return
 	var is_closed := slot == InGame.CLOSED
 	if slot >= 0 and not is_closed:
 		_slot = slot
@@ -514,9 +534,10 @@ func panel_shown(on: bool) -> void:
 ## once; `ended` follows when it is gone. Does nothing when nothing runs, and
 ## stops a download for a game that has not started.
 ##
-## `choice` is what the player wants done with their place: KeptState.SAVE, DROP
-## or "" when there was nobody to ask. Then it is saved as well.
+## `choice` is what the player wants done with their place: KeptState.SAVE, DROP,
+## AGAIN or "" when there was nobody to ask. Then it is saved as well.
 func quit_game(choice := "") -> void:
+	RomResume.settle()
 	_drawing += 1
 	_preparing = false
 	if _fetch:
@@ -551,7 +572,7 @@ static func _note_end(id: int, how: String) -> void:
 	var p := instance_from_id(id) as RomPlayer
 	if p and how == "busy":
 		p._stopping = false
-		p._comes_back = false
+		p._then = ""
 		KeptState.choose(p.game, "")
 		p.still_saves.emit()
 	elif p:

@@ -27,7 +27,7 @@ func run() -> void:
 	cards()
 	broken_cards()
 	whose()
-	for one: Callable in [taking_in, starting, damaged, other_games, own_folders, slots, left_open, dropped, refused, asked]:
+	for one: Callable in [taking_in, starting, damaged, apart, pads, other_games, own_folders, slots, left_open, dropped, refused, asked]:
 		_clean()
 		one.call()
 	_clean()
@@ -305,6 +305,61 @@ func starting() -> void:
 	KeptState.begin(WITH, g, true)
 	_put(Pcsx2State.folder() + "/SLES-00002 (0123ABCD)" + Pcsx2State.END, state("disc 2"))
 	t.eq([KeptState.finish(WITH, g, _now() - 60, true, true).how, KeptStart.to_start(WITH, g)], ["kept", ""], "nor one from the second disc, as it begins with the first")
+
+
+## Starting again for the picture has a place of its own.
+func apart() -> void:
+	_card({OWN: {"save": "1"}})
+	_plays("last night")
+	t.eq([_plays("again", null, KeptState.AGAIN, 3).how, _is(KeptState.file(g), "last night"), _is(KeptState.again(g), "again"), FileAccess.file_exists(KeptState.older(g))], ["kept", true, true, false], "it pushes no other place aside")
+	t.eq(KeptStart.to_start(WITH, g), KeptState.again(g), "the game goes on there")
+	KeptState.begin(WITH, g, true)
+	t.eq(KeptStart.to_start(WITH, g), KeptState.again(g), "also when it was cut off after that")
+	KeptState.finish(WITH, g, _now(), true, false)
+	_plays("", null, KeptState.DROP)
+	t.eq([KeptStart.to_start(WITH, g), _is(KeptState.again(g), "again")], [KeptState.file(g), true], "closed without saving, it goes back to the last place, and the file is still there")
+	_plays("again", null, KeptState.AGAIN)
+	KeptState.forget_again(g)
+	t.eq(KeptStart.to_start(WITH, g), KeptState.file(g), "the same when PCSX2 does not take it")
+	_plays("again", null, KeptState.AGAIN)
+	_plays("closed", null, KeptState.SAVE)
+	t.eq([_is(KeptState.file(g), "closed"), _is(KeptState.older(g), "last night"), FileAccess.file_exists(KeptState.again(g))], [true, true, false], "a place that was saved on closing takes over")
+
+
+## Steam gives a handheld's controller another number after sleep.
+func pads() -> void:
+	var file := base + "/pads.ini"
+	var lines := func(part: String) -> Array:
+		var at := ""
+		var out := []
+		for line in FileAccess.get_file_as_string(file).split("\n", false):
+			if line.begins_with("["):
+				at = line
+			elif at == part:
+				out.append(line)
+		return out
+	var one := "[Pad1]\nType = DualShock2\nCross = SDL-0/FaceSouth\nUp = Keyboard/Up\n\n[Hotkeys]\nHoldTurbo = SDL-0/Back & SDL-0/+RightTrigger\n\n[Folders]\nBios = /SDL-0/x\n"
+	t.put(file, one)
+	Pcsx2Pads.spread(file)
+	t.eq(lines.call("[Pad1]"), ["Type = DualShock2", "Cross = SDL-0/FaceSouth", "Cross = SDL-1/FaceSouth", "Cross = SDL-2/FaceSouth", "Cross = SDL-3/FaceSouth", "Up = Keyboard/Up"], "a button counts from whichever number the controller has")
+	t.eq([lines.call("[Hotkeys]").size(), lines.call("[Hotkeys]")[1], lines.call("[Folders]")], [4, "HoldTurbo = SDL-1/Back & SDL-1/+RightTrigger", ["Bios = /SDL-0/x"]], "two together stay with one controller, and nothing else changes")
+	var was := FileAccess.get_file_as_string(file)
+	Pcsx2Pads.spread(file)
+	t.eq(FileAccess.get_file_as_string(file), was, "once is enough")
+	Pcsx2Pads.fold(file)
+	t.eq(FileAccess.get_file_as_string(file), one, "and it can be read as before")
+	t.put(file, "[Pad1]\nCross = SDL-1/FaceSouth\n")
+	Pcsx2Pads.fold(file)
+	Pcsx2Pads.spread(file)
+	t.eq(lines.call("[Pad1]").size(), 4, "one that was set up for another number too")
+	var two := "[Pad1]\nCross = SDL-1/FaceSouth\n[Pad2]\nType = DualShock2\nCross = SDL-0/FaceSouth\n"
+	t.put(file, two)
+	Pcsx2Pads.fold(file)
+	Pcsx2Pads.spread(file)
+	t.eq(FileAccess.get_file_as_string(file), two, "with a second pad each one keeps its own")
+	t.put(file, was + "[Pad2]\nType = DualShock2\nCross = SDL-0/FaceSouth\n")
+	Pcsx2Pads.fold(file)
+	t.eq(lines.call("[Pad1]")[1], "Cross = SDL-1/FaceSouth", "and the first gets a number that is free")
 
 
 func damaged() -> void:

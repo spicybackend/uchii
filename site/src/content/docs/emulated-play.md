@@ -18,7 +18,7 @@ A state is the game exactly as it is at that moment, even where the game itself 
 
 What each emulator can do from there:
 
-| Emulator | Save and load state | Slots | Fast forward, restart | Its own menu |
+| Emulator | Save and load state | Slots | Fast forward | Its own menu |
 |---|---|---|---|---|
 | RetroArch | Yes | 0 to 9 | Yes | Yes |
 | PCSX2 | Yes | In its menu | No | Yes |
@@ -82,7 +82,7 @@ A game in RetroArch or PCSX2 starts at the state you saved last from the quick s
 - If the game itself has saved since then, it starts as usual, so nothing newer is lost. In RetroArch your state is still there under **Load state**.
 - All PlayStation 2 games share two memory cards. Uchii looks at which game's part of them has changed, so another game that saves does not matter. If it cannot be sure, the game starts as usual.
 - After an update, PCSX2 may not know an older state any more. The game then starts from the beginning, and Uchii tells you. For anything that matters, save in the game too.
-- To begin from the start, choose **Restart game** in the quick settings, or in PCSX2 the reset in its own menu.
+- To begin from the start, choose **Restart game** in the quick settings.
 - To go on at that state on another device, [keep your saves on your RomM server](/docs/romm/#keep-your-saves-there).
 - It does not work for Dreamcast, Mega CD and Saturn, where games can share one save. There you can still load it by hand.
 - In the hardcore mode of RetroAchievements no state can be loaded, so every game starts as usual, and closing one has only the one row.
@@ -192,7 +192,7 @@ What stands on top changes while you play. What stands under **From the next sta
 - **The first time**, some of these wait for the next start too, as the emulator only then gets the keys Uchii uses for them. In melonDS, choose a **Large screen** once before you can swap it while you play.
 - **Resolution:** 1x is what the console had. Go higher for a sharper picture, and one lower again if the game slows down.
 - **Use for** chooses whether your changes count for this game or for all games of its system. What you chose for one game counts for more.
-- **Save and start again now** shows in RetroArch and PCSX2 when something waits. Uchii saves your place, starts the game with your changes and goes on there. Dreamcast, Saturn and Sega CD games cannot do that.
+- **Save and start again now** shows in RetroArch and PCSX2 when something waits. Uchii saves your place, starts the game with your changes and goes on there. This place is kept apart from your save slots and from the place where you last closed the game. If the game does not run well after it, choose **Close without saving**, and the next start goes to that last place. Dreamcast, Saturn and Sega CD games cannot start again like this.
 - **Back to the usual settings** takes back what you chose for whatever **Use for** shows.
 - **The emulator's own menu** is on this page too, with everything else it can do.
 

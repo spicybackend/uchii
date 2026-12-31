@@ -23,6 +23,9 @@ const TOGETHER := 10
 const HOLDS := 150
 const SAVE := "save"
 const DROP := "drop"
+## Only to start again with other settings. If the game does not run well with
+## those, the last place is still the one from before.
+const AGAIN := "again"
 static var _lock := Mutex.new()
 
 
@@ -61,6 +64,11 @@ static func file(game: Game) -> String:
 
 static func older(game: Game) -> String:
 	return file(game).get_base_dir() + "/before/" + file(game).get_file()
+
+
+## The one from starting again. It counts until the game is closed the next time.
+static func again(game: Game) -> String:
+	return file(game).get_base_dir() + "/again/" + file(game).get_file()
 
 
 ## Where RetroArch writes it.
@@ -196,16 +204,19 @@ static func finish(choice: String, game: Game, since: int, keeps: bool, well: bo
 	var open := left_open(game)
 	var cards := Ps2Card.marks(Pcsx2State.cards()) if keeps and choice == Pcsx2State.ID else {}
 	var how := _take_in(choice, game, since, well, open, cards) if keeps else ""
+	var is_again := how == AGAIN
+	if is_again:
+		how = "kept"
 	change(func(all: Dictionary) -> void:
 		var its := of(all, game)
 		if keeps and choice == Pcsx2State.ID:
 			# Another game may have written since, if one ran in between.
 			Pcsx2State.add_own(its, open.get("cards") if not open.has("until") else null, cards)
 		its.erase("open")
-		if how != "kept" and its.get("now") is Dictionary:
+		if (how != "kept" or is_again) and its.get("now") is Dictionary:
 			its.now.later = "yes"
 		all.games[game.key()] = its)
-	var is_new := how == "kept"
+	var is_new := how == "kept" and not is_again
 	var picture := file(game) + ".png"
 	return {
 		"how": how, "state": file(game) if is_new else "", "picture": picture if is_new and FileAccess.file_exists(picture) else "",
@@ -218,24 +229,28 @@ static func _take_in(choice: String, game: Game, since: int, well: bool, open: D
 	var new := Pcsx2State.fresh(since, int(open.get("until", "0"))) if choice == Pcsx2State.ID else fresh(game)
 	if not FileAccess.file_exists(new):
 		if _chosen(open, 0) == DROP:
+			_no_more(game)
 			return ""
 		# PCSX2 can always do it but for a disc without a number. If it did not,
 		# the player left it in a way that does not save, or it could not write.
 		if choice == Pcsx2State.ID and Pcsx2State.disc(since) != "":
-			return "" if _chosen(open, 0) != SAVE else "full" if SafeFile.is_full(Pcsx2State.folder(), 0) else "broken"
+			return "" if _chosen(open, 0) not in [SAVE, AGAIN] else "full" if SafeFile.is_full(Pcsx2State.folder(), 0) else "broken"
 		return _note_cannot(choice, game) if well and Time.get_unix_time_from_system() - since >= SHORT else ""
 	var at := FileAccess.get_modified_time(new)
 	var chosen := _chosen(open, at)
 	if chosen == DROP:
+		_no_more(game)
 		_remove(new)
 		return ""
 	if not (Pcsx2State.is_whole(new) if choice == Pcsx2State.ID else StateFile.is_whole(new)):
 		var how := "full" if SafeFile.is_full(new.get_base_dir(), 0) else "broken"
 		_remove(new)
 		return how
-	if at - since < SHORT and chosen != SAVE and made_at(choice, game) > 0:
+	if at - since < SHORT and chosen not in [SAVE, AGAIN] and made_at(choice, game) > 0:
 		_remove(new)
 		return ""
+	if chosen == AGAIN:
+		return _take_apart(choice, game, since, at, new, open, cards)
 	DirAccess.make_dir_recursive_absolute(older(game).get_base_dir())
 	# A new name needs no room, and each step leaves both states somewhere.
 	if FileAccess.file_exists(file(game)):
@@ -250,9 +265,40 @@ static func _take_in(choice: String, game: Game, since: int, well: bool, open: D
 			its.before = its.now
 			its.before.later = "yes"
 		its.now = about
+		its.erase("again")
 		_cannot(all, choice).erase(game.key())
 		all.games[game.key()] = its)
+	_remove(again(game))
 	return "kept"
+
+
+## The place for starting again, beside the others.
+static func _take_apart(choice: String, game: Game, since: int, at: int, new: String, open: Dictionary, cards: Dictionary) -> String:
+	DirAccess.make_dir_recursive_absolute(again(game).get_base_dir())
+	var about := Pcsx2State.about(new, since, cards, open.has("until")) if choice == Pcsx2State.ID else {"save": _mark(game, at)}
+	about.merge({"with": choice, "at": str(at)})
+	if not _move(new, again(game)):
+		return "broken"
+	change(func(all: Dictionary) -> void:
+		var its := of(all, game)
+		its.again = about
+		_cannot(all, choice).erase(game.key())
+		all.games[game.key()] = its)
+	return AGAIN
+
+
+## The game goes back to its last place. The file stays, so that nothing the
+## player did is gone for good because of a setting that did not work.
+static func _no_more(game: Game) -> void:
+	change(func(all: Dictionary) -> void:
+		var its := of(all, game)
+		if its.erase("again"):
+			all.games[game.key()] = its)
+
+
+## The game did not start with that one.
+static func forget_again(game: Game) -> void:
+	_no_more(game)
 
 
 ## One from another device is in its place now, see SaveState.
@@ -260,6 +306,7 @@ static func took(choice: String, game: Game) -> void:
 	change(func(all: Dictionary) -> void:
 		var its := of(all, game)
 		its.now = {"with": choice, "at": str(FileAccess.get_modified_time(file(game))), "save": RomResume.save_of(game)}
+		its.erase("again")
 		all.games[game.key()] = its)
 
 
@@ -280,6 +327,7 @@ static func forget(game: Game, all_of_them := false) -> void:
 	change(func(all: Dictionary) -> void:
 		var its := of(all, game)
 		its.erase("now")
+		its.erase("again")
 		if all_of_them:
 			its.erase("before")
 			its.erase("slot")

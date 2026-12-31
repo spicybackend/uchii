@@ -43,7 +43,7 @@ Over a game it holds **Volume**, **Brightness**, **Sleep** and **Close game**, a
 
 ### On Windows
 
-Press **Ctrl + Alt + F1** in a game you started from Uchii, and again to close the panel. It holds **Volume**, **Brightness**, **Sleep** and [Close game](#close-game), as far as your device has them. Over an emulated game it also has the rows [below](#emulated-games). Saving and loading there was tried with RetroArch, Dolphin and PCSX2. An emulator that runs with your own settings has none of these rows. On Windows that is always so for melonDS, Azahar and Cemu.
+Press **Ctrl + Alt + F1** in a game you started from Uchii, and again to close the panel. It holds **Volume**, **Brightness**, **Sleep** and [Close game](#close-game), as far as your device has them. Over an emulated game it also has the rows [below](#emulated-games). Saving and loading there was tried with RetroArch, Dolphin and PCSX2. An emulator that runs with your own settings only has **Restart game**. On Windows that is always so for melonDS, Azahar and Cemu.
 
 On a ROG Ally or Legion Go, the right extra button does the same. The software of its maker may open too, as Windows tells both. This is new, and was only tried with simulated buttons.
 
@@ -51,7 +51,7 @@ The panel shows over games in a window or in borderless full screen. In exclusiv
 
 ### Emulated games
 
-Over an emulated game there are rows for what the emulator can do. RetroArch has nearly all of them, and the others some:
+Over an emulated game there are rows for what the emulator can do. RetroArch has nearly all of them, and the others some. **Restart game** is always there:
 
 | Row | What it does |
 |---|---|
@@ -60,7 +60,7 @@ Over an emulated game there are rows for what the emulator can do. RetroArch has
 | **Load state** | Goes back to it, after asking once more |
 | **Undo load** | Goes back to where you were before you loaded, in Dolphin and melonDS. Shows after you loaded a state |
 | **Fast forward** | **On** or **Off** |
-| **Restart game** | Starts it from the beginning, after asking once more |
+| **Restart game** | Starts it from the beginning, after asking once more. RetroArch does that at once. In the others the game closes and opens again, which takes a few seconds |
 | **Display** | [The picture of the game](/docs/emulated-play/#display): resolution, shape, screen effects and more. The emulator's own menu, such as **RetroArch menu**, is on that page too |
 
 Below them it says which buttons do this [without the panel](/docs/emulated-play/#with-two-buttons).
