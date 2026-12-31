@@ -63,7 +63,9 @@ Over an emulated game there are rows for what the emulator can do. RetroArch has
 | **Restart game** | Starts it from the beginning, after asking once more. RetroArch does that at once. In the others the game closes and opens again, which takes a few seconds |
 | **Display** | [The picture of the game](/docs/emulated-play/#display): resolution, shape, screen effects and more. The emulator's own menu, such as **RetroArch menu**, is on that page too |
 
-Below them it says which buttons do this [without the panel](/docs/emulated-play/#with-two-buttons).
+The game goes on while the panel is open. It can [pause instead](/docs/emulated-play/#pause-while-quick-settings-are-open).
+
+Below the rows it says which buttons do this [without the panel](/docs/emulated-play/#with-two-buttons).
 
 More in [Playing emulated games](/docs/emulated-play/).
 

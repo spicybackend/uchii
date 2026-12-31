@@ -5,6 +5,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Added
+
+- An emulated game can pause while the quick settings are open over it, and goes on when you close them. Turn on **Settings > Emulated games > Pause while quick settings are open**, then start a game. It works in RetroArch, PCSX2, Dolphin, PPSSPP, melonDS and Azahar, and on Windows in the first four. A game you paused yourself stays paused.
+
 ## 0.7.0 - 2027-01-01
 
 ### Added

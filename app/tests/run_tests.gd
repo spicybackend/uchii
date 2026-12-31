@@ -45,6 +45,7 @@ func _init() -> void:
 	await load("res://tests/wii_tests.gd").new(self).run()
 	load("res://tests/speed_tests.gd").new(self).run()
 	await load("res://tests/display_tests.gd").new(self).run()
+	await load("res://tests/pause_tests.gd").new(self).run()
 	load("res://tests/border_tests.gd").new(self).run()
 	load("res://tests/cover_tests.gd").new(self).run()
 	await load("res://tests/lists_tests.gd").new(self).run()

@@ -115,6 +115,7 @@ Saves of one emulator may not work in another.
 
   Press left or right on **Save slot** to choose where to save and load. Saving again in a slot replaces what was in it. A game starts with the slot you saved last, except in Dolphin, which starts with slot 1. The game's own saves are apart from all this.
 - **Close a game with or without your place** in RetroArch and PCSX2: **Save and close** keeps it, **Close without saving** leaves the one from before. If you leave in the emulator itself, close Uchii or end the game from Steam, it is always saved. It is apart from your slots, and the one before it is kept too. For RetroArch the quick settings have it left of the first **Save slot**, as **When you closed it**. The other emulators cannot do this: save in the game or in a slot before you close them.
+- **Pause under the quick settings:** turn on **Settings > Emulated games > Pause while quick settings are open**, and a game in RetroArch, PCSX2, Dolphin, PPSSPP, melonDS or Azahar stands still until you close them. On Windows it works in the first four.
 - **Go straight back to where you were:** a game in RetroArch or PCSX2 starts at the state you saved last from the quick settings, or where you were when you closed it, whichever is newer. **Settings > Emulated games > Start at your last saved state** turns it off.
   - If the game itself has saved since then, it starts as usual, so that nothing newer is lost. The state is still there, in **Load state**.
   - To begin from the start, choose **Restart** in the quick settings.
