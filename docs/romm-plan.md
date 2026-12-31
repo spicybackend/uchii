@@ -23,7 +23,7 @@ Built for the version after 0.3.0, except the try on a handheld. Written 30 Dece
 
 ## Rules that must hold
 
-1. Ask only for `platforms.read` and `roms.read`.
+1. Ask only for `platforms.read` and `roms.read`. More only when the player turns on what needs it: [saves](#saves) or [sending games](#sending-games).
 2. Never follow a redirect with the token: Godot sends it along to the other host. Never log an address. Ask with `RommRequest`, not with Godot's `HTTPRequest`: on a thread that one cannot be ended while a server is silent, which stops the whole picture, and without a thread it takes a small piece per frame, so 700 games took more than ten seconds.
 3. File names from the server are not trusted: no `/` or `\`, nothing called `..`, no control characters. A game with such a name is left out, and counted. A hidden file inside a game's folder, such as `.DS_Store`, is only passed over. A game that is itself hidden is left out.
 4. Download into a hidden folder beside the target, check the size, and the MD5 where it is that of the file, then rename. Half a game never shows. A file that is there is never written over.
@@ -145,6 +145,37 @@ Master System, Mega Drive, 32X and Game Gear need the same core on both devices:
 ### Earlier saves
 
 Before anything is replaced it goes to `user://earlier`, for each game the last 8, and never fewer than 5 to make room. They are numbered, not sorted by time. **Saves > Earlier saves** in the menu of a game puts one back, and what was there is kept in turn.
+
+## Sending games
+
+Built on 31 December 2026, tried with RomM 5.5.2. Off at first. A game goes to the server when the player chooses **Send to RomM**, and its save after it, by the rules above.
+
+### What is asked of the server
+
+| What | How | Right |
+|---|---|---|
+| Where the system is | `GET /api/platforms`. If it is missing, `POST /api/platforms` with our name for it, which RomM 5.5.2 knows for all 26 | `platforms.write` |
+| Begin a file | `POST /api/roms/upload/start`: number of the system, size and number of pieces as headers, the name in the body, as a header only takes Latin letters | `roms.write` |
+| Each piece | `PUT /api/roms/upload/{id}` with its number. All pieces but the last are `ceil(size / pieces)` bytes, 64 MB at most | `roms.write` |
+| Make a file of them | `POST /api/roms/upload/{id}/complete` | `roms.write` |
+| Let RomM find it | `POST /api/tasks/scan` for that system | `tasks.run`, which only admins have |
+
+### What a real server does
+
+- **A file that was sent is on its drive, but no game yet.** Only a scan makes it one. That took 8 to 15 seconds here. 409 means that a scan is on already, and it may be past our system, so ask again.
+- A name that is taken is 400 with `already exists`, or 409 in the folder of a game. Nothing is ever written over, as Uchii never sends `overwrite`.
+- `complete` forgets the upload first and then puts the file together. If its answer gets lost, asking again gives 404 although all went well. So what counts is only what the list says later.
+- **Several files:** a new game can only be one file. Once a scan made it a game, more files can be sent for it with `rom_id`: RomM then turns it into a folder with its name. So the `.cue`, `.gdi` or `.m3u` goes first. These files show without another scan.
+- Rights the player's account does not have are left out of the key without a word, so the answer to pairing says what is possible.
+- **RomM finds saves by the content of a file.** If the server has the same ROM under another name, both share their saves, and Uchii asks which one to keep.
+
+### Rules
+
+1. The file here is only read. If it changes while it goes, that counts as a failure.
+2. A game is there when RomM's list has every file of it with the right size, and not before. Only then does its save follow.
+3. Each piece that arrived is noted in `user://romm/sending.json`, so it goes on after a restart. RomM forgets an upload after a day; then it begins again.
+4. After a 413 the pieces get smaller than 1 MB, as nginx takes no more unless told.
+5. Without the right to start a scan, Uchii says so once and finds the game with its usual looks.
 
 ## Later
 

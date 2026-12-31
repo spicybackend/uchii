@@ -173,7 +173,7 @@ Your handheld and your phone have to be on the same network as the server.
 1. On Uchii, open **Settings > Games and accounts > RomM** and scan the code with your phone.
 2. Under **RomM**, enter the address you open it with in your browser, such as `192.168.1.50:8080`, and choose **Connect**.
 3. When it says **Found it**, choose **Approve on RomM** and log in there.
-4. RomM shows **Authorize device**, with `platforms.read` and `roms.read`, and two more if you [keep your saves there](#keep-your-saves-there). Leave them on, leave **Token expires in** at **Never**, and choose **Approve**. Uchii says **Connected** a few seconds later, and how many games it found.
+4. RomM shows **Authorize device**, with `platforms.read` and `roms.read`, two more if you [keep your saves there](#keep-your-saves-there), and three more if you [send games to it](#send-games-to-it). Leave them on, leave **Token expires in** at **Never**, and choose **Approve**. Uchii says **Connected** a few seconds later, and how many games it found.
 
 You have ten minutes for this. Uchii never sees your password, and with the first two rights it can look at your games and fetch them, but change nothing on the server. To cut it off, choose **Remove** on the Accounts screen, or delete Uchii in RomM under **Client API Tokens**.
 
@@ -237,6 +237,50 @@ Turn off **Games on your RomM server** in **Settings > Emulated games**. Uchii s
 | **Another file with its name is there** | Move or rename that file, then download again |
 | **The file on your server is not the one RomM knows** | Run **Scan** in RomM, then download again |
 | **Uchii cannot play this kind of file** | Uchii has no emulator that takes it, so it does not offer the download |
+
+## Send games to it
+
+Put a game from your device on the server, for your other devices or as a second copy. This needs **RomM 5.5 or newer**.
+
+1. Open the game's menu with **X** and choose **Send to RomM**. It is there for each ROM that your server does not have.
+2. The first time, Uchii asks you to connect your server once more, because its key may only read games so far. Scan the code, and approve it in RomM.
+3. Choose **Send it**. The status bar counts along, and says when the game is on your server. That takes a little longer than the sending, as RomM has to find the game first.
+
+**Its save goes along** if you [keep your saves there](#keep-your-saves-there) and the game is one of [those that can](#which-games). The question before says whether it does.
+
+- **Your own file stays** where it is, and nothing on your server is replaced. If it has another file with that name, Uchii says so and leaves it alone.
+- **A game of discs or tracks**, with a `.cue`, `.gdi` or `.m3u`, goes there as one game with all its files.
+- **While you play**, sending waits. After a lost connection, sleep or a restart it goes on where it was.
+- **A system your server does not have yet** gets its folder there.
+- Not possible: games that are a whole folder, such as those for PlayStation 3, and Switch games.
+
+### Many at once
+
+**Settings > Emulated games > Your games** lists your ROMs. Set **Show** to **Not on your server**, then choose **All of these > Send to RomM**. Uchii shows how many there are and how large they are together, and asks once.
+
+### What Uchii may do there
+
+RomM lists three more rights for this:
+
+| Right | What for |
+|---|---|
+| `roms.write` | Adding a game. Nothing works without it |
+| `platforms.write` | Making the folder of a system your server does not have |
+| `tasks.run` | Asking RomM to look for new games right away |
+
+You can turn off the last two. Without `tasks.run` a new game shows after RomM's next scan: with the compose file on this page about five minutes later, else when somebody chooses **Scan**. A game of several files then needs two scans.
+
+Your account on the server must be allowed to add games. Whoever set up the server can, and so can an **Editor**. Only an admin can give `tasks.run`.
+
+To take these rights back, turn off **Send games to RomM** in **Settings > Games and accounts** and connect your server once more.
+
+| Uchii says | What to do |
+|---|---|
+| **Connect your server again** | The key may not add games. Scan the code and approve the new rights |
+| **Your account on that server may only look at games** | Ask whoever runs the server to make you an Editor, then connect it again |
+| **Your server has another file with this name** | Rename one of the two |
+| **RomM shows it after its next scan** | Choose **Scan** in RomM, or wait for it |
+| **Something in front of your server takes only small files** | In nginx, raise `client_max_body_size` to at least `1m` |
 
 ## Keep your saves there
 

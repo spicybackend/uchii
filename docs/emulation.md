@@ -54,7 +54,7 @@ Yours are somewhere else? Add any folder in **Settings > Emulated games > ROM fo
 
 After you add games, choose **Settings > Games and accounts > Look for games again**.
 
-**From your own server:** connect [RomM](https://romm.app) 5.0 or newer in **Settings > Games and accounts**, and its games stand among the others with a small cloud. Choose one to download it into the folder of its system. **Remove download** in its menu deletes it again: only what Uchii downloaded itself, and only if it has not changed since. [How to set it up](https://uchii.spicybackend.dev/docs/romm/).
+**From your own server:** connect [RomM](https://romm.app) 5.0 or newer in **Settings > Games and accounts**, and its games stand among the others with a small cloud. Choose one to download it into the folder of its system. **Remove download** in its menu deletes it again: only what Uchii downloaded itself, and only if it has not changed since. **Send to RomM** in the menu of your own games puts them on the server (RomM 5.5 or newer). [How to set it up](https://uchii.spicybackend.dev/docs/romm/).
 
 ## BIOS files
 

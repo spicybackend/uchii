@@ -415,6 +415,18 @@ The plan, its rules and what real servers do: [docs/romm-plan.md](docs/romm-plan
 - That list of discs does not disturb the comparison: the folder's name counts too.
 - The number of a game changes when it is deleted and added again in RomM, so downloads are remembered by system and file name.
 
+### Sending games to it
+
+What is asked and why: [docs/romm-plan.md](docs/romm-plan.md#sending-games). Built on 31 December 2026.
+
+- `romm_send.gd` has the queue: one game at a time, first its files, then the wait until RomM's list has them all (`_judge`). `send_job.gd` is one game and how far it is, kept after each piece. `send_pack.gd` says which files make up a game. `romm_send_api.gd` asks, and `romm_piece.gd` reads each piece on its thread, so a large game needs no more memory than 8 MB.
+- When all files of a batch are there, RomM is asked to scan once for all of their systems. A game of several files goes back to the queue for the rest after that.
+- `send_menus.gd` has the question before, the settings and what the player has to do; `send_feed.gd` has one line in Activity and one message at the end.
+- What the account may do is in `accounts.cfg` as `send`: "yes", "no" when the server did not give it, or nothing when it was not asked for.
+- `RommSaves.why_not_there` is the question "could its save be kept there?" for a game that is not there yet. `came_there` sends the save after the game.
+- `scripts/demo_sending.py` is the stand-in's part, compared with RomM 5.5.2.
+- Left out: games that are a folder (PlayStation 3, Wii U, `EBOOT.PBP`), as RomM only takes a file at a time and names the game after the first one.
+
 ### Saves on it
 
 The table of what happens when, and why: [docs/romm-plan.md](docs/romm-plan.md#saves).

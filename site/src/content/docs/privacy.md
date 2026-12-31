@@ -41,6 +41,7 @@ Uchii goes online only for these.
 | You open a system of emulated games, choose **Find missing covers** or **Fetch covers again**, or have one of its games on the home screen, with **Covers from libretro** on | libretro's picture server | Covers for its games. The server sees the names of the games it is asked for |
 | You connected your own RomM server | Your server, and nobody else | The list of its games, at the start and after a game, at most every half hour. Covers of the games on screen, and the games you download |
 | You turned on **Keep saves on RomM** | Your server, and nobody else | The saves of your games in RetroArch, and your save states if you want: sent after a game, and fetched before one |
+| You choose **Send to RomM** | Your server, and nobody else | The files of the games you chose, with their names. Uchii then asks RomM to look for new games |
 | You open **Your saves** with **Keep saves on RomM** on | Your server, and nobody else | Which saves it has, when they were made and by which device. Nothing is sent or fetched for that |
 | You start the first game of a system in RetroArch | libretro | The core that plays that system |
 | You open **Change artwork > Border** | GitHub | The borders made by the community |
@@ -75,7 +76,7 @@ Nothing is sent unless you say so. If Uchii closed by itself, it asks the next t
 
 - They stay on your device, in `accounts.cfg` in Uchii's own folder. On Linux, only you can read that file.
 - Each key goes only to the service it is for: your SteamGridDB key to SteamGridDB, your RetroAchievements key to RetroAchievements, the key for your RomM server to that server.
-- Uchii never sees your RomM password. Its key can look at your games and fetch them, and change nothing on the server. If you keep your saves there, it can read and write saves too.
+- Uchii never sees your RomM password. Its key can look at your games and fetch them, and change nothing on the server. If you keep your saves there, it can read and write saves too. If you turn on **Send games to RomM**, it can also add games, and Uchii uses it for nothing else: it never changes, replaces or deletes a game there.
 - When you connect a RomM server, it gets the model of your handheld, such as **Uchii on Legion Go**, so that you can tell your devices apart.
 - They never go into Uchii's logs. RetroAchievements wants its key in the web address itself, so Uchii never writes web addresses into its logs at all.
 
