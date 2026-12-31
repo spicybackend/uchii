@@ -361,7 +361,8 @@ Built on 31 December 2026, after Jordane asked for fewer messages where he wants
 - **Hardcore mode** is on by itself in RetroArch, PPSSPP and Dolphin once achievements are on, and off in PCSX2. Then no state loads, so "Save and close" cannot take the player back. Uchii says so and never changes it.
 - **After a game** (`retro_session.gd`): asks once, four seconds after the end, what was unlocked in the last so many minutes. The service counts them by its own clock, so a wrong clock here does not matter. What was told is kept in `retro_told.json`. `retro_games.gd` asks for something else (the lists of games and the progress in all of them), and a refused key is told once for both.
 - **Tried** on Linux with the Flatpaks of those versions, a stand-in for RetroAchievements and an invented account: in RetroArch the pop-ups show, and are gone when hidden. In PCSX2, PPSSPP and Dolphin the values are in the files they read and still there after they ran. The steps to sign in were followed to the end in RetroArch, PCSX2 and PPSSPP, and in Dolphin until its window for it.
-- Not tried: anything of this on Windows, a real account, and the steps with a real controller. There PPSSPP asks for name and password in a small window of its own.
+- **Windows**: the tests pass there, and the line that opens Dolphin was put into the Run box (Windows + R), with a space in the path: Dolphin opens with that folder. PowerShell would not take a line that begins with a quoted path, so the page names the Run box.
+- Not tried: pop-ups in a running game on Windows, and signing in there (PPSSPP asks for name and password in a small window of its own), a real account, and the steps with a real controller.
 
 ## The long lists of games (`app/src/lists`)
 

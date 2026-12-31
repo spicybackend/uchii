@@ -140,7 +140,14 @@ func pages() -> void:
 		for facts: Dictionary in [{"in": false, "on": false, "hardcore": false}, {"in": true, "on": true, "hardcore": true}]:
 			var text := AchievementLogin.page(id, facts, {})
 			t.eq([text.contains("%"), text.contains("1. "), text.contains("ardcore mode is on") == facts.hardcore, text.contains("made-up")], [false, true, true, false], id + " says how, and about hardcore mode")
-	t.eq(AchievementLogin.page("dolphin", {"in": false, "on": false, "hardcore": false}, {"dolphin": {"kind": "program", "at": "/usr/bin/dolphin-emu"}}).contains("\"/usr/bin/dolphin-emu\" -u \""), true, "the line that opens Dolphin")
+	for id: String in AchievementLogin.PLACE:
+		var hard := AchievementLogin.page(id, {"in": true, "on": true, "hardcore": true}, {})
+		t.eq(hard.contains("turn it off in %s under %s." % [Emulators.name_of(id), AchievementLogin.PLACE[id]]), true, "where to turn off hardcore mode in " + id)
+	var here := WindowsEmulators.is_here()
+	var at := "C:/Games/Dolphin/Dolphin.exe" if here else "/usr/bin/dolphin-emu"
+	var opens := AchievementLogin.page("dolphin", {"in": false, "on": false, "hardcore": false}, {"dolphin": {"kind": "program", "at": at}})
+	t.eq(opens.contains("\"%s\" -u \"" % (at.replace("/", "\\") if here else at)), true, "the line that opens Dolphin")
+	t.eq([opens.contains(AchievementLogin.RUN_BOX), opens.contains(AchievementLogin.TERMINAL), opens.contains("{")], [here, not here, false], "and where to put it in")
 
 
 func group() -> void:
@@ -162,8 +169,8 @@ func group() -> void:
 	t.eq([ids.call(), again], [["achievements/unlocked", "achievements/progress", "achievements/leaderboards", "achievements/sound", "retroarch", "ppsspp", "dolphin", "without", "key"], [1]], "a row for each part and each emulator, drawn again once they are known")
 	var row := func(id: String) -> SettingRow: return s.rows().filter(func(r: SettingRow) -> bool: return r.id == id)[0]
 	t.eq([row.call("retroarch").value, row.call("ppsspp").value, row.call("ppsspp").kind], ["Not signed in", "Uses your own settings", SettingRow.Kind.FACT], "the player's own settings are left alone")
-	t.eq([row.call("achievements/unlocked").value, row.call("achievements/unlocked").below, row.call("achievements/unlocked").says.contains("Dolphin always")], ["As it is", "Now on in RetroArch", true], "what it does now, and that Dolphin has no such setting")
-	t.eq(row.call("achievements/sound").below, "Now on in Dolphin, off in RetroArch", "they can differ")
+	t.eq([row.call("achievements/unlocked").value, row.call("achievements/unlocked").below, row.call("achievements/unlocked").says.contains("Dolphin always")], ["As it is", "Set to show in RetroArch", true], "what it does now, and that Dolphin has no such setting")
+	t.eq(row.call("achievements/sound").below, "Set to play in Dolphin, not in RetroArch", "they can differ")
 	row.call("achievements/progress").turn(1)
 	t.eq([Prefs.read("achievements/progress"), row.call("achievements/progress").below], ["show", "In RetroArch and Dolphin"], "chosen")
 	row.call("achievements/progress").turn(-1)

@@ -123,14 +123,16 @@ func _part(part: String, ours: Array) -> SettingRow:
 	return r
 
 
-## "Now on in RetroArch and PCSX2, off in PPSSPP"
+## "Set to show in RetroArch and PCSX2, not in PPSSPP". Not "on": it may not be
+## signed in yet, and then nothing shows.
 func _now(part: String, ids: Array) -> String:
 	var out := []
-	for pair: Array in [["on", "on in "], ["partly", "partly on in "], ["off", "off in "]]:
+	for pair: Array in [["on", "set to %s in " % ("play" if part == AchievementPopups.SOUND else "show")], ["partly", "some of it in "], ["off", "not in "]]:
 		var some := ids.filter(func(one: String) -> bool: return _facts[one].now[part] == pair[0])
 		if not some.is_empty():
 			out.append(pair[1] + _list(some))
-	return "Now " + ", ".join(out)
+	var words := ", ".join(out)
+	return words.left(1).to_upper() + words.substr(1)
 
 
 func _emulator(one: String) -> SettingRow:

@@ -20,7 +20,12 @@ const TOKEN := {
 ## `[key, its value when nobody chose]`, beside the name.
 const ENABLED := {"retroarch": ["cheevos_enable", false], "pcsx2": ["Enabled", false], "ppsspp": ["AchievementsEnable", false], "dolphin": ["Enabled", false]}
 const HARDCORE := {"retroarch": ["cheevos_hardcore_mode_enable", true], "pcsx2": ["ChallengeMode", false], "ppsspp": ["AchievementsChallengeMode", true], "dolphin": ["HardcoreEnabled", true]}
+## Where hardcore mode is turned off: the same page as in the steps.
+const PLACE := {"retroarch": "Settings, then Achievements", "pcsx2": "Settings, then Achievements", "ppsspp": "Settings, then Tools, then RetroAchievements", "dolphin": "Tools, then Achievements"}
 
+const TERMINAL := "This line does it, in a terminal:"
+## PowerShell takes a line that begins with a quoted path for a text.
+const RUN_BOX := "Press Windows + R and put in this line:"
 const KEYBOARD := "In Game Mode, hold the Steam button and press X for a keyboard."
 const STEPS := {
 	"retroarch": "1. Start any game that runs in RetroArch.
@@ -44,7 +49,7 @@ const STEPS := {
 	"dolphin": "Dolphin has no menu for the controller while a game runs. This needs a mouse or a touch screen, and a keyboard, on the desktop.
 
 1. Close every game that runs in Dolphin.
-2. Open Dolphin with Uchii's settings. Opened the usual way it has other settings. This line does it:
+2. Open Dolphin with Uchii's settings. Opened the usual way it has other settings. {where}
 
 %s
 
@@ -85,10 +90,10 @@ static func page(id: String, facts: Dictionary, installed: Dictionary) -> String
 	if facts.in and not facts.on:
 		out += " But achievements are turned off in it, so nothing is unlocked. The way to turn them on is below."
 	if facts.hardcore:
-		out += "\n\nHardcore mode is on. In it %s can load no saved state%s. That is a rule of RetroAchievements. You can turn it off in the same place in %s, and achievements still count, but not as hardcore ones. Uchii never changes this for you." % [name_, ", so “Save and close” cannot take you back to your place" if id in ["retroarch", "pcsx2"] else "", name_]
+		out += "\n\nHardcore mode is on. In it %s can load no saved state%s. That is a rule of RetroAchievements. You can turn it off in %s under %s. Achievements still count then, but not as hardcore ones. Uchii never changes this for you." % [name_, ", so “Save and close” cannot take you back to your place" if id in ["retroarch", "pcsx2"] else "", name_, PLACE[id]]
 	elif HARDCORE[id][1]:
-		out += "\n\n%s turns on hardcore mode together with achievements. In it no saved state can be loaded%s. If you want to use them, turn off hardcore mode in the same place." % [name_, ", so “Save and close” cannot take you back to your place" if id == "retroarch" else ""]
-	return out + "\n\n%s\n\n%s" % ["How to change it" if facts.in else "How to sign in", STEPS[id].replace("%s", _dolphin_line(installed))]
+		out += "\n\n%s turns on hardcore mode together with achievements. In it no saved state can be loaded%s. If you want to use saved states, turn off hardcore mode under %s." % [name_, ", so “Save and close” cannot take you back to your place" if id == "retroarch" else "", PLACE[id]]
+	return out + "\n\n%s\n\n%s" % ["How to change it" if facts.in else "How to sign in", STEPS[id].replace("%s", _dolphin_line(installed)).replace("{where}", RUN_BOX if WindowsEmulators.is_here() else TERMINAL)]
 
 
 ## Starts Dolphin's own window with the settings that Uchii gives it.
