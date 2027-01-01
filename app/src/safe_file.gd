@@ -23,16 +23,23 @@ static var in_two_steps := OS.get_name() == "Windows"
 ## Stands in for the renaming in the tests.
 static var stand_in := Callable()
 
+## For what is noted here, and never held for longer than that takes.
 static var _lock := Mutex.new()
+## `{ path: Mutex }`: one for each file, as a file that is held must not stop
+## those that write another one.
+static var _locks := {}
 ## `{ path: true }` of files that are only there under their other name.
 static var _only := {}
+## And of those where whoever wanted to read them got nothing. What they have
+## now is not what was in there, so it must not take its place.
+static var _unread := {}
 
 
 ## `private`: only this user may read it. Works on a worker too.
 static func write(path: String, bytes: PackedByteArray, private := false) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	# What is only there under its other name must not be written over.
-	if _is_only(path) and not mend(path):
+	if _is_in(_unread, path) or (_is_in(_only, path) and not _bring_back(path)):
 		_tell(path, bytes)
 		return false
 	var was_there := FileAccess.file_exists(path)
@@ -50,7 +57,7 @@ static func write(path: String, bytes: PackedByteArray, private := false) -> boo
 	if good and move(part, path):
 		return true
 	if good and was_there and in_two_steps and is_lost(FileAccess.file_exists(path), FileAccess.file_exists(part)):
-		_note_only(path, true)
+		_note(_only, path, true)
 	elif f:
 		DirAccess.remove_absolute(part)
 	_tell(path, bytes)
@@ -72,7 +79,8 @@ static func _tell(path: String, bytes: PackedByteArray) -> void:
 ## one, and the caller has to keep it and try again later. Works on a worker; on
 ## Windows it can take half a second.
 static func move(from: String, to: String) -> bool:
-	_lock.lock()
+	var lock := _lock_of(to)
+	lock.lock()
 	var good := false
 	for i in TRIES + 1 if in_two_steps else 1:
 		if i > 0:
@@ -82,7 +90,7 @@ static func move(from: String, to: String) -> bool:
 		good = _rename(from, to) if not in_two_steps or FileAccess.file_exists(from) else FileAccess.file_exists(to)
 		if good:
 			break
-	_lock.unlock()
+	lock.unlock()
 	return good
 
 
@@ -100,35 +108,59 @@ static func is_lost(has_it: bool, has_new: bool) -> bool:
 
 
 ## Before a file is read that must not get lost. True unless it is still only
-## there under its other name. Whoever takes such a file away on purpose has to
-## take the other one away first.
+## there under its other name. Then `write` leaves it alone until it was read
+## after all. Whoever takes such a file away on purpose has to take the other one
+## away first.
 static func mend(path: String) -> bool:
+	var good := _bring_back(path)
+	_note(_unread, path, not good)
+	return good
+
+
+## The same, and says where to read it: what holds the new file mostly lets others
+## read it.
+static func find(path: String) -> String:
+	if mend(path) or FileAccess.open(path + PART, FileAccess.READ) == null:
+		return path
+	_note(_unread, path, false)
+	return path + PART
+
+
+static func _bring_back(path: String) -> bool:
 	if not in_two_steps or FileAccess.file_exists(path):
 		return true
 	# While another thread writes it, this waits until that is done.
-	_lock.lock()
+	var lock := _lock_of(path)
+	lock.lock()
 	var good := not is_lost(FileAccess.file_exists(path), is_there(path + PART))
 	if not good:
 		good = move(path + PART, path)
 		print("%s was only there under its other name%s" % [path.get_file(), "" if good else ", and still is"])
-	_note_only(path, not good)
-	_lock.unlock()
+	_note(_only, path, not good)
+	lock.unlock()
 	return good
 
 
-static func _is_only(path: String) -> bool:
+static func _lock_of(path: String) -> Mutex:
 	_lock.lock()
-	var out := _only.has(path)
+	var out: Mutex = _locks.get_or_add(ProjectSettings.globalize_path(path), Mutex.new())
 	_lock.unlock()
 	return out
 
 
-static func _note_only(path: String, on: bool) -> void:
+static func _is_in(which: Dictionary, path: String) -> bool:
+	_lock.lock()
+	var out := which.has(path)
+	_lock.unlock()
+	return out
+
+
+static func _note(which: Dictionary, path: String, on: bool) -> void:
 	_lock.lock()
 	if on:
-		_only[path] = true
+		which[path] = true
 	else:
-		_only.erase(path)
+		which.erase(path)
 	_lock.unlock()
 
 

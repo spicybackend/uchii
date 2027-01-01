@@ -25,6 +25,9 @@ func run() -> void:
 	never_free()
 	private_ones()
 	at_the_start()
+	held_at_the_start()
+	nobody_may_read()
+	one_by_one()
 	SafeFile.stand_in = Callable()
 	SafeFile.in_two_steps = false
 	elsewhere()
@@ -177,6 +180,96 @@ func at_the_start() -> void:
 	t.eq(InGame._loading().get(g.key()), "mark", "and what was being loaded")
 	InGame._note(g, "")
 	DirAccess.remove_absolute(InGame.LOADING)
+
+
+## The same, and something holds that file so that it gets no other name yet.
+func held_at_the_start() -> void:
+	var g: Game = load("res://tests/save_rule_tests.gd").game()
+	var plays_file := base + "/held_plays.json"
+	var log_file := base + "/held_log.json"
+	g.minutes = 2
+	Prefs.write("look/clock_24", true)
+	Accounts.write("retro", {"user": "Ann", "key": "made-up"})
+	RommRecord.keep_parts("/made/up", 9)
+	SendJob.keep_all("http://nas", [SendJob.of(g)] as Array[SendJob])
+	RomResume.note("ra:snes9x", g, 3)
+	InGame._note(g, "mark")
+	RomPlays.new(plays_file).add(g, 120, 1000)
+	PlayLog.new(log_file).note([g] as Array[Game], int(Time.get_unix_time_from_datetime_string("2026-12-20")), 0)
+	for path: String in [Prefs.FILE, Accounts.FILE, RommRecord.FILE, SendJob.FILE, RomResume.NOTES, InGame.LOADING, plays_file, log_file]:
+		_cut(path)
+	Prefs._file = null
+	Accounts._file = null
+	RommRecord._data = {}
+	held = 1000
+	t.eq([Prefs.read("look/clock_24"), Accounts.read("retro", "key")], [true, "made-up"], "settings and keys are read under their other name")
+	t.eq(RommRecord._with(func(d: Dictionary) -> Variant: return d.parts.get("/made/up")), 9, "what was downloaded too")
+	t.eq([SendJob.read_all("http://nas").size(), RomResume._notes().size(), InGame._loading().get(g.key())], [1, 1, "mark"], "and what is sent, saved and loaded")
+	var plays := RomPlays.new(plays_file)
+	var days := PlayLog.new(log_file)
+	t.eq([plays._plays.size(), days._seen.size()], [1, 1], "and the play times")
+	held = 0
+	Prefs.write("sound/on", false)
+	Accounts.write("steamgriddb", {"key": "another"})
+	Prefs._file = null
+	Accounts._file = null
+	t.eq([Prefs.read("look/clock_24"), Prefs.read("sound/on")], [true, false], "one more setting does not cost the others")
+	t.eq([Accounts.read("retro", "key"), Accounts.read("steamgriddb", "key")], ["made-up", "another"], "nor does one more key")
+	for key: String in ["look/clock_24", "sound/on"]:
+		Prefs.remove(key)
+	for service: String in ["retro", "steamgriddb"]:
+		Accounts.forget(service)
+	RommRecord.forget_parts("/made/up")
+	SendJob.keep_all("http://nas", [] as Array[SendJob])
+	InGame._note(g, "")
+	for path: String in [RomResume.NOTES, InGame.LOADING]:
+		for one: String in [path + SafeFile.PART, path]:
+			DirAccess.remove_absolute(one)
+
+
+## Something holds it so tightly that it cannot even be read.
+func nobody_may_read() -> void:
+	if OS.get_name() != "Linux":
+		return
+	Prefs.write("look/clock_24", true)
+	_cut(Prefs.FILE)
+	Prefs._file = null
+	var part := Prefs.FILE + SafeFile.PART
+	FileAccess.set_unix_permissions(part, 0)
+	held = 1000
+	t.eq(Prefs.read("look/clock_24"), false, "nobody knows what was chosen")
+	held = 0
+	FileAccess.set_unix_permissions(part, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+	Prefs.write("sound/on", false)
+	Prefs._file = null
+	t.eq(Prefs.read("look/clock_24"), true, "so nothing is written over it, and the next start has it")
+	Prefs.write("sound/on", false)
+	Prefs._file = null
+	t.eq([Prefs.read("look/clock_24"), Prefs.read("sound/on")], [true, false], "from then on it is kept as usual")
+	for key: String in ["look/clock_24", "sound/on"]:
+		Prefs.remove(key)
+
+
+## A worker waits for a file that is held, and another one is written meanwhile.
+func one_by_one() -> void:
+	var stuck := base + "/stuck.txt"
+	var free := base + "/free.txt"
+	t.put(stuck, "old")
+	t.put(free, "old")
+	var tries := [0]
+	SafeFile.stand_in = func(from: String, to: String) -> Error:
+		if to == stuck:
+			tries[0] += 1
+			return FAILED
+		return DirAccess.rename_absolute(from, to)
+	var id := WorkerThreadPool.add_task(func() -> void: SafeFile.write_text(stuck, "new"), true)
+	while tries[0] == 0:
+		OS.delay_msec(1)
+	var good := SafeFile.write_text(free, "new")
+	t.eq([good, _text(free), tries[0] <= SafeFile.TRIES], [true, "new", true], "a file that is held does not stop the others")
+	WorkerThreadPool.wait_for_task_completion(id)
+	t.eq(tries[0], SafeFile.TRIES + 1, "it had all its tries")
+	SafeFile.stand_in = _rename
 
 
 func _cut(path: String) -> void:

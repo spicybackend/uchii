@@ -517,8 +517,7 @@ static func read_game() -> Dictionary:
 ## gamescope takes its window for one of the game's and shows that instead.
 func _show_panel(by_other := false) -> void:
 	var is_desktop := not can_cover_games()
-	if is_desktop:
-		GameCloser.note_front()
+	GameCloser.note_front()
 	_tell_panel()
 	_work("game")
 	var c := panel_command(by_other, is_desktop)

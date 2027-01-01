@@ -43,6 +43,7 @@ func run() -> void:
 	await watched_again()
 	await pulled_out()
 	await not_found()
+	await each_file_again()
 	await renamed()
 	await half_placed()
 	await gone()
@@ -447,6 +448,11 @@ func little_room() -> void:
 	var was := _part()
 	await _demo("pace=0")
 	free = (g.size - was) * 2 + 1000
+	# The same when the player stopped it, and wants it again from its menu.
+	d.stop(g)
+	t.eq([d.problem_with(g), d.problem_with_all([g] as Array[Game])], ["", ""], "its menu only asks for room for the rest")
+	d.add(g)
+	t.eq(d.problem_with_all([] as Array[Game]), "", "nor does what waits already count in full")
 	d.paused = false
 	# As it is while the part is read again.
 	d._file.finish(true)
@@ -563,6 +569,26 @@ func not_found() -> void:
 	await _demo("pace=0")
 	await _until(func() -> bool: return not told.is_empty(), "it comes")
 	t.eq([told, _is_right(g)], [[["here", "Proxy"]], true], "and is right")
+
+
+## Each disc of a game is missing once, as on a server that starts again.
+func each_file_again() -> void:
+	var g: RommGame = l.of("psx").filter(func(o: Game) -> bool: return o.in_folder)[0]
+	await _demo("lost=1&forget=1")
+	t.eq([await _fetch(g), _is_right(g), (await _asked_files()).size()], [["here", g.title], true, g.files.size() * 2], "one that was asked for twice leaves the next its own chance")
+	await _demo("lost=0")
+	t.wipe(home + "/ROMs/psx")
+	# The same when a file was damaged once.
+	var job := RommDownload.Job.new()
+	job.game = g
+	job.wrong = true
+	d.paused = true
+	d._put_in(job)
+	d._file = RommFile.new()
+	d._came("ok", null, job, g.files[0])
+	t.eq(job.wrong, false, "and so does one that was damaged")
+	d.stop(g)
+	d.paused = false
 
 
 ## A file of a game got another name on the server while a part of it was here.

@@ -95,15 +95,22 @@ static func _above(pid: int, all: Dictionary) -> Array[int]:
 
 ## On Windows: the window that was in front when our panel opened.
 static var window := ""
-## The same on a Linux desktop: the process it belongs to, 0 for unknown.
-static var _desktop := 0
+## What that window is called, for the question, or "". Nothing checks there that
+## it is a game, so the player has to know what would end.
+static var title := ""
+## The same on Linux, as `in_front` gives it, or nothing when it is unknown.
+static var _front := {}
 
 
-## On a Linux desktop, before our panel is in front. A window that is not X11's
+## On Linux, before our panel is there. On a desktop a window that is not X11's
 ## stays unknown.
 static func note_front() -> void:
+	if ButtonMap.can_cover_games():
+		_front = in_front(_run("xprop", ["-display", ":0", "-root"]))
+		return
 	var at := _run("xprop", ["-root", "_NET_ACTIVE_WINDOW"]).get_slice("#", 1).strip_edges().get_slice(",", 0)
-	_desktop = _run("xprop", ["-id", at, "_NET_WM_PID"]).get_slice("=", 1).strip_edges().to_int() if at.begins_with("0x") and at != "0x0" else 0
+	var pid := _run("xprop", ["-id", at, "_NET_WM_PID"]).get_slice("=", 1).strip_edges().to_int() if at.begins_with("0x") and at != "0x0" else 0
+	_front = {"app": 0, "pid": pid, "display": OS.get_environment("DISPLAY")} if pid > 1 else {}
 
 
 ## On a desktop anything can be in front, so only what is surely a game: one
@@ -113,6 +120,7 @@ static func is_game(pid: int, all: Dictionary, me: int, game_of: Callable) -> bo
 	return game_of.call(pid) != "" or me in above or above.any(func(p: int) -> bool: return all[p].command.contains("reaper SteamLaunch AppId="))
 
 
+## Ends what was in front when the panel opened, and nothing if that is gone.
 ## Takes seconds: not for the main thread.
 static func close() -> void:
 	if WindowsHelper.is_here():
@@ -120,14 +128,16 @@ static func close() -> void:
 		return
 	var me := OS.get_process_id()
 	var is_desktop := not ButtonMap.can_cover_games()
-	var front := in_front(_run("xprop", ["-display", ":0", "-root"])) if not is_desktop else {"app": 0, "pid": _desktop, "display": OS.get_environment("DISPLAY")} if _desktop > 1 else {}
+	var front := _front
 	if front.is_empty() or front.app == STEAM_APP or front.pid == me:
 		print("close: no game in front")
 		return
 	var all := _processes()
-	var game := belonging(front.pid, all, me, _game_of) if not is_desktop or is_game(front.pid, all, me, _game_of) else [] as Array[int]
+	var game: Array[int] = []
+	if not is_desktop or is_game(front.pid, all, me, _game_of):
+		game = belonging(front.pid, all, me, _game_of)
 	if game.is_empty():
-		print("close: process %d is not a game" % front.pid)
+		print("close: process %d is gone, or not a game" % front.pid)
 		return
 	print("close: app %d, %d processes" % [front.app, game.size()])
 	XWindows.close([front.pid], front.display)

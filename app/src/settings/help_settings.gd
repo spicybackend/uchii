@@ -31,7 +31,9 @@ const NOTE := "Reports help to fix Uchii. They say what broke and which device y
 const LICENCES := {
 	"Uchii-GPL-3.0": ["Uchii", "GPL 3.0"], "Godot-MIT": ["Godot, which Uchii is made with", "MIT"], "Nunito-OFL": ["Nunito, the letters", "OFL"],
 	"Phosphor-MIT": ["Phosphor, the icons", "MIT"], "EIRTeam-MIT": ["Playing trailers", "MIT"], "FFmpeg-notice": ["FFmpeg, for trailers", "LGPL"],
+	"LGPL-3.0": ["The licence of FFmpeg", "LGPL 3.0"], "FFmpeg-libraries-notice": ["What is inside FFmpeg", "Notices"], "Godot-COPYRIGHT": ["What is inside Godot", "Notices"],
 	"ES-DE-MIT": ["ES-DE, names of systems", "MIT"], "libretro-database-notice": ["BIOS files that are known", "Notice"], "CC-BY-SA-4.0": ["The licence of that list", "CC BY-SA 4.0"],
+	"libretro-shaders-notice": ["Screen effects for RetroArch", "GPL"], "mingw-w64-COPYING": ["Uchii's helper for Windows", "ZPL"],
 }
 
 ## What goes back beside the choices that Prefs keeps, and has to be put to use.

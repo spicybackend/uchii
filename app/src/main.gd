@@ -37,6 +37,9 @@ var _buttons := ButtonMap.new()
 var _pointer := Pointer.new()
 ## The task that is closing a game.
 var _closer := -1
+## The emulator that Close game ends, as the panel said when it opened, or 0
+## for the window that was in front.
+var _closes := 0
 var _system := SystemControl.new()
 var _web := Web.new()
 var _sgdb := SteamGrid.new()
@@ -122,11 +125,13 @@ var _store_mark := 0
 ## The program that starts the game, while it runs.
 var _process_id := 0
 var _started_at := 0
-## The game took over then, by the same clock.
-var _played_from := 0
+## Runs from when the game took over.
+var _played := PlayClock.new()
 ## Uchii is in front again, but it may have been only the launcher that closed
 ## its window, with the game still to come. Until the player does something.
 var _may_follow := false
+## The player looked at Uchii and went back to the game that still ran.
+var _went_back := false
 ## Of the stores that tell nobody, the Xbox app too. It is named after the first.
 var _epic_plays := RomPlays.new("user://epic_plays.json")
 
@@ -304,6 +309,10 @@ func _game_under_panel() -> Dictionary:
 	if store == "rom":
 		about = _player.about()
 		about.hint = Shortcuts.reminder(_player.keys, _settings.controls.in_games.hold_names(), _player.fast_alone()) if _player.is_running() else ""
+	_closes = _player.process_id()
+	if GameCloser.title != "" and _closes == 0:
+		# See _close_game: then what is in front ends, whatever it is.
+		about.closes = GameCloser.title
 	return {"steam": store == "steam", "about": about}
 
 
@@ -320,6 +329,10 @@ func _notification(what: int) -> void:
 			# While something is fetched for a game there is none to hand over to.
 			if (state == STARTING and not _player.is_preparing()) or _is_late_start():
 				_hand_over()
+			elif state == HOME and _player.is_running() and not _player.is_ending():
+				_started = _player.game
+				_hand_over()
+				_went_back = true
 			elif state == HOME:
 				_start_watch.left()
 			_pad.keys_only = state == PLAYING
@@ -335,7 +348,10 @@ func _notification(what: int) -> void:
 			_pad.keys_only = false
 			_listen_behind(false)
 			_buttons.want("front")
-			if state == PLAYING and _player.is_running():
+			if state == PLAYING and _player.is_running() and _went_back:
+				# It is long past its start, see below.
+				_go_home()
+			elif state == PLAYING and _player.is_running():
 				# Emulators change windows while they start.
 				get_tree().create_timer(1.5).timeout.connect(_back_to_front)
 			elif state == PLAYING:
@@ -1040,7 +1056,8 @@ func _hand_over() -> void:
 	state = PLAYING
 	_start_watch.stop()
 	_activity.forget("start/" + _started.key())
-	_played_from = Time.get_ticks_msec()
+	_played.start()
+	_went_back = false
 	_play_quietly(true)
 	print("handed over to the game")
 	Prefs.write("home/last_started", {"key": _started.key(), "at": int(Time.get_unix_time_from_system())})
@@ -1174,6 +1191,7 @@ func _rom_failed(text: String) -> void:
 ## a Heroic that was open already, and says nothing. Steam and Epic's launcher
 ## stay open or pass it on, so their end never says anything.
 func _watch_game() -> void:
+	_played.look()
 	if state != PLAYING or _process_id <= 0 or not _started.by_heroic():
 		return
 	if OS.is_process_running(_process_id):
@@ -1194,15 +1212,17 @@ func _is_late_start() -> bool:
 func _note_epic_play() -> void:
 	if _started.is_counted():
 		@warning_ignore("integer_division")
-		_epic_plays.add(_started, (Time.get_ticks_msec() - _played_from) / 1000, int(Time.get_unix_time_from_system()))
+		_epic_plays.add(_started, _played.look() / 1000, int(Time.get_unix_time_from_system()))
 	_may_follow = _started.is_counted()
 
 
 func _close_game() -> void:
-	if _player.is_running():
+	if _closes > 0:
 		# It knows its emulator, and how to end it so that saves are written.
 		# The other row, which saves the place too, comes through RomPlayer.do.
-		_player.quit_game(KeptState.DROP if _player.promise() != "no" else "")
+		# When it has ended meanwhile, nothing else ends in its place.
+		if _player.process_id() == _closes:
+			_player.quit_game(KeptState.DROP if _player.promise() != "no" else "")
 		return
 	if _closer >= 0 and not WorkerThreadPool.is_task_completed(_closer):
 		return

@@ -484,10 +484,14 @@ func _touch(e: InputEvent) -> void:
 				_press.begin()
 		else:
 			_press.stop()
+			var rolls := _glide.let_go() and _dragged
+			if not rolls:
+				# Or the next tap would only seem to stop it.
+				_glide.speed = 0.0
 			if _down and not _dragged:
 				_tap(e.position)
 			_down = false
-			set_process(_glide.let_go() and _dragged)
+			set_process(rolls)
 	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_roll(-e.factor if e.button_index == MOUSE_BUTTON_WHEEL_UP else e.factor)
 	elif Mouse.is_over(e):

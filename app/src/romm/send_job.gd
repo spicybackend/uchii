@@ -126,8 +126,8 @@ static func read_all(address: String) -> Array[SendJob]:
 
 
 static func _read(file: String, address: String) -> Dictionary:
-	SafeFile.mend(file)
-	var j: Variant = StoreFiles.parse(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else null
+	var at := SafeFile.find(file)
+	var j: Variant = StoreFiles.parse(FileAccess.get_file_as_string(at)) if FileAccess.file_exists(at) else null
 	return j if j is Dictionary and j.get("format") == float(FORMAT) and j.get("server") == address else {}
 
 
