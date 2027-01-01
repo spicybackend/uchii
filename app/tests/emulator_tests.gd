@@ -245,7 +245,7 @@ class Untouched extends SystemControl:
 
 
 func in_game() -> void:
-	Prefs.write("emulators/settings", {"retroarch": "ours", "dolphin": "ours", "cemu": "ours", "ppsspp": "own"})
+	Prefs.write("emulators/settings", {"retroarch": "ours", "dolphin": "ours", "cemu": "ours", "ppsspp": "own", "pcsx2": "ours"})
 	var g := Game.new()
 	g.store = "rom"
 	g.system = "snes"

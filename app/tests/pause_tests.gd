@@ -58,6 +58,7 @@ func memory() -> void:
 	var s := PauseSigns.new()
 	t.eq([s.moves_in(file), s._lively], [PauseSigns.STANDS, []], "nothing changes in the memory of a game that stands")
 	var stop := [false]
+	var wrote := [0]
 	var writes := func() -> void:
 		var n := 0
 		while not stop[0]:
@@ -65,8 +66,14 @@ func memory() -> void:
 			f.seek((2 << 20) + 5)
 			f.store_32(n)
 			f.flush()
+			wrote[0] = n
 			OS.delay_msec(5)
-	var task := WorkerThreadPool.add_task(writes)
+	var task := WorkerThreadPool.add_task(writes, true)
+	# On a busy computer the worker can start late.
+	for _i in 1000:
+		if wrote[0] > 0:
+			break
+		OS.delay_msec(5)
 	t.eq([s.moves_in(file), s._lively], [PauseSigns.GOES, [2]], "and in one that goes it does, in a part that is remembered")
 	stop[0] = true
 	WorkerThreadPool.wait_for_task_completion(task)
