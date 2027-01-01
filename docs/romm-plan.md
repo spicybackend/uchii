@@ -90,7 +90,7 @@ Two more rights, `assets.read` and `assets.write`, and only when the player turn
 
 ### What is noted here
 
-`user://romm/saves.json`, for each game (system and name of the file, as the save is called after that): the channel, the number of the snapshot we had last, and what the save and the state here were at that moment, as MD5. For a PlayStation 2 also the file of the memory card. Also what was tried to send, whether something waits, and what is just getting its place. A clock is never asked: the times are only for the player to read, and each age is worked out with the clock that wrote it.
+`user://romm/saves.json`, for each game (system and name of the file, as the save is called after that): the channel, the number of the snapshot we had last, and what the save and the state here were at that moment, as MD5. For a PlayStation 2 also the file of the memory card, and whether the player has deleted the save there. Also what was tried to send, whether something waits, and what is just getting its place. A clock is never asked: the times are only for the player to read, and each age is worked out with the clock that wrote it.
 
 ### What happens
 
@@ -175,6 +175,8 @@ If Uchii ends before the last step, the next start does it, with the same questi
 | A card, save or state that is there but cannot be read for a moment, as another program holds it | Never counts as missing or empty. Nothing is changed, and the save waits |
 | Without the bytes for finding errors, kept as a folder, broken, with more files than any game makes, with worn out places, or cut short while a console wrote it | Leaves it alone. Only a card that adds up in every detail is ever changed |
 | The save is on another card than last time, as the player chose one in PCSX2 | It can be years old, so it never counts as "changed here": if it is not the same, the player is asked. After another game it is passed over |
+| The player deleted the save from the card | **Send and fetch now** leaves it on the server, or a full card would be full again. It comes when that game starts. It only counts as deleted if the card still has its name among the deleted ones (looked at before each start, as another game can take that place), or if it went while a game ran. A new card, another one or an older copy of it says no such thing, and then the save comes back |
+| Deleted here, and begun anew without the server | The player is asked |
 | The game's folders are on both cards | Leaves both alone: nobody knows which one counts |
 | The player gave the game a card of its own, or turned a slot off for it, in PCSX2's settings for that game (`gamesettings`) | Stays out, and the list of saves says so. Settings there that name the same cards change nothing |
 | Two games here are the same disc | Neither goes: both would claim one save |

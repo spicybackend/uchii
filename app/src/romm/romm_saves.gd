@@ -368,8 +368,9 @@ func _look_at_others(g: Game) -> void:
 	if some.is_empty():
 		return
 	var on := {}
+	var cards: Ps2Saves = await SaveTrip.on_worker(Ps2Saves.open)
+	await _trip.note_deleted(library.of("ps2"), cards)
 	var changed_: Array = await SaveTrip.on_worker(func() -> Array:
-		var cards := Ps2Saves.open()
 		return some.filter(func(one: Array) -> bool:
 			var now := SaveUnit.read("ps2", one[1], "", "", false, cards)
 			if now.why == "" and now.card_file != "" and one[2].card == "" and now.save == one[2].was[0]:

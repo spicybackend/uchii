@@ -348,6 +348,7 @@ All PlayStation 2 games share one or two memory cards. Uchii takes only the save
 - **It never touches a card while PCSX2 runs**, also if you started PCSX2 yourself. The save then waits for the next time.
 - **The card from before is kept.** The last 3 of each are in `~/.local/share/uchii/earlier_cards`, or `%APPDATA%\uchii\earlier_cards` on Windows. The saves of each game are under **Earlier saves** as well. If you start a game while the card is held by another program, and save on a new one, the old card stays there too, and its name begins with `was away`.
 - **If you choose another card in PCSX2**, Uchii asks which save you want before it sends or replaces anything.
+- **If you delete a save on the card** to make room, **Send and fetch now** leaves it on your server. It comes back when you start that game.
 - **Games of several discs** keep their save with the first disc. Start that one first on another device, so that Uchii fetches the save.
 - Packed discs, such as `.chd`, do not tell Uchii which game they are. Your server usually knows. If not, start the game once.
 

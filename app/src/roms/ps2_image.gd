@@ -52,6 +52,9 @@ class Folder:
 
 ## All folders, as they stand on the card.
 var folders: Array[Folder] = []
+## The names of those that were deleted. The console leaves a name where it was
+## until another folder needs the place.
+var deleted: Array[String] = []
 
 var _raw: PackedByteArray
 ## Changed pages, by number.
@@ -149,6 +152,7 @@ func _look() -> bool:
 	for slot in range(2, _count):
 		var e := _entry(_top, slot)
 		if not e.decode_u16(0) & Ps2Card.IS_THERE:
+			deleted.append(Ps2Card._name(e))
 			continue
 		var f := _folder(e, 0)
 		if f == null or names.has(f.name):

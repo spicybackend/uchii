@@ -29,6 +29,9 @@ const AGAIN := "again"
 static var _lock := Mutex.new()
 ## `{ key of a game: when it began }`, in milliseconds that no clock changes.
 static var _began := {}
+## `{ card: [folder] }` that went from the memory cards of a PlayStation 2 while
+## the last game ran. Only the player can have deleted those.
+static var gone := {}
 
 
 static func is_possible(choice: String) -> bool:
@@ -99,6 +102,7 @@ static func take_left(choice: String, game: Game, keeps: bool) -> Dictionary:
 ## done yet.
 static func begin(choice: String, game: Game, keeps: bool) -> Dictionary:
 	KeptStart.clear(game)
+	gone = {}
 	if keeps and choice.begins_with("ra:") and AutoState.goes_on_by_itself(_config()):
 		Prefs.write(RomResume.PREF, true)
 	var out := take_left(choice, game, keeps)
@@ -222,6 +226,7 @@ static func finish(choice: String, game: Game, since: int, keeps: bool, well: bo
 	if choice == Pcsx2State.ID and not open.has("until"):
 		Ps2Disc.ran(game.path, Pcsx2State.disc(since))
 	var cards := Ps2Card.marks(Pcsx2State.cards()) if keeps and choice == Pcsx2State.ID else {}
+	gone = Ps2Card.gone(open.cards, cards) if open.get("cards") is Dictionary and not open.has("until") else {}
 	var how := _take_in(choice, game, since, well, open, cards) if keeps else ""
 	var is_again := how == AGAIN
 	if is_again:

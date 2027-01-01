@@ -170,6 +170,30 @@ func find(path: String) -> Found:
 	return out
 
 
+## Whether the player has deleted the save of this game from a card that is in
+## use. Only when something says so: the card still has the name of it, or it
+## went while the last game ran. A new card, another one or an older copy of it
+## says no such thing. `card`: the file it was on, "" when that is not known.
+func is_deleted(path: String, card: String) -> bool:
+	var serial: String = _discs.get(path, "")
+	var is_its := func(f: String) -> bool: return Ps2Card.is_of(f, serial)
+	if serial == "" or _is_unsure or _own.has(serial):
+		return false
+	var out := false
+	for c in cards:
+		if c == null or c.is_new and not c.is_away:
+			continue
+		if c.is_folder and not Array(c.names).any(is_its):
+			continue
+		if c.image == null or c.is_away or c.image.has(serial):
+			# It is there, or nobody can say.
+			return false
+		var file := c.path.get_file()
+		if card in ["", file]:
+			out = out or c.image.deleted.any(is_its) or (not _is_blank(c) and KeptState.gone.get(file, []).any(is_its))
+	return out
+
+
 # ---- is somebody else at the cards
 
 
