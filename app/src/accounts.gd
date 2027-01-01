@@ -95,7 +95,8 @@ static func is_refused(service: String) -> bool:
 static func _load() -> void:
 	if _file == null:
 		_file = ConfigFile.new()
-		_file.load(SafeFile.find(FILE))
+		var all: Variant = SafeFile.read(FILE)
+		_file.parse(all if all != null else "")
 
 
 static func _save() -> void:

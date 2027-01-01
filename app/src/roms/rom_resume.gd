@@ -90,5 +90,4 @@ static func folder(game: Game) -> String:
 
 
 static func _notes() -> Dictionary:
-	var d: Variant = StoreFiles.parse(StoreFiles.whole(SafeFile.find(NOTES)))
-	return d if d is Dictionary else {}
+	return SafeFile.json(NOTES)

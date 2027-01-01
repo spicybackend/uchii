@@ -312,8 +312,7 @@ static func _note(game: Game, ours: String) -> bool:
 
 
 static func _loading() -> Dictionary:
-	var d: Variant = StoreFiles.parse(StoreFiles.whole(SafeFile.find(LOADING)))
-	return d if d is Dictionary else {}
+	return SafeFile.json(LOADING)
 
 
 static func _go(door_: String, from: int, to: int) -> void:

@@ -414,8 +414,10 @@ static func _note_cannot(choice: String, game: Game) -> String:
 
 
 static func notes() -> Dictionary:
-	var d: Variant = StoreFiles.parse(StoreFiles.whole(SafeFile.find(NOTES)))
-	var out: Dictionary = d if d is Dictionary else {}
+	return _whole(SafeFile.json(NOTES))
+
+
+static func _whole(out: Dictionary) -> Dictionary:
 	for part: String in ["games", "cannot"]:
 		if not out.get(part) is Dictionary:
 			out[part] = {}
@@ -434,7 +436,13 @@ static func _cannot(all: Dictionary, choice: String) -> Array:
 
 static func change(how: Callable) -> void:
 	_lock.lock()
-	var all := notes()
+	var was: Variant = SafeFile.read(NOTES)
+	var d: Variant = StoreFiles.parse(was) if was != null else null
+	var all := _whole(d if d is Dictionary else {})
 	how.call(all)
-	SafeFile.write_text(NOTES, JSON.stringify(all))
+	# Without what was in there, the last places of all other games would go.
+	if was != null:
+		SafeFile.write_text(NOTES, JSON.stringify(all))
+	else:
+		SafeFile.could_not(NOTES)
 	_lock.unlock()

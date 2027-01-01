@@ -257,6 +257,15 @@ func nobody_may_read() -> void:
 	Prefs.write("sound/on", false)
 	Prefs._file = null
 	t.eq(Prefs.read("look/clock_24"), true, "settings that were held at the start are not written over")
+	# Another thread reads it again right after that, and can.
+	KeptState.change(func(all: Dictionary) -> void: all.games["rom:one"] = {"now": {"at": "5"}})
+	FileAccess.set_unix_permissions(KeptState.NOTES, 0)
+	KeptState.change(func(all: Dictionary) -> void:
+		all.games["rom:two"] = {}
+		FileAccess.set_unix_permissions(KeptState.NOTES, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+		KeptState.notes())
+	t.eq(KeptState.notes().games.get("rom:one"), {"now": {"at": "5"}}, "the places of other games stay, whoever reads them meanwhile")
+	KeptState.change(func(all: Dictionary) -> void: all.games.erase("rom:one"))
 	# Held for a moment only, as by a virus scanner.
 	Prefs._file = null
 	FileAccess.set_unix_permissions(Prefs.FILE, 0)

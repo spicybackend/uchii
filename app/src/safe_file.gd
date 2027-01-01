@@ -68,6 +68,11 @@ static func write_text(path: String, text: String, private := false) -> bool:
 	return write(path, text.to_utf8_buffer(), private)
 
 
+## Tells the player that something is not kept, for who did not even try.
+static func could_not(path: String) -> void:
+	_tell(path, PackedByteArray())
+
+
 static func _tell(path: String, bytes: PackedByteArray) -> void:
 	if failed.is_valid():
 		failed.call_deferred(is_full(path.get_base_dir(), bytes.size()))
@@ -117,17 +122,27 @@ static func mend(path: String) -> bool:
 	return good
 
 
-## The same, and says where to read it: what holds the new file mostly lets others
-## read it.
-static func find(path: String) -> String:
-	if mend(path):
-		# There, but nobody can read it, also not in a moment: as if it was away.
-		_note(_unread, path, opened(path) == null and FileAccess.file_exists(path))
-		return path
-	if FileAccess.open(path + PART, FileAccess.READ) == null:
-		return path
-	_note(_unread, path, false)
-	return path + PART
+## The text of a file that must not get lost. "" when there is none, and null when
+## it is there but nobody can read it, also not in a moment. Then `write` leaves
+## it alone until it was read after all. It is opened only once: whoever first
+## looks whether it is free and then reads it can find it held in between, take
+## it for empty and write that down.
+static func read(path: String) -> Variant:
+	var lock := _lock_of(path)
+	lock.lock()
+	# What holds the new file mostly lets others read it.
+	var at := path if mend(path) else path + PART
+	var all: Variant = whole(at) if FileAccess.file_exists(at) else PackedByteArray()
+	_note(_unread, path, all == null)
+	lock.unlock()
+	return null if all == null else (all as PackedByteArray).get_string_from_utf8().trim_prefix("\uFEFF")
+
+
+## The same for one with JSON in it. Empty when it cannot be read, or is broken.
+static func json(path: String) -> Dictionary:
+	var all: Variant = read(path)
+	var d: Variant = StoreFiles.parse(all) if all != null else null
+	return d if d is Dictionary else {}
 
 
 static func _bring_back(path: String) -> bool:

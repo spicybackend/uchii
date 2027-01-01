@@ -19,9 +19,8 @@ static func _load() -> void:
 	if not _data.is_empty():
 		return
 	_data = {"games": [], "queue": [], "parts": {}}
-	var at := SafeFile.find(FILE)
-	var j: Variant = StoreFiles.parse(FileAccess.get_file_as_string(at)) if FileAccess.file_exists(at) else null
-	if not j is Dictionary or j.get("format") != float(FORMAT):
+	var j := SafeFile.json(FILE)
+	if j.get("format") != float(FORMAT):
 		return
 	if j.get("games") is Array:
 		_data.games = j.games.filter(_is_game)

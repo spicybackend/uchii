@@ -9,10 +9,7 @@ var _plays := {}
 
 func _init(file := "user://rom_plays.json") -> void:
 	path = file
-	var at := SafeFile.find(path)
-	if FileAccess.file_exists(at):
-		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(at))
-		_plays = j if j is Dictionary else {}
+	_plays = SafeFile.json(path)
 
 
 ## Puts what is known on each game.

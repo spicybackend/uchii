@@ -29,7 +29,7 @@ var _games := {}
 
 func _init(file := FILE) -> void:
 	_file = file
-	var j := StoreFiles.json(SafeFile.find(file))
+	var j := SafeFile.json(file)
 	if j.get("format") != float(FORMAT) or not j.get("games") is Dictionary:
 		return
 	server = StoreFiles.text(j, "server")
