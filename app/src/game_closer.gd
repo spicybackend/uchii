@@ -12,6 +12,10 @@ const PATIENCE := 6.0
 const GRACE := 4.0
 
 
+## What `in_front` needs to know.
+const PROPS := ["GAMESCOPE_FOCUSED_WINDOW", "GAMESCOPE_FOCUSABLE_WINDOWS", "GAMESCOPE_FOCUS_DISPLAY"]
+
+
 ## The window gamescope shows: `{window, app, pid, display}`, or nothing.
 ## `props` is what `xprop -root` says.
 static func in_front(props: String) -> Dictionary:
@@ -100,25 +104,31 @@ static var window := ""
 static var title := ""
 ## The same on Linux, as `in_front` gives it, or nothing when it is unknown.
 static var _front := {}
-## Both as they were when the player confirmed. Another panel can open before
+## All of it as it was when the player confirmed. Another panel can open before
 ## the closing begins, and names something else.
 static var _ends := {}
 
 
-## On Linux, before our panel is there. On a desktop a window that is not X11's
-## stays unknown.
-static func note_front() -> void:
-	if ButtonMap.can_cover_games():
-		_front = in_front(_run("xprop", ["-display", ":0", "-root"]))
+## Whether the emulator was what is in front then, see FrontGame.
+static var emulator := FrontGame.NO
+## What Close game does to the emulator, as the panel said: its process, or 0 when
+## the window in front is meant, and what becomes of the player's place, see
+## RomPlayer.quit_game.
+static var closes := {"pid": 0, "choice": ""}
+
+
+## Before our panel is there. `pid`: the emulator that runs, or 0.
+static func note_front(pid := 0) -> void:
+	if WindowsHelper.is_here():
+		emulator = FrontGame.now(pid)
 		return
-	var at := _run("xprop", ["-root", "_NET_ACTIVE_WINDOW"]).get_slice("#", 1).strip_edges().get_slice(",", 0)
-	var pid := _run("xprop", ["-id", at, "_NET_WM_PID"]).get_slice("=", 1).strip_edges().to_int() if at.begins_with("0x") and at != "0x0" else 0
-	_front = {"app": 0, "pid": pid, "display": OS.get_environment("DISPLAY")} if pid > 1 else {}
+	_front = FrontGame.window()
+	emulator = FrontGame.compare(_front, pid)
 
 
 ## The player wants it closed. Comes before another panel may open.
 static func confirm() -> void:
-	_ends = {"window": window, "front": _front}
+	_ends = {"window": window, "front": _front, "emulator": closes}
 
 
 ## On a desktop anything can be in front, so only what is surely a game: one

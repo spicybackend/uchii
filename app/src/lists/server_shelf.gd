@@ -49,10 +49,6 @@ func reload() -> void:
 	WorkerThreadPool.add_task(ServerShelf._sort.bind(get_instance_id(), now))
 
 
-static func _is_made_of(a: Array, b: Array) -> bool:
-	return a.size() == b.size() and range(a.size()).all(func(i: int) -> bool: return is_same(a[i], b[i]))
-
-
 static func _sort(shelf: int, parts: Array) -> void:
 	var made := RommLibrary.whole(parts)
 	for g: RommGame in made[0]:

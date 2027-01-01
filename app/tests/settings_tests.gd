@@ -172,9 +172,80 @@ func hidden_places() -> void:
 	var flow: Array[int] = []
 	var cell := func(l: HomeLayout, n: int) -> Vector2i: return l.find(HomeLayout.GAME, n).rect.position
 	var gone := HomeLayout.arrange(["a", "new"] as Array[String], none, 2, 5, at, flow)
-	t.eq(cell.call(gone, 1), Vector2i(0, 1), "the place of a game that is gone is free")
+	t.eq(cell.call(gone, 1), Vector2i(1, 1), "nor that of one that is not here now")
 	var hidden := HomeLayout.arrange(["a", "new"] as Array[String], none, 2, 5, at, flow, null, ["b", "c"])
-	t.eq(cell.call(hidden, 1), Vector2i(1, 1), "that of a hidden one is not")
+	t.eq(cell.call(hidden, 1), Vector2i(1, 1), "nor that of a hidden one")
+	consoles_later()
+	removed_many()
+
+
+## The stores are read before the ROMs. A game installed since the last time
+## must not get the place of a console that is found a moment later.
+func consoles_later() -> void:
+	for rows: int in [1, 2, 3]:
+		var g := PocketGrid.new(Art.new())
+		g.size = Vector2(1280, 330)
+		g.rows = rows
+		var old: Array[Game] = []
+		for i in 4:
+			old.append(t.game("steam", str(i)))
+		var consoles: Array[Game] = []
+		for i in RomSystems.ALL.size():
+			consoles.append(t.game("system", RomSystems.ALL.keys()[i]))
+		g.games = old + consoles
+		g.rebuild()
+		g.places.keep(rows, g.places_now())
+		g.places = HomePlaces.read(g.places.write())
+		var was: Dictionary = g.places.of(rows).duplicate()
+		var new: Game = t.game("steam", "new")
+		g.games = old + ([new] as Array[Game])
+		g.rebuild()
+		g.places.add_new(rows, g.places_now())
+		g.games = old + consoles + ([new] as Array[Game])
+		g.rebuild()
+		g.places.add_new(rows, g.places_now())
+		var now := g.places_now()
+		t.eq(was.keys().filter(func(k: String) -> bool: return now[k] != was[k]), [], "%d rows: no console moves for a new game" % rows)
+		t.eq([HomeLayout.before(now[consoles[-1].key()], now[new.key()]), g.places._gone], [true, {}], "which goes after the last of them")
+		g.art.free()
+		g.free()
+
+
+## Their places stay noted, but they do not push new games ever further away.
+func removed_many() -> void:
+	var none: Array[HomeWidget] = []
+	var p := HomePlaces.new()
+	var at := {}
+	for i in 100:
+		at["g%02d" % i] = Vector2i(i / 2, i % 2)
+	p.keep(2, at)
+	var here := {"g00": at.g00, "g01": at.g01}
+	t.eq(p.expected(2, "2027-01-01").size(), 100, "places of an older version are all kept free")
+	t.eq([p.add_new(2, here, "2027-01-01"), p.add_new(2, here, "2027-01-01"), p.add_new(2, here, "2027-01-02")], [false, true, false], "missed twice is noted, and only once")
+	var place := func(names: Array, today: String) -> Vector2i:
+		var all: Array[String] = []
+		all.assign(names)
+		var l := HomeLayout.arrange(all, none, 2, 5, p.of(2), [] as Array[int], null, p.expected(2, today))
+		return l.find(HomeLayout.GAME, all.size() - 1).rect.position
+	t.eq(place.call(["g00", "g01", "new"], "2027-01-01"), Vector2i(50, 0), "on that day it may be a card that is out")
+	p = HomePlaces.read(p.write())
+	t.eq(place.call(["g00", "g01", "new"], "2027-01-02"), Vector2i(1, 0), "later a new game comes right after the last one")
+	p.add_new(2, here.merged({"new": Vector2i(1, 0)}), "2027-01-02")
+	t.eq(place.call(["g00", "g01", "new", "two"], "2027-01-02"), Vector2i(1, 1), "and the next one after that")
+	t.eq([p.of(2).size(), at.keys().all(func(k: String) -> bool: return p.of(2)[k] == at[k])], [101, true], "no noted place changed")
+	p.add_new(2, at.merged({"new": Vector2i(1, 0)}), "2027-01-03")
+	t.eq(p._gone, {}, "those that are back count again")
+	# Ten of them: one screen of five columns.
+	p = HomePlaces.new()
+	p.keep(2, at)
+	here = {}
+	for i in 90:
+		here["g%02d" % i] = at["g%02d" % i]
+	for day: String in ["2027-01-01", "2027-01-01"]:
+		p.add_new(2, here, day)
+	t.eq(place.call(here.keys() + ["new"], "2027-02-01"), Vector2i(50, 0), "one screen of them is kept free for good")
+	p.start_over(2, here, [])
+	t.eq([p.write().gone, p.of(2).size()], [{}, 90], "filling the empty spaces forgets them")
 
 
 func _find(all: Array[SettingRow], id: String) -> SettingRow:

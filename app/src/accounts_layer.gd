@@ -211,7 +211,7 @@ func _about() -> Array[String]:
 	return [says, RommWords.PLAIN if RommAddress.is_plain(address) else RommWords.PRIVATE]
 
 
-func _words(text: String, points: int) -> Label:
+static func _words(text: String, points: int) -> Label:
 	var l := Look.label(text, points, 700, Look.c.muted)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 300

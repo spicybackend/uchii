@@ -12,6 +12,12 @@ const LONGEST := 30000
 const AROUND: Array[String] = ["bwrap", "flatpak", "env", "sh", "prlimit"]
 
 
+## Cemu's menu has the same few pixels on every screen, too small to touch on a
+## sharp one. This makes only the words larger, and not the game.
+static func menu_size(id: String, tall: int) -> PackedStringArray:
+	return PackedStringArray(["GDK_DPI_SCALE=%.2f" % minf(tall / 800.0, 3)]) if id == "cemu" and tall > 800 else PackedStringArray()
+
+
 ## The command for `choice`, which has to be in `installed`.
 static func command(choice: String, installed: Dictionary, s: EmulatorSetup.Start) -> PackedStringArray:
 	var id := Emulators.program_of(choice)
@@ -25,12 +31,16 @@ static func command(choice: String, installed: Dictionary, s: EmulatorSetup.Star
 		return c + (PackedStringArray(["flatpak", "run", "--filesystem=%s:ro" % s.rom.get_base_dir(), how.at]) if is_box else PackedStringArray([how.at])) + own
 	if not Emulators.uses_ours(id):
 		var plain := _plain(id, s)
-		return c + (PackedStringArray(["flatpak", "run", "--filesystem=%s:ro" % s.rom.get_base_dir(), how.at]) if is_box else PackedStringArray([how.at])) + plain
+		var larger := menu_size(id, s.tall)
+		if is_box:
+			return c + PackedStringArray(["flatpak", "run", "--filesystem=%s:ro" % s.rom.get_base_dir()]) + PackedStringArray(Array(larger).map(func(one: String) -> String: return "--env=" + one)) + PackedStringArray([how.at]) + plain
+		return c + larger + PackedStringArray([how.at]) + plain
 	s.is_flatpak = is_box
 	var args := EmulatorSetup.arguments(id, s)
 	var env := PackedStringArray()
 	for pair: Array in [["XDG_CONFIG_HOME", "config"], ["XDG_DATA_HOME", "data"], ["XDG_CACHE_HOME", "cache"]]:
 		env.append("%s=%s/%s" % [pair[0], s.dir, pair[1]])
+	env.append_array(menu_size(id, s.tall))
 	if id in NEEDS_THAT:
 		for k: String in ENDS_WELL:
 			env.append(k + "=" + ENDS_WELL[k])

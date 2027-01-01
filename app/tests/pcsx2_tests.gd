@@ -27,7 +27,7 @@ func run() -> void:
 	cards()
 	broken_cards()
 	whose()
-	for one: Callable in [taking_in, clock_set_back, starting, damaged, apart, pads, other_games, own_folders, slots, left_open, dropped, refused, asked]:
+	for one: Callable in [taking_in, clock_set_back, starting, damaged, apart, held, pads, other_games, own_folders, slots, clock_ahead, left_open, dropped, refused, asked]:
 		_clean()
 		one.call()
 	_clean()
@@ -354,6 +354,43 @@ func apart() -> void:
 	t.eq([_is(KeptState.file(g), "closed"), _is(KeptState.older(g), "last night"), FileAccess.file_exists(KeptState.again(g))], [true, true, false], "a place that was saved on closing takes over")
 
 
+## A virus scanner holds the new state. PCSX2 would never be asked for it again.
+func held() -> void:
+	var was := SafeFile.in_two_steps
+	var Closing := load("res://tests/closing_tests.gd")
+	_card({OWN: {"save": "1"}})
+	_plays("yesterday")
+	for times: int in [1, SafeFile.TRIES + 1, SafeFile.TRIES * 2 + 2]:
+		Closing.refuse(KeptState.file(g), times)
+		var how: String = _plays("today %d" % times).how
+		SafeFile.stand_in = Callable()
+		t.eq([how, _is(KeptStart.to_start(WITH, g), "today 1")], ["kept" if times == 1 else "broken", true], "the game goes on at the last place that could be kept, refused %d times" % times)
+		DirAccess.remove_absolute(Pcsx2State.folder() + "/" + DISC + Pcsx2State.END)
+	SafeFile.in_two_steps = was
+
+
+## The clock was 13 hours ahead when a slot was saved, by our button or not.
+func clock_ahead() -> void:
+	for is_noted: bool in [false, true]:
+		_clean()
+		_card({OWN: {"save": "1"}})
+		var slot := Pcsx2State.folder() + "/" + DISC + ".03.p2s"
+		_log()
+		_put(slot, state("slot"))
+		_time(slot, _now() + 13 * 3600)
+		if is_noted:
+			Pcsx2State.note_slot(g, ["", 0], _now() - 60)
+		_plays("two hours later")
+		t.eq(KeptStart.to_start(WITH, g) == KeptState.file(g), true, "a slot from before is not newer, noted: %s" % is_noted)
+		var all := KeptState.notes()
+		all.games[g.key()].now.erase("slot_at")
+		t.put(KeptState.NOTES, JSON.stringify(all))
+		t.eq(KeptStart.to_start(WITH, g), slot if is_noted else "", "a note of 0.8.1 does as before")
+		_plays("later still")
+		_time(slot, _now() + 14 * 3600)
+		t.eq(KeptStart.to_start(WITH, g), "", "a slot that was saved again is newer")
+
+
 ## Steam gives a handheld's controller another number after sleep.
 func pads() -> void:
 	var file := base + "/pads.ini"
@@ -505,7 +542,7 @@ func refused() -> void:
 
 
 func asked() -> void:
-	var says := func(c: String) -> String: return InGame.advice(InGame.about(c, g, false, 1).rows)
+	var says := func(c: String) -> String: return InGame.advice(InGame.about(c, g, false, 1).rows, c)
 	Prefs.write("emulators/settings", {"pcsx2": "ours", "dolphin": "own"})
 	t.eq(says.call("dolphin"), "Sure? Save in the game first", "with the player's own settings only the game can save")
 	Prefs.write("emulators/settings", {"dolphin": "ours", "ppsspp": "ours", "cemu": "ours", "melonds": "ours", "pcsx2": "ours", "retroarch": "ours"})

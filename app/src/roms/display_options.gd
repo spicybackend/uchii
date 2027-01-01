@@ -80,7 +80,7 @@ const CORES := {
 ## What makes these change nothing at once needs saying once for each.
 const STAYS := {
 	"ppsspp": "To change these right away, open the PPSSPP menu and choose Settings.",
-	"cemu": "Cemu takes no changes while a game runs. Its resolution comes from graphic packs, which you set up in Cemu.",
+	"cemu": "Cemu takes no changes while a game runs. Its resolution comes from graphic packs, in the Cemu menu under Options.",
 }
 
 

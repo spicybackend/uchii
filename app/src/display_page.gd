@@ -196,6 +196,7 @@ func _says() -> String:
 	var id := _ids[_at]
 	var where := RomSystems.name_of(_choice.system)
 	match id:
+		"menu" when _about.menu == "Cemu": return "Shows its menu at the top, for touch, trackpad or mouse. Choose this once more to hide it."
 		"menu": return "Everything %s can do. What you set there counts until the next start." % _about.menu if not _choice.applied().is_empty() else "Everything %s can do." % _about.menu
 		"where": return "Your changes now count for all %s games without a choice of their own." % where if _for_all else "Your changes count for this game only."
 		"reset": return "Takes back what you chose for all %s games." % where if _for_all else "Takes back what you chose for this game."

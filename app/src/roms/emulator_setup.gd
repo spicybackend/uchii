@@ -36,6 +36,8 @@ class Start:
 	var speed := FastSpeed.FASTEST
 	## The state to start with, see RomResume, or -1.
 	var slot := -1
+	## How many pixels high the screen is, when only the game is on it, or 0.
+	var tall := 0
 	## The emulator saves the game when it ends, see KeptState.
 	var keeps := false
 	## The file PCSX2 starts with, see Pcsx2State, or "".

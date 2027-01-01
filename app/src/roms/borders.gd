@@ -157,22 +157,29 @@ static func settings(file: String) -> Dictionary:
 
 ## What to set at this start. RetroArch keeps all settings when it ends, those
 ## for one game too. So what was there before the first border is noted, and
-## comes back at the first start without one.
+## comes back at the first start without one. While either file cannot be read or
+## written all stays as it is: nothing else knows what the player had.
 static func change(config: String, dir: String, file: String) -> Dictionary:
 	var note := dir + "/before_border.cfg"
-	var now := EmulatorFiles.values(config, USUAL.keys())
+	var all: Variant = EmulatorFiles.text(config)
+	if all == null:
+		return {}
+	var now := EmulatorFiles.values_in(all, USUAL.keys())
 	var is_on: bool = String(now.get("input_overlay", "")).ends_with(MARK)
 	if file != "":
 		if not is_on:
 			var before := USUAL.duplicate()
 			before.merge(now, true)
-			EmulatorFiles.write(note, "")
-			EmulatorFiles.ini(note, {}, {"": before})
+			if not EmulatorFiles.write(note, "") or not EmulatorFiles.ini(note, {}, {"": before}):
+				return {}
 		return settings(file)
 	if not is_on:
 		return {}
+	var noted: Variant = EmulatorFiles.text(note)
+	if noted == null:
+		return {}
 	var back := USUAL.duplicate()
-	back.merge(EmulatorFiles.values(note, USUAL.keys()), true)
+	back.merge(EmulatorFiles.values_in(noted, USUAL.keys()), true)
 	return back
 
 

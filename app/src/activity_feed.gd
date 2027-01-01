@@ -27,6 +27,8 @@ var _installs := ""
 ## Something arrived that was not looked for yet, and when the last look was.
 var _is_behind := false
 var _looked := 0
+## What the player stopped last, to go on with.
+var _stopped: Array[Game] = []
 
 
 func _init(activity: Activity, roms: RomLibrary) -> void:
@@ -184,13 +186,14 @@ func _downloading() -> void:
 		many.title = RommWords.title(g)
 		many.detail = "%s, %s" % [RomSystems.name_of(g.system), about if not _download.is_waiting() else "waiting for your server"]
 		many.value = value
-		many.then(batch.games().filter(func(o: RommGame) -> bool: return o != g and _id_of(o) != _id_of(g)).map(RommWords.title))
+		var next := batch.after(g)
+		many.then(RommWords.title(next) if next else "", batch.waiting() - 1)
 		many.stop_title = "Stop downloading"
 		many.stop_detail = "What arrived stays on this device"
-		_activity.go(BATCH, "Downloading " + GameShelf.count(batch.of), batch.about(_download.got()), "%d of %d" % [batch.came, batch.of], batch.value(_download.got()), _stop_batch, _start_batch.bind(batch.games()), true, many)
+		_activity.go(BATCH, "Downloading " + GameShelf.count(batch.of), batch.about(_download.got()), "%d of %d" % [batch.came, batch.of], batch.value(_download.got()), _stop_batch, _go_on, true, many)
 		return
 	if batch.has(g):
-		_activity.go(BATCH, "Downloading " + RommWords.title(g), about, "%d%%" % int(value * 100), value, _stop_batch, _start_batch.bind(batch.games()))
+		_activity.go(BATCH, "Downloading " + RommWords.title(g), about, "%d%%" % int(value * 100), value, _stop_batch, _go_on)
 		return
 	if _download.waiting() > 0:
 		about += ", %d more after it" % _download.waiting()
@@ -229,12 +232,21 @@ func _start_batch(games: Array[Game]) -> void:
 	_download.add_all(games)
 
 
+func _go_on() -> void:
+	_start_batch(_stopped)
+
+
 func _stop_batch() -> void:
-	var games := batch.games()
-	# Activity says that it was stopped, so the batch says nothing.
+	_stopped = batch.games()
+	var said := batch.words()
+	var lost := batch.lost
+	# Activity says that it was stopped, so the batch only says what did not work
+	# before that.
 	batch.came = 0
-	batch.lost.clear()
-	_download.stop_all(games)
+	batch.lost = []
+	_download.stop_all(_stopped)
+	if not lost.is_empty():
+		_say_download(BATCH + "/lost", said, batch.is_full, _start_batch.bind(lost))
 
 
 static func _id_of(g: RommGame) -> String:

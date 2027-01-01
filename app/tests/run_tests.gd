@@ -74,6 +74,8 @@ func _init() -> void:
 	await load("res://tests/panel_hold_tests.gd").new(self).run()
 	await load("res://tests/hover_tests.gd").new(self).run()
 	await load("res://tests/home_tests.gd").new(self).run()
+	await load("res://tests/front_tests.gd").new(self).run()
+	await load("res://tests/touch_tests.gd").new(self).run()
 	await menus()
 	await load("res://tests/activity_tests.gd").new(self).run()
 	load("res://tests/message_tests.gd").new(self).run()
@@ -527,6 +529,63 @@ func widgets() -> void:
 	eq(w.wanted(1), Vector2i(2, 1), "the same place with larger tiles")
 
 
+## A total that could not be read for once must not count as played again.
+func bad_looks(file: String, noon: int) -> void:
+	var a := game("steam", "1")
+	var b := game("rom", "2")
+	var all: Array[Game] = [a, b]
+	var look := func(steam: int, rom: int, user := "/steam/userdata/11", later := 0) -> Array[int]:
+		a.minutes = steam
+		a.steam_user = user
+		b.minutes = rom
+		var log := PlayLog.new(file)
+		log.note(all, noon + later, 0)
+		return log.last_days(3, noon, 0)
+	a.last_played = noon - 86400
+	b.last_played = noon - 86400
+	eq(look.call(6000, 0), [0, 0, 0] as Array[int], "the first look at a game adds nothing")
+	eq(look.call(6000, 300), [0, 300, 0] as Array[int], "a ROM counts from nothing")
+	eq([look.call(6000, 0), look.call(6000, 300)], [[0, 300, 0] as Array[int], [0, 300, 0] as Array[int]], "play times that were held once do not count twice")
+	eq([look.call(0, 300), look.call(6000, 300)], [[0, 300, 0] as Array[int], [0, 300, 0] as Array[int]], "nor does half a file of Steam")
+	eq([look.call(10, 300, "/steam/userdata/22"), look.call(6000, 300)], [[0, 300, 0] as Array[int], [0, 300, 0] as Array[int]], "nor going to another account and back")
+	a.last_played = noon
+	eq([look.call(6030, 300), look.call(25, 300, "/steam/userdata/22")], [[0, 300, 30] as Array[int], [0, 300, 45] as Array[int]], "each goes on from its own total")
+
+	# The very first look was the bad one.
+	DirAccess.remove_absolute(file)
+	a.last_played = 0
+	look.call(0, 0)
+	a.last_played = noon - 86400
+	eq(look.call(6000, 0), [0, 0, 0] as Array[int], "what was played before that is not new")
+	DirAccess.remove_absolute(file)
+	a.last_played = 0
+	look.call(0, 0)
+	a.last_played = noon + 1800
+	eq(look.call(6030, 0, "/steam/userdata/11", 1860), [0, 0, 31] as Array[int], "nor is more counted than there was time for")
+	DirAccess.remove_absolute(file)
+	a.last_played = 0
+	look.call(0, 0)
+	a.last_played = noon + 1800
+	eq(look.call(30, 0, "/steam/userdata/11", 1860), [0, 0, 30] as Array[int], "a new game counts from its first minute")
+
+	# From an older version, which knew no accounts.
+	var day := PlayLog.date(PlayLog.day_number(noon, 0) - 1)
+	FileAccess.open(file, FileAccess.WRITE).store_string(JSON.stringify({"seen": {"steam:1": 5000, "rom:2": 300}, "days": {day: {"steam:1": 77}}, "since": day}))
+	a.last_played = noon
+	eq(look.call(6000, 300), [0, 77, 0] as Array[int], "after the update the first look adds nothing, and the days stay")
+	eq(look.call(6010, 300), [0, 77, 10] as Array[int], "and then it counts on")
+	eq(PlayLog.new(file)._seen.keys(), ["rom:2", "steam:1@11"], "the old total is not kept beside it")
+	if OS.get_name() == "Linux":
+		FileAccess.set_unix_permissions(file, 0)
+		var log := PlayLog.new(file)
+		log.note(all, noon, 0)
+		eq(log.last_days(3, noon, 0), [0, 0, 0] as Array[int], "while its own file is held nothing is counted")
+		FileAccess.set_unix_permissions(file, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+		log.note(all, noon, 0)
+		eq(log.last_days(3, noon, 0), [0, 77, 10] as Array[int], "and then it goes on from there")
+	DirAccess.remove_absolute(file)
+
+
 func play_log() -> void:
 	var file := OS.get_user_data_dir() + "/test-play-log.json"
 	DirAccess.remove_absolute(file)
@@ -545,8 +604,8 @@ func play_log() -> void:
 	b.minutes = 20
 	b.last_played = noon
 	log = PlayLog.new(file)
-	log.note(both, noon, 0)
-	log.note(both, noon, 0)
+	log.note(both, noon + 1200, 0)
+	log.note(both, noon + 1200, 0)
 	eq(log.last_days(3, noon, 0), [0, 90, 20] as Array[int], "each on the day it was played, once, across restarts")
 	eq(log.last_days(1, noon, 13 * 3600), [0] as Array[int], "days are local: it is already tomorrow in Auckland")
 	var f := WidgetFacts.from(both, log, noon, 0)
@@ -555,6 +614,7 @@ func play_log() -> void:
 	FileAccess.open(file, FileAccess.WRITE).store_string("{ cut")
 	eq(PlayLog.new(file).last_days(1, noon, 0), [0] as Array[int], "a broken log starts again")
 	DirAccess.remove_absolute(file)
+	bad_looks(file, noon)
 	eq([WidgetFacts.hours(0), WidgetFacts.hours(45), WidgetFacts.hours(90), WidgetFacts.hours(120), WidgetFacts.hours(6900)], ["0 h", "45 min", "1.5 h", "2 h", "115 h"], "hours")
 
 

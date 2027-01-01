@@ -327,6 +327,17 @@ func shelf() -> void:
 	t.eq(SaveShelf.files_of(e), {}, "a damaged one is not used")
 	t.eq(SaveShelf.keep("snes", "Moon", {"srm": bytes("x")}, {"file": STATES + "/none", "slot": 0, "choice": "", "md5": "0"}, "", 1), false, "what cannot be kept whole is not kept")
 	t.eq(SaveShelf.all("snes", "Moon").size(), 8, "and leaves nothing behind")
+	# On Windows a scanner can be at one of the new files for a moment.
+	var was := [SafeFile.in_two_steps, 2]
+	SafeFile.in_two_steps = true
+	SafeFile.stand_in = func(from: String, to: String) -> Error:
+		if DirAccess.dir_exists_absolute(from) and was[1] > 0:
+			was[1] -= 1
+			return FAILED
+		return DirAccess.rename_absolute(from, to)
+	t.eq([SaveShelf.keep("snes", "Held", {"srm": bytes("x")}, {}, "", 1), SaveShelf.all("snes", "Held").size(), was[1]], [true, 1, 0], "a folder that is held for a moment gets its name after that")
+	SafeFile.stand_in = Callable()
+	SafeFile.in_two_steps = was[0]
 
 
 func _to(g: Game, files: Dictionary, state := {}) -> Dictionary:

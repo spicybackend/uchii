@@ -20,10 +20,6 @@ static func is_fetched(g: Game) -> bool:
 	return g.square.get_file().get_basename() == "auto"
 
 
-static func has_chosen(g: Game) -> bool:
-	return g.square != "" and not is_fetched(g)
-
-
 static func has_cover(g: Game) -> bool:
 	return g.cover != "" or g.square != ""
 

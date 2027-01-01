@@ -17,7 +17,8 @@ signal went(what: String, title: String, by: String)
 ## `asked`: the player wants to see it.
 signal going(title: String, n: int, of: int, asked: bool)
 ## A round is over. `how` is "ok" or what stopped it, see RommAsk. `count` has
-## how many were sent and fetched.
+## how many were sent and fetched, and as `left` `[game, why]` of each that is not
+## the same on both now.
 signal ended(how: String, count: Dictionary, asked: bool)
 ## The save of one game cannot be kept there, and why.
 signal refused(title: String, why: String)
@@ -39,6 +40,8 @@ const TROUBLE: Array[String] = ["offline", "unsafe", "moved", "gate", "busy", "r
 const ONE: Array[String] = ["large", "card", "hardcore", "damaged", "denied", "full", "disc", "twice", "two_cards", "odd_card", "own_card", "card_full", "other_card", "unread", "card_away"]
 ## Of those, what stays so until the player does something about it.
 const LASTS: Array[String] = ["large", "card", "hardcore", "disc", "twice", "two_cards", "odd_card", "own_card"]
+## Nothing is left to do about a game then, but for what `count` has.
+const SETTLED: Array[String] = ["same", "sent", "fetched", "ask", "newer", SaveTrip.ONLY_THERE]
 ## So many games are asked about at once.
 const MANY := 50
 
@@ -368,8 +371,9 @@ func _look_at_others(g: Game) -> void:
 	if some.is_empty():
 		return
 	var on := {}
+	var cards: Ps2Saves = await SaveTrip.on_worker(Ps2Saves.open)
+	await _trip.note_deleted(library.of("ps2"), cards)
 	var changed_: Array = await SaveTrip.on_worker(func() -> Array:
-		var cards := Ps2Saves.open()
 		return some.filter(func(one: Array) -> bool:
 			var now := SaveUnit.read("ps2", one[1], "", "", false, cards)
 			if now.why == "" and now.card_file != "" and one[2].card == "" and now.save == one[2].was[0]:
@@ -423,7 +427,9 @@ func send_waiting(asked := false) -> void:
 		if g and why_not(g) == "":
 			games.append(g)
 	if not games.is_empty():
-		_round(games, "end", asked)
+		# The player wants to hear that all is well after this, so what is newer
+		# there comes too.
+		_round(games, "look" if asked else "end", asked)
 
 
 ## Sends what waits once the server is back, so that nobody has to start or end
@@ -488,7 +494,7 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 	var turn := _trip.turn
 	api.patience = 12.0
 	api.patience_all = 300.0
-	var count := {"sent": 0, "fetched": 0, "ask": 0}
+	var count := {"sent": 0, "fetched": 0, "ask": 0, SaveTrip.ONLY_THERE: 0, "left": []}
 	var how := await _check_version()
 	await _learn_discs(games)
 	if mode == "look" and how == "ok":
@@ -499,7 +505,10 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 		if how in TROUBLE or turn != _trip.turn or paused:
 			break
 		n += 1
-		if why_not(g) != "" or (is_away and g.system == "ps2"):
+		if why_not(g) != "":
+			continue
+		if is_away and g.system == "ps2":
+			count.left.append([g, Ps2Saves.AWAY])
 			continue
 		going.emit(g.plain_title(), n, games.size(), asked)
 		var job := _trip.job_for(g, _index.twin(g), RomPlayer.choice_for(g, library))
@@ -516,7 +525,9 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 			refused.emit(g.plain_title(), "large_state")
 		if job.is_other_form and how in ["fetched", "same"]:
 			refused.emit(g.plain_title(), "other_form")
-		if count.has(how):
+		if how not in SETTLED:
+			count.left.append([g, how])
+		elif count.has(how):
 			count[how] += 1
 		if how not in TROUBLE and turn == _trip.turn:
 			await _trip.pin(job)
@@ -596,8 +607,12 @@ func bring_back(g: Game, e: Dictionary, done: Callable) -> void:
 	j.here = await SaveTrip.on_worker(SaveUnit.read.bind(g.system, g.path, g.key(), j.choice, true))
 	var files: Dictionary = await SaveTrip.on_worker(SaveShelf.files_of.bind(e))
 	var how := j.here.why if j.here.why != "" else "broken"
-	if j.here.why == "" and not (files.is_empty() and e.save != ""):
-		how = await _trip.put(j, files, {"file": e.dir + "/state", "md5": e.state, "disc": e.disc} if e.state != "" and e.choice == j.choice else {}, {}, e.dir)
+	var state_ := {"file": e.dir + "/state", "md5": e.state, "disc": e.disc} if e.state != "" and e.choice == j.choice else {}
+	if j.here.why == "" and e.save == "" and state_.is_empty():
+		# Then there is nothing to put back, only the one here would go.
+		how = "other_core"
+	elif j.here.why == "" and not (files.is_empty() and e.save != ""):
+		how = await _trip.put(j, files, state_, {}, e.dir)
 	_busy = false
 	changed.emit()
 	done.call("ok" if how == "fetched" else how)

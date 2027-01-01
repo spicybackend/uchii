@@ -137,10 +137,6 @@ func reload() -> void:
 	_look.look(_roms.roms, now.slice(1))
 
 
-static func _is_made_of(a: Array, b: Array) -> bool:
-	return a.size() == b.size() and range(a.size()).all(func(i: int) -> bool: return is_same(a[i], b[i]))
-
-
 ## Nothing is read or asked while a game runs, and all of it anew after that.
 func _beat() -> void:
 	var now: bool = _saves.is_playing.call()

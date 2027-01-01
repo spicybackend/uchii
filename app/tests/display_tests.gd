@@ -460,7 +460,7 @@ func restarting() -> void:
 		p._choice = choice
 		p.game = a_game(system)
 		return p.about().rows
-	t.eq([rows.call("dolphin", "gc"), rows.call("ppsspp", "psp"), rows.call("cemu", "wiiu")], [["slot", "save", "load", "restart"], ["restart", "menu"], ["restart"]], "each of them has it, also with the player's own settings")
+	t.eq([rows.call("dolphin", "gc"), rows.call("ppsspp", "psp"), rows.call("cemu", "wiiu")], [["slot", "save", "load", "restart"], ["restart", "menu"], ["screen", "restart", "menu"]], "each of them has it, also with the player's own settings")
 	t.eq(rows.call("ra:genesis_plus_gx", "megadrive").count("restart"), 1, "RetroArch has it once")
 	p.do("restart", -1)
 	t.eq([p.quits, p._then], [[], ""], "and does it without ending")

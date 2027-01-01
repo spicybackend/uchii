@@ -13,7 +13,8 @@ signal arrived(game: RommGame)
 signal failed(game: RommGame, why: String)
 ## The player does not want it any more.
 signal stopped(game: RommGame)
-## Nothing can be fetched now, see RommApi. All of them wait.
+## Nothing can be fetched now, see RommApi, or "folder": the one the player chose
+## is not here. All of them wait.
 signal waits_for_server(how: String)
 
 ## Seconds until it tries again after the connection broke. It counts from the
@@ -25,11 +26,14 @@ const SPARE := 64 << 20
 ## By then, in milliseconds, a look for games has found what arrived, or it is
 ## gone again.
 const FOUND := 60000
+## Seconds between two looks whether the card is back.
+const CARD := 3.0
 
 const THERE := "Another file with its name is there. Uchii leaves that one alone."
 const FOLDER := "Uchii cannot write there. Choose another folder in Settings, under Emulated games."
 const NAME := "Windows does not allow its name. Rename it on your server, then scan your library in RomM."
 const NO_FOLDER := "The folder for it is not here now. Is the card or drive plugged in?"
+const ALL_WAIT := "The folder you chose for downloads is not here now. Is the card or drive plugged in?"
 const FULL := "The drive is full. What had come of it was removed again."
 const NO_ROOM := "There is not enough room"
 const TOO_LARGE := "The drive does not take a file this large."
@@ -88,12 +92,14 @@ static var _not_on_windows := RegEx.create_from_string("[<>:\"|?*]|[. ]$")
 var _came_at := {}
 ## The file that comes now, or that is just being stopped.
 var _file: RommFile
-## Why nothing moves: "start" until the server answered once, or see RommApi.
+## Why nothing moves: "start" until the server answered once, "folder", or see
+## RommApi.
 var _waits := "start"
 var _try := 0
 var _asking := false
 var _rest := Timer.new()
 var _beat := Timer.new()
+var _card := Timer.new()
 
 
 func _init(romm: RommLibrary) -> void:
@@ -104,12 +110,15 @@ func _init(romm: RommLibrary) -> void:
 	_beat.wait_time = 0.3
 	_beat.timeout.connect(_on_beat)
 	add_child(_beat)
+	_card.wait_time = CARD
+	_card.timeout.connect(_look_for_card)
+	add_child(_card)
 	romm.ended.connect(_looked)
 	romm.settled.connect(_forget_found)
 
 
 func _ready() -> void:
-	if not Accounts.has("romm") and not RommRecord.queue().is_empty():
+	if not Accounts.has("romm") and not Accounts.is_unread() and not RommRecord.queue().is_empty():
 		RommRecord.keep_queue([])
 	RommRecord.tidy_parts(int(Time.get_unix_time_from_system()))
 	for one: Dictionary in RommRecord.queue():
@@ -187,6 +196,10 @@ func is_waiting() -> bool:
 ## Nothing moves until the server answers again or the player wants it.
 func is_stuck() -> bool:
 	return _waits != ""
+
+
+func why_stuck() -> String:
+	return _waits
 
 
 func _find(g: Game) -> Job:
@@ -298,6 +311,7 @@ func resume() -> void:
 	_waits = ""
 	_try = 0
 	_rest.stop()
+	_card.stop()
 	_next()
 
 
@@ -501,7 +515,9 @@ func _looked(how: String) -> void:
 	_asking = false
 	if how != "ok" and not _queue.is_empty():
 		_queue[0].asked = false
-	if how == "ok":
+	if how == "ok" and _waits == "folder":
+		_look_for_card()
+	elif how == "ok":
 		resume()
 	elif how == "stopped":
 		_next()
@@ -515,11 +531,32 @@ func _wait_for_server(how: String) -> void:
 	changed.emit()
 
 
+## Neither the folder the player chose is here, nor one where it began.
+func _is_out(job: Job) -> bool:
+	return RommPlaces.is_out() and (job.dir == "" or not DirAccess.dir_exists_absolute(job.dir))
+
+
+func _look_for_card() -> void:
+	if _waits != "folder" or _queue.is_empty():
+		_card.stop()
+	elif not _is_out(_queue[0]):
+		resume()
+
+
 func _fail(job: Job, why: String) -> void:
+	if why in [NO_FOLDER, FOLDER] and _is_out(job):
+		job.full = false
+		# It may come back with less on it, so all of it is looked at again.
+		job.whole = {}
+		_card.start()
+		_wait_for_server("folder")
+		return
 	# What came of it is of use when only the place was the trouble.
 	_leave(job, -1 if why in [FULL, TOO_LARGE, OTHER, GONE] else int(Time.get_unix_time_from_system()) + WEEK)
 	failed.emit(job.game, why)
-	_next()
+	# One in each frame: each keeps the queue, and a thousand can fail in a row.
+	if is_inside_tree() and not get_tree().process_frame.is_connected(_next):
+		get_tree().process_frame.connect(_next, CONNECT_ONE_SHOT)
 
 
 func _on_beat() -> void:

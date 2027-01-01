@@ -51,9 +51,10 @@ class Many:
 	## Shorter words for the pill, if the title is long.
 	var pill := ""
 
-	## The names of those that come after the one now.
-	func then(names: Array) -> void:
-		next = "" if names.is_empty() else names[0] if names.size() == 1 else "%s, then %d more" % [names[0], names.size() - 1]
+	## The name of the one after the one now, and how many come in all. Not all
+	## names: this is made several times a second, for thousands of games.
+	func then(title_: String, count: int) -> void:
+		next = "" if count <= 0 else title_ if count == 1 else "%s, then %d more" % [title_, count - 1]
 
 
 class Past:

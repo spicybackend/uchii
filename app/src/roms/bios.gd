@@ -109,11 +109,6 @@ static func status(system: String, known: Array[Entry], found: Dictionary) -> Va
 	return ["missing", "Needs a BIOS file"] if need.level == "must" else ["some", "Some games need a BIOS file"]
 
 
-static func can_start(system: String, known: Array[Entry], found: Dictionary) -> bool:
-	var s: Variant = status(system, known, found)
-	return s == null or s[0] != "missing"
-
-
 ## The BIOS for one PS2 game: of the part of the world its file name tells, as
 ## some games take their language from it, and of those the newest. The first
 ## ones from Japan have faults that games stumble over. The names on the list

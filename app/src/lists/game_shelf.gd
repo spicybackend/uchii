@@ -146,6 +146,11 @@ func by_size(all: Array[Game]) -> Array[Game]:
 	return out
 
 
+## Both hold the very same objects.
+static func _is_made_of(a: Array, b: Array) -> bool:
+	return a.size() == b.size() and range(a.size()).all(func(i: int) -> bool: return is_same(a[i], b[i]))
+
+
 static func count(n: int) -> String:
 	return "No games" if n == 0 else "1 game" if n == 1 else "%d games" % n
 

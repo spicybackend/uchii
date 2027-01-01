@@ -178,7 +178,9 @@ func watching() -> void:
 	await _until(func() -> bool: return not w._busy)
 	t.eq(log.size(), 1, "nothing new")
 	await _drive_comes(w, log, roms)
+	await _card_with_store_games(w, log)
 	w.queue_free()
+	LibraryWatch._mounts = LibraryWatch.MOUNTS
 	for name_: String in ["STEAM", "HEROIC", "EPIC"]:
 		OS.unset_environment("UCHII_%s_DIR" % name_)
 
@@ -208,9 +210,25 @@ func _drive_comes(w: LibraryWatch, log: Array, roms: String) -> void:
 	w.may = func() -> bool: return true
 	w._ask_drives()
 	await _until(func() -> bool: return not w._busy)
-	t.eq([log, w._drives == marks[0]], [[[false, true]], true], "then the games on it are looked for, without anybody coming back")
+	t.eq([log, w._drives == marks[0]], [[[true, true]], true], "then the games on it are looked for, without anybody coming back")
 	w._ask_drives()
 	t.eq(w._busy, false, "once")
+
+
+## Heroic's list is at home and the game on the card, so the list stays the same.
+func _card_with_store_games(w: LibraryWatch, log: Array) -> void:
+	log.clear()
+	w.roms_seen = func() -> Array: return [RomPlaces.games(), {}]
+	w.stores_seen = LibraryWatch.stores_now()
+	w._ask_drives()
+	t.eq(w._busy, false, "no drive came or went")
+	for with_card: bool in [true, false]:
+		t.put(base + "/mounts", "22 1 0:20 / / rw - btrfs /dev/a rw\n" + ("99 22 179:1 / /run/media/me/546B-6466 rw - exfat /dev/b rw\n" if with_card else ""))
+		log.clear()
+		w._ask_drives()
+		await _until(func() -> bool: return not w._busy)
+		t.eq(log, [[true, false]], "store games on it are looked for, card %s" % ("in" if with_card else "out"))
+		w.stores_seen = LibraryWatch.stores_now()
 
 
 func signs() -> void:

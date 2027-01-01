@@ -14,7 +14,10 @@ class_name InGame
 const SHIFT := 50
 const F1 := 67
 const F3 := 69
+const F11 := 95
 const F12 := 96
+const CTRL := 37
+const TAB := 23
 const ESCAPE := 9
 ## The same places are these numbers less 8 on Windows.
 const FROM_X := 8
@@ -23,14 +26,18 @@ const FROM_X := 8
 const RETRO_KEYS := {"SAVE_STATE": 68, "LOAD_STATE_SLOT": 70, "STATE_SLOT_MINUS": 72, "STATE_SLOT_PLUS": 73, "FAST_FORWARD": 65, "RESET": 43, "MENU_TOGGLE": F1}
 
 ## `{ emulator: { what: the command, or the keys } }`. Tried with each, see
-## NOTES.md. Cemu has nothing of the kind.
+## NOTES.md. Cemu cannot save a state. Its menu is there when it is not full
+## screen, and the same key hides it again.
 const ALL := {
 	"retroarch": {"save": "SAVE_STATE", "load": "LOAD_STATE_SLOT", "fast": "FAST_FORWARD", "restart": "RESET", "menu": "MENU_TOGGLE"},
 	"dolphin": {"save": [SHIFT, F1], "load": [F1], "undo": [F12]},
 	"melonds": {"save": [SHIFT, F1], "load": [F1], "undo": [F12]},
 	"pcsx2": {"save": [F1], "load": [F3], "menu": [ESCAPE]},
 	"ppsspp": {"menu": [ESCAPE]},
+	"cemu": {"screen": [CTRL, TAB], "menu": [F11]},
 }
+## Nobody can give these other keys, so they work with any settings.
+const FIXED := ["cemu"]
 ## The first and the last slot, with the numbers the emulator itself shows.
 ## These two have a key for each, F1 to F8. The others choose in their menu.
 const SLOTS := {"retroarch": [0, 9], "dolphin": [1, 8], "melonds": [1, 8]}
@@ -44,7 +51,7 @@ const CLOSED := 1000
 ## `closed`: when the game was last saved as it closed, or 0.
 static func about(choice: String, game: Game, fast: bool, slot: int) -> Dictionary:
 	var id := Emulators.program_of(choice)
-	if not ALL.has(id) or not Emulators.uses_ours(id):
+	if not ALL.has(id) or not (Emulators.uses_ours(id) or id in FIXED):
 		return {"rows": []}
 	var out := {"rows": ALL[id].keys(), "fast": fast, "menu": Emulators.ALL[id].name, "slot": slot, "slots": SLOTS.get(id, []), "saved": [-1]}
 	out.closed = KeptState.made_at(choice, game)
@@ -57,10 +64,10 @@ static func about(choice: String, game: Game, fast: bool, slot: int) -> Dictiona
 ## What the player can do so that closing loses nothing, where the emulator
 ## cannot save by itself. `rows` are the ones the panel has. It has to fit in
 ## one of them.
-static func advice(rows: Array) -> String:
+static func advice(rows: Array, id := "") -> String:
 	if rows.has("save"):
 		return "Sure? Use Save state first"
-	return "Sure? Save in its menu first" if rows.has("menu") else "Sure? Save in the game first"
+	return "Sure? Save in its menu first" if rows.has("menu") and id != "cemu" else "Sure? Save in the game first"
 
 
 ## The slot a game starts with: the one saved last, else the first.

@@ -99,6 +99,15 @@ func settings() -> void:
 	EmulatorFiles.ini(config, {}, {"": RetroArchSetup._quoted(on)})
 	EmulatorFiles.ini(config, {}, {"": {"input_overlay": "\"~/x/gb shell stone 640x400 uchii.cfg\""}})
 	t.eq(Borders.change(config, dir, file).input_overlay, file, "a second time")
+	if not WindowsEmulators.is_here():
+		# Another program holds one of them at this start.
+		var note := dir + "/before_border.cfg"
+		var noted := FileAccess.get_file_as_string(note)
+		for held: Array in [[config, file], [note, ""]]:
+			FileAccess.set_unix_permissions(held[0], 0)
+			t.eq(Borders.change(config, dir, held[1]), {}, "nothing is changed while it cannot be read: " + held[0].get_file())
+			FileAccess.set_unix_permissions(held[0], FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+		t.eq(FileAccess.get_file_as_string(note), noted, "and what the player had is still known")
 	var off := Borders.change(config, dir, "")
 	t.eq([off.input_overlay, off.input_overlay_enable, off.aspect_ratio_index, off.video_viewport_bias_x, off.custom_viewport_width], ["", "false", "21", "0.300000", "0"], "without it the player's own settings are back")
 	EmulatorFiles.ini(config, {}, {"": RetroArchSetup._quoted(off)})

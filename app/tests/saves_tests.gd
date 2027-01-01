@@ -49,6 +49,8 @@ func run() -> void:
 	await clocks()
 	await two_of_a_name()
 	await earlier_again()
+	await only_a_place()
+	await question_stays()
 	await all_at_once()
 	await not_ours()
 	await words()
@@ -591,6 +593,43 @@ func earlier_again() -> void:
 	await _until(func() -> bool: return not how.is_empty() and not s._busy, "an earlier one comes back")
 	t.eq([how, _is_here("one", "state one"), s.earlier(g)[0].save], [["ok"], true, SaveUnit.md5(Rules.bytes("two"))], "with its state, and the one before is kept in turn")
 	t.eq([(await _current()).save.content_hash, (await _hashes()).size()], [SaveUnit.md5(Rules.bytes("one")), 3], "it goes to the server as something new")
+
+
+## An earlier entry of a game that had not saved yet, from another core.
+func only_a_place() -> void:
+	await _anew()
+	var file := OS.get_user_data_dir() + "/test-saves/made.state"
+	SafeFile.write(file, Rules.bytes("place"))
+	for core: String in ["ra:bsnes", ID_RA]:
+		SaveShelf.keep("snes", SaveUnit.stem(g.path), {}, {"file": file, "slot": 0, "choice": core, "md5": FileAccess.get_md5(file)}, "", 5)
+		_play("now")
+		var n := s.earlier(g).size()
+		if core != ID_RA:
+			t.eq([await _bring(s.earlier(g)[0]), _is_here("now"), s.earlier(g).size()], [["other_core"], true, n], "a place from another core is refused before anything goes")
+			t.eq(SavesMenus.WHY.has("other_core"), true, "with a reason")
+		else:
+			t.eq([await _bring(s.earlier(g)[0]), _is_here("now")], [["ok"], false], "one from this core comes back")
+		await _until(func() -> bool: return not s._busy, "it is still")
+		s.free()
+		Rules.clean()
+		s = _new_saves()
+
+
+## "Decide later", and then the player goes back to the save both were built on.
+func question_stays() -> void:
+	await _anew()
+	_play("base")
+	await _close()
+	await _other_plays("theirs")
+	_play("mine")
+	t.eq([await _begin(), s.choices().size()], [false, 1], "both changed")
+	s.answer_with(SaveNotes.id_of(g), "later")
+	await _begin()
+	SaveShelf.keep("snes", SaveUnit.stem(g.path), {"srm": Rules.bytes("base")}, {}, "", 5)
+	t.eq(await _bring(s.earlier(g)[0]), ["ok"], "an earlier one comes back")
+	t.eq([await _begin(), _is_here("base"), s.choices().size()], [false, true, 1], "the question is still open, and nothing takes the place of what was picked")
+	s.answer_with(SaveNotes.id_of(g), "there")
+	t.eq([await _begin(), _is_here("theirs"), s.choices().size()], [true, true, 0], "until it is answered")
 
 
 ## A whole library, of which nearly nothing has a save.

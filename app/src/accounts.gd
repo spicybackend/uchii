@@ -23,11 +23,19 @@ const SERVICES := {
 }
 
 static var _file: ConfigFile
+static var _is_unread := false
 
 
 static func read(service: String, field: String) -> String:
 	_load()
 	return str(_file.get_value(service, field, ""))
+
+
+## The file is there, but something held it when Uchii began. So nobody knows
+## which accounts there are, and what belongs to one has to stay.
+static func is_unread() -> bool:
+	_load()
+	return _is_unread
 
 
 static func has(service: String) -> bool:
@@ -96,6 +104,7 @@ static func _load() -> void:
 	if _file == null:
 		_file = ConfigFile.new()
 		var all: Variant = SafeFile.read(FILE)
+		_is_unread = all == null
 		_file.parse(all if all != null else "")
 
 

@@ -20,7 +20,7 @@ Unless you [keep them sorted](#sort-your-games), every game keeps the place you 
 
 - On the first start, games are laid out with the last played first. After that the order stays.
 - A new game goes after the last one.
-- A game you remove leaves a gap.
+- A game you remove leaves a gap. Its place stays free for a while, as it may only be on a card that is out. If you removed many games, new ones fill those places from the next day on, so the gap at the end stays under one screen. **Fill the empty spaces** under [Sort games](#sort-your-games) closes all gaps at once.
 - A game under a widget waits in the nearest empty slot, and goes back when the widget leaves.
 
 ### Move a tile
@@ -76,6 +76,7 @@ Each square is a day and each column a week, with today in the last column. The 
 
 - It always shows whole weeks: 5 for a month, 14 for 3 months, 28 for 6 months and 54 for a year.
 - Steam, Heroic and Epic only keep totals, so the calendar starts on the day you first opened Uchii and fills up from there.
+- A Steam game counts from the first time Uchii sees it with your account. What you played before that is only in the totals.
 - Time in a game counts for the day its launcher says you last played it. So an evening past midnight is all on one day.
 - The week starts on Sunday, Monday or Saturday, by the country in the language setting of your system.
 

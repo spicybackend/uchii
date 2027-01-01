@@ -81,7 +81,8 @@ static func remembered(note: Dictionary, here: Array) -> Array:
 	return [LATER, "On both last time" if is_as_then else "Changed here since"]
 
 
-## The device a snapshot is from, for the player, as SaveTrip says it.
+## The device a snapshot is from, for the player. All that nobody named are
+## "Uchii".
 static func by(s: SaveSnap) -> String:
 	if s.device != "" and s.device == Accounts.read("romm", "device_id"):
 		return "this device"

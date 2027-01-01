@@ -34,6 +34,7 @@ const WHY := {
 	"damaged": "What your server has for it does not arrive whole, so the save here was left alone.",
 	"denied": "Your server did not take its save. Uchii tries again later.",
 	"full": "There is no room for a copy of the save here, so it was left alone. Make some room on this device.",
+	"other_core": "This one is only a place in the game, from another core or emulator. Choose that one for the game again, then go back to it.",
 	"hardcore": "Your server has a save from RetroAchievements hardcore mode for it. Uchii does not put another one in its place.",
 }
 
