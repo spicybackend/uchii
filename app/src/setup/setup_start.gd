@@ -44,14 +44,15 @@ static func note(step: String) -> void:
 		Prefs.write(STEP, step)
 
 
-## What is different for a new player from the defaults.
+## What is different for a new player from the defaults. After the first page, as
+## Windows takes a moment to say it, see SystemClock.
 static func first_choices() -> void:
 	if SystemClock.is_24():
 		Prefs.write(SystemStatus.PREF, true)
 
 
 ## The setup is over. The empty step stays in the file, so that the next start
-## knows this player.
+## knows this player. `games` is below 0 when nobody can tell yet.
 static func over(games: int) -> void:
 	Prefs.write(STEP, "")
 	Prefs.write(GAMES, games)

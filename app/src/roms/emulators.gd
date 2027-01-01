@@ -116,10 +116,14 @@ static func package(id: String) -> String:
 
 ## The name of the emulator with this package.
 static func of_package(what: String) -> String:
+	return ALL.get(id_of_package(what), {"name": what}).name
+
+
+static func id_of_package(what: String) -> String:
 	for id: String in ALL:
 		if package(id) == what:
-			return ALL[id].name
-	return what
+			return id
+	return ""
 
 
 ## Whether `id` starts with Uchii's settings. Someone who used it before has

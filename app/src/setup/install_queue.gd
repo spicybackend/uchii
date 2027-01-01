@@ -103,7 +103,8 @@ func _go_on() -> void:
 
 func _ended(what: String, problem: String) -> void:
 	for id: String in failed.keys():
-		if problem == "" and Emulators.package(id) == what:
+		# Also when it was tried again by hand and failed: that is news of its own.
+		if Emulators.package(id) == what:
 			failed.erase(id)
 			changed.emit()
 	if _now != "" and what == Emulators.package(_now):

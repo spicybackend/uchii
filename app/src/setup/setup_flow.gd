@@ -5,9 +5,8 @@ extends RefCounted
 
 ## The first setup is over, or was skipped.
 signal over
-## Start fresh: everything in use has to follow what SetupReset did. `had`: the
-## accounts there were.
-signal reset(had: Array)
+## Start fresh: everything in use has to follow what SetupReset did.
+signal reset(parts: Array)
 
 var desk: SetupDesk
 ## The step to go on at, until `begin`.
@@ -16,6 +15,8 @@ var step := SetupStart.wanted()
 ## the home screen has no fixed places yet.
 var is_first := step != ""
 
+## The player is new, and what the system says was not used yet.
+var _owes_choices := false
 var _open: Callable
 var _drop: Callable
 var _drop_all: Callable
@@ -27,9 +28,9 @@ func _init(open: Callable, drop: Callable, drop_all: Callable) -> void:
 	_drop = drop
 	_drop_all = drop_all
 	# Before anything else writes a setting, or this player is no longer new.
-	if is_first and Prefs.read(SetupStart.STEP) == "":
-		if SetupStart.is_new():
-			SetupStart.first_choices()
+	_owes_choices = is_first and (SetupStart.is_new() or Prefs.read(SetupStart.STEP) == SetupStart.STEPS[0])
+	if is_first:
+		SystemClock.ask()
 		SetupStart.note(step)
 
 
@@ -38,13 +39,29 @@ func begin() -> void:
 	if not is_first:
 		return
 	var walk := SetupWalk.new(desk, step)
-	walk.came_to.connect(SetupStart.note)
+	walk.came_to.connect(func(to: String) -> void:
+		_choose_first()
+		SetupStart.note(to))
 	walk.ended.connect(func(_skipped: bool) -> void:
+		_choose_first()
 		is_first = false
-		SetupStart.over(desk.count())
+		SetupStart.over(_count())
 		_drop_all.call()
 		over.emit())
 	_open.call(walk)
+
+
+func _choose_first() -> void:
+	if not _owes_choices:
+		return
+	_owes_choices = false
+	SetupStart.first_choices()
+	if Prefs.read(SystemStatus.PREF):
+		desk.tools.redraw.call_deferred()
+
+
+func _count() -> int:
+	return -1 if desk.is_looking.call() else desk.count()
 
 
 # ---- once more
@@ -73,7 +90,7 @@ func _through() -> void:
 		if skipped:
 			_drop.call(walk)
 			return
-		SetupStart.over(desk.count())
+		SetupStart.over(_count())
 		_drop_all.call())
 	_open.call(walk)
 
@@ -85,13 +102,12 @@ func _ask_fresh() -> void:
 
 
 func _fresh(parts: Array) -> void:
-	var had: Array = Accounts.SERVICES.keys().filter(func(s: String) -> bool: return Accounts.has(s)) if "accounts" in parts else []
 	SetupReset.run(parts)
 	_forget()
 	is_first = true
 	step = SetupStart.STEPS[0]
-	SetupStart.first_choices()
+	_owes_choices = true
 	SetupStart.note(step)
 	_drop_all.call()
-	reset.emit(had)
+	reset.emit(parts)
 	begin()

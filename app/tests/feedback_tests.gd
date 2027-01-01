@@ -424,16 +424,16 @@ func installs() -> void:
 	var l := RomLibrary.new()
 	var feed := ActivityFeed.new(a, l)
 	var i := FlatpakInstall.new()
-	feed.follow_installs(i)
+	var q := InstallQueue.new(i)
+	feed.follow_installs(i, q)
 	i.done.emit("org.ppsspp.PPSSPP", "There is not enough free space for it.")
 	var p := a.earlier[0]
 	i.id = "org.DolphinEmu.dolphin-emu"
 	i.changed.emit()
 	a.again(p)
-	t.eq([Activity.word(p), a.earlier.has(p), a.running.size()], ["", true, 1], "it stays in the list until its turn can come")
-	i.id = ""
-	i.changed.emit()
-	t.eq([Activity.word(p), a.running.size()], ["Try again", 0], "and can be tried then")
+	t.eq([a.earlier.has(p), a.running.size(), q.is_busy(), q.now()], [false, 1, true, ""], "it waits for its turn")
+	q.stop()
+	q.free()
 	SafeFile.failed = Callable()
 	i.free()
 	l.free()

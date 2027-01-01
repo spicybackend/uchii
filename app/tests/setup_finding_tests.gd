@@ -454,17 +454,29 @@ func offline() -> void:
 	var l := RomLibrary.new()
 	var feed := ActivityFeed.new(a, l)
 	var q := _queue(i)
-	feed.follow_installs(i)
+	feed.follow_installs(i, q)
 	q.add(["ppsspp", "pcsx2", "melonds"])
 	for n in 10:
 		await t.process_frame
 	t.eq([i.asked, q.failed.keys(), q.is_busy(), said], [["PPSSPP", "PCSX2", "melonDS"], ["ppsspp", "pcsx2", "melonds"], false, ["finished"]], "without internet each is tried once")
-	t.eq([a.running.size(), a.earlier.map(func(p: Activity.Past) -> String: return p.title)], [0, ["melonDS was not installed", "PCSX2 was not installed", "PPSSPP was not installed"]], "Activity has a line for each")
+	t.eq([a.running.size(), a.earlier.map(func(p: Activity.Past) -> String: return p.title)], [0, ["3 emulators were not installed"]], "Activity has one line for all of them")
 	i.ends = null
 	q.add(["ppsspp", "pcsx2"])
 	i._end("")
 	await _soon()
-	t.eq([a.running.map(func(one: Activity.Task) -> String: return one.title), a.earlier[0].title], [["Installing PCSX2"], "PPSSPP is ready"], "and the one now")
+	t.eq([a.running.map(func(one: Activity.Task) -> Array: return [one.title, one.about]), a.earlier[0].title], [[["Installing PCSX2", "2 of 2"]], "PPSSPP is ready"], "and the one now")
+	# Stopped while another one waits, and wanted after all.
+	q.add(["melonds"])
+	a.stop(a.running[0])
+	await _soon()
+	var stopped := a.earlier[0]
+	t.eq([q.now(), Activity.word(stopped)], ["melonds", "Go on"], "the one that is stopped makes room for the next")
+	i.asked.clear()
+	a.again(stopped)
+	t.eq(i.asked, [], "it waits for its turn")
+	i._end("")
+	await _soon()
+	t.eq([q.now(), i.asked], ["pcsx2", ["PCSX2"]], "and then it is installed")
 	a.stop(a.running[0])
 	await _soon()
 	t.eq([q.is_busy(), a.running.size()], [false, 0], "Stop in Activity ends it")

@@ -1791,14 +1791,17 @@ func _after_setup() -> void:
 
 
 ## SetupReset has changed what is kept. This is what was read from it before.
-func _start_fresh(had: Array) -> void:
+## First the home screen, before anything saves the old one again.
+func _start_fresh(parts: Array) -> void:
 	_rows = clampi(Prefs.read("home/rows"), 1, 3)
 	_widgets.clear()
 	_read_widgets()
 	_places = HomePlaces.read(Prefs.read("home/places"))
-	for service: String in had:
-		_account_changed(service)
+	if "accounts" in parts:
+		for service: String in Accounts.SERVICES:
+			_account_changed(service)
 	_all_reset()
+	_check_needs()
 
 
 # ---- what goes on
@@ -1832,7 +1835,7 @@ func _connect_activity() -> void:
 	_feed.follow_covers(_covers)
 	_feed.follow_store_art(_download, "Getting artwork", _download.stop, _fill_store_art)
 	_feed.follow_store_art(_sgdb, "Getting covers", _sgdb.stop_covers, _cover_store_games)
-	_feed.follow_installs(_installer)
+	_feed.follow_installs(_installer, _queue)
 	_feed.follow_romm(_romm, _romm_covers, _romm_download, _romm_menus)
 	_sgdb.answered.connect(func(how: String) -> void: _feed.trouble.key("steamgriddb", how))
 	_retro.answered.connect(func(how: String) -> void: _feed.trouble.key("retro", how))

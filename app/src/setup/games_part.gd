@@ -180,7 +180,8 @@ func _looked_in() -> Array:
 			out.append([GameLibrary.SOURCES[source], GameSettings.ICONS[source], "No games" if found.has(source) else "Not found"])
 	for place in _drives():
 		var has: bool = desk.folders.keys().any(func(f: String) -> bool: return f.begins_with(place.trim_suffix("/") + "/"))
-		out.append([RomPlaces.short(place, 20), "house-simple" if place == RomPlaces.home() else "hard-drives", "No games in it" if has else "No ROM folder"])
+		var words := RomPlaces.short(place, 200)
+		out.append([words if words.length() <= 22 else place.get_file(), "house-simple" if place == RomPlaces.home() else "hard-drives", "No games in it" if has else "No ROM folder"])
 	return out
 
 

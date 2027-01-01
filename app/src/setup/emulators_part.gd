@@ -13,7 +13,7 @@ func _init(from: SetupDesk) -> void:
 
 
 static func is_needed(d: SetupDesk) -> bool:
-	return not EmulatorNeeds.missing(d.roms).is_empty()
+	return not EmulatorNeeds.missing(d.roms).is_empty() or not EmulatorNeeds.bios(d.roms).is_empty()
 
 
 func title() -> String:

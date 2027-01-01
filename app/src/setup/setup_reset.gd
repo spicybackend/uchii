@@ -17,6 +17,8 @@ const KEPT := [
 	"emulators/own", "emulators/settings", "emulators/for_game", "emulators/for_system", "romm/saves_left_out",
 	"display/for_game", "display/for_system", "display/opened",
 	"home/last_started", "activity/seen",
+	# Start fresh begins the setup again by itself.
+	"setup/step", "setup/games",
 ]
 
 
