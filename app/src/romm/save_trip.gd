@@ -91,6 +91,15 @@ static func main_file(g: RommGame) -> int:
 ## fetched before the next start, "ask", or what went wrong.
 func settle(job: Job, mode: String, answer: String) -> String:
 	var from := turn
+	if not job.note.placing.is_empty():
+		# The last one could not get its place. Until it has, nobody can say
+		# what is here.
+		is_placing = true
+		await finish(job.id)
+		is_placing = false
+		job.note = notes.of(job.id).merged({"key": job.note.key, "name": job.note.name}, true)
+		if not job.note.placing.is_empty():
+			return "inuse"
 	var note := job.note
 	if job.game.system == "ps2":
 		await on_worker(Pcsx2State.look_for_form)
@@ -161,7 +170,9 @@ func settle(job: Job, mode: String, answer: String) -> String:
 ## it is safe there too, and the player is asked later.
 func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: String) -> String:
 	var note := job.note
-	var before: int = note.id if note.channel == c.id else 0
+	# The one there is what we had last, only its state is new to us. With its
+	# number ours would take its place.
+	var before: int = note.id if note.channel == c.id and note.id != there.id else 0
 	var is_there: bool = not note.branch.is_empty() and [note.branch[1], note.branch[2]] == [job.here.save, job.here.state]
 	if answer == "here":
 		var got := await _stage(job, there)
@@ -378,30 +389,34 @@ func _fetch(job: Job, c: SaveChannel, there: SaveSnap) -> String:
 
 
 ## From here on it is done to the end. `from` says whose it is, or is empty for
-## an earlier save, which counts as something new here.
-func put(job: Job, files: Dictionary, state_: Dictionary, from: Dictionary) -> String:
+## an earlier save, which counts as something new here. `spare`: see SaveShelf.
+func put(job: Job, files: Dictionary, state_: Dictionary, from: Dictionary, spare := "") -> String:
 	is_placing = true
-	var how: Array = await on_worker(SavePlace.prepare.bind({"system": job.game.system, "path": job.game.path, "key": job.game.key(), "choice": job.choice, "states": job.states or from.is_empty(), "here": [job.here.save, job.here.state], "files": files, "state": state_}))
+	var how: Array = await on_worker(SavePlace.prepare.bind({"system": job.game.system, "path": job.game.path, "key": job.game.key(), "choice": job.choice, "states": job.states or from.is_empty(), "here": [job.here.save, job.here.state], "files": files, "state": state_, "spare": spare}))
 	if how[0] == "ok":
 		job.note.placing = how[1].merged(from)
 		if notes.keep(job.id, job.note):
-			how[0] = "ok" if await finish(job.id) else "full" if job.game.system != "ps2" else "inuse"
+			how[0] = "ok" if await finish(job.id) else "full" if job.game.system != "ps2" and notes.of(job.id).placing.is_empty() else "inuse"
 			job.note = notes.of(job.id)
 			job.note.by = from.get("by", "")
 		else:
 			SavePlace.give_up(how[1])
 			job.note.placing = {}
+			# `keep` remembers it also when it cannot write. The next note that
+			# fits would say that this one is still getting its place.
+			notes.keep(job.id, job.note)
 			how[0] = "full"
 	is_placing = false
 	return "fetched" if how[0] == "ok" else how[0]
 
 
-## Also at the start of Uchii, when it was ended before that.
+## Also at the start of Uchii, when it was ended before that, and before a game
+## when a file could not get its place. Then the note stays.
 func finish(id: String) -> bool:
 	var note := notes.of(id)
 	var p: Dictionary = note.placing
 	var now: Array = await on_worker(SavePlace.finish.bind(p))
-	note.placing = {}
+	note.placing = p if now.is_empty() and p.has("then") else {}
 	if p.get("channel") is String and now.size() == 2:
 		note.merge({"channel": p.channel, "id": RommApi.whole(p.get("id")), "was": now, "tried": [], "branch": [], "waits": false, "ask": {}, "states": p.states}, true)
 	else:

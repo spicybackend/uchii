@@ -250,6 +250,10 @@ func before(g: Game, choice: String) -> bool:
 	# Right after Uchii started nobody knows yet what the server has.
 	while _busy or (is_ready() and not _romm.is_settled() and Time.get_ticks_msec() < until):
 		await get_tree().process_frame
+	if not notes.of(id).placing.is_empty():
+		_busy = true
+		await _trip.finish(id)
+		_busy = false
 	if not is_ready() or why_not(g) != "":
 		return true
 	_busy = true
@@ -541,7 +545,7 @@ func bring_back(g: Game, e: Dictionary, done: Callable) -> void:
 	var files: Dictionary = await SaveTrip.on_worker(SaveShelf.files_of.bind(e))
 	var how := "broken"
 	if not (files.is_empty() and e.save != ""):
-		how = await _trip.put(j, files, {"file": e.dir + "/state", "md5": e.state, "disc": e.disc} if e.state != "" and e.choice == j.choice else {}, {})
+		how = await _trip.put(j, files, {"file": e.dir + "/state", "md5": e.state, "disc": e.disc} if e.state != "" and e.choice == j.choice else {}, {}, e.dir)
 	_busy = false
 	changed.emit()
 	done.call("ok" if how == "fetched" else how)

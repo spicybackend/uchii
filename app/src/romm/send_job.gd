@@ -126,6 +126,7 @@ static func read_all(address: String) -> Array[SendJob]:
 
 
 static func _read(file: String, address: String) -> Dictionary:
+	SafeFile.mend(file)
 	var j: Variant = StoreFiles.parse(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else null
 	return j if j is Dictionary and j.get("format") == float(FORMAT) and j.get("server") == address else {}
 
@@ -135,8 +136,10 @@ static func keep_all(address: String, jobs: Array[SendJob]) -> void:
 		return
 	# What it says is in the queue now, or about a game that is not in it.
 	for f: String in [NOW] if not jobs.is_empty() else [NOW, FILE]:
-		if FileAccess.file_exists(f):
-			DirAccess.remove_absolute(f)
+		# One that was being written must not come back in its place.
+		for one: String in [f + SafeFile.PART, f]:
+			if FileAccess.file_exists(one):
+				DirAccess.remove_absolute(one)
 
 
 static func keep_now(address: String, j: SendJob) -> void:

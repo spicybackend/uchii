@@ -133,7 +133,7 @@ const ANSWERS := "/answers"
 static func door(dir: String) -> String:
 	var file := dir + DOOR
 	DirAccess.remove_absolute(file)
-	return file if OS.execute("mkfifo", ["-m", "600", file]) == 0 else ""
+	return file if OS.execute("mkfifo", ["-m", "600", ButtonMap.for_shell(file)]) == 0 else ""
 
 
 ## `command` with that file as what it reads. Opened for both ways, so that
@@ -312,6 +312,7 @@ static func _note(game: Game, ours: String) -> bool:
 
 
 static func _loading() -> Dictionary:
+	SafeFile.mend(LOADING)
 	var d: Variant = StoreFiles.parse(StoreFiles.whole(LOADING))
 	return d if d is Dictionary else {}
 

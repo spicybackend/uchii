@@ -27,6 +27,8 @@ const DROP := "drop"
 ## those, the last place is still the one from before.
 const AGAIN := "again"
 static var _lock := Mutex.new()
+## `{ key of a game: when it began }`, in milliseconds that no clock changes.
+static var _began := {}
 
 
 static func is_possible(choice: String) -> bool:
@@ -101,6 +103,9 @@ static func begin(choice: String, game: Game, keeps: bool) -> Dictionary:
 		Prefs.write(RomResume.PREF, true)
 	var out := take_left(choice, game, keeps)
 	var now := str(int(Time.get_unix_time_from_system()))
+	_lock.lock()
+	_began[game.key()] = Time.get_ticks_msec()
+	_lock.unlock()
 	var cards := {}
 	if keeps and choice == Pcsx2State.ID:
 		Pcsx2State.tidy()
@@ -203,6 +208,7 @@ static func is_written(game: Game) -> bool:
 ## `dropped`: the player did not want this place.
 static func finish(choice: String, game: Game, since: int, keeps: bool, well: bool) -> Dictionary:
 	var open := left_open(game)
+	since = _by_this_clock(game, since)
 	if choice == Pcsx2State.ID and not open.has("until"):
 		Ps2Disc.ran(game.path, Pcsx2State.disc(since))
 	var cards := Ps2Card.marks(Pcsx2State.cards()) if keeps and choice == Pcsx2State.ID else {}
@@ -227,6 +233,17 @@ static func finish(choice: String, game: Game, since: int, keeps: bool, well: bo
 	}
 
 
+## `since` by the clock as it is now. If that was set back while the game ran,
+## the game would seem to end before it began. Time asleep may not be counted, so
+## this only ever makes it earlier.
+static func _by_this_clock(game: Game, since: int) -> int:
+	_lock.lock()
+	var began: int = _began.get(game.key(), -1)
+	var is_known := _began.has(game.key())
+	_lock.unlock()
+	return mini(since, floori(Time.get_unix_time_from_system() - (Time.get_ticks_msec() - began) / 1000.0)) if is_known else since
+
+
 static func _take_in(choice: String, game: Game, since: int, well: bool, open: Dictionary, cards: Dictionary) -> String:
 	KeptStart.clear(game)
 	var new := Pcsx2State.fresh(since, int(open.get("until", "0"))) if choice == Pcsx2State.ID else fresh(game)
@@ -249,7 +266,8 @@ static func _take_in(choice: String, game: Game, since: int, well: bool, open: D
 		var how := "full" if SafeFile.is_full(new.get_base_dir(), 0) else "broken"
 		_remove(new)
 		return how
-	if at - since < SHORT and chosen not in [SAVE, AGAIN] and made_at(choice, game) > 0:
+	# Before the start: the clock was set back, and nobody knows how long it was.
+	if at >= since and at - since < SHORT and chosen not in [SAVE, AGAIN] and made_at(choice, game) > 0:
 		_remove(new)
 		return ""
 	if chosen == AGAIN:
@@ -382,6 +400,7 @@ static func _note_cannot(choice: String, game: Game) -> String:
 
 
 static func notes() -> Dictionary:
+	SafeFile.mend(NOTES)
 	var d: Variant = StoreFiles.parse(StoreFiles.whole(NOTES))
 	var out: Dictionary = d if d is Dictionary else {}
 	for part: String in ["games", "cannot"]:
