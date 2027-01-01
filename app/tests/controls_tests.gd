@@ -83,15 +83,31 @@ func handhelds() -> void:
 		var got := Handheld.of(one[0], one[1])
 		t.eq([Handheld.title(got), Handheld.short(got, "left")], ["Buttons on your " + one[2], one[3]], "%s, %s" % [one[0], one[1]])
 	t.eq(["Lenovo Legion Go", "ASUS ROG Xbox Ally", ""].map(func(name_: String) -> String: return Handheld.in_words(Handheld.of([name_], ""), "right")), ["Legion R", "The Library button", "System button 2"], "in a sentence")
+	# By InputPlumber's name and by what the computer or its mainboard says.
+	for one: Array in [
+		["Steam Deck", "Jupiter", "", "Steam Deck", "Steam", "Quick Access"], ["Steam Deck", "Galileo", "", "Steam Deck", "Steam", "Quick Access"],
+		["MSI Claw", "Claw A1M", "MS-1T41", "MSI Claw", "MSI Button", "Quick Settings Button"],
+		["MSI Claw 7 AI+ A2VM", "Claw 7 AI+ A2VM", "MS-1T42", "MSI Claw 7 AI+", "MSI Button", "Quick Settings Button"],
+		["MSI Claw 8 AI+ A2VM", "Claw 8 AI+ A2VM", "MS-1T52", "MSI Claw 8 AI+", "MSI Button", "Quick Settings Button"],
+		["MSI Claw A8 BZ2EM", "Claw A8 BZ2EM", "MS-1T8K", "MSI Claw A8", "MSI Button", "Quick Settings Button"],
+		["MSI Claw 8 EX AI+ CG3EM", "Claw 8 EX AI+ CG3EM", "MS-1T91", "MSI Claw 8 EX AI+", "Quick Settings Button", "MSI Button"],
+		["Zotac Zone", "", "G0A1W", "ZOTAC ZONE", "ZONE Button", "MORE Button"], ["Zotac Zone", "", "G1A1W", "ZOTAC ZONE", "ZONE Button", "MORE Button"],
+		["Acer Atlas 8", "Predator PA08-I51", "F900_PTG", "Predator Atlas 8", "Home Button", "PredatorSense Button"],
+	]:
+		for got: Dictionary in [Handheld.of([one[0]], "", ""), Handheld.of([], one[1], one[2])]:
+			t.eq([got.name, Handheld.short(got, "left"), Handheld.short(got, "right")], one.slice(3), "%s, %s" % [one[0], one[2]])
+	var air := Handheld.of(["AYANEO Air"], "", "")
+	t.eq([air.name, Handheld.in_words(air, "left"), Handheld.in_words(air, "right"), air.shape.keys], ["AYANEO AIR", "The AYA Button", "The = Button", {}], "names without a drawing")
+	t.eq([Handheld.of([], "MacBookAir10,1", "").name, Handheld.of([], "", "").name], ["handheld", "handheld"], "another computer is none of them")
 	# Lenovo sells the same model numbers with Windows and with SteamOS.
 	for code: String in ["83L3", "83N6", "83Q2", "83Q3"]:
-		t.eq(["Windows", "Linux"].map(func(system: String) -> String: return Handheld.short(Handheld.of([], code, system), "left")), ["Legion L", "Left system button"], code + ": only Windows tells what is printed there")
-	t.eq(Handheld.of([], "83L3", "Windows").shape, Handheld.LEGION_GO_S, "the drawing stays the same")
+		t.eq(["Windows", "Linux"].map(func(system: String) -> String: return Handheld.short(Handheld.of([], code, "", system), "left")), ["Legion L", "Left system button"], code + ": only Windows tells what is printed there")
+	t.eq(Handheld.of([], "83L3", "", "Windows").shape, HandheldShapes.LEGION_GO_S, "the drawing stays the same")
 	t.eq([Handheld.short(Handheld.of([], ""), "view"), Handheld.of([], "").shape.ways], ["View", {}], "an unknown one shows no places")
 
 
 func shapes() -> Dictionary:
-	var out := {"plain": Handheld.PLAIN}
+	var out := {"plain": HandheldShapes.PLAIN}
 	for name_: String in Handheld.ALL:
 		out[name_] = Handheld.ALL[name_].shape
 	return out
@@ -117,8 +133,22 @@ func drawings() -> void:
 			t.eq([s.keys.size(), s.ways.size()], [4, 4], "all four have their place: " + name_)
 			for side in 2:
 				t.eq(s.cards[side].all(func(id: String) -> bool: return (s.keys[id].get_center().x < whole.size.x / 2) == (side == 0)), true, "a card is on the side of its button: " + name_)
-	var go: Dictionary = Handheld.LEGION_GO.keys
-	t.eq([go.menu.position.y < go.view.position.y, go.view.position.y > Handheld.LEGION_GO.cross.end.y, go.menu.end.x < 96], [true, true, true], "Legion Go: Menu above View, below the D-pad, on the left")
+	var go: Dictionary = HandheldShapes.LEGION_GO.keys
+	t.eq([go.menu.position.y < go.view.position.y, go.view.position.y > HandheldShapes.LEGION_GO.cross.end.y, go.menu.end.x < 96], [true, true, true], "Legion Go: Menu above View, below the D-pad, on the left")
+
+	# What the makers' front views show. `right` of the screen or `left` of it is
+	# checked with the cards.
+	for one: Array in [["LEGION_GO_2", "left", "view"], ["LEGION_GO_S", "left", "view"], ["ROG_ALLY", "view", "left"], ["ROG_ALLY", "menu", "right"], ["STEAM_DECK", "view", "left"], ["STEAM_DECK", "menu", "right"], ["MSI_CLAW", "view", "left"], ["MSI_CLAW", "menu", "right"], ["MSI_CLAW_EX", "view", "left"], ["MSI_CLAW_EX", "menu", "right"], ["ZOTAC_ZONE", "view", "left"], ["ZOTAC_ZONE", "menu", "right"], ["PREDATOR_ATLAS", "left", "view"], ["PREDATOR_ATLAS", "right", "menu"]]:
+		var keys: Dictionary = _shape(one[0]).keys
+		t.eq(keys[one[1]].end.y <= keys[one[2]].position.y, true, "%s: %s above %s" % one)
+	var deck := HandheldShapes.STEAM_DECK
+	t.eq([deck.soft[0].end.y < deck.keys.left.position.y, deck.soft[1].end.y < deck.keys.right.position.y], [true, true], "Steam Deck: both below the trackpads")
+	var zone := HandheldShapes.ZOTAC_ZONE
+	t.eq(zone.keys.right.end.x < zone.soft[2].position.x, true, "ZOTAC ZONE: MORE is nearer to the screen than HOME")
+
+
+func _shape(name_: String) -> Dictionary:
+	return (load("res://src/handheld_shapes.gd") as Script).get_script_constant_map()[name_]
 
 
 func circle(one: Array) -> Rect2:
