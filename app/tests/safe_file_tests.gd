@@ -266,6 +266,22 @@ func nobody_may_read() -> void:
 		KeptState.notes())
 	t.eq(KeptState.notes().games.get("rom:one"), {"now": {"at": "5"}}, "the places of other games stay, whoever reads them meanwhile")
 	KeptState.change(func(all: Dictionary) -> void: all.games.erase("rom:one"))
+	# The same for a state in a slot.
+	t.put(RomResume.NOTES, JSON.stringify({"rom:one": {"slot": "1"}}))
+	FileAccess.set_unix_permissions(RomResume.NOTES, 0)
+	RomResume.note("ra:snes9x", load("res://tests/save_rule_tests.gd").game() as Game, 1, "")
+	FileAccess.set_unix_permissions(RomResume.NOTES, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+	t.eq(SafeFile.json(RomResume.NOTES), {"rom:one": {"slot": "1"}}, "and so do their slots")
+	DirAccess.remove_absolute(RomResume.NOTES)
+	# Only the new one is there, and somebody else gives it its name just then.
+	t.put(KeptState.NOTES + SafeFile.PART, "{}")
+	DirAccess.remove_absolute(KeptState.NOTES)
+	SafeFile.stand_in = func(from: String, _to: String) -> Error:
+		DirAccess.remove_absolute(from)
+		return FAILED
+	t.eq(SafeFile.read(KeptState.NOTES), null, "what somebody else renamed is not taken for nothing")
+	SafeFile.stand_in = _rename
+	SafeFile.mend(KeptState.NOTES)
 	# Held for a moment only, as by a virus scanner.
 	Prefs._file = null
 	FileAccess.set_unix_permissions(Prefs.FILE, 0)

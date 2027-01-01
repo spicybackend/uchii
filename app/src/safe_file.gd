@@ -132,7 +132,8 @@ static func read(path: String) -> Variant:
 	lock.lock()
 	# What holds the new file mostly lets others read it.
 	var at := path if mend(path) else path + PART
-	var all: Variant = whole(at) if FileAccess.file_exists(at) else PackedByteArray()
+	# A new file that is gone by now got its name from somebody else.
+	var all: Variant = whole(at) if FileAccess.file_exists(at) else PackedByteArray() if at == path else null
 	_note(_unread, path, all == null)
 	lock.unlock()
 	return null if all == null else (all as PackedByteArray).get_string_from_utf8().trim_prefix("\uFEFF")
@@ -140,8 +141,18 @@ static func read(path: String) -> Variant:
 
 ## The same for one with JSON in it. Empty when it cannot be read, or is broken.
 static func json(path: String) -> Dictionary:
+	var d: Variant = json_or_null(path)
+	return d if d != null else {}
+
+
+## Null only when it cannot be read. Who changes something in it and writes it
+## back goes by this: what `write` knows can be from another thread that read it
+## since.
+static func json_or_null(path: String) -> Variant:
 	var all: Variant = read(path)
-	var d: Variant = StoreFiles.parse(all) if all != null else null
+	if all == null:
+		return null
+	var d: Variant = StoreFiles.parse(all)
 	return d if d is Dictionary else {}
 
 

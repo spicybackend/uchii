@@ -436,9 +436,8 @@ static func _cannot(all: Dictionary, choice: String) -> Array:
 
 static func change(how: Callable) -> void:
 	_lock.lock()
-	var was: Variant = SafeFile.read(NOTES)
-	var d: Variant = StoreFiles.parse(was) if was != null else null
-	var all := _whole(d if d is Dictionary else {})
+	var was: Variant = SafeFile.json_or_null(NOTES)
+	var all := _whole(was if was != null else {})
 	how.call(all)
 	# Without what was in there, the last places of all other games would go.
 	if was != null:

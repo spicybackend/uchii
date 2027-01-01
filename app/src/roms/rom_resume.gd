@@ -31,8 +31,8 @@ static func counts(choice: String, game: Game) -> int:
 
 ## The game did not start with its state, so that one is not tried again.
 static func forget(game: Game) -> void:
-	var all := _notes()
-	if all.erase(game.key()):
+	var all: Variant = SafeFile.json_or_null(NOTES)
+	if all != null and all.erase(game.key()):
 		SafeFile.write_text(NOTES, JSON.stringify(all))
 
 
@@ -62,7 +62,11 @@ static func wants(choice: String, game: Game) -> bool:
 ## `saved` is what that was. It is not read again here: if the game saves once
 ## more meanwhile, the newer save would count as part of the older state.
 static func note(choice: String, game: Game, slot: int, saved := save_of(game)) -> void:
-	var all := _notes()
+	var all: Variant = SafeFile.json_or_null(NOTES)
+	if all == null:
+		# Without what was in there, those of all other games would go.
+		SafeFile.could_not(NOTES)
+		return
 	all[game.key()] = _now(choice, game, slot).merged({"save": saved}, true)
 	SafeFile.write_text(NOTES, JSON.stringify(all))
 
