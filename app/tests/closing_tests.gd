@@ -149,6 +149,20 @@ func taking_in() -> void:
 	t.eq([_text(slot), _text(slot + "4")], ["slot 0", "slot 4"], "no slot was touched")
 	var files := KeptState.finish("dolphin", g, _now(), false, true)
 	t.eq([files.how, files.state], ["", ""], "nothing for other emulators")
+	# The clock was 13 hours ahead when the game started.
+	t.eq([_ends_late("two hours later", 7200), _text(KeptState.file(g))], ["kept", "two hours later"], "a clock that was set back does not make a long game a short one")
+	t.eq([_ends_late("title again", 3), _text(KeptState.file(g))], ["", "two hours later"], "nor a short one a long one")
+	KeptState.begin(WITH, g, true)
+	KeptState._began.clear()
+	_put(KeptState.fresh(g), plain("nobody was there"))
+	t.eq([KeptState.finish(WITH, g, _now() + 11 * 3600, true, false).how, _text(KeptState.file(g))], ["kept", "nobody was there"], "if Uchii was gone meanwhile it is kept too")
+
+
+func _ends_late(text: String, seconds: int) -> String:
+	KeptState.begin(WITH, g, true)
+	KeptState._began[g.key()] = Time.get_ticks_msec() - seconds * 1000
+	_put(KeptState.fresh(g), plain(text))
+	return KeptState.finish(WITH, g, _now() + 13 * 3600 - seconds, true, true).how
 
 
 func starting() -> void:

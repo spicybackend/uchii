@@ -148,9 +148,11 @@ static func about_fetched(state: String, disc_: String) -> Dictionary:
 ## game of ours it was.
 static func fresh(since: int, until := 0) -> String:
 	var best := ""
+	# One from before the clock was set back can seem to be from later than now.
+	var now := Time.get_unix_time_from_system()
 	for f in _files():
 		var at := FileAccess.get_modified_time(folder() + "/" + f)
-		if f.ends_with(END) and at >= since and (until == 0 or at < until) and (best == "" or at > FileAccess.get_modified_time(best)):
+		if f.ends_with(END) and at >= since and at <= now and (until == 0 or at < until) and (best == "" or at > FileAccess.get_modified_time(best)):
 			best = folder() + "/" + f
 	return best
 
