@@ -160,7 +160,11 @@ Built on 1 January 2027, tried with PCSX2 2.8.2 and RomM 5.5.2. All games share 
 4. The copy is written beside the card, read from the drive and compared, and noted.
 5. Right before the last step PCSX2 and the card are looked at again. If the card is not the one that was read, it stays and the copy goes. Else the copy gets its name.
 
-If Uchii ends before the last step, the next start does it, with the same questions. Windows takes the old card away before the new one gets its name: if it ends right there, the copy is the only whole card, so that is never thrown away.
+If Uchii ends before the last step, the next start does it, with the same questions. Windows takes the old card away before the new one gets its name. If it ends right there, or a virus scanner holds the copy, the copy is the only whole card:
+
+- It is never thrown away or written over. Uchii tries for half a second, then copies it, and tries again when it starts, before every look at a PlayStation 2 save and before every PlayStation 2 game, also without a server (`Ps2Saves.mend`). If the copy itself is damaged, the last whole card from `earlier_cards` comes back.
+- While it is away, no PlayStation 2 game starts by itself: PCSX2 would make an empty card, and the game would save on that. The player hears why, and can try again or start without it. The same goes for every game whose save waits for its place, and **Earlier saves** does not run over such a save.
+- Nothing has to be noted for that, so a card that version 0.8.0 left like this comes back too, unless a new one was used since. Then the copy goes to `earlier_cards` before the next one is made.
 
 | Case | What Uchii does |
 |---|---|

@@ -670,6 +670,7 @@ func never_lost() -> void:
 	await no_room_for_a_note()
 	await states_off()
 	await held_files()
+	await vanished()
 	Prefs.write(RommSaves.STATES, true)
 
 
@@ -816,11 +817,14 @@ func held_files() -> void:
 				return DirAccess.rename_absolute(from, to)
 			DirAccess.remove_absolute(to)
 			return FAILED
-		await _begin()
+		t.eq([await _begin(), s.is_held], [false, true], g.system + ": the game does not start without the save that waits")
 		var p: Dictionary = s.notes.of(SaveNotes.id_of(g)).placing
 		t.eq([p.has("then"), p.get("moves", []).any(func(m: Array) -> bool: return m[0] != "" and FileAccess.file_exists(m[0])), s.waiting()], [true, true, 1], g.system + ": what could not get its place is kept, and so is the note")
 		await _begin()
 		t.eq(s.notes.of(SaveNotes.id_of(g)).placing.is_empty(), false, g.system + ": also when it fails once more")
+		t.eq([await _bring(s.earlier(g)[0]), s.notes.of(SaveNotes.id_of(g)).placing.is_empty()], [["held"], false], g.system + ": an earlier save does not run over it")
+		s.go_without(g)
+		t.eq([await _begin(), s.is_held, s.notes.of(SaveNotes.id_of(g)).placing.is_empty()], [true, false, false], g.system + ": the player can start without it, and it stays")
 		SafeFile.stand_in = Callable()
 		SafeFile.in_two_steps = was
 		if goes_on:
@@ -832,6 +836,29 @@ func held_files() -> void:
 		s = _new_saves()
 		await _until(func() -> bool: return not s._busy, "Uchii starts again")
 		t.eq([_is_all_here("two", "place two"), s.notes.of(SaveNotes.id_of(g)).placing, s.waiting()], [true, {}, 0], g.system + ": the next start finishes it")
+
+
+## What waited is gone. Nobody may be locked out over that.
+func vanished() -> void:
+	var was := SafeFile.in_two_steps
+	await _anew()
+	Prefs.write(RommSaves.STATES, true)
+	_leaves("one", "place one")
+	await _close()
+	await _other_plays("two", "place two")
+	SafeFile.in_two_steps = true
+	SafeFile.stand_in = func(from: String, to: String) -> Error:
+		if not from.ends_with(SavePlace.PART):
+			return DirAccess.rename_absolute(from, to)
+		DirAccess.remove_absolute(to)
+		return FAILED
+	await _begin()
+	for m: Array in s.notes.of(SaveNotes.id_of(g)).placing.moves:
+		if m[0] != "":
+			DirAccess.remove_absolute(m[0])
+	SafeFile.stand_in = Callable()
+	SafeFile.in_two_steps = was
+	t.eq([await _begin(), _is_all_here("two", "place two"), s.notes.of(SaveNotes.id_of(g)).placing], [true, true, {}], g.system + ": what vanished while it waited is fetched again")
 
 
 func _mark_here() -> String:
@@ -846,6 +873,7 @@ func words() -> void:
 	var a := Activity.new()
 	t.root.add_child(a)
 	var opened := []
+	var held := []
 	var m := SavesMenus.new(s, func(title: String, fill: Callable, pick: Callable, _bright := false, note: Variant = "") -> void: opened.append([title, fill, pick, note]), func() -> void: pass, func() -> void: pass)
 	var feed := SavesFeed.new(a, Trouble.new(a), s, m)
 	t.eq(m.rows().map(func(r: SettingRow) -> String: return r.id), ["", "saves", "states", "saves_now", "saves_list"], "the rows in the settings")
@@ -908,6 +936,12 @@ func words() -> void:
 	t.eq([need.size(), need[0].title, need[0].detail, need[0].does], [1, "Which save of Moon?", "You played on this device and on Legion Go", "Choose"], "two saves need the player")
 	need[0].act.call()
 	t.eq([opened[-1][0], opened[-1][1].call().map(func(r: Array) -> String: return r[2])], ["Which save of Moon?", ["This device", "Legion Go on RomM", "Decide later"]], "who gets to choose")
+	m.ask_held(g, func(without: bool) -> void: held.append(without))
+	t.eq(opened[-1][1].call().map(func(r: Array) -> String: return r[2]), ["Try again", "Start without the save", "Not now"], "a game that was held back")
+	for one: String in ["again", "without", "later"]:
+		opened[-1][2].call(one)
+	t.eq(held, [false, true], "starts again, or without, or not")
+	opened.pop_back()
 	opened[-1][2].call("there")
 	await _until(func() -> bool: return not s._busy and _is_here("theirs"), "and it is done")
 	t.eq([m.needs().size(), m.row(g)[3]], [0, "On RomM"], "after that nothing is needed")

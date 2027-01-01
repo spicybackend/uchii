@@ -36,7 +36,7 @@ const AGAIN := 60.0
 ## one game.
 const TROUBLE: Array[String] = ["offline", "unsafe", "moved", "gate", "busy", "refused", "rights", "old", "other", "broken"]
 ## What stops one game only, see SavesMenus.WHY.
-const ONE: Array[String] = ["large", "card", "hardcore", "damaged", "denied", "full", "disc", "twice", "two_cards", "odd_card", "own_card", "card_full", "other_card", "unread"]
+const ONE: Array[String] = ["large", "card", "hardcore", "damaged", "denied", "full", "disc", "twice", "two_cards", "odd_card", "own_card", "card_full", "other_card", "unread", "card_away"]
 ## Of those, what stays so until the player does something about it.
 const LASTS: Array[String] = ["large", "card", "hardcore", "disc", "twice", "two_cards", "odd_card", "own_card"]
 ## So many games are asked about at once.
@@ -61,6 +61,9 @@ var just_played := false
 ## Whether an emulator runs, also behind Uchii: then its save is not ours to
 ## touch.
 var is_playing := func() -> bool: return false
+## The last start was held back as the save of the game waits for its place, not
+## for a question.
+var is_held := false
 
 var _romm: RommLibrary
 var _index: SaveIndex
@@ -69,6 +72,8 @@ var _busy := false
 var _is_starting := false
 var _failed_at := -MOMENT
 var _answers := {}
+## `{ id: true }` of a game that the player wants to start without it.
+var _without := {}
 ## The game that got its state from the server for this start.
 var _fresh := ""
 var _knows_version := false
@@ -110,7 +115,11 @@ func _ready() -> void:
 	for id: String in notes.all().keys():
 		if not notes.of(id).placing.is_empty():
 			await _trip.finish(id)
+	await _trip.finish_cards()
 	_busy = false
+	if _again:
+		_again = false
+		send_waiting()
 
 
 # ---- what the rest of Uchii asks
@@ -237,9 +246,23 @@ func turn_off() -> void:
 
 
 ## Before `g` starts with `choice`. False when it must not start now, as the
-## player has to choose first: `choices` has it then.
+## player has to choose first: `choices` has it then. Nor while its save could
+## not get its place, or the memory card of a PlayStation 2: the game would begin
+## without it. Then `is_held` is set.
 func before(g: Game, choice: String) -> bool:
 	_fresh = ""
+	is_held = false
+	if _without.erase(SaveNotes.id_of(g)):
+		return true
+	if choice == Pcsx2State.ID and Emulators.uses_ours(choice):
+		_stop()
+		while _busy:
+			await get_tree().process_frame
+		_busy = true
+		is_held = not await _trip.finish_cards()
+		_busy = false
+		if is_held:
+			return false
 	var id := SaveNotes.id_of(g)
 	var answer: String = _answers.get(id, "")
 	_answers.erase(id)
@@ -254,6 +277,10 @@ func before(g: Game, choice: String) -> bool:
 		_busy = true
 		await _trip.finish(id)
 		_busy = false
+		is_held = not notes.of(id).placing.is_empty()
+		if is_held:
+			changed.emit()
+			return false
 	if not is_ready() or why_not(g) != "":
 		return true
 	_busy = true
@@ -276,7 +303,8 @@ func before(g: Game, choice: String) -> bool:
 	_is_starting = false
 	_busy = false
 	# The first start tells which disc it is.
-	if how in ONE and how != Ps2Saves.NO_DISC:
+	is_held = how == Ps2Saves.AWAY or not notes.of(id).placing.is_empty()
+	if how in ONE and how != Ps2Saves.NO_DISC and not is_held:
 		refused.emit(g.plain_title(), how)
 	if how == "fetched":
 		_fresh = id
@@ -284,7 +312,7 @@ func before(g: Game, choice: String) -> bool:
 	if job.is_other_form and how in ["fetched", "same"]:
 		refused.emit(g.plain_title(), "other_form")
 	changed.emit()
-	return how != "ask" or turn != _trip.turn
+	return not is_held and (how != "ask" or turn != _trip.turn)
 
 
 ## The player does not want to wait for that. False when nothing can be skipped
@@ -301,6 +329,11 @@ func skip() -> bool:
 ## or "later".
 func answer_with(id: String, answer: String) -> void:
 	_answers[id] = answer
+
+
+## The next start of it does not wait for its save. What waits stays.
+func go_without(g: Game) -> void:
+	_without[SaveNotes.id_of(g)] = true
 
 
 ## The same without a start.
@@ -456,15 +489,17 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 	if mode == "look" and how == "ok":
 		games = await _worth_it(games)
 	var n := 0
+	var is_away := false
 	for g: Game in games:
 		if how in TROUBLE or turn != _trip.turn or paused:
 			break
 		n += 1
-		if why_not(g) != "":
+		if why_not(g) != "" or (is_away and g.system == "ps2"):
 			continue
 		going.emit(g.plain_title(), n, games.size(), asked)
 		var job := _trip.job_for(g, _index.twin(g), RomPlayer.choice_for(g, library))
 		how = await _trip.settle(job, mode, answer)
+		is_away = is_away or how == Ps2Saves.AWAY
 		if how in ["sent", "fetched"]:
 			went.emit(how, g.plain_title(), job.note.get("by", ""))
 		elif how in ONE:
@@ -538,8 +573,17 @@ func bring_back(g: Game, e: Dictionary, done: Callable) -> void:
 	while _busy:
 		await get_tree().process_frame
 	_busy = true
+	if g.system == "ps2":
+		await _trip.finish_cards()
 	var j := SaveTrip.Job.new()
 	j.id = SaveNotes.id_of(g)
+	if not notes.of(j.id).placing.is_empty():
+		await _trip.finish(j.id)
+		if not notes.of(j.id).placing.is_empty():
+			# Going back now would run over the one that waits.
+			_busy = false
+			done.call("held")
+			return
 	j.game = g
 	j.choice = RomPlayer.choice_for(g, library)
 	j.note = notes.of(j.id)

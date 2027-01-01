@@ -17,7 +17,7 @@ static func prepare(to: Dictionary) -> Array:
 	# The state is copied also when it does not go to the server: it will not fit
 	# the other save.
 	var now := SaveUnit.read(to.system, to.path, to.key, to.choice, true)
-	if now.why == SaveUnit.UNREAD:
+	if now.why in [SaveUnit.UNREAD, Ps2Saves.AWAY]:
 		return [now.why, {}]
 	if [now.save, now.state if to.states else ""] != to.here or now.why != "":
 		return ["inuse", {}]

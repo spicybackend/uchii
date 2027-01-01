@@ -1754,6 +1754,12 @@ func _follow_saves() -> void:
 	_player.held.connect(func() -> void:
 		var g := _player.game
 		_go_home()
+		if _saves.is_held:
+			_saves_menus.ask_held(g, func(without: bool) -> void:
+				if without:
+					_saves.go_without(g)
+				_start_rom(g))
+			return
 		_saves_menus.ask(g, func(id: String, answer: String) -> void:
 			_saves.answer_with(id, answer)
 			_start_rom(g)

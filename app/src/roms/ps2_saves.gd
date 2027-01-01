@@ -22,6 +22,7 @@ const ODD := "odd_card"
 const LARGE := "large"
 const OWN := "own_card"
 const UNREAD := SaveUnit.UNREAD
+const AWAY := "card_away"
 
 ## Stands in for `is_running` in the tests.
 static var stand_in := Callable()
@@ -36,6 +37,8 @@ class Card:
 	var is_missing := false
 	## It is there, but nobody can say what is on it now.
 	var is_unread := false
+	## Only its changed copy is there, see `mend`.
+	var is_away := false
 	## It is a folder, and these are the folders in it.
 	var names := PackedStringArray()
 	var is_folder := false
@@ -109,6 +112,7 @@ static func _read(path: String) -> Card:
 		c.is_new = c.raw.is_empty() or (c.raw.size() == Ps2Image.NEW_SIZE and Ps2Image.is_unused(c.raw))
 		if c.raw.size() % Ps2Image.APART == 0 and not c.is_new:
 			c.image = Ps2Image.read(c.raw)
+	c.is_away = c.is_new and not path.ends_with(SavePlace.PART) and FileAccess.file_exists(path + SavePlace.PART)
 	return c
 
 
@@ -155,6 +159,8 @@ func find(path: String) -> Found:
 		out.slot = i + 1
 	if _is_unsure or its.any(func(c: Card) -> bool: return c != null and c.is_unread):
 		out.why = UNREAD
+	if its.any(func(c: Card) -> bool: return c != null and c.is_away):
+		out.why = AWAY
 	if out.why == "" and out.pack.size() > LARGEST:
 		out.why = LARGE
 	if out.why == "" and _owners.get(serial, []).any(func(other: String) -> bool: return other != path):
@@ -212,7 +218,7 @@ static func prepare(path: String, pack: PackedByteArray, was: String) -> Array:
 	var all := open()
 	var found := all.find(path)
 	if found.why != "":
-		return [found.why if found.why in [ODD, UNREAD] else "inuse", {}]
+		return [found.why if found.why in [ODD, UNREAD, AWAY] else "inuse", {}]
 	if Ps2Pack.mark(found.pack) != was:
 		return ["inuse", {}]
 	var c: Card = null
@@ -233,9 +239,14 @@ static func prepare(path: String, pack: PackedByteArray, was: String) -> Array:
 	var bytes := changed.bytes()
 	if not is_right(raw, bytes, serial, pack):
 		return [ODD, {}]
+	var part := c.path + SavePlace.PART
+	# One that never got its place, while the card had gone on. It can be all
+	# that is left of a card from before PCSX2 made another.
+	var left := _read(part)
+	if left.is_unread or (left.image and not _keep(c.path, left.raw)):
+		return [UNREAD if left.is_unread else "full", {}]
 	if not c.raw.is_empty() and not _keep(c.path, c.raw):
 		return ["full", {}]
-	var part := c.path + SavePlace.PART
 	var note := {"card": c.path, "old": SaveUnit.md5(c.raw) if not c.is_missing else "", "new": SaveUnit.md5(bytes)}
 	# Read again from the drive, not from memory.
 	if not SafeFile.write(part, bytes) or FileAccess.get_md5(part) != note.new:
@@ -264,30 +275,74 @@ static func is_right(before: PackedByteArray, after: PackedByteArray, serial: St
 
 
 ## The last step. It can run twice, also after Uchii was ended in the middle.
-## False when somebody was at the card meanwhile: then that stays as it is.
+## False when somebody was at the card meanwhile: then that stays as it is. If
+## the changed copy is still there after that, it has to be done again later.
 static func finish(note: Dictionary) -> bool:
 	var card: String = note.card
 	var part := card + SavePlace.PART
-	var there := FileAccess.get_md5(card) if FileAccess.file_exists(card) else ""
+	var c := _read(card)
+	if c.is_unread:
+		return false
+	var there := SaveUnit.md5(c.raw) if not c.is_missing else ""
 	if there == note.new:
 		_drop(part)
 		return true
-	if not FileAccess.file_exists(part) or FileAccess.get_md5(part) != note.new:
-		_drop(part)
+	# Windows takes the old one away before the new one gets its name. If that
+	# was all, no card is left, or a new one that PCSX2 made, with nothing on it.
+	# Then the changed copy is the only whole one.
+	var is_gone: bool = note.old != "" and there != note.old and (c.is_new or (c.image != null and c.image.folders.is_empty()))
+	var new := _read(part)
+	if new.is_missing or new.is_unread:
 		return false
-	# Windows takes the old one away before the new one gets its name. If Uchii
-	# ended right there, no card is left, or a new one that PCSX2 made.
-	var is_gone: bool = note.old != "" and (there == "" or Ps2Image.is_unused(FileAccess.get_file_as_bytes(card)))
-	if (there != note.old and not is_gone) or not _is_free(card):
-		_drop_unless(is_gone, part)
+	if SaveUnit.md5(new.raw) != note.new or (there != note.old and not is_gone) or not _is_free(card):
+		if not is_gone:
+			_drop(part)
 		return false
-	return DirAccess.rename_absolute(part, card) == OK
+	return _put(part, card)
 
 
-## The changed copy is the only whole card when the other one is gone.
-static func _drop_unless(is_gone: bool, part: String) -> void:
-	if not is_gone:
-		_drop(part)
+## Puts a card back whose changed copy is all that is left of it, also when
+## nothing was noted about that: version 0.8.0 forgot it. All games share the
+## card, so this comes before any of them starts or gets a save. False while one
+## is still away.
+static func mend() -> bool:
+	var good := true
+	for f in _names(Pcsx2State.cards()):
+		var card := Pcsx2State.cards() + "/" + f.trim_suffix(SavePlace.PART)
+		if f.ends_with(SavePlace.PART) and _read(card).is_away:
+			good = not is_running() and _bring_back(card) and good
+	return good
+
+
+static func _bring_back(card: String) -> bool:
+	var part := _read(card + SavePlace.PART)
+	if part.image or part.is_unread:
+		var good := part.image != null and _put(part.path, card)
+		print("the memory card %s was only there as a copy%s" % [card.get_file(), "" if good else ", and still is"])
+		return good
+	# Damaged. The last whole one from before is the next best.
+	var dir := BEFORE + "/" + card.get_file()
+	var numbers := _kept(dir)
+	while not numbers.is_empty():
+		var old := _read("%s/%d.ps2" % [dir, numbers.pop_back()])
+		if old.image:
+			return SafeFile.write(card, old.raw)
+	# Nothing whole is left. It stays, but not in the way of a new card.
+	return DirAccess.rename_absolute(part.path, card + ".damaged") == OK
+
+
+## Windows can refuse the new name while somebody reads the copy. Reading it is
+## all we need then.
+static func _put(part: String, card: String) -> bool:
+	if SafeFile.move(part, card):
+		return true
+	if FileAccess.file_exists(card) or not FileAccess.file_exists(part):
+		return false
+	var bytes: Variant = SafeFile.whole(part)
+	if bytes == null or not SafeFile.write(card, bytes) or SafeFile.sum(card) != SaveUnit.md5(bytes):
+		return false
+	_drop(part)
+	return true
 
 
 static func _drop(part: String) -> void:

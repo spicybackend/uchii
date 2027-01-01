@@ -92,6 +92,13 @@ static func main_file(g: RommGame) -> int:
 ## fetched before the next start, "ask", or what went wrong.
 func settle(job: Job, mode: String, answer: String) -> String:
 	var from := turn
+	if job.game.system == "ps2":
+		is_placing = true
+		var is_there := await finish_cards()
+		is_placing = false
+		job.note = notes.of(job.id).merged({"key": job.note.key, "name": job.note.name}, true)
+		if not is_there:
+			return Ps2Saves.AWAY
 	if not job.note.placing.is_empty():
 		# The last one could not get its place. Until it has, nobody can say
 		# what is here.
@@ -440,7 +447,7 @@ func put(job: Job, files: Dictionary, state_: Dictionary, from: Dictionary, spar
 	if how[0] == "ok":
 		job.note.placing = how[1].merged(from)
 		if notes.keep(job.id, job.note):
-			how[0] = "ok" if await finish(job.id) else "full" if job.game.system != "ps2" and notes.of(job.id).placing.is_empty() else "inuse"
+			how[0] = "ok" if await finish(job.id) else Ps2Saves.AWAY if job.game.system == "ps2" and not await finish_cards() else "full" if job.game.system != "ps2" and notes.of(job.id).placing.is_empty() else "inuse"
 			job.note = notes.of(job.id)
 			job.note.by = from.get("by", "")
 		else:
@@ -469,6 +476,15 @@ func finish(id: String) -> bool:
 		note.waits = true
 	notes.keep(id, note)
 	return now.size() == 2
+
+
+## All games of a PlayStation 2 share the cards. So whatever waits for its place
+## on one goes first, whichever game it came with. False while a card is away.
+func finish_cards() -> bool:
+	for id: String in notes.all().keys():
+		if id.begins_with("ps2/") and not notes.of(id).placing.is_empty():
+			await finish(id)
+	return await on_worker(Ps2Saves.mend)
 
 
 ## Asks the server to keep what must not be cleared away.
