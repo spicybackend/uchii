@@ -156,6 +156,17 @@ If the page says that Uchii could not set the buttons, InputPlumber did not take
 | Legion Go S | **Left system button**, **Right system button** |
 | ROG Ally, ROG Ally X | **Command Center**, **Armoury Crate** |
 | ROG Xbox Ally, ROG Xbox Ally X | **Xbox**, **Library** |
+| Steam Deck | **Steam**, **Quick Access** |
+| MSI Claw, Claw 7 AI+, Claw 8 AI+, Claw A8 | **MSI Button**, **Quick Settings Button** |
+| MSI Claw 8 EX AI+ | **Quick Settings Button**, **MSI Button** |
+| ZOTAC ZONE | **ZONE Button**, **MORE Button** |
+| Acer Predator Atlas 8 | **Home Button**, **PredatorSense Button** |
+
+The first one is on the left and does what Legion L does on a Legion Go. The second is on the right and does what Legion R does.
+
+- A **Legion Go S** is sold with two kinds of buttons: **Legion L** and **Legion R**, or a **Steam Key** and a **Quick Access Key**. On Linux Uchii cannot tell which one you have, so it says left and right.
+- On a **Steam Deck** the page only shows if InputPlumber looks after its buttons, which it does not do by itself.
+- The **AYANEO AIR** has the names of its buttons, **AYA Button** and **= Button**, on a plain handheld.
 
 Others show a plain handheld without lines, and call them **System button 1** and **2**. Press one to find out which it is. The drawings follow the makers' guides; only the one of the Legion Go was compared with a real device so far.
 

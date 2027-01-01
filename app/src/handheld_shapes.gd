@@ -61,11 +61,11 @@ const ROG_XBOX_ALLY := {
 const STEAM_DECK := {
 	"body": [[Rect2(10, 34, 560, 220), [58, 58, 92, 92]]],
 	"screen": Rect2(149, 56, 282, 177),
-	"round": [[Vector2(98, 82), 18], [Vector2(482, 82), 18], [Vector2(536, 54), 8.5], [Vector2(519, 71), 8.5], [Vector2(553, 71), 8.5], [Vector2(536, 88), 8.5]],
-	"cross": Rect2(24, 51, 42, 42),
+	"round": [[Vector2(98, 82), 18], [Vector2(482, 82), 18], [Vector2(530, 54), 8.5], [Vector2(513, 71), 8.5], [Vector2(547, 71), 8.5], [Vector2(530, 88), 8.5]],
+	"cross": Rect2(29, 51, 42, 42),
 	"soft": [Rect2(62, 112, 60, 60), Rect2(458, 112, 60, 60)],
-	"keys": {"view": Rect2(70, 42, 20, 12), "left": Rect2(92, 181, 30, 14), "menu": Rect2(490, 42, 20, 12), "right": Rect2(458, 181, 30, 14)},
-	"ways": {"view": [Vector2(80, 8), Vector2(80, 42)], "left": [Vector2(92, 188)], "menu": [Vector2(500, 8), Vector2(500, 42)], "right": [Vector2(488, 188)]},
+	"keys": {"view": Rect2(72, 42, 20, 12), "left": Rect2(92, 181, 30, 14), "menu": Rect2(488, 42, 20, 12), "right": Rect2(458, 181, 30, 14)},
+	"ways": {"view": [Vector2(82, 8), Vector2(82, 42)], "left": [Vector2(92, 188)], "menu": [Vector2(498, 8), Vector2(498, 42)], "right": [Vector2(488, 188)]},
 	"cards": [["view", "left"], ["menu", "right"]],
 }
 const MSI_CLAW := {
@@ -102,7 +102,7 @@ const ZOTAC_ZONE := {
 const PREDATOR_ATLAS := {
 	"body": [[Rect2(21, 30, 538, 237), [74, 74, 70, 70]]],
 	"screen": Rect2(135, 47, 310, 194),
-	"round": [[Vector2(75, 93), 20], [Vector2(480, 138), 20], [Vector2(506, 73), 9], [Vector2(488, 91), 9], [Vector2(524, 91), 9], [Vector2(506, 109), 9]],
+	"round": [[Vector2(75, 93), 20], [Vector2(480, 138), 20], [Vector2(509, 73), 9], [Vector2(491, 91), 9], [Vector2(527, 91), 9], [Vector2(509, 109), 9]],
 	"cross": Rect2(80, 117, 44, 44),
 	"soft": [],
 	"keys": {"left": Rect2(113, 50, 11, 24), "view": Rect2(113, 79, 11, 24), "right": Rect2(456, 50, 11, 24), "menu": Rect2(456, 79, 11, 24)},
