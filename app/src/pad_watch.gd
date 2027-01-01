@@ -159,13 +159,17 @@ func _look() -> void:
 		if _open.has(pad.node):
 			_open[pad.node].pad = pad
 			continue
-		var io := OS.execute_with_pipe("env", ["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "sh", "-c", SCRIPT, str(OS.get_process_id()), pad.node])
-		if io.is_empty():
-			continue
-		print("controller: %s%s" % [pad.name, ", for the handheld" if pad.own else ""])
-		var one := {"pid": io.pid, "thread": Thread.new(), "pad": pad, "down": {}, "since": {}, "both_at": -LATER}
-		_open[pad.node] = one
-		one.thread.start(_read.bind(io.stdio, one))
+		_listen_to(pad)
+
+
+func _listen_to(pad: Dictionary) -> void:
+	var io := OS.execute_with_pipe("env", ["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "sh", "-c", SCRIPT, str(OS.get_process_id()), pad.node])
+	if io.is_empty():
+		return
+	print("controller: %s%s" % [pad.name, ", for the handheld" if pad.own else ""])
+	var one := {"pid": io.pid, "thread": Thread.new(), "pad": pad, "down": {}, "since": {}, "both_at": -LATER}
+	_open[pad.node] = one
+	one.thread.start(_read.bind(io, one))
 
 
 func _stop_all() -> void:
@@ -183,7 +187,10 @@ func _stop(node: String) -> void:
 	_ending.append(one.thread)
 
 
-func _read(pipe: FileAccess, one: Dictionary) -> void:
+## Keeps all of `io`: Steam's overlay makes every program complain when it
+## starts, and one that finds nobody at the other end of that pipe is killed.
+func _read(io: Dictionary, one: Dictionary) -> void:
+	var pipe: FileAccess = io.stdio
 	while true:
 		var b := pipe.get_buffer(SIZE)
 		if b.size() < SIZE:
