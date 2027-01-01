@@ -7,16 +7,13 @@ signal account_changed(service: String)
 ## How a service took its key.
 signal checked(service: String, how: String)
 
-const SAYS := {
-	"": "Not set up", "checking": "Checking", "ok": "Connected",
-	"refused": "Key not accepted", "offline": "Could not be reached",
-}
+const SAYS := AccountsDesk.SAYS
 
-var _link := PhoneLink.new()
+var _desk: AccountsDesk
+var _link: PhoneLink
 var _pair: RommPair
 var _romm: RommLibrary
-var _check: Dictionary
-var _state := {}
+var _state: Dictionary
 var _at := 0
 var _rows: Array[PanelContainer] = []
 ## What there is to say about the row the player is on.
@@ -28,63 +25,32 @@ var _notes: Array[Label] = []
 func _init(check: Dictionary, romm: RommLibrary, on := "") -> void:
 	super()
 	_at = maxi(0, Accounts.SERVICES.keys().find(on))
-	_check = check
 	_romm = romm
-	_pair = RommPair.new(romm.api)
-	for id: String in Accounts.SERVICES:
-		_state[id] = ""
-	_link.pages["romm"] = func() -> Array: return RommPhone.page(_pair, _link.form_of("romm", {"address": _pair.typed}))
-	_link.got.connect(func(service: String, values: Dictionary) -> void:
+	_desk = AccountsDesk.new(check, romm)
+	_link = _desk.link
+	_pair = _desk.pair
+	_state = _desk.state
+	_desk.came.connect(func(service: String) -> void:
+		# RomM has more to say, which shows on its row.
 		if service == "romm":
-			_at = Accounts.SERVICES.keys().find("romm")
-			_pair.start(values.get("address", ""))
-			return
-		Accounts.write(service, values)
-		_try(service))
-	_pair.changed.connect(func() -> void:
-		_state.romm = _pair.state
-		refresh()
-		# The player looks at the phone, and the footer has other buttons now.
-		ticked.emit())
+			_at = Accounts.SERVICES.keys().find("romm"))
+	_desk.changed.connect(refresh)
+	# The player looks at the phone, and the footer has other buttons now.
+	_pair.changed.connect(ticked.emit)
+	_desk.account_changed.connect(account_changed.emit)
+	_desk.checked.connect(checked.emit)
 	_romm.changed.connect(_mark)
-	_pair.paired.connect(func() -> void: account_changed.emit("romm"))
-	add_child(_link)
-	add_child(_pair)
+	add_child(_desk)
 
 
 func _ready() -> void:
-	_link.start()
 	refresh()
-	for id: String in Accounts.SERVICES:
-		if Accounts.has(id):
-			_try(id)
-
-
-func _try(service: String) -> void:
-	_state[service] = "checking"
+	_desk.start()
 	refresh()
-	_check[service].call(func(how: String) -> void:
-		if not is_instance_valid(self) or _state[service] != "checking":
-			return
-		_state[service] = how
-		refresh()
-		checked.emit(service, how)
-		if how == "ok":
-			account_changed.emit(service))
 
 
 func hints() -> Array:
-	if _is_pairing():
-		return [["back", "Close"], ["options", "Stop"]]
-	if Accounts.has(_id()):
-		return [["back", "Close"], ["options", "Remove" if _id() == "romm" else "Remove key"], ["accept", "Check again"]]
-	if _id() == "romm" and _pair.can_repeat():
-		return [["back", "Close"], ["accept", "Try again"]]
-	return [["back", "Close"]]
-
-
-func _is_pairing() -> bool:
-	return _id() == "romm" and _pair.is_busy()
+	return [["back", "Close"]] + _desk.hints(_id())
 
 
 func move(way: Vector2i) -> void:
@@ -101,26 +67,8 @@ func _go(to: int) -> void:
 func press(action: String) -> void:
 	match action:
 		"back", "menu": closed.emit()
-		"accept":
-			if _is_pairing():
-				return
-			if Accounts.has(_id()):
-				_try(_id())
-			elif _id() == "romm" and _pair.can_repeat():
-				_pair.repeat()
-		"options":
-			if _is_pairing():
-				_pair.stop()
-				ticked.emit()
-			elif Accounts.has("romm") and _id() == "romm":
-				_pair.forget()
-				account_changed.emit("romm")
-				ticked.emit()
-			elif Accounts.has(_id()):
-				Accounts.forget(_id())
-				_state[_id()] = ""
-				refresh()
-				account_changed.emit(_id())
+		"accept", "options":
+			if _desk.press(_id(), action):
 				ticked.emit()
 
 
@@ -130,7 +78,7 @@ func _id() -> String:
 
 func refresh() -> void:
 	for n in get_children():
-		if n not in [_link, _pair]:
+		if n != _desk:
 			remove_child(n)
 			n.queue_free()
 	_rows.clear()
@@ -167,14 +115,11 @@ func refresh() -> void:
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
 	right.add_theme_constant_override("separation", 12)
 	both.add_child(right)
-	if _pair.state == "waiting":
-		right.add_child(CodePicture.new(QrCode.make(_pair.link)))
-		right.add_child(_address(_pair.link))
-	elif _link.url == "":
-		right.add_child(_words("Connect to Wi-Fi first, then open this screen again.", 18))
+	if _desk.code() == "":
+		right.add_child(_words(AccountsDesk.NO_WIFI, 18))
 	else:
-		right.add_child(CodePicture.new(QrCode.make(_link.url)))
-		right.add_child(_address(_link.url))
+		right.add_child(CodePicture.new(QrCode.make(_desk.code())))
+		right.add_child(_address(_desk.code()))
 	_mark()
 
 
@@ -186,17 +131,6 @@ func _address(url: String) -> Label:
 	return l
 
 
-## The key is good for games, but the player wants to keep saves there too, or
-## to send games: what to say about that, or "". A key that was asked for and
-## refused by the server is not worth another try.
-func _wants_more() -> String:
-	if not Accounts.has("romm") or _state.romm not in ["ok", "checking", ""]:
-		return ""
-	if Prefs.read(RommSaves.KEEP) and Accounts.read("romm", "saves") != "yes":
-		return RommWords.SAVES_AGAIN
-	return SendMenus.AGAIN if Prefs.read(RommSend.SEND) and Accounts.read("romm", "send") == "" else ""
-
-
 ## The two lines below the rows.
 func _about() -> Array[String]:
 	if _id() != "romm":
@@ -204,8 +138,8 @@ func _about() -> Array[String]:
 			"Keys stay on this device and are only sent to their own service. The page closes when you leave this screen."]
 	if _state.romm in ["left", "left_here"]:
 		return [RommWords.long(_state.romm), ""]
-	if _wants_more() != "":
-		return [_wants_more(), RommWords.PLAIN if RommAddress.is_plain(Accounts.read("romm", "address")) else RommWords.PRIVATE]
+	if _desk.wants_more() != "":
+		return [_desk.wants_more(), RommWords.PLAIN if RommAddress.is_plain(Accounts.read("romm", "address")) else RommWords.PRIVATE]
 	var says: String = RommWords.found(_romm) if _state.romm in ["ok", "checking"] else RommWords.long(_state.romm)
 	var address := _pair.link if _pair.link != "" else Accounts.read("romm", "address")
 	return [says, RommWords.PLAIN if RommAddress.is_plain(address) else RommWords.PRIVATE]
@@ -233,8 +167,7 @@ func _row(i: int) -> Control:
 	col.add_child(Look.label(s.name, 21, 900))
 	col.add_child(Look.label(s["for"], 15, 700, Look.c.muted))
 	row.add_child(col)
-	var how: String = RommWords.short("rights" if _wants_more() != "" else _state[id]) if id == "romm" else SAYS[_state[id]]
-	row.add_child(Look.label(how, 17, 800, Look.c.text if _state[id] == "ok" else Look.c.muted))
+	row.add_child(Look.label(_desk.short(id), 17, 800, Look.c.text if _state[id] == "ok" else Look.c.muted))
 	var p := PanelContainer.new()
 	p.custom_minimum_size.y = 80
 	p.add_child(row)

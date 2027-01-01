@@ -44,13 +44,13 @@ func folders(kind: String) -> void:
 		return rows
 	, func(id: String) -> void:
 		if id == "add":
-			_add(kind)
+			add_folder(kind)
 		else:
 			_folder(kind, id)
 	, false, note)
 
 
-func _add(kind: String) -> void:
+func add_folder(kind: String) -> void:
 	var p := FolderPicker.new("Where are your games?" if kind == "roms" else "Where are your BIOS files?")
 	p.picked.connect(func(path: String) -> void:
 		RomPlaces.add(kind, path)
@@ -175,7 +175,7 @@ func warn_bios(g: Game, anyway: Callable) -> void:
 	], func(id: String) -> void:
 		_close.call()
 		match id:
-			"add": _add("bios")
+			"add": add_folder("bios")
 			"folders": folders("bios")
 			"anyway": anyway.call()
 	, false, "%s games do not start without the BIOS file of a %s. Uchii did not find one it knows." % [name_, name_])

@@ -3,6 +3,10 @@ class_name Prefs
 
 const FILE := "user://settings.cfg"
 const DEFAULTS := {
+	## The step of the first setup the player is at, and how many games there were
+	## after the last one, see SetupStart.
+	"setup/step": "",
+	"setup/games": -1,
 	"look/theme": "pocket",
 	"theme_pocket/mode": "auto",
 	## A name from Themes.ACCENTS, or "custom" for the colour below.
