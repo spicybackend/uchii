@@ -5,6 +5,7 @@ extends RefCounted
 ## game whose save has to wait.
 
 const LONGEST := 42
+const IN_USE := "The memory card is in use. Close PCSX2 if it is open, then try again."
 
 var _activity: Activity
 var _trouble: Trouble
@@ -68,10 +69,15 @@ func _ended(how: String, count: Dictionary, asked: bool) -> void:
 		if how == "ok":
 			_activity.forget("saves/waits")
 			_told.erase("waits")
+		var left: Array = count.get("left", [])
 		if count.get("ask", 0) > 0:
 			_activity.say("ask/saves", "bad", "Two saves to choose from" if count.ask == 1 else "%d games have two saves" % count.ask)
-		elif asked and how == "ok":
+		if asked and how == "ok" and not left.is_empty():
+			_activity.end("saves/now", "bad", "Save of %s is not up to date" % _short(left[0][0].plain_title()) if left.size() == 1 else "%d saves are not up to date" % left.size(), _why(left), _saves.look_at_all)
+		elif asked and how == "ok" and count.get("ask", 0) == 0:
 			_activity.end("saves/now", "good", "Your saves are up to date", _words(count))
+		elif asked and how == "ok":
+			_activity.forget("saves/now")
 		return
 	if how == "playing":
 		_activity.say("saves", "bad", "Not while a game runs")
@@ -88,10 +94,26 @@ func _ended(how: String, count: Dictionary, asked: bool) -> void:
 	_told.waits = true
 
 
+## What the player can do about those in `left`, with the games it is about if
+## there are several reasons.
+static func _why(left: Array) -> String:
+	var by := {}
+	for one: Array in left:
+		var is_held: bool = one[1] in ["inuse", "stopped"]
+		var why: String = IN_USE if is_held and one[0].system == "ps2" else SavesMenus.WHY.get("held" if is_held else one[1], "Try again in a moment.")
+		by.get_or_add(why, []).append(one[0].plain_title())
+	if by.size() == 1:
+		return by.keys()[0]
+	return " ".join(by.keys().map(func(why: String) -> String: return "%s: %s" % [by[why][0] if by[why].size() == 1 else "%s and %d more" % [by[why][0], by[why].size() - 1], why]))
+
+
 static func _words(count: Dictionary) -> String:
 	var out := []
 	if count.sent > 0:
 		out.append("%d sent" % count.sent)
 	if count.fetched > 0:
 		out.append("%d fetched" % count.fetched)
+	var n: int = count.get(SaveTrip.ONLY_THERE, 0)
+	if n > 0:
+		out.append("%d that you deleted here %s on your server" % [n, "stays" if n == 1 else "stay"])
 	return ", ".join(out)

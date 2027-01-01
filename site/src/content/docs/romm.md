@@ -357,6 +357,7 @@ All PlayStation 2 games share one or two memory cards. Uchii takes only the save
 | **Needs RomM 5.5** | [Update your server](#update-and-back-up) |
 | **Connect your server again** | The key may not keep saves. Scan the code and approve all four rights |
 | **1 save waits for your server** | The words beside it say why, such as **Could not be reached**. It goes by itself later, or choose **Try again** in **Activity** |
+| **3 saves are not up to date** | They were not sent or fetched. The words below it in **Activity** say why, for example that PCSX2 is open. Do what they say, then choose **Try again** |
 | The save from your server **does not fit on the memory card** | Delete something on the card, in the game or in the PlayStation's own menu |
 | **Save state stays here** | Something in front of your server takes only small files. In nginx that is `client_max_body_size` |
 
