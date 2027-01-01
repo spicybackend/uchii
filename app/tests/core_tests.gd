@@ -103,8 +103,32 @@ func run() -> void:
 	await t.process_frame
 	await t.process_frame
 	t.eq([Time.get_ticks_msec() - from < 500, is_instance_valid(c), said], [true, false, []], "going back does not wait for a silent server")
+	await busy(s)
 	s.stop()
 	OS.set_environment("UCHII_CORES", "")
+
+
+## Takes so little at once that there is always more to read.
+class Slow:
+	extends RommRequest
+
+	func _work(client: HTTPClient) -> void:
+		client.read_chunk_size = 256
+		super(client)
+
+
+## Going back while a server keeps sending.
+func busy(s: Server) -> void:
+	s.until = -1
+	s.zip.resize(64 << 20)
+	var r := Slow.new()
+	r.address = CoreDownload.base()
+	r.path = "x.zip"
+	r.most = CoreDownload.LARGEST
+	r.start(func(_r: RommRequest) -> void: pass)
+	await _until(func() -> bool: return r.came > 0)
+	r.finish(true)
+	t.eq([r.how, r.came < s.zip.size()], ["offline", true], "going back does not wait for the rest of a file either")
 
 
 func _until(done: Callable) -> void:

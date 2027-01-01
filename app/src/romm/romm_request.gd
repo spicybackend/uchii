@@ -161,6 +161,9 @@ func _fetch(client: HTTPClient, into: PackedByteArray) -> String:
 	whole = length
 	var last := Time.get_ticks_msec()
 	while client.get_status() == HTTPClient.STATUS_BODY:
+		# Also while data keeps coming: somebody may wait for the end of this.
+		if _stop or Time.get_ticks_msec() > end:
+			return "offline"
 		client.poll()
 		var piece := client.read_response_body_chunk() if client.get_status() == HTTPClient.STATUS_BODY else PackedByteArray()
 		var now := Time.get_ticks_msec()
@@ -170,7 +173,7 @@ func _fetch(client: HTTPClient, into: PackedByteArray) -> String:
 			last = now
 			if into.size() > most:
 				return "broken"
-		elif _stop or now > end or now - last > patience * 1000:
+		elif now - last > patience * 1000:
 			return "offline"
 		else:
 			OS.delay_msec(1)
