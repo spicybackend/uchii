@@ -47,7 +47,9 @@ class Job:
 	var whole := {}
 	## The most there ever was of the file that comes now.
 	var best := 0
-	## The server was asked once more what the game is.
+	## Bytes still missing of the files that come after this one.
+	var after := 0
+	## The server was asked once more what the game is, and answered.
 	var asked := false
 	## A file came whole but was not right.
 	var wrong := false
@@ -300,19 +302,18 @@ func _take_off(job: Job, until: int) -> void:
 		_file.stop()
 	_queue.erase(job)
 	_jobs.erase(_id_of(job.game))
-	if job.dir != "" and until < 0:
+	# Parts on a card that is out can only be dropped once it is back.
+	if job.dir != "" and until < 0 and DirAccess.dir_exists_absolute(job.dir):
 		RommPlaces.drop_parts(job.parts())
 		RommRecord.forget_parts(job.parts())
 	elif job.dir != "":
-		RommRecord.keep_parts(job.parts(), until)
+		RommRecord.keep_parts(job.parts(), maxi(0, until))
 
 
 func _keep() -> void:
 	RommRecord.keep_queue(_queue.map(func(job: Job) -> Dictionary: return job.write()))
 	if _queue.is_empty():
 		_beat.stop()
-	elif is_inside_tree() and _beat.is_stopped():
-		_beat.start()
 	changed.emit()
 
 
@@ -329,6 +330,9 @@ func _next() -> void:
 		return
 	for f: Array in job.game.files:
 		if not job.whole.has(f[1]):
+			job.after -= _missing(job.part(f[1]), f[2])
+			if _beat.is_stopped():
+				_beat.start()
 			_file = _romm.api.file(f, job.part(f[1]), _note_of(job, f), _came.bind(job, f))
 			return
 	why = _place(job)
@@ -351,6 +355,13 @@ func _begin(job: Job) -> String:
 	var now := _romm.find(job.game.system, job.game.name_there)
 	if now and now.files != job.game.files:
 		job.whole = {}
+		# One with another name now would get its place beside the new one.
+		var still := {}
+		for f: Array in now.files:
+			still[f[1]] = true
+		for f: Array in job.game.files:
+			if not still.has(f[1]) and job.dir != "":
+				_drop(job, f)
 	if now:
 		job.game = now
 	elif _romm.state == "ok":
@@ -371,14 +382,11 @@ func _begin(job: Job) -> String:
 		_find_placed(job)
 	elif _is_taken(job):
 		return THERE
-	var left := job.game.size
+	job.after = 0
 	for f: Array in job.game.files:
-		var part := job.part(f[1])
-		if job.whole.has(f[1]):
-			left -= f[2]
-		elif FileAccess.file_exists(part):
-			left -= mini(f[2], FileAccess.get_size(part))
-	var why := _room_for(left, job.dir)
+		if not job.whole.has(f[1]):
+			job.after += _missing(job.part(f[1]), f[2])
+	var why := _room_for(job.after, job.dir)
 	if why != "":
 		return why
 	for f: Array in job.game.files:
@@ -386,6 +394,11 @@ func _begin(job: Job) -> String:
 			return FOLDER
 	# A link in there would lead the files to somewhere else.
 	return "" if RomPlaces.real(job.parts() + "/files") == job.parts() + "/files" else FOLDER
+
+
+## How much of a file of this size is not on the drive yet.
+static func _missing(part: String, size: int) -> int:
+	return size - mini(size, FileAccess.get_size(part)) if FileAccess.file_exists(part) else size
 
 
 ## Whether something with one of its names is there already. The folder of a
@@ -408,7 +421,11 @@ func _came(how: String, _what: Variant, job: Job, f: Array) -> void:
 	if file.got > job.best:
 		job.best = file.got
 		_try = 0
-	match "full" if job.full else how:
+	how = "full" if job.full else how
+	if how in ["full", "unwritable"] and not DirAccess.dir_exists_absolute(job.dir):
+		_fail(job, NO_FOLDER)
+		return
+	match how:
 		"ok":
 			job.whole[f[1]] = file.md5
 			job.best = 0
@@ -422,9 +439,11 @@ func _came(how: String, _what: Variant, job: Job, f: Array) -> void:
 				_try += 1
 				_rest.start(tries[_try - 1])
 				changed.emit()
-		"changed", "gone":
+		"changed":
 			_drop(job, f)
-			_ask_again(job, GONE if how == "gone" else OTHER)
+			_ask_again(job, OTHER)
+		# Something in front of the server can say so too while that starts.
+		"gone": _ask_again(job, GONE)
 		"wrong":
 			_drop(job, f)
 			if job.wrong:
@@ -455,6 +474,8 @@ func _ask_again(job: Job, why: String) -> void:
 
 func _looked(how: String) -> void:
 	_asking = false
+	if how != "ok" and not _queue.is_empty():
+		_queue[0].asked = false
 	if how == "ok":
 		resume()
 	elif how == "stopped":
@@ -480,8 +501,10 @@ func _on_beat() -> void:
 	if _file == null:
 		return
 	var job := _queue[0]
-	# Something else fills the drive. The system needs the rest of it more.
-	if job.game.size - got() > free_in.call(job.dir):
+	# Something else fills the drive. The system needs the rest of it more. What
+	# is here counts by its size: `got` starts at 0 while that is read again.
+	# A file that is just being stopped can belong to the one before.
+	if _file.into.begins_with(job.parts()) and job.after + _missing(_file.into, _file.size) > free_in.call(job.dir):
 		job.full = true
 		_file.stop()
 	changed.emit()

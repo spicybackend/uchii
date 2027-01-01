@@ -37,8 +37,13 @@ func run() -> void:
 	await in_the_way()
 	await no_room()
 	await while_playing()
+	await little_room()
 	await stopped()
 	await closed()
+	await watched_again()
+	await pulled_out()
+	await not_found()
+	await renamed()
 	await half_placed()
 	await gone()
 	await odd_names()
@@ -150,6 +155,7 @@ func places() -> void:
 	t.link(card + "/n64", home + "/elsewhere/snes files")
 	t.eq(RommPlaces.system_folder(card, "n64"), home + "/elsewhere/snes files", "a link is followed at once")
 	t.eq(RommPlaces.system_folder(home + "/not here", "snes"), "", "a folder of the player is not made again")
+	t.eq([RommPlaces.free_in(home + "/not/here") > 0, RommPlaces.free_in("Q:/ROMs/psx")], [true, 0], "the room where a folder will be, and none on a drive that is out")
 	RomPlaces.add("roms", card)
 	t.eq(RommPlaces.folder(), card, "the first folder there is")
 	RomPlaces.add("roms", home + "/elsewhere")
@@ -422,6 +428,35 @@ func while_playing() -> void:
 	t.eq([told, _is_right(g), await _ranges()], [[["here", "Paused"]], true, [null, "bytes=%d-" % was]], "and goes on after it")
 
 
+func _stop_for_now() -> void:
+	d.paused = true
+	await _until(func() -> bool: return d._file == null, "it stops")
+
+
+## Bytes of the one part there is.
+func _part() -> int:
+	var parts := _all_there().filter(func(p: String) -> bool: return p.contains("/.uchii/") and not p.ends_with(".json"))
+	return FileAccess.get_size(home + "/" + parts[0]) if parts.size() == 1 else -1
+
+
+## Most of it is here, and the drive has room for the rest but not for all.
+func little_room() -> void:
+	var g := await _begun("Tight")
+	await _until(func() -> bool: return d.got() > 200000, "most of it is here")
+	await _stop_for_now()
+	var was := _part()
+	await _demo("pace=0")
+	free = (g.size - was) * 2 + 1000
+	d.paused = false
+	# As it is while the part is read again.
+	d._file.finish(true)
+	d._file.got = 0
+	d._on_beat()
+	await _until(func() -> bool: return not told.is_empty(), "it goes on")
+	t.eq([told, _is_right(g), (await _ranges())[-1]], [[["here", "Tight"]], true, "bytes=%d-" % was], "only what is missing needs room")
+	free = 1 << 40
+
+
 func stopped() -> void:
 	var g := await _begun("Stopped")
 	var next := l.of("snes")[5]
@@ -464,6 +499,94 @@ func closed() -> void:
 	t.eq([told, _is_right(g), await _ranges(), _hidden()], [[["here", "Closed"]], true, ["bytes=%d-" % part], []], "after a new start it goes on where it was")
 
 
+## The download that goes on after a new start is looked after like any other.
+func watched_again() -> void:
+	await _begun("Watched")
+	d.free()
+	l.free()
+	RommRecord._data = {}
+	told.clear()
+	l = _start_library()
+	d = _new_download()
+	var news := [0]
+	d.changed.connect(func() -> void: news[0] += 1)
+	await _until(func() -> bool: return d._file != null and news[0] > 0, "it tells how far it is")
+	free = 1000
+	await _until(func() -> bool: return not told.is_empty(), "the drive fills up")
+	t.eq([told, _hidden()], [[["Watched", RommDownload.FULL]], []], "a full drive is noticed after a new start too")
+	free = 1 << 40
+	await _demo("pace=0")
+
+
+## A card that is out is another folder name here. Windows renames none that is
+## in use.
+func pulled_out() -> void:
+	if WindowsEmulators.is_here():
+		return
+	var card := home + "/card"
+	DirAccess.make_dir_absolute(card)
+	Prefs.write("roms/folders", [card])
+	Prefs.write(RommPlaces.PREF, card)
+	var g := await _begun("Pulled")
+	DirAccess.rename_absolute(card, home + "/out")
+	free = 0
+	await _until(func() -> bool: return not told.is_empty(), "it ends")
+	t.eq([told, RommRecord._data.parts.get(RommPlaces.part_folder(card + "/snes", g), 0) > Time.get_unix_time_from_system()], [[["Pulled", RommDownload.NO_FOLDER]], true], "a card that was pulled out is not called full, and its parts are remembered")
+	free = 1 << 40
+	d.free()
+	d = _new_download()
+	DirAccess.rename_absolute(home + "/out", card)
+	var was := _part()
+	await _demo("pace=0&forget=1")
+	t.eq([await _fetch(g), _is_right(g, card + "/snes"), await _ranges(), was > 30000], [["here", "Pulled"], true, ["bytes=%d-" % was], true], "once it is back the game goes on where it was")
+	Prefs.write("roms/folders", [])
+	Prefs.write(RommPlaces.PREF, "")
+	t.wipe(card)
+
+
+## Twice in one download, as a server can start again more than once.
+func not_found() -> void:
+	var g := await _begun("Proxy")
+	for n in 2:
+		await _stop_for_now()
+		var was := _part()
+		await _demo("nowhere=1")
+		told.clear()
+		d.paused = false
+		await _until(func() -> bool: return not told.is_empty(), "nothing is found")
+		t.eq([told, _part(), d.has(g)], [[["waits", "other"]], was, true], "a server that is starting costs nothing of what is here")
+		await _demo("forget=1&nowhere=0")
+		told.clear()
+		l.look()
+		await _until(func() -> bool: return d.got() > was + 10000, "it goes on")
+		t.eq(await _ranges(), ["bytes=%d-" % was], "where it was")
+	await _demo("pace=0")
+	await _until(func() -> bool: return not told.is_empty(), "it comes")
+	t.eq([told, _is_right(g)], [[["here", "Proxy"]], true], "and is right")
+
+
+## A file of a game got another name on the server while a part of it was here.
+func renamed() -> void:
+	var g: RommGame = l.of("psx").filter(func(o: Game) -> bool: return o.in_folder)[0]
+	await _demo("pace=200000")
+	told.clear()
+	d.add(g)
+	await _until(func() -> bool: return d.got() > 30000, "it began")
+	await _stop_for_now()
+	var job := d._queue[0]
+	var old := RommGame.from(g.record())
+	old.files = g.files.duplicate(true)
+	old.files[0][1] = "Old name.chd"
+	DirAccess.rename_absolute(job.part(g.files[0][1]), job.part("Old name.chd"))
+	job.game = old
+	await _demo("pace=0")
+	d.paused = false
+	await _until(func() -> bool: return not told.is_empty(), "it goes on")
+	var top := home + "/ROMs/psx/" + g.name_there
+	t.eq([told, _is_right(g), FileAccess.file_exists(top + "/Old name.chd")], [[["here", g.title]], true, false], "the part with the old name does not come along")
+	t.wipe(home + "/ROMs/psx")
+
+
 ## The power went while the files got their place.
 func half_placed() -> void:
 	var g: RommGame = l.of("psx").filter(func(o: Game) -> bool: return o.in_folder)[0]
@@ -488,6 +611,12 @@ func gone() -> void:
 	var g := await _new("Vanishing")
 	await _demo("delete=%d" % g.number)
 	t.eq([await _fetch(g), _hidden()], [["Vanishing", RommDownload.GONE], []], "a game that was deleted on the server")
+	g = await _begun("Half gone")
+	d.paused = true
+	await _demo("pace=0&delete=%d" % g.number)
+	d.paused = false
+	await _until(func() -> bool: return not told.is_empty(), "it ends")
+	t.eq([told, _hidden()], [[["Half gone", RommDownload.GONE]], []], "and nothing is left of one that was on its way")
 	g = await _new("Card")
 	Prefs.write("roms/folders", [home + "/card"])
 	Prefs.write(RommPlaces.PREF, home + "/card")

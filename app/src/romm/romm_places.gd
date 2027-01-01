@@ -90,9 +90,12 @@ static func is_taken(path: String) -> bool:
 	return d != null and d.is_link(path)
 
 
-## Bytes that are free there.
+## Bytes that are free there, 0 when its drive is not here.
 static func free_in(dir: String) -> int:
 	while dir != "/" and dir != "" and not DirAccess.dir_exists_absolute(dir):
+		# Above "E:/" there is only "E:/" again.
+		if dir.get_base_dir() == dir:
+			return 0
 		dir = dir.get_base_dir()
 	var d := DirAccess.open(dir)
 	return d.get_space_left() if d else 0
