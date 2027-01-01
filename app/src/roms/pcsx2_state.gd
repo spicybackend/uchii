@@ -144,17 +144,33 @@ static func about_fetched(state: String, disc_: String) -> Dictionary:
 
 
 ## The one from a time that began at `since` and was over at `until`, if that is
-## known, or "". PCSX2 names it after the disc, so only the time tells which
-## game of ours it was.
-static func fresh(since: int, until := 0) -> String:
+## known, or "". PCSX2 names it after the disc, which the player can change, so
+## that alone does not tell which game of ours it was. `had`: what `left_there`
+## said as the game began. Then a file that is new or another one now is from
+## this time, whatever the clock says: it can be set back at any moment. `serial`:
+## the number of the game's disc, which wins if there are several.
+static func fresh(since: int, until := 0, had: Variant = null, serial := "") -> String:
 	var best := ""
-	# One from before the clock was set back can seem to be from later than now.
+	var best_is := []
 	var now := Time.get_unix_time_from_system()
-	for f in _files():
+	var there := left_there()
+	for f: String in there:
 		var at := FileAccess.get_modified_time(folder() + "/" + f)
-		if f.ends_with(END) and at >= since and at <= now and (until == 0 or at < until) and (best == "" or at > FileAccess.get_modified_time(best)):
+		var is_new: bool = had.get(f) != there[f] if had is Dictionary else at >= since and at <= now
+		var this := [serial != "" and f.begins_with(serial + " "), at]
+		if is_new and (until == 0 or at < until) and (best == "" or this > best_is):
 			best = folder() + "/" + f
+			best_is = this
 	return best
+
+
+## `{ file: its time and size }` of such states that nobody has taken in.
+static func left_there() -> Dictionary:
+	var out := {}
+	for f in _files():
+		if f.ends_with(END):
+			out[f] = "%d %d" % [FileAccess.get_modified_time(folder() + "/" + f), FileAccess.get_size(folder() + "/" + f)]
+	return out
 
 
 static func _files() -> PackedStringArray:
