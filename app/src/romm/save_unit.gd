@@ -59,9 +59,6 @@ class Here:
 	func is_empty() -> bool:
 		return save == "" and state == ""
 
-	func is_like(o: Here) -> bool:
-		return save == o.save and state == o.state
-
 
 static func stem(path: String) -> String:
 	return path.get_file().get_basename()

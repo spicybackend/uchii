@@ -215,12 +215,8 @@ static func can_play(rom: String) -> bool:
 	var own := Pcsx2State.own_slots()
 	var serial := Ps2Disc.of(rom) if not own.is_empty() else ""
 	for path: String in _files(own[serial]) if own.has(serial) else in_use():
-		for i in SafeFile.TRIES if SafeFile.in_two_steps else 1:
-			if path == "" or not FileAccess.file_exists(path) or FileAccess.open(path, FileAccess.READ_WRITE) != null:
-				break
-			if i == (SafeFile.TRIES if SafeFile.in_two_steps else 1) - 1:
-				return false
-			OS.delay_msec(SafeFile.PAUSE)
+		if path != "" and FileAccess.file_exists(path) and SafeFile.patiently(func() -> Variant: return FileAccess.open(path, FileAccess.READ_WRITE)) == null:
+			return false
 	return true
 
 

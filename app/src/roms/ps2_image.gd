@@ -232,26 +232,6 @@ func content(file: Array) -> PackedByteArray:
 	return out.slice(0, file[0].decode_u32(4))
 
 
-## One word for all that is in a folder, also its times, but not where on the
-## card it lies.
-func word_for(f: Folder) -> String:
-	var h := Ps2Card._hash()
-	_tell(h, f)
-	return h.finish().hex_encode()
-
-
-func _tell(h: HashingContext, f: Folder) -> void:
-	h.update(Ps2Card._said(f.entry))
-	for file: Array in f.files:
-		h.update(Ps2Card._said(file[0]))
-		var data := content(file)
-		if not data.is_empty():
-			h.update(data)
-	for sub: Variant in f.inner:
-		if sub != null:
-			_tell(h, sub)
-
-
 ## The folders of a game, as Ps2Pack has them. Null when one has something in
 ## it that no game makes.
 func take(serial: String) -> Variant:
