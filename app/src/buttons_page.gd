@@ -118,7 +118,7 @@ func _tip() -> Array:
 	if _lit == "":
 		return ButtonWords.explain(UchiiButton.on_handheld(), _device)
 	var id := _id_of(_lit)
-	var said := ExtraButtons.sentence(ExtraButtons.name_of(_lit, _device), _does()[id] if id != "" else ["own", "own"])
+	var said := ExtraButtons.sentence(ExtraButtons.in_words(_lit, _device), _does()[id] if id != "" else ["own", "own"])
 	if id == "":
 		said = "%s does nothing for Uchii." % ExtraButtons.name_of(_lit, _device)
 	var out := said.split(". ", false, 1)

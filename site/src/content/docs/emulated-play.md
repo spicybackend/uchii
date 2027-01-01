@@ -139,7 +139,7 @@ Hold your [Uchii button](/docs/controls/#the-uchii-button) and press **RT** to s
 
 | Where you play | Hold | And press |
 |---|---|---|
-| A handheld in Game Mode | Your Uchii button, on a Legion Go at first **Right Legion** | **RT** |
+| A handheld in Game Mode | Your Uchii button, on a Legion Go at first **Legion R** | **RT** |
 | Anywhere else, or with another controller | **View** | **RT** |
 
 Over a game, the quick settings say which buttons it is. To change them, open **Settings > Controls > Shortcuts in emulated games**. **Fast forward** there has:

@@ -19,8 +19,8 @@ Uchii is made for the controller, but a keyboard and touch work just as well. Th
 | <kbd class="glyph">Y</kbd> | <kbd>F3</kbd><span class="key-or"><span class="visually-hidden">,</span> or just type</span> | Search. On the page of a system: what it still needs |
 | <kbd class="glyph wide">LT</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RT</kbd> | <kbd>+</kbd><span class="visually-hidden">, </span><kbd>-</kbd> | Bigger, smaller. On the page of a system: whole or square covers |
 | <kbd class="glyph wide">LB</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RB</kbd> | <kbd>Page Up</kbd><span class="visually-hidden">, </span><kbd>Page Down</kbd> | Skip a screenful. On the page of a system: the letter before or after. In the settings: the group before or after |
-| <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="list-bold"></i></kbd></span> Menu, left Legion button | <kbd>Tab</kbd> | Menu and settings |
-| <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="copy-bold"></i></kbd></span> View, right Legion button | <kbd>F1</kbd> | [Quick settings](/docs/quick-settings/) |
+| <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="list-bold"></i></kbd></span> Menu, Legion L | <kbd>Tab</kbd> | Menu and settings |
+| <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="copy-bold"></i></kbd></span> View, Legion R | <kbd>F1</kbd> | [Quick settings](/docs/quick-settings/) |
 
 Press up from the top row to reach the status bar, and **A** there to open [Activity](/docs/quick-settings/#activity).
 
@@ -83,9 +83,9 @@ Tick **In colour** there to give them the colours of the real ones. These pages 
 
 | Hold and press | On a Legion Go in Game Mode | Elsewhere |
 |---|---|---|
-| Fast forward | **Right Legion** and **RT** | **View** and **RT** |
-| Save a state | **Right Legion** and **X** | Off until you turn it on |
-| Load it | **Right Legion** and **Y** | Off until you turn it on |
+| Fast forward | **Legion R** and **RT** | **View** and **RT** |
+| Save a state | **Legion R** and **X** | Off until you turn it on |
+| Load it | **Legion R** and **Y** | Off until you turn it on |
 
 You always hold your [Uchii button](#the-uchii-button). On a controller you connect it is **View**, whatever its Uchii button is, because the emulators listen for it themselves and do not know every button.
 
@@ -135,12 +135,12 @@ The names here are those of a Legion Go. On yours the page shows its own.
 
 | Uchii button | What the others do |
 |---|---|
-| **Right Legion**, as at first | **Left Legion** opens Uchii's menu, and Steam's in games. **View** and **Menu** stay the game's |
-| **Left Legion** | The same with **Right Legion** |
-| **Menu** | **Right Legion** is the game's **Menu** now, and **Left Legion** its **View**. **View** opens Uchii's menu, and Steam's in games |
-| **View** | **Left Legion** is the game's **View** now, and **Right Legion** its **Menu**. **Menu** opens Uchii's menu, and Steam's in games |
-| **Another button** | Any on the back: press it, and Uchii knows it. Nothing trades places. In games, both Legion buttons are Steam's |
-| **None** | Uchii leaves the Legion buttons to Steam everywhere. **View** and **Menu** open Uchii's menus while it shows |
+| **Legion R**, as at first | **Legion L** opens Uchii's menu, and Steam's in games. **View** and **Menu** stay the game's |
+| **Legion L** | The same with **Legion R** |
+| **Menu** | **Legion R** is the game's **Menu** now, and **Legion L** its **View**. **View** opens Uchii's menu, and Steam's in games |
+| **View** | **Legion L** is the game's **View** now, and **Legion R** its **Menu**. **Menu** opens Uchii's menu, and Steam's in games |
+| **Another button** | Any on the back: press it, and Uchii knows it. Nothing trades places. In games, **Legion L** and **Legion R** are Steam's |
+| **None** | Uchii leaves **Legion L** and **Legion R** to Steam everywhere. **View** and **Menu** open Uchii's menus while it shows |
 
 With a finger, tap once to look and once more to use a choice.
 
@@ -174,10 +174,21 @@ Pressing any button works on Linux. On Windows the page has the other choices.
 
 | Handheld | The two extra buttons |
 |---|---|
-| Legion Go, Legion Go 2 | **Left Legion**, **Right Legion** |
+| Legion Go, Legion Go 2 | **Legion L**, **Legion R** |
 | Legion Go S | **Left system button**, **Right system button** |
 | ROG Ally, ROG Ally X | **Command Center**, **Armoury Crate** |
 | ROG Xbox Ally, ROG Xbox Ally X | **Xbox**, **Library** |
+| Steam Deck | **Steam**, **Quick Access** |
+| MSI Claw, Claw 7 AI+, Claw 8 AI+, Claw A8 | **MSI Button**, **Quick Settings Button** |
+| MSI Claw 8 EX AI+ | **Quick Settings Button**, **MSI Button** |
+| ZOTAC ZONE | **ZONE Button**, **MORE Button** |
+| Acer Predator Atlas 8 | **Home Button**, **PredatorSense Button** |
+
+The first one is on the left and does what Legion L does on a Legion Go. The second is on the right and does what Legion R does.
+
+- A **Legion Go S** is sold with two kinds of buttons: **Legion L** and **Legion R**, or a **Steam Key** and a **Quick Access Key**. On Linux Uchii cannot tell which one you have, so it says left and right.
+- On a **Steam Deck** the drawing only shows if InputPlumber looks after its buttons, which it does not do by itself.
+- The **AYANEO AIR** has the names of its buttons, **AYA Button** and **= Button**, on a plain handheld.
 
 Others show a plain handheld without lines, and call them **System button 1** and **2**. Press one on the page to find out which it is. The drawings follow the makers' guides; only the one of the Legion Go was compared with a real device so far.
 

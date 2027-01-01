@@ -53,9 +53,10 @@ static func name_of(id: String, of: Dictionary) -> String:
 	return back_name(id, of) if UchiiButton.is_back(id) else ButtonIcons.word(id) if id in ["view", "menu"] else Handheld.short(of, id)
 
 
-## Handheld knows what makers print there.
-static func back_name(_capability: String, _of: Dictionary) -> String:
-	return "Back button"
+## What the maker calls it, where somebody looked that up.
+static func back_name(capability: String, of: Dictionary) -> String:
+	var name := Handheld.back_name(of, capability)
+	return name if name != "" else "Back button"
 
 
 ## The game's View and Menu, by the name of the button that is each of them now,
@@ -71,6 +72,11 @@ static func in_games(now: String, of: Dictionary) -> Dictionary:
 ## The same for the controller in use.
 static func names() -> Dictionary:
 	return in_games(choice(), device)
+
+
+## The same to begin a sentence with.
+static func in_words(id: String, of: Dictionary) -> String:
+	return Handheld.in_words(of, id) if id in ["left", "right"] else name_of(id, of)
 
 
 ## One of the four in a sentence, for when it is pressed.

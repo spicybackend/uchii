@@ -115,6 +115,8 @@ func _input(e: InputEvent) -> void:
 	if second != "" and _is_held:
 		_try(second)
 	elif _is_back(e):
+		# Or the same press closes the page below too.
+		get_viewport().set_input_as_handled()
 		closed.emit()
 	elif _is_held and _is_other(e):
 		_say("That one cannot be used here.\nPress %s." % SpeedUp.all_buttons())

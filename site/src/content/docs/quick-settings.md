@@ -37,7 +37,7 @@ On a Linux handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumb
 - a game you started from Uchii
 - a button for it, in **Settings > Controls > Uchii button** (there is one at first)
 
-Press that button, on a Legion Go the right Legion button unless you chose another, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
+Press that button, on a Legion Go **Legion R** unless you chose another, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
 
 ### With any other controller
 
