@@ -156,8 +156,10 @@ func _panel() -> Array:
 
 ## As the timer does it, without the waiting.
 func _ask() -> void:
+	var heard := [false]
+	main._front.told.connect(func(_answer: int) -> void: heard[0] = true, CONNECT_ONE_SHOT)
 	main._front._ask()
-	await wait(0.3)
+	await _until(func() -> bool: return heard[0])
 
 
 func _until(what: Callable) -> void:
