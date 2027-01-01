@@ -12,6 +12,10 @@ const PATIENCE := 6.0
 const GRACE := 4.0
 
 
+## What `in_front` needs to know.
+const PROPS := ["GAMESCOPE_FOCUSED_WINDOW", "GAMESCOPE_FOCUSABLE_WINDOWS", "GAMESCOPE_FOCUS_DISPLAY"]
+
+
 ## The window gamescope shows: `{window, app, pid, display}`, or nothing.
 ## `props` is what `xprop -root` says.
 static func in_front(props: String) -> Dictionary:

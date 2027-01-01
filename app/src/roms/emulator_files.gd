@@ -116,10 +116,14 @@ static func read_in(all: String, section: String, key: String) -> Variant:
 
 ## The values of these keys in the part before any section, without quotes.
 static func values(path: String, keys: Array) -> Dictionary:
+	var all: Variant = text(path)
+	return values_in(all, keys) if all != null else {}
+
+
+## The same in a text that was read already.
+static func values_in(all: String, keys: Array) -> Dictionary:
 	var out := {}
-	if not FileAccess.file_exists(path):
-		return out
-	for line in FileAccess.get_file_as_string(path).split("\n"):
+	for line in all.split("\n"):
 		if line.begins_with("["):
 			break
 		var key := line.get_slice("=", 0).strip_edges()

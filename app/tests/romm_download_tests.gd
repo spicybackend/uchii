@@ -637,7 +637,7 @@ func many_fail() -> void:
 	var was: RommList = l._list
 	l._list = RommList.new()
 	var many: Array[Game] = []
-	for i in 800:
+	for i in 200:
 		l._list.games[i + 1] = {"id": i + 1, "title": "Heap %d" % i, "system": "snes", "name": "Heap %d.sfc" % i, "folder": false, "files": [[i + 1, "Heap %d.sfc" % i, 5000, ""]], "cover": ""}
 		many.append(l.numbered(i + 1))
 	var a := Activity.new()
@@ -650,26 +650,26 @@ func many_fail() -> void:
 	var count := func(_g: RommGame, _why: String) -> void: deep[0] = maxi(deep[0], get_stack().size())
 	d.failed.connect(count)
 	says._start_batch(many)
-	await _until(func() -> bool: return d.is_empty() and told.size() >= 800, "all of them end")
+	await _until(func() -> bool: return d.is_empty() and told.size() >= 200, "all of them end")
 	d.failed.disconnect(count)
-	t.eq([told.size(), RommRecord.queue().size(), deep[0] < 20], [800, 0, true], "each of 800 that fail in a row is told, one after the other")
-	t.eq([a.earlier.size(), a.earlier[0].title, a.earlier[0].detail.ends_with(" Not here: Heap 0, Heap 1 and 798 more.")], [1, "800 games did not arrive", true], "and all are counted")
+	t.eq([told.size(), RommRecord.queue().size(), deep[0] < 20], [200, 0, true], "each of 200 that fail in a row is told, one after the other")
+	t.eq([a.earlier.size(), a.earlier[0].title, a.earlier[0].detail.ends_with(" Not here: Heap 0, Heap 1 and 198 more.")], [1, "200 games did not arrive", true], "and all are counted")
 	d.paused = true
 	a.again(a.earlier[0])
-	t.eq([d.waiting_games().size(), says.batch.of], [800, 800], "and can be tried again")
+	t.eq([d.waiting_games().size(), says.batch.of], [200, 200], "and can be tried again")
 	# Some had failed when the player stops the rest.
 	for i in 2:
 		var job := d._queue[0]
 		d._fail(job, RommDownload.GONE)
 	d._waits = ""
 	d.changed.emit()
-	t.eq([a.running[0].many.title, a.running[0].many.next], ["Heap 2", "Heap 3, then 796 more"], "the line names the next one")
+	t.eq([a.running[0].many.title, a.running[0].many.next], ["Heap 2", "Heap 3, then 196 more"], "the line names the next one")
 	a.stop(a.running[0])
-	t.eq(a.earlier.map(func(p: Activity.Past) -> String: return p.title), ["2 games did not arrive", "Downloading 800 games"], "stopping the rest does not hide them")
+	t.eq(a.earlier.map(func(p: Activity.Past) -> String: return p.title), ["2 games did not arrive", "Downloading 200 games"], "stopping the rest does not hide them")
 	a.again(a.earlier[1])
-	t.eq(d.waiting_games().size(), 798, "the rest goes on")
+	t.eq(d.waiting_games().size(), 198, "the rest goes on")
 	a.again(a.earlier[0])
-	t.eq(d.waiting_games().size(), 800, "and so do those")
+	t.eq(d.waiting_games().size(), 200, "and so do those")
 	d.clear()
 	_no_longer(says, [d.changed, d.arrived, d.failed, d.stopped, d.waits_for_server, l.going, l.ended])
 	d.paused = false

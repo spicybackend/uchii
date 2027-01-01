@@ -93,7 +93,9 @@ static func compare(front: Dictionary, pid: int) -> int:
 ## that is not known. On a desktop one that is not X11's is not.
 static func window() -> Dictionary:
 	if ButtonMap.can_cover_games():
-		return GameCloser.in_front(GameCloser._run("xprop", ["-display", ":0", "-root"]))
+		var front := GameCloser.in_front(GameCloser._run("xprop", ["-display", ":0", "-root"]))
+		# Not every system has xprop, and without an answer a game has no rows.
+		return front if not front.is_empty() else GameCloser.in_front(XWindows.said(GameCloser.PROPS, ":0"))
 	var pid := XWindows.active()
 	if pid < 0:
 		# A program in a Flatpak writes a number there that only counts inside,

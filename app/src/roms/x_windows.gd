@@ -10,6 +10,7 @@ class_name XWindows
 const PATIENCE := 1000
 const ATOM := 4
 const WINDOW := 33
+const CARDINAL := 6
 ## How long `hand` keeps a key down. Some emulators look only once a picture.
 const HELD := 100
 
@@ -109,6 +110,21 @@ static func front(display := OS.get_environment("DISPLAY")) -> int:
 		pid = x._pid(res[9], w) if w > 1 else 0
 	x._peer.disconnect_from_host()
 	return pid
+
+
+## These numbers of the root window, in the words of `xprop -root`, for when there
+## is no xprop. "" without an X server.
+static func said(names: Array, display: String) -> String:
+	var x := XWindows.new()
+	if not x._connect(display):
+		return ""
+	var out := ""
+	for n: String in names:
+		var all := x._numbers(x._root, x._atom(n), CARDINAL)
+		if not all.is_empty():
+			out += "%s(CARDINAL) = %s\n" % [n, ", ".join(all.map(func(i: int) -> String: return str(i)))]
+	x._peer.disconnect_from_host()
+	return out
 
 
 ## The process of the window that the desktop calls the active one: 0 when that is
