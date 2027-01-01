@@ -145,6 +145,8 @@ func _show() -> void:
 			_map.hear(line)
 			if line.begins_with("panel: "):
 				print(line)
+	if pick == "close_game":
+		GameCloser.confirm()
 	_panel = 0
 	_opening = false
 	_closed_at = Time.get_ticks_msec()

@@ -538,6 +538,8 @@ func _show_panel(by_other := false) -> void:
 			hear(line)
 			if line.begins_with("panel: "):
 				print(line)
+	if pick == "close_game":
+		GameCloser.confirm()
 	_panel_id = 0
 	_panel_open = false
 	_closed_at = Time.get_ticks_msec()

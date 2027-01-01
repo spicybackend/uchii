@@ -832,7 +832,11 @@ func closing_later() -> void:
 		var where := "in Game Mode" if mode != "" else "on a desktop"
 		eq(GameCloser._front.get("pid"), named, "what is in front is known when the panel opens, " + where)
 		put(dir + "/pid", str(other))
+		GameCloser.confirm()
 		if mode != "":
+			# Another panel opens before the closing begins.
+			GameCloser.note_front()
+			eq(GameCloser._front.get("pid"), other, "the next panel names what is in front then")
 			GameCloser.close()
 			eq([OS.is_process_running(named), OS.is_process_running(other)], [false, true], "only that one ends")
 		else:
@@ -844,6 +848,7 @@ func closing_later() -> void:
 	for key: String in was:
 		OS.set_environment(key, was[key])
 	GameCloser._front = {}
+	GameCloser._ends = {}
 	wipe(dir)
 
 

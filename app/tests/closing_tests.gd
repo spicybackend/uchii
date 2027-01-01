@@ -541,6 +541,7 @@ func _held_settings(p: RomPlayer) -> void:
 	p._launch()
 	FileAccess.set_unix_permissions(dir, 0b111101101)
 	t.eq([first, p.is_running(), why], [true, false, [RetroArchSetup.STUCK]], "without its settings a game does not start with the folders of the last one")
+	t.eq(KeptState.left_open(g), {}, "and nothing says that it ran, or its last place would seem too old")
 	p._watch.stop()
 	p._pid = 0
 	p._forget_display()

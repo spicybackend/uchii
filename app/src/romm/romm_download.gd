@@ -210,11 +210,18 @@ func problem_with_all(games: Array[Game]) -> String:
 		return NO_FOLDER
 	var bytes := 0
 	var folders := {}
+	# Most have no parts here. One look for each folder tells, and not one for
+	# each file: with thousands of games on a slow drive Uchii would stand still.
+	var parts := {}
 	for g: RommGame in waiting_games() + games:
 		if not folders.has(g.system):
 			folders[g.system] = RommPlaces.find_system(dir, g.system)
 		var job := _find(g)
-		bytes += _left_of(g, job.dir if job and job.dir != "" else folders[g.system])
+		var its: String = job.dir if job and job.dir != "" else folders[g.system]
+		var at := RommPlaces.part_folder(its, g)
+		if not parts.has(its):
+			parts[its] = DirAccess.get_directories_at(at.get_base_dir()) if DirAccess.dir_exists_absolute(at.get_base_dir()) else PackedStringArray()
+		bytes += _left_of(g, its) if at.get_file() in parts[its] else g.size
 	return _room_for(bytes, dir)
 
 

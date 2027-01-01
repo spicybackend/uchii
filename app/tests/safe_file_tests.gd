@@ -248,6 +248,18 @@ func nobody_may_read() -> void:
 	t.eq([Prefs.read("look/clock_24"), Prefs.read("sound/on")], [true, false], "from then on it is kept as usual")
 	for key: String in ["look/clock_24", "sound/on"]:
 		Prefs.remove(key)
+	# The player takes the server out while the note of a sending is like that.
+	var j := SendJob.of(load("res://tests/save_rule_tests.gd").game() as Game)
+	SendJob.keep_now("http://nas", j)
+	_cut(SendJob.NOW)
+	FileAccess.set_unix_permissions(SendJob.NOW + SafeFile.PART, 0)
+	held = 1000
+	SendJob.read_all("http://nas")
+	held = 0
+	SendJob.keep_all("http://nas", [] as Array[SendJob])
+	SendJob.keep_now("http://nas", j)
+	t.eq(FileAccess.file_exists(SendJob.NOW), true, "once it was thrown away on purpose the next one is kept again")
+	SendJob.keep_all("http://nas", [] as Array[SendJob])
 
 
 ## A worker waits for a file that is held, and another one is written meanwhile.

@@ -100,6 +100,9 @@ static var window := ""
 static var title := ""
 ## The same on Linux, as `in_front` gives it, or nothing when it is unknown.
 static var _front := {}
+## Both as they were when the player confirmed. Another panel can open before
+## the closing begins, and names something else.
+static var _ends := {}
 
 
 ## On Linux, before our panel is there. On a desktop a window that is not X11's
@@ -113,6 +116,11 @@ static func note_front() -> void:
 	_front = {"app": 0, "pid": pid, "display": OS.get_environment("DISPLAY")} if pid > 1 else {}
 
 
+## The player wants it closed. Comes before another panel may open.
+static func confirm() -> void:
+	_ends = {"window": window, "front": _front}
+
+
 ## On a desktop anything can be in front, so only what is surely a game: one
 ## that Uchii, Steam, Heroic or Epic's launcher started.
 static func is_game(pid: int, all: Dictionary, me: int, game_of: Callable) -> bool:
@@ -120,15 +128,15 @@ static func is_game(pid: int, all: Dictionary, me: int, game_of: Callable) -> bo
 	return game_of.call(pid) != "" or me in above or above.any(func(p: int) -> bool: return all[p].command.contains("reaper SteamLaunch AppId="))
 
 
-## Ends what was in front when the panel opened, and nothing if that is gone.
+## Ends what `confirm` was about, and nothing if that is gone.
 ## Takes seconds: not for the main thread.
 static func close() -> void:
 	if WindowsHelper.is_here():
-		print("close: ", WindowsHelper.run(["close", window]).strip_edges())
+		print("close: ", WindowsHelper.run(["close", _ends.get("window", "0")]).strip_edges())
 		return
 	var me := OS.get_process_id()
 	var is_desktop := not ButtonMap.can_cover_games()
-	var front := _front
+	var front: Dictionary = _ends.get("front", {})
 	if front.is_empty() or front.app == STEAM_APP or front.pid == me:
 		print("close: no game in front")
 		return

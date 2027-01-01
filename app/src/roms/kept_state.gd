@@ -153,6 +153,13 @@ static func _chosen(open: Dictionary, at: int) -> String:
 	return str(open.get("choice", "")) if at <= int(open.get("chosen", "0")) + HOLDS else ""
 
 
+## It did not start after all, so there is no time that somebody has to end.
+static func never_ran(game: Game) -> void:
+	change(func(all: Dictionary) -> void:
+		if of(all, game).has("open"):
+			all.games[game.key()].erase("open"))
+
+
 ## Which process it is, to find it again after Uchii was gone.
 static func is_run_by(game: Game, pid: int) -> void:
 	change(func(all: Dictionary) -> void:

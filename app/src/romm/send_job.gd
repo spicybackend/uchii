@@ -140,6 +140,8 @@ static func keep_all(address: String, jobs: Array[SendJob]) -> void:
 		for one: String in [f + SafeFile.PART, f]:
 			if FileAccess.file_exists(one):
 				DirAccess.remove_absolute(one)
+		# With both gone there is nothing left that must not be written over.
+		SafeFile.mend(f)
 
 
 static func keep_now(address: String, j: SendJob) -> void:

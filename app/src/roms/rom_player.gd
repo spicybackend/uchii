@@ -265,6 +265,7 @@ func _launch(with_state := true) -> void:
 	RomResume.settle()
 	var c := EmulatorRun.command(_choice, library.installed, s)
 	if s.problem != "":
+		KeptState.never_ran(game)
 		_fail(s.problem)
 		return
 	_fast = false
@@ -279,6 +280,7 @@ func _launch(with_state := true) -> void:
 	_up = RetroSession.uptime()
 	print("%s started, process %d" % [emulator(), _pid])
 	if _pid == 0:
+		KeptState.never_ran(game)
 		_fail("%s could not be started." % emulator())
 	else:
 		KeptState.is_run_by(game, _pid)
