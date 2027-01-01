@@ -25,6 +25,9 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - On Windows, your settings, keys and play times no longer get lost when Uchii ends, or a virus scanner steps in, while they are being saved.
 - On Windows, the time your device sleeps no longer counts as play time.
 - On Windows, **Close game** now says which window it closes before you confirm.
+- **Close game** only closes the game that was there when you opened the quick settings, and nothing if it has already ended.
+- A RetroArch game no longer starts with the save folder of the game before it when its settings cannot be written, as on a full drive. Uchii says so instead.
+- Going on with a download only needs room for the part that is still missing.
 - An update on a full drive now says that it did not work, and your old Uchii stays as it was.
 - The **Licences** page now also shows the licences of everything inside FFmpeg and Godot.
 
