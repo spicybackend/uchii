@@ -175,8 +175,11 @@ static func _plain(section: Dictionary) -> Dictionary:
 
 
 ## Keeps what the player set up inside Dolphin before it is written over. False
-## when there was no room for that: then it must stay as it is.
+## when there was no room for that, or it cannot be read: then it must stay as it is.
 static func _take_over(dir: String, what: Array, first: Dictionary) -> bool:
+	# Held by somebody, so nobody knows whose it is.
+	if EmulatorFiles.text(_file(dir, what)) == null or EmulatorFiles.text(dir + NOTE) == null:
+		return false
 	if not _is_own(dir, what, first):
 		return true
 	var n := 1
@@ -210,11 +213,14 @@ static func _profile(dir: String, what: Array, name: String) -> String:
 
 
 static func _note(dir: String) -> Dictionary:
-	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir + NOTE)) if FileAccess.file_exists(dir + NOTE) else null
+	var all: Variant = EmulatorFiles.text(dir + NOTE)
+	var j: Variant = JSON.parse_string(all) if all != null and all != "" else null
 	return j if j is Dictionary else {}
 
 
 static func _add_note(dir: String, key: String, value: Variant) -> void:
+	if EmulatorFiles.text(dir + NOTE) == null:
+		return
 	var note := _note(dir)
 	if note.get(key) != value:
 		note[key] = value
@@ -225,7 +231,8 @@ static func _add_note(dir: String, key: String, value: Variant) -> void:
 static func section_in(path: String, name: String) -> Dictionary:
 	var out := {}
 	var is_in := false
-	for line in FileAccess.get_file_as_string(path).trim_prefix("\uFEFF").split("\n") if path != "" and FileAccess.file_exists(path) else PackedStringArray():
+	var all: Variant = EmulatorFiles.text(path) if path != "" else null
+	for line: String in all.split("\n") if all != null else PackedStringArray():
 		if line.begins_with("["):
 			is_in = line.strip_edges() == "[%s]" % name
 		elif is_in and line.contains("="):
@@ -255,7 +262,10 @@ static func _name_pad(dir: String, what: Array, pad: String) -> void:
 ## Puts the whole section there. The others, for more players, stay.
 static func _put(dir: String, what: Array, values: Dictionary, pad: String) -> void:
 	var path := _file(dir, what)
-	var before := FileAccess.get_file_as_string(path).trim_prefix("\uFEFF").replace("\r\n", "\n") if FileAccess.file_exists(path) else ""
+	var all: Variant = EmulatorFiles.text(path)
+	if all == null:
+		return
+	var before: String = all.replace("\r\n", "\n")
 	var here := section_in(path, what[1])
 	# Without a controller now, the one of the last time.
 	var device: String = SpeedUp.dolphin_pad(pad) if pad != "" else here.get("Device", "")

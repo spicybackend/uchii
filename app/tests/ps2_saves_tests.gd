@@ -26,7 +26,7 @@ func run() -> void:
 	full()
 	many_folders()
 	odd_cards()
-	for one: Callable in [discs, finding, kinds_of_cards, own_cards, placing, disturbed, held, reaches_the_drive, another_card_since, cut_short, kept_cards, units, shelf, somebody_runs]:
+	for one: Callable in [discs, finding, kinds_of_cards, own_cards, placing, disturbed, held, reaches_the_drive, another_card_since, begun_anew, cut_short, kept_cards, units, shelf, somebody_runs]:
 		clean(t)
 		Ps2Saves.stand_in = func() -> bool: return false
 		SafeFile.write(g.path, M.disc(M.A))
@@ -385,6 +385,26 @@ func another_card_since() -> void:
 				Ps2Saves._keep(_card(), ("card %d" % i).to_utf8_buffer())
 			var all := Array(DirAccess.get_files_at(dir)).map(func(f: String) -> bool: return FileAccess.get_file_as_bytes(dir + "/" + f) == whole)
 			t.eq([all.count(true), FileAccess.file_exists(_card() + SavePlace.PART)], [1, false], "and the one with all other games on it is kept for good")
+
+
+## The same game, begun anew on the card that PCSX2 made: the same folder, and
+## the years before are only in the copy.
+func begun_anew() -> void:
+	var whole := M.card({M.B: M.other("50 hours"), M.A: M.one("one")})
+	SafeFile.write(_card() + SavePlace.PART, whole)
+	SafeFile.write(_card(), M.card({M.B: M.other("first minute"), M.A: M.one("new")}))
+	var got := SavePlace.prepare(_to({"psu": M.one("two")}, [_read().save, ""]))
+	SavePlace.finish(got[1])
+	var dir := Ps2Saves.BEFORE + "/Mcd001.ps2"
+	var kept := Array(DirAccess.get_files_at(dir)).filter(func(f: String) -> bool: return f.begins_with("was away") and FileAccess.get_file_as_bytes(dir + "/" + f) == whole)
+	t.eq([got[0], kept.size(), _read(second).save], ["ok", 1, Ps2Pack.mark(M.other("first minute"))], "a copy with another save in the same folder is kept for good")
+	if WindowsEmulators.is_here():
+		return
+	SafeFile.write(_card() + SavePlace.PART, whole)
+	FileAccess.set_unix_permissions(_card() + SavePlace.PART, 0)
+	t.eq(Ps2Saves.mend(), false, "a copy that cannot be read still waits, so no game starts without a word")
+	FileAccess.set_unix_permissions(_card() + SavePlace.PART, 0x180)
+	t.eq([Ps2Saves.mend(), FileAccess.get_file_as_bytes(_card() + SavePlace.PART) == whole], [true, true], "and is whole after that")
 
 
 func cut_short() -> void:

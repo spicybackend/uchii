@@ -120,7 +120,11 @@ static func mend(path: String) -> bool:
 ## The same, and says where to read it: what holds the new file mostly lets others
 ## read it.
 static func find(path: String) -> String:
-	if mend(path) or FileAccess.open(path + PART, FileAccess.READ) == null:
+	if mend(path):
+		# There, but nobody can read it now: as if it was away.
+		_note(_unread, path, FileAccess.file_exists(path) and FileAccess.open(path, FileAccess.READ) == null)
+		return path
+	if FileAccess.open(path + PART, FileAccess.READ) == null:
 		return path
 	_note(_unread, path, false)
 	return path + PART

@@ -3,6 +3,19 @@ class_name EmulatorFiles
 ## their save folders to the lasting ones. Never used on the player's files.
 
 
+## What is in a settings file, "" when there is none, and null when somebody else
+## holds it and it cannot be read now. Who wants to write it back has to stop
+## then, or all that the player set up in the emulator is gone.
+static func text(path: String) -> Variant:
+	if not SafeFile.mend(path):
+		return null
+	if not FileAccess.file_exists(path):
+		return ""
+	var all: Variant = SafeFile.whole(path)
+	# PPSSPP starts its files with a mark that is no text.
+	return null if all == null else (all as PackedByteArray).get_string_from_utf8().trim_prefix("\uFEFF")
+
+
 ## Sets values in a file with `[sections]` and `key = value` lines, the form
 ## most emulators use. `first`: only when the file is new, so what the player
 ## changed in the emulator stays. `always`: at every start. Both are
@@ -10,12 +23,13 @@ class_name EmulatorFiles
 ## value of null takes the line out.
 static func ini(path: String, first: Dictionary, always: Dictionary, between := " = ") -> void:
 	var lines: Array[String] = []
+	var all: Variant = text(path)
+	if all == null:
+		return
 	# One that is empty is from a drive that was full.
-	var is_new := not SafeFile.is_there(path)
+	var is_new: bool = all == ""
 	if not is_new:
-		# PPSSPP starts its files with a mark that is no text.
-		var text := FileAccess.get_file_as_string(path).trim_prefix("\uFEFF")
-		lines.assign(text.replace("\r\n", "\n").split("\n"))
+		lines.assign(all.replace("\r\n", "\n").split("\n"))
 		while not lines.is_empty() and lines[-1] == "":
 			lines.pop_back()
 	var before := lines.duplicate()
@@ -85,7 +99,8 @@ static func read(path: String, section: String, key: String) -> Variant:
 	var at := ""
 	var found: Variant = null
 	var is_new := true
-	for line in FileAccess.get_file_as_string(path).trim_prefix("\uFEFF").split("\n") if FileAccess.file_exists(path) else PackedStringArray():
+	var all: Variant = text(path)
+	for line: String in all.split("\n") if all != null else PackedStringArray():
 		if line.begins_with("["):
 			at = line.strip_edges().trim_prefix("[").trim_suffix("]")
 			is_new = true
@@ -111,10 +126,10 @@ static func values(path: String, keys: Array) -> Dictionary:
 
 ## On a full drive the old file stays. One the emulator closed to other users,
 ## as a key can be in it, stays closed.
-static func write(path: String, text: String) -> bool:
+static func write(path: String, now: String) -> bool:
 	const OTHERS := FileAccess.UNIX_READ_GROUP | FileAccess.UNIX_READ_OTHER
 	var is_private := OS.get_name() != "Windows" and FileAccess.file_exists(path) and FileAccess.get_unix_permissions(path) & OTHERS == 0
-	return SafeFile.write_text(path, text, is_private)
+	return SafeFile.write_text(path, now, is_private)
 
 
 ## Makes `at`, inside an emulator's settings, lead to `to`, a folder with

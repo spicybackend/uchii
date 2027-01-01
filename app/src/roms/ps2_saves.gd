@@ -312,9 +312,14 @@ static func _is_blank(c: Card) -> bool:
 ## only one with those, and stays in `BEFORE` for good. False when it could not.
 static func _put_aside(part: String, c: Card) -> bool:
 	var copy := _read(part)
+	if copy.is_unread:
+		return false
 	if copy.image:
-		var names := c.image.folders.map(func(f: Ps2Image.Folder) -> String: return f.name) if c.image else []
-		if copy.image.folders.any(func(f: Ps2Image.Folder) -> bool: return f.name not in names):
+		var there := {}
+		if c.image:
+			for f in c.image.folders:
+				there[f.name] = c.image.place_of(f)
+		if copy.image.folders.any(func(f: Ps2Image.Folder) -> bool: return there.get(f.name) != copy.image.place_of(f)):
 			var dir := BEFORE + "/" + c.path.get_file()
 			DirAccess.make_dir_recursive_absolute(dir)
 			return DirAccess.rename_absolute(part, "%s/was away %d.ps2" % [dir, int(Time.get_unix_time_from_system())]) == OK
@@ -332,6 +337,8 @@ static func mend() -> bool:
 		var card := Pcsx2State.cards() + "/" + f.trim_suffix(SavePlace.PART)
 		if f.ends_with(SavePlace.PART) and _read(card).is_away:
 			good = not is_running() and _bring_back(card) and good
+		elif f.ends_with(SavePlace.PART) and _read(card + SavePlace.PART).is_unread:
+			good = false
 	return good
 
 

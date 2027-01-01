@@ -14,6 +14,7 @@ func run() -> void:
 	t.wipe(base)
 	files()
 	full_drive()
+	held_settings()
 	folders()
 	setups()
 	commands()
@@ -37,6 +38,45 @@ func files() -> void:
 
 
 ## What a full drive did to settings, and must not do any more.
+## Another program holds a settings file at the moment it is read, and lets go
+## before the new one is written. On Windows both take their time.
+func held_settings() -> void:
+	if WindowsEmulators.is_here():
+		return
+	const OWN := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER
+	var was := SafeFile.in_two_steps
+	var d := base + "/held"
+	var remote := "%s/user/Config/%s" % [d, WiiSetup.REMOTE[0]]
+	var xml := "<content><Graphic>\n<api>1</api></Graphic></content>\n"
+	var mine := {
+		d + "/a.ini": "[MemoryCards]\nSlot1_Filename = Mine.ps2\n",
+		d + "/pads.ini": "[Pad1]\nCross = SDL-3/A\n[Mine]\na = 1\n",
+		remote: "[%s]\nButtons/A = `Mine`\n" % WiiSetup.REMOTE[1],
+		d + "/settings.xml": xml,
+	}
+	var writes := {
+		d + "/a.ini": func() -> void: EmulatorFiles.ini(d + "/a.ini", {"UI": {"first": 1}}, {"Folders": {"b": 2}}),
+		d + "/pads.ini": func() -> void: Pcsx2Pads._change(d + "/pads.ini", func(lines: Array) -> Array: return lines + ["x = 1"]),
+		remote: func() -> void: WiiSetup._write_remote(d, "classic", "Made-up pad"),
+		d + "/settings.xml": func() -> void: DisplayFiles._put(d + "/settings.xml", {"Graphic": {"b": "2"}}),
+	}
+	for file: String in mine:
+		t.put(file, mine[file])
+		# The new one takes the place of a held one here, as Linux lets it.
+		FileAccess.set_unix_permissions(file, 0)
+		writes[file].call()
+		FileAccess.set_unix_permissions(file, OWN)
+		t.eq(FileAccess.get_file_as_string(file), mine[file], "settings that cannot be read are not written over: " + file.get_file())
+		# Ended between the two steps of Windows.
+		SafeFile.in_two_steps = true
+		DirAccess.rename_absolute(file, file + SafeFile.PART)
+		writes[file].call()
+		var now := FileAccess.get_file_as_string(file)
+		t.eq([now.contains("Mine") or file == remote or file.ends_with(".xml") and now.contains("<api>1"), now != mine[file]], [true, true], "one that waits under its other name is used: " + file.get_file())
+		SafeFile.in_two_steps = was
+	t.wipe(d)
+
+
 func full_drive() -> void:
 	const OWN := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER
 	const OLD := "[UI]\na = 9\n"

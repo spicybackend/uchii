@@ -71,7 +71,10 @@ static func _put(file: String, values: Dictionary) -> void:
 	if not file.ends_with(".xml"):
 		EmulatorFiles.ini(file, {}, values, "=" if file.ends_with("qt-config.ini") else " = ")
 		return
-	var text := FileAccess.get_file_as_string(file)
+	var all: Variant = EmulatorFiles.text(file)
+	if all == null:
+		return
+	var text: String = all
 	for section: String in values:
 		var p := _part(text, section)
 		if p[1] == "":
@@ -177,6 +180,8 @@ static func put_in(dir: String, wants: Dictionary) -> void:
 
 ## Those emulators keep what a key changed. So it counts as ours as well.
 static func also(choice: String, o: Dictionary, value: String, dir: String) -> void:
+	if EmulatorFiles.text(dir + NOTE) == null:
+		return
 	var note := StoreFiles.json(dir + NOTE)
 	var s := settings(choice, o, value)
 	for section: String in s:
@@ -227,6 +232,9 @@ static func base(choice: String, o: Dictionary, dir: String) -> String:
 ## Before the emulator's own settings are made ready, see EmulatorSetup.
 static func before(id: String, s: EmulatorSetup.Start) -> Dictionary:
 	if s.display.is_empty() and not FileAccess.file_exists(s.dir + NOTE):
+		return {}
+	# What the player had before ours is only in there.
+	if EmulatorFiles.text(s.dir + NOTE) == null:
 		return {}
 	# Dolphin takes ours on its command line, for this one time.
 	var wants := wanted(s.choice, s.display, s.dir) if id != "dolphin" else {}

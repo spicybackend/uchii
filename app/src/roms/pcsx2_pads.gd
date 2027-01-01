@@ -79,9 +79,10 @@ static func _each(lines: Array, numbers: Array) -> Array:
 
 
 static func _change(file: String, how: Callable) -> void:
-	if not FileAccess.file_exists(file):
+	var all: Variant = EmulatorFiles.text(file)
+	if all == null or all == "":
 		return
-	var text := FileAccess.get_file_as_string(file).replace("\r\n", "\n")
+	var text: String = all.replace("\r\n", "\n")
 	var out := []
 	var part := []
 	var at := ""

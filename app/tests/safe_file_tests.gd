@@ -248,6 +248,17 @@ func nobody_may_read() -> void:
 	t.eq([Prefs.read("look/clock_24"), Prefs.read("sound/on")], [true, false], "from then on it is kept as usual")
 	for key: String in ["look/clock_24", "sound/on"]:
 		Prefs.remove(key)
+	# The real one, with nothing beside it.
+	Prefs.write("look/clock_24", true)
+	Prefs._file = null
+	FileAccess.set_unix_permissions(Prefs.FILE, 0)
+	Prefs.read("look/clock_24")
+	FileAccess.set_unix_permissions(Prefs.FILE, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+	Prefs.write("sound/on", false)
+	Prefs._file = null
+	t.eq(Prefs.read("look/clock_24"), true, "settings that were held at the start are not written over")
+	for key: String in ["look/clock_24", "sound/on"]:
+		Prefs.remove(key)
 	# The player takes the server out while the note of a sending is like that.
 	var j := SendJob.of(load("res://tests/save_rule_tests.gd").game() as Game)
 	SendJob.keep_now("http://nas", j)
