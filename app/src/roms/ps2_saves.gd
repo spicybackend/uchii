@@ -341,7 +341,7 @@ static func _put_aside(part: String, c: Card) -> bool:
 			# Two can come in one second, and none may take the place of another.
 			while FileAccess.file_exists("%s/was away %d.ps2" % [dir, n]):
 				n += 1
-			return DirAccess.rename_absolute(part, "%s/was away %d.ps2" % [dir, n]) == OK
+			return SafeFile.move(part, "%s/was away %d.ps2" % [dir, n])
 	_drop(part)
 	return true
 

@@ -287,12 +287,11 @@ static func _take_in(choice: String, game: Game, since: int, well: bool, open: D
 	if chosen == AGAIN:
 		return _take_apart(choice, game, since, at, new, open, cards)
 	DirAccess.make_dir_recursive_absolute(older(game).get_base_dir())
-	# A new name needs no room, and each step leaves both states somewhere.
-	if FileAccess.file_exists(file(game)):
-		_move(file(game), older(game))
-	var about := Pcsx2State.about(new, since, cards, open.has("until")) if choice == Pcsx2State.ID else {"save": _mark(game, at)}
-	about.merge({"with": choice, "at": str(at)})
-	if not _move(new, file(game)):
+	var about := _about(choice, game, since, at, new, open, cards)
+	if not _replace(new, file(game), older(game)):
+		if not FileAccess.file_exists(file(game)):
+			# The last one could not go back either. It counts where it is.
+			_note_step_back(game)
 		return "broken"
 	change(func(all: Dictionary) -> void:
 		var its := of(all, game)
@@ -307,13 +306,35 @@ static func _take_in(choice: String, game: Game, since: int, well: bool, open: D
 	return "kept"
 
 
+## What is noted with a new one. `slot_at`: when the newest slot was saved. If the
+## clock was ahead then, that slot looks newer than this for hours.
+static func _about(choice: String, game: Game, since: int, at: int, new: String, open: Dictionary, cards: Dictionary) -> Dictionary:
+	var out := Pcsx2State.about(new, since, cards, open.has("until")) if choice == Pcsx2State.ID else {"save": _mark(game, at)}
+	var slot := Pcsx2State._slot_at(out.disc) if choice == Pcsx2State.ID else InGame.saved_at("retroarch", game, InGame.first_slot(choice, game))
+	return out.merged({"with": choice, "at": str(at), "slot_at": str(slot)})
+
+
+## Gives `new` the name `to`, and what is there goes to `aside`. A new name needs
+## no room, and each step leaves both somewhere. If the new one cannot get its
+## place, the other goes back to it.
+static func _replace(new: String, to: String, aside: String) -> bool:
+	var has_one := FileAccess.file_exists(to)
+	if has_one and not _move(to, aside):
+		return false
+	if _move(new, to):
+		return true
+	if has_one:
+		_move(aside, to)
+	return false
+
+
 ## The place for starting again, beside the others.
 static func _take_apart(choice: String, game: Game, since: int, at: int, new: String, open: Dictionary, cards: Dictionary) -> String:
 	DirAccess.make_dir_recursive_absolute(again(game).get_base_dir())
-	var about := Pcsx2State.about(new, since, cards, open.has("until")) if choice == Pcsx2State.ID else {"save": _mark(game, at)}
-	about.merge({"with": choice, "at": str(at)})
-	if not _move(new, again(game)):
+	var about := _about(choice, game, since, at, new, open, cards)
+	if not _replace(new, again(game), again(game) + ".old"):
 		return "broken"
+	_remove(again(game) + ".old")
 	change(func(all: Dictionary) -> void:
 		var its := of(all, game)
 		its.again = about
@@ -351,12 +372,16 @@ static func took(choice: String, game: Game, disc := "") -> void:
 static func step_back(game: Game) -> void:
 	DirAccess.make_dir_recursive_absolute(older(game).get_base_dir())
 	if FileAccess.file_exists(file(game)) and _move(file(game), older(game)):
-		change(func(all: Dictionary) -> void:
-			var its := of(all, game)
-			if its.get("now") is Dictionary:
-				its.before = its.now
-				its.erase("now")
-			all.games[game.key()] = its)
+		_note_step_back(game)
+
+
+static func _note_step_back(game: Game) -> void:
+	change(func(all: Dictionary) -> void:
+		var its := of(all, game)
+		if its.get("now") is Dictionary:
+			its.before = its.now
+			its.erase("now")
+		all.games[game.key()] = its)
 
 
 ## The game did not start with it. The files stay.
@@ -373,10 +398,10 @@ static func forget(game: Game, all_of_them := false) -> void:
 
 ## With its picture, if it has one.
 static func _move(from: String, to: String) -> bool:
-	if DirAccess.rename_absolute(from, to) != OK:
+	if not SafeFile.move(from, to):
 		return false
 	if FileAccess.file_exists(from + ".png"):
-		DirAccess.rename_absolute(from + ".png", to + ".png")
+		SafeFile.move(from + ".png", to + ".png")
 	elif FileAccess.file_exists(to + ".png"):
 		DirAccess.remove_absolute(to + ".png")
 	return true
