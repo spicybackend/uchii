@@ -94,17 +94,18 @@ func _ended(how: String, count: Dictionary, asked: bool) -> void:
 	_told.waits = true
 
 
-## What the player can do about those in `left`, with the games it is about if
-## there are several reasons.
+## What the player can do about those in `left`. If there are several reasons, it
+## is the first, with its games: there is no room for more.
 static func _why(left: Array) -> String:
 	var by := {}
 	for one: Array in left:
 		var is_held: bool = one[1] in ["inuse", "stopped"]
 		var why: String = IN_USE if is_held and one[0].system == "ps2" else SavesMenus.WHY.get("held" if is_held else one[1], "Try again in a moment.")
 		by.get_or_add(why, []).append(one[0].plain_title())
+	var first: String = by.keys()[0]
 	if by.size() == 1:
-		return by.keys()[0]
-	return " ".join(by.keys().map(func(why: String) -> String: return "%s: %s" % [by[why][0] if by[why].size() == 1 else "%s and %d more" % [by[why][0], by[why].size() - 1], why]))
+		return first
+	return "%s%s: %s" % [by[first][0], " and %d more" % (by[first].size() - 1) if by[first].size() > 1 else "", first]
 
 
 static func _words(count: Dictionary) -> String:

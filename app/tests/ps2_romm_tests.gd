@@ -632,7 +632,7 @@ func up_to_date() -> void:
 	await _sends(M.one("y".repeat(500000)))
 	for i in 3:
 		t.eq(await now.call(), ["bad", "Save of %s is not up to date" % SavesFeed._short(g.plain_title()), SavesMenus.WHY.card_full], "a full card is told each time")
-	t.eq(SavesFeed._why([[g, "inuse"], [second, "inuse"], [g, "card_full"]]), "%s and 1 more: %s %s: %s" % [g.plain_title(), SavesFeed.IN_USE, g.plain_title(), SavesMenus.WHY.card_full], "each reason with its games")
+	t.eq(SavesFeed._why([[g, "inuse"], [second, "inuse"], [g, "card_full"]]), "%s and 1 more: %s" % [g.plain_title(), SavesFeed.IN_USE], "of several reasons the first, with its games")
 	t.eq(feed != null, true, "the feed lives as long")
 	a.free()
 
