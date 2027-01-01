@@ -271,7 +271,7 @@ static func _slots_in_use(own := "") -> String:
 
 static func can_read_slots() -> bool:
 	var dir := _data() + "/gamesettings"
-	var files := [_data() + "/inis/PCSX2.ini"] + Array(DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray()).map(func(f: String) -> String: return dir + "/" + f)
+	var files := [_data() + "/inis/PCSX2.ini"] + Array(DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray()).filter(func(f: String) -> bool: return f.get_extension() == "ini").map(func(f: String) -> String: return dir + "/" + f)
 	return files.all(func(f: String) -> bool: return not FileAccess.file_exists(f) or SafeFile.whole(f) != null)
 
 

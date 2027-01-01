@@ -273,6 +273,12 @@ func own_cards() -> void:
 	t.eq([_read().why, _read().save, _read(second).why], ["own_card", Ps2Pack.mark(M.one("its own")), ""], "a game with a card of its own stays out, and that is the save it has")
 	t.eq(SavePlace.prepare(_to({"psu": M.one("two")}, [_read().save, ""]))[0], "inuse", "nothing is put on any card for it")
 	if not WindowsEmulators.is_here():
+		# Something else the player keeps there.
+		var backup := Pcsx2State._data() + "/gamesettings/backup.zip"
+		t.put(backup, "x")
+		FileAccess.set_unix_permissions(backup, 0)
+		t.eq(Ps2Saves.can_play(g.path), true, "only settings are read there")
+		DirAccess.remove_absolute(backup)
 		for held_one: String in [_card(), Pcsx2State.cards() + "/Moon.ps2"]:
 			FileAccess.set_unix_permissions(held_one, 0)
 			t.eq([Ps2Saves.can_play(g.path), Ps2Saves.can_play(second.path)], [held_one == _card(), held_one != _card()], "only who uses a card waits for it: " + held_one.get_file())
