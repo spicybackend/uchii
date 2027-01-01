@@ -438,6 +438,7 @@ func page() -> void:
 	t.eq(ended[0], 1, "back closes it")
 	b._note({"ok": false, "sits": "menu"})
 	t.eq(p._notice()[0], ButtonsPage.FAILED, "a refusal is said")
+	t.eq(p._tip()[0], "Your choice is not set yet.", "and nothing sounds as if it worked")
 	b._note({"ok": true, "sits": "right"})
 	OS.unset_environment("GAMESCOPE_WAYLAND_DISPLAY")
 	Prefs.write(UchiiButton.HANDHELD, "right")
@@ -450,6 +451,11 @@ func page() -> void:
 			t.root.size = Vector2i(wide, 800)
 			for choice: String in UchiiButton.FOUR + ["LeftPaddle1", UchiiButton.OFF, PanelHold.BOTH]:
 				Prefs.write(UchiiButton.HANDHELD, choice)
+				b.how = "failed"
+				p._light("")
+				await t.process_frame
+				t.eq(outside(p), [], "%s at %d, %s, refused: every word fits" % [name_, wide, choice])
+				b.how = "set"
 				for lit: String in ["", "left", "right", "view", "menu", "RightPaddle1"]:
 					p._light(lit)
 					await t.process_frame

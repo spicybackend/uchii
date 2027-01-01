@@ -116,6 +116,9 @@ func _tip() -> Array:
 	if _other:
 		return ["That is another controller.", "It keeps its own buttons."]
 	if _lit == "":
+		if _buttons.how == "failed":
+			# Nothing may sound as if it worked.
+			return ["%s is chosen, but not set yet." % ExtraButtons.in_words(UchiiButton.on_handheld(), _device) if UchiiButton.is_mapped(UchiiButton.on_handheld()) else "Your choice is not set yet.", "It counts as soon as Uchii can set the buttons."]
 		return ButtonWords.explain(UchiiButton.on_handheld(), _device)
 	var id := _id_of(_lit)
 	var said := ExtraButtons.sentence(ExtraButtons.in_words(_lit, _device), _does()[id] if id != "" else ["own", "own"])
@@ -285,7 +288,7 @@ func _draw_device() -> void:
 	var picture := HandheldPicture.new(_device.shape)
 	var at := Vector2(roundf((size.x - Handheld.SIZE.x) / 2), DRAWING)
 	var choice := UchiiButton.on_handheld()
-	picture.lit = _lit if _lit != "" else choice
+	picture.lit = _lit if _lit != "" else choice if _buttons.how != "failed" else ""
 	var cards := []
 	for side in 2:
 		for i in _device.shape.cards[side].size():
@@ -306,7 +309,7 @@ func _draw_device() -> void:
 	var tip := _tip()
 	# The names some makers have need a line more.
 	var is_long: bool = tip[0].length() > 66 or tip[1].length() > 66
-	_put(_lines(tip, 16 if is_long else 18, 15 if is_long else 17), Vector2(EDGE + CARD.x + 8, DRAWING + Handheld.SIZE.y + 4), Vector2(size.x - 2 * (EDGE + CARD.x + 8), LOWER - DRAWING - Handheld.SIZE.y - 8))
+	_put(_lines(tip, 15 if is_long else 18, 15 if is_long else 17), Vector2(EDGE + CARD.x + 8, DRAWING + Handheld.SIZE.y + 4), Vector2(size.x - 2 * (EDGE + CARD.x + 8), LOWER - DRAWING - Handheld.SIZE.y - 8))
 
 
 ## Two lines in the middle, the second one pale.
@@ -318,7 +321,6 @@ func _lines(text: Array, large: int, small: int) -> Control:
 	for l: Label in [Look.label(text[0], large, 900), Look.label(text[1], small, 700, Look.c.muted)]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.add_theme_constant_override("line_spacing", -3)
 		l.visible = l.text != ""
 		middle.add_child(l)
 	return middle
