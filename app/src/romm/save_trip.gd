@@ -190,7 +190,14 @@ static func judge(note: Dictionary, here: Array, card: String, c: SaveChannel, t
 		# We never had that place, so one from here must not go on top of it
 		# without a question, however often we look.
 		has_moved = has_moved or was.is_empty() or was[1] != there_is[1]
-	return SaveJudge.judge(here, was, there_is, has_moved)
+	var how := SaveJudge.judge(here, was, there_is, has_moved)
+	# An open question about what is there now waits for its answer, whatever
+	# the player does here meanwhile. Only if both are the same it is none, and
+	# without states nobody can say that of the places.
+	var is_open: bool = there != null and not note.ask.is_empty() and RommApi.whole(note.ask.get("id")) == there.id
+	if is_open and here != ["", ""] and (how != SaveJudge.SAME or (note.ask.get("states") == true and not job.states)):
+		return SaveJudge.ASK
+	return how
 
 
 ## The save is not on the memory card it was on when it was noted.
@@ -239,7 +246,7 @@ func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: Stri
 
 
 func _ask_about(note: Dictionary, there: SaveSnap, job: Job) -> void:
-	note.ask = {"id": there.id, "by": _by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": job.here.at, "why": "card" if is_other_card(note, job.here.card_file) else "form" if has_odd_place(there, job) else ""}
+	note.ask = {"id": there.id, "by": _by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": job.here.at, "why": "card" if is_other_card(note, job.here.card_file) else "form" if has_odd_place(there, job) else "", "states": job.states}
 
 
 ## Both sides are the same now.

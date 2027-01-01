@@ -319,7 +319,7 @@ If you connected your server before, Uchii asks you to do that once more, becaus
 
 ### When you played on both
 
-If both devices went on without the server in between, Uchii asks which save you want before the game starts, with the device and the time of each. **The other one is kept**, on your device and on your server.
+If both devices went on without the server in between, Uchii asks which save you want before the game starts, with the device and the time of each. **The other one is kept**, on your device and on your server. With **Decide later** you play on with the save here, and Uchii asks again until you choose.
 
 ### Get an earlier save back
 
