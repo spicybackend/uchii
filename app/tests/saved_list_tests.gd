@@ -325,6 +325,7 @@ func every_state() -> void:
 	t.eq(shelf.row(some[4], "snes").below.ends_with(" on Legion Go"), true, "the time in a row is that of the newer save")
 	t.eq(shelf.row(some[0], "all").note, "The same on both", "the row says it")
 	t.eq(shelf.row(some[8], "snes").says.contains("Your server does not have this game"), true, "and why one is not kept there")
+	t.eq(shelf.row(some[8], "snes").note, "Not sent to your server", "in words that are true as well when an older one is there")
 	var filters := shelf.filters().map(func(f: Array) -> String: return f[0])
 	t.eq(filters, ["all", SaveStanding.ASK, SaveStanding.NEWER_THERE, SaveStanding.NEWER_HERE, SaveStanding.SAME, SaveStanding.HERE, SaveStanding.THERE, SaveStanding.NOT_KEPT], "a filter for each that something is in")
 	page.press("smaller")

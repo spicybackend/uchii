@@ -21,6 +21,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
+- **Your saves** no longer says that a save is not kept on your server when an older one is still there. It now says **Not sent to your server**.
 - After a restart, games on a memory card show up on the home screen by themselves as soon as the card is ready. Before, emulated games could be missing until you looked for them again in the settings. A card you put in while Uchii is open is noticed too.
 - **LB** and **RB** work as L and R in PSP games on Linux, and to fast forward them.
 - The battery at the top right shows within about two seconds that you plugged the charger in or pulled it out. It could take ten seconds, and longer on Windows.

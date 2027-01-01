@@ -310,7 +310,7 @@ If you connected your server before, Uchii asks you to do that once more, becaus
 | **Two saves to choose from** | You played on both. Open the game to choose one |
 | **Only here** | Your server has none. It goes there after you play |
 | **Only on your server** | From another device. The game itself may not be here either |
-| **Not kept on your server** | Open the game to see why |
+| **Not sent to your server** | Open the game to see why. An older save can still be there |
 | **On both last time**, **Changed here since**, **Not checked yet** | Your server has not answered, so this is only what Uchii remembers |
 
 - **Show** narrows the list down to one of these.

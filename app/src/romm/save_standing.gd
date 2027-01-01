@@ -10,6 +10,7 @@ const WAITS := "waits"
 const ASK := "ask"
 const NEWER_HERE := "newer_here"
 const NEWER_THERE := "newer_there"
+## It stays here. The server can have one from before all the same.
 const NOT_KEPT := "not_kept"
 ## The server was not asked yet, or did not answer.
 const LATER := "later"
@@ -18,7 +19,7 @@ const NONE := ""
 
 const NAMES := {
 	ASK: "Two saves to choose from", WAITS: "Waits to be sent", NEWER_THERE: "Newer on your server", NEWER_HERE: "Newer here", SAME: "The same on both",
-	HERE: "Only here", THERE: "Only on your server", NOT_KEPT: "Not kept on your server", LATER: "Not checked yet",
+	HERE: "Only here", THERE: "Only on your server", NOT_KEPT: "Not sent to your server", LATER: "Not checked yet",
 }
 const ICONS := {
 	ASK: "question", WAITS: "clock", NEWER_THERE: "cloud", NEWER_HERE: "game-controller", SAME: "check-circle", HERE: "game-controller", THERE: "cloud", NOT_KEPT: "hard-drives", LATER: "",
