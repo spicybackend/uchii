@@ -66,6 +66,9 @@ func lists() -> void:
 	t.eq(own.call(PadWatch.pads(all, true)), [["event20", false], ["event21", false], ["event22", true], ["event25", false], ["event9", true], ["event8", true]], "the handheld's own are known, others stay others, Steam's copy counts for the handheld, and a keyboard is none")
 	t.eq(own.call(PadWatch.pads(all, false)), [["event20", false], ["event21", false], ["event25", false], ["event9", false], ["event8", false]], "on a PC none is the computer's own, and Steam's copy would only say all twice")
 	t.eq([PadWatch.pads("", true), PadWatch.pads("I: Bus=\nB: KEY=\n\nrubbish", true)], [[], []], "nothing from nothing")
+	if OS.get_name() == "Linux":
+		t.eq(PadWatch.text_of("/proc/self/mountinfo").contains("/proc"), true, "a list of the kernel can be read")
+	t.eq(PadWatch.text_of("/proc/none"), "", "or is not there")
 	t.eq([PadWatch.has_bit("7cdb000000000000 0 0 0 0", 0x130), PadWatch.has_bit("7cdb000000000000 0 0 0 0", 0x132), PadWatch.has_bit("1 0", 64), PadWatch.has_bit("1", 64), PadWatch.has_bit("", 0)], [true, false, true, false, false], "single bits")
 
 
@@ -170,5 +173,11 @@ func over_the_game() -> void:
 		e.pressed = true
 		p._input(e)
 	t.eq(got, ["back"], "the press that opened the panel does nothing in it")
+	var quiet := {}
+	var over := []
+	for held: bool in [true, true, false, false, false, false, true]:
+		PanelWindow.note(quiet, 0, held, 0.5)
+		over.append(quiet[0] >= PanelWindow.QUIET)
+	t.eq(over, [false, false, false, false, true, true, true], "until it has been let go for a moment, and then the next one counts at once")
 	p.queue_free()
 	await t.process_frame

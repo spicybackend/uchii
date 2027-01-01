@@ -488,8 +488,8 @@ func _tell_panel() -> void:
 	var f := FileAccess.open(GAME, FileAccess.WRITE)
 	if f:
 		var its: Dictionary = game.call()
-		if windows:
-			# Steam's menus are not in reach there.
+		if windows or not can_cover_games():
+			# Steam's menus are not in reach on a desktop.
 			its.steam = false
 		f.store_string(JSON.stringify(its))
 

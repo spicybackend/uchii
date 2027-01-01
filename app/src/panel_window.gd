@@ -15,6 +15,10 @@ const NEARLY_OPAQUE := "4294967294"
 ## Said at the start when a controller that InputPlumber does not turn into
 ## keys opened the panel, so that we listen to it as it is.
 const PADS := "--pads"
+## Buttons that open the panel when they are held.
+const OPENERS: Array[JoyButton] = [JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_GUIDE]
+## What was held before we came is told within this time, in seconds.
+const QUIET := 0.15
 
 var _others: PackedStringArray = []
 var _system := SystemControl.new()
@@ -25,8 +29,9 @@ var _page: DisplayPage
 var _about := {}
 var _foot := HBoxContainer.new()
 var _closing := false
-## Controllers on which the press that opened the panel is over.
-var _let_go := {}
+## For each controller how long none of OPENERS was down, until it is QUIET.
+## Then the press that opened the panel is over.
+var _quiet := {}
 
 
 func _init() -> void:
@@ -65,6 +70,19 @@ func _ready() -> void:
 	_show_over_game()
 
 
+func _process(delta: float) -> void:
+	for d in Input.get_connected_joypads():
+		note(_quiet, d, OPENERS.any(func(b: JoyButton) -> bool: return Input.is_joy_button_pressed(d, b)), delta)
+
+
+## Mostly the buttons are up again before the panel is there, and no event says
+## so: the next press counts then. A slow picture is not a long time.
+static func note(quiet: Dictionary, device: int, is_held: bool, delta: float) -> void:
+	var now: float = quiet.get(device, 0.0)
+	if now < QUIET:
+		quiet[device] = 0.0 if is_held else now + minf(delta, 0.05)
+
+
 ## A key let go while something else has the keyboard is never reported.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -77,13 +95,7 @@ func _may_hear(e: InputEvent) -> bool:
 	var about := Input.get_joy_info(e.device)
 	if int(about.get("vendor_id", 0)) == PadWatch.STEAM and int(about.get("product_id", 0)) == PadWatch.STEAM_MADE:
 		return false
-	if _let_go.get(e.device, false):
-		return true
-	if [JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_GUIDE].any(func(b: JoyButton) -> bool: return Input.is_joy_button_pressed(e.device, b)):
-		return false
-	# The event that lets go of the last one is not for us either.
-	_let_go[e.device] = true
-	return not (e is InputEventJoypadButton and not e.pressed)
+	return _quiet.get(e.device, 0.0) >= QUIET
 
 
 func _top() -> Layer:

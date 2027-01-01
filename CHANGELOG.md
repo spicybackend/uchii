@@ -7,6 +7,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Added
 
+- Any controller can open the quick settings over a game you started from Uchii: hold **View** and **Menu** for about half a second. In **Settings > Controls > Open quick settings over a game** you can choose the Xbox button instead, or both. A short press of it still belongs to Steam or Windows. Your handheld's own buttons and connected controllers each have a choice, and it works on a Linux desktop as well.
 - An emulated game can pause while the quick settings are open over it, and goes on when you close them. Turn on **Settings > Emulated games > Pause while quick settings are open**, then start a game. It works in RetroArch, PCSX2, Dolphin, PPSSPP, melonDS and Azahar, and on Windows in the first four. A game you paused yourself stays paused, except in RetroArch on Windows.
 
 ### Changed

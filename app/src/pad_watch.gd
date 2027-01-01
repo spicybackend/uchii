@@ -134,13 +134,22 @@ static func has_bit(map: String, bit: int) -> bool:
 	return digit >= 0 and words[at][digit].hex_to_int() & (1 << (bit % 4)) != 0
 
 
+## The files in /proc say they are empty, so one asked for as a whole is.
+static func text_of(path: String) -> String:
+	var out := PackedStringArray()
+	var f := FileAccess.open(path, FileAccess.READ)
+	while f and not f.eof_reached():
+		out.append(f.get_line())
+	return "\n".join(out)
+
+
 func _look() -> void:
 	_ending = _ending.filter(func(t: Thread) -> bool:
 		if t.is_alive():
 			return true
 		t.wait_to_finish()
 		return false)
-	var all := pads(FileAccess.get_file_as_string(LIST), has_own.call())
+	var all := pads(text_of(LIST), has_own.call())
 	# One that may not be read ends at once. It is tried again only when it was
 	# away, or a new one got its place.
 	for node: String in _open.keys():
