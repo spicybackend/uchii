@@ -17,6 +17,14 @@ class Deaf:
 		pass
 
 
+## Nor may this computer say which rows there are.
+class Still:
+	extends SystemControl
+
+	func read() -> void:
+		pass
+
+
 var _pointer: Pointer
 var _page: Layer
 var _web := Deaf.new()
@@ -120,7 +128,7 @@ func menu() -> void:
 
 
 func quick() -> void:
-	var system := SystemControl.new()
+	var system := Still.new()
 	system.volume = 0.5
 	var panel := QuickPanel.new(system, [80, false], false, true, null, {"rows": ["slot", "save", "load", "restart"], "slot": 1, "slots": [0, 9], "saved": range(1, 11), "fast": false, "menu": "x"})
 	var picked := []

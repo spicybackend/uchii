@@ -14,6 +14,12 @@ func eq(got: Variant, want: Variant, what: String) -> void:
 
 func _init() -> void:
 	scripts("res://src")
+	scripts("res://tests")
+	if failed:
+		# One that cannot be read would end all this here, and never quit.
+		printerr("Not every script loads, so no test ran.")
+		quit(1)
+		return
 	vdf()
 	texts()
 	library()
