@@ -285,6 +285,14 @@ func in_game() -> void:
 	system.can_sleep = false
 	t.eq(ids.call(true, {"rows": []})._ids, ["close_game", "steam", "steam_quick"], "no Sleep where the computer cannot")
 	system.can_sleep = true
+	for name_: String in ["Notepad", "A very long title that no row of this panel can hold - Some Program"]:
+		var other: QuickPanel = ids.call(false, {"rows": [], "closes": name_})
+		other.size = Vector2(1280, 800)
+		other._go(other._ids.find("close_game"))
+		other.press("accept")
+		var card: Control = other._rows[0].get_parent().get_parent()
+		t.eq([other._closing_rows()[0][2], got, card.get_combined_minimum_size().x <= Layer.SIDE], ["Sure? This closes " + name_, [], true], "on Windows the question says what would close")
+		other.free()
 	var rom: QuickPanel = ids.call(false, about)
 	t.eq(rom._ids, ["slot", "save", "load", "fast", "restart", "menu", "sleep", "close_game"], "over an emulator")
 	about.saved[1] = 5

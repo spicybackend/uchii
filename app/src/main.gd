@@ -306,6 +306,9 @@ func _game_under_panel() -> Dictionary:
 	if store == "rom":
 		about = _player.about()
 		about.hint = Shortcuts.reminder(_player.keys, _settings.controls.in_games.hold_names(), _player.fast_alone()) if _player.is_running() else ""
+	if GameCloser.title != "" and not _player.is_running():
+		# See _close_game: then what is in front ends, whatever it is.
+		about.closes = GameCloser.title
 	return {"steam": store == "steam", "about": about}
 
 

@@ -360,7 +360,12 @@ func back_in_the_game() -> void:
 		t.eq([now.call(), main._started], [[main.PLAYING, true, "game", true, true], g], "back in the game its shortcuts work, time %d" % (i + 1))
 		main._notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_IN)
 		t.eq(now.call(), [main.HOME, false, "front", false, false], "and Uchii answers at once when it is in front again")
+	GameCloser.title = "Notepad"
+	t.eq(main._game_under_panel().about.has("closes"), false, "an emulated game ends by its own process, whatever is in front")
 	p._pid = 0
+	t.eq(main._game_under_panel().about.get("closes"), "Notepad", "else the panel names what is")
+	GameCloser.title = ""
+	t.eq(main._game_under_panel().about.has("closes"), false, "if anybody knows, which is only on Windows")
 	main._notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	t.eq(now.call(), [main.HOME, false, "away", false, false], "without a game it is only away")
 	main._notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_IN)

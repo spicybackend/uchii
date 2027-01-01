@@ -9,6 +9,8 @@ extends Node
 ## software may open too, and the game still sees the controller.
 
 const SHORTCUT := "Ctrl + Alt + F1"
+## How a line with a title begins. It comes right before the press.
+const TITLE := "title "
 
 ## A button while Uchii shows: "menu" or "quick".
 signal pressed(action: String)
@@ -20,6 +22,8 @@ var _listener := 0
 var _panel := 0
 var _opening := false
 var _closed_at := -PanelHold.REST
+## Of the window in front, as the next press finds it.
+var _title := ""
 
 
 func _init(map: ButtonMap) -> void:
@@ -50,6 +54,9 @@ func _listen() -> void:
 		var line := pipe.get_line().strip_edges()
 		if pipe.get_error() != OK:
 			break
+		if is_title(line):
+			_title = line.substr(TITLE.length())
+			continue
 		var held := hold(line)
 		if not held.is_empty():
 			_on_held(held)
@@ -61,8 +68,7 @@ func _listen() -> void:
 			continue
 		var does := meaning(said[0], mode)
 		if does == "panel":
-			GameCloser.window = said[1]
-			_show_or_hide()
+			_over(said[1])
 		elif does != "":
 			pressed.emit.call_deferred(does)
 
@@ -82,8 +88,18 @@ func _on_held(said: Array) -> void:
 		if said[0] == PanelHold.GUIDE:
 			_show_or_hide()
 	elif ButtonMap.may_open(said[0], Time.get_ticks_msec() - _closed_at):
-		GameCloser.window = said[2]
-		_show_or_hide()
+		_over(said[2])
+
+
+## It is never written down: it can be the name of a game or of a file.
+static func is_title(line: String) -> bool:
+	return (line + " ").begins_with(TITLE)
+
+
+func _over(window: String) -> void:
+	GameCloser.window = window
+	GameCloser.title = _title
+	_show_or_hide()
 
 
 ## `[which button, the window in front]`, or nothing.

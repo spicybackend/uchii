@@ -191,7 +191,29 @@ func helper() -> void:
 	eq([WindowsButtons.read("right 65552"), WindowsButtons.read("shortcut ready"), WindowsButtons.read("device 0b05:1abe"), WindowsButtons.read("")], [["right", "65552"], [], [], []], "presses among what the listener says")
 	var does := func(now: String) -> Array: return ["left", "right", "shortcut"].map(func(b: String) -> String: return WindowsButtons.meaning(b, now))
 	eq([does.call("front"), does.call("game"), does.call("combo"), does.call("away")], [["menu", "quick", "quick"], ["", "panel", "panel"], ["", "panel", "panel"], ["", "", ""]], "what they do on Windows")
+	eq(["title Notepad", "title", "titles 5", "shortcut 12"].map(WindowsButtons.is_title), [true, true, false, false], "the title of what is in front")
+	if OS.get_name() == "Linux":
+		listener()
 	eq(WindowsHelper.read("volume\nbattery x\nodd words here\npower").volume, -1.0, "nonsense")
+
+
+## A stand-in for that program.
+func listener() -> void:
+	var says := OS.get_user_data_dir() + "/test-listener"
+	put(says, "#!/bin/sh\necho 'title Café ™ 原神'\necho 'shortcut 12'\necho 'title'\necho 'left 13'\n")
+	OS.execute("chmod", ["+x", says])
+	WindowsHelper._path = says
+	var b := WindowsButtons.new(null)
+	# So that no panel really opens.
+	b._opening = true
+	b.mode = "game"
+	b._listen()
+	eq([GameCloser.window, GameCloser.title, b._title], ["12", "Café ™ 原神", ""], "each press with the title before it, in any letters")
+	b.free()
+	WindowsHelper._path = ""
+	GameCloser.window = ""
+	GameCloser.title = ""
+	DirAccess.remove_absolute(says)
 
 
 ## A link to a folder.

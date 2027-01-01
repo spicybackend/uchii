@@ -179,7 +179,7 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 
 - `uchii-helper listen` stays while Uchii runs and ends with it. It has our shortcut (`RegisterHotKey`) and hears the handhelds' buttons as raw input, so it takes them from nobody: Armoury Crate or Legion Space may open as well.
 - The panel is a second Uchii, on top of all windows. The helper lets it come to the front, or Windows would refuse. It takes the focus; a game may pause, and one that reads the controller in the background still sees it.
-- Close game asks the window that was in front when the panel opened, and ends its process after six seconds. Stores and Windows itself are only asked.
+- Close game asks the window that was in front when the panel opened, and ends its process after six seconds. Stores and Windows itself are only asked. Nobody can tell there whether that window is a game, so the question names it: the helper says its title, or its program if it has none, in a line before each press. The title is never logged. An emulated game ends by its own process and keeps its own question.
 - Reports: ASUS 0x5A with 0xA6 left, 0x38 or 0x93 right. Legion Go and Go 2 number 4, byte 18. Legion Go S without a number, first byte. Facts from InputPlumber and Handheld Companion. The latter is not free for commercial use, so none of its code may come in here.
 - Tried in the virtual machine with a simulated ROG Ally and a simulated Xbox controller, over an app from Microsoft's store and a game of Epic's, both in a window. Not tried: exclusive full screen, Steam's games under it, any real handheld, the Legion ones even simulated.
 - The Xbox button opens Windows' Game Bar, so it is not ours to use.

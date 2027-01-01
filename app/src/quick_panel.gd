@@ -223,7 +223,8 @@ func _closing_rows() -> Array:
 			["save_close", "floppy-disk", ClosingRows.maybe() if _sure == "save_close" else "Save and close", ""],
 			["close_game", "x-circle", ClosingRows.lost() if _sure == "close_game" else "Close without saving", ""],
 		]
-	return [["close_game", "x-circle", str(_game.get("advice", ClosingRows.lost())) if _sure == "close_game" else "Close game", ""]]
+	var asks := ClosingRows.closes(_game.closes) if _game.has("closes") else str(_game.get("advice", ClosingRows.lost()))
+	return [["close_game", "x-circle", asks if _sure == "close_game" else "Close game", ""]]
 
 
 ## The buttons that do something in the game without this panel.
@@ -264,6 +265,10 @@ func _row(i: int, item: Array) -> Control:
 	row.add_child(Look.icon(item[1], 28))
 	var text := Look.label(item[2], 20)
 	text.size_flags_horizontal = SIZE_EXPAND_FILL
+	if item[0] == "close_game":
+		# The title of a window can be as long as it likes.
+		text.clip_text = true
+		text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(text)
 	if item[3] is float:
 		var bar := SliderBar.new(item[3])
