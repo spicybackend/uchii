@@ -242,6 +242,12 @@ func kinds_of_cards() -> void:
 	t.eq(_read().why, "odd_card", "and one that is kept as a folder")
 	t.eq([_read(second).why, Ps2Saves.prepare(second.path, M.other(), "")[0]], ["", "odd_card"], "where nothing is put in either")
 	t.wipe(_card())
+	# More files than any game makes. Put on with the writer itself.
+	var most := Ps2Image.read(Ps2Image.fresh())
+	most._add({"entry": M.entry(M.FOLDER_A, 0x8427, 0), "self": M.entry(".", 0x8427, 0), "parent": M.entry("..", 0x8427, 0), "files": range(999).map(func(n: int) -> Array: return [M.entry("f%d" % n, 0x8497, 1), "x".to_utf8_buffer()])}, -1)
+	most._put_table()
+	SafeFile.write(_card(), most.bytes())
+	t.eq(_read().why, "odd_card", "a save of 999 files is not taken for none")
 	# One bit that fell over in the save.
 	var bad := good.duplicate()
 	var i := Ps2Image.read(good)

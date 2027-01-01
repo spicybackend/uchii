@@ -127,7 +127,9 @@ func find(path: String) -> Found:
 		if not c.image.has(serial):
 			continue
 		var pack: Variant = c.image.take(serial) if c.image.is_sound(serial) else null
-		if pack == null:
+		if pack == null or Ps2Pack.read(pack) == null:
+			# Also with more files than we can take along. It is a save all the
+			# same, and nothing may take its place.
 			out.why = ODD
 			continue
 		if out.card != "":
