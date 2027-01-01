@@ -2,6 +2,7 @@
 # Runs the pinned Godot, fetching it the first time (about 1.4 GB with the
 # export templates). Nothing is installed on the system.
 set -euo pipefail
+# Its COPYRIGHT.txt goes into packaging/Godot-COPYRIGHT.txt.
 VERSION=4.8
 TOOLS=${UCHII_TOOLS:-$HOME/.local/share/uchii-tools}
 BIN=$TOOLS/Godot_v$VERSION-stable_linux.x86_64

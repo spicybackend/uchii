@@ -287,6 +287,14 @@ func help() -> void:
 	t.put(base + "/licences/Another.txt", "x")
 	t.put(base + "/licences/Nunito-OFL.txt", "x")
 	t.eq(HelpSettings.licences(base + "/licences"), ["Uchii-GPL-3.0", "Nunito-OFL", "Another"], "ours first, and one that is not known last")
+	if not WindowsEmulators.is_here():
+		# Only the folder of the app is there.
+		var repo := ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
+		var build := FileAccess.get_file_as_string(repo + "/scripts/build.sh")
+		var texts := Array(DirAccess.get_files_at(repo + "/packaging")).filter(func(name_: String) -> bool: return name_.ends_with(".txt"))
+		t.eq(texts.size() > 10, true, "the licences of what Uchii is made with")
+		for f: String in texts:
+			t.eq([build.contains("packaging/" + f), HelpSettings.LICENCES.has(f.get_basename())], [true, true], f + " is in the downloads, and has a name on the page")
 	news.free()
 	reports.free()
 
@@ -477,5 +485,23 @@ func paper() -> void:
 	p.move(Vector2i.DOWN)
 	await t.create_timer(0.3).timeout
 	t.eq(p._list.scroll, PaperPage.STEP, "with the D-pad")
+	p.queue_free()
+	# As long as the longest licence.
+	var text := "\n".join(range(2400).map(func(n: int) -> String: return "" if n % 9 == 0 else "Line %d of a text that goes on and on" % n))
+	p = PaperPage.new("Title", text)
+	t.root.add_child(p)
+	await t.process_frame
+	t.eq(p._pieces.size() < 10, true, "a very long text is there at once, as far as it can be seen")
+	for i in 200:
+		await t.process_frame
+	var whole := Look.label(text, 19, 700)
+	whole.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	whole.size = Vector2(p._list.size.x, 0)
+	t.root.add_child(whole)
+	t.eq(["\n".join(p._pieces.map(func(l: Label) -> String: return l.text)) == text, p._list._tall, p._pieces.size()], [true, whole.get_minimum_size().y, 80], "then all of it, as if it was one")
+	p._list.scroll_to(9999999.0, false)
+	p.refresh()
+	t.eq(p._list.scroll, p._list.most(), "it stays where it is when the page is made again")
+	whole.free()
 	p.queue_free()
 	await t.process_frame
