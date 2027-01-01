@@ -360,7 +360,7 @@ func _compare(e: Entry) -> void:
 		e.state = _states[g.key()]
 	var here := [e.here.word, e.state]
 	if is_told and e.is_marked:
-		var got := SaveStanding.live(e.note, here, e.answer.channels, g.system, e.choice.trim_prefix("ra:"), states)
+		var got := SaveStanding.live(e.note, here, e.answer.channels, g.system, e.choice.trim_prefix("ra:"), states, e.here.card_file)
 		e.snap = got[1]
 		e.is_other = got[2]
 		# No save of its own here, but a place or a slot.

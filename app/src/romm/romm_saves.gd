@@ -320,20 +320,21 @@ func closed(g: Game) -> void:
 
 
 ## All discs of a PlayStation 2 share the cards, and the second disc of a game
-## saves where the first does. So a save can change while another game ran.
+## saves where the first does. So a save can change while another game ran. One
+## that is on another card now did not change, the player only took that card.
 func _look_at_others(g: Game) -> void:
 	var some := []
 	for id: String in notes.all():
 		var other := _find(id) if id.begins_with("ps2/") and id != SaveNotes.id_of(g) and not notes.of(id).was.is_empty() else null
 		if other:
-			some.append([id, other.path, notes.of(id).was[0]])
+			some.append([id, other.path, notes.of(id)])
 	if some.is_empty():
 		return
 	var changed_: Array = await SaveTrip.on_worker(func() -> Array:
 		var cards := Ps2Saves.open()
 		return some.filter(func(one: Array) -> bool:
 			var now := SaveUnit.read("ps2", one[1], "", "", false, cards)
-			return now.why == "" and now.save != "" and now.save != one[2]))
+			return now.why == "" and now.save != "" and now.save != one[2].was[0] and not SaveTrip.is_other_card(one[2], now.card_file)))
 	for one: Array in changed_:
 		var note := notes.of(one[0])
 		note.waits = true

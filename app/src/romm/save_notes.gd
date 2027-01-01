@@ -14,8 +14,9 @@ const FORMAT := 1
 ## another. `waits`: something may have to be sent. `ask` is what the player
 ## has to choose about, `{ id, by, ago, asked, here, why }`. `pins` are snapshots that
 ## have to be kept there. `placing`: see SavePlace. `states`: they were looked
-## at too when `was` was noted.
-const EMPTY := {"name": "", "key": "", "choice": "", "channel": "", "id": 0, "was": [], "tried": [], "branch": [], "waits": false, "ask": {}, "pins": [], "placing": {}, "states": false}
+## at too when `was` was noted. `card`: the file of the memory card `was` was on, for
+## a PlayStation 2; "" before version 0.8.1.
+const EMPTY := {"name": "", "key": "", "choice": "", "channel": "", "id": 0, "was": [], "tried": [], "branch": [], "waits": false, "ask": {}, "pins": [], "placing": {}, "states": false, "card": ""}
 
 ## The server all this is about.
 var server := ""

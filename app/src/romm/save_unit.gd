@@ -48,6 +48,8 @@ class Here:
 	var at := 0
 	## The slot of the memory card it is on, for a PlayStation 2.
 	var card := 0
+	## The name of that card's file.
+	var card_file := ""
 	## "" or why it has to stay out of this: "card" when a memory card has the
 	## saves of other games too, "large", or what Ps2Saves says.
 	var why := ""
@@ -126,6 +128,7 @@ static func _read_cards(out: Here, found: Ps2Saves.Found) -> void:
 		return
 	out.files[PACK] = found.pack
 	out.card = found.slot
+	out.card_file = found.card.get_file()
 	# A clock that was set wrong in the console must not say "in two years".
 	var at_ := Ps2Pack.at(found.pack)
 	out.at = at_ if at_ > 0 and at_ <= Time.get_unix_time_from_system() else FileAccess.get_modified_time(found.card)

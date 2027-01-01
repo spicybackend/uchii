@@ -28,8 +28,9 @@ const ICONS := {
 
 ## With what the server has just said. `here` is `[save, state]`, as SaveJudge
 ## wants it, and `core` the one the game starts with. Gives `[how, the snapshot
-## it is about or null, whether that is of another kind of emulator]`.
-static func live(note: Dictionary, here: Array, channels: Array, system: String, core: String, states: bool) -> Array:
+## it is about or null, whether that is of another kind of emulator]`. `card`: see
+## SaveUnit.Here.card_file.
+static func live(note: Dictionary, here: Array, channels: Array, system: String, core: String, states: bool, card := "") -> Array:
 	var c: SaveChannel = SaveChannel.pick(channels, note.channel, system, core).channel
 	var there := c.now if c else null
 	if there and there.is_unread():
@@ -42,7 +43,7 @@ static func live(note: Dictionary, here: Array, channels: Array, system: String,
 	if there and not n.tried.is_empty() and SaveJudge.are_same(n.tried, there_is):
 		n.merge({"channel": c.id, "id": there.id, "was": n.tried, "states": states}, true)
 	var how := NONE
-	match SaveTrip.judge(n, here, c, there_is, j):
+	match SaveTrip.judge(n, here, card, c, there_is, j):
 		SaveJudge.SAME: how = SAME
 		SaveJudge.NOTHING: how = SAME if there else HERE if here != ["", ""] else NONE
 		SaveJudge.SEND: how = WAITS if n.waits else NEWER_HERE if there else HERE

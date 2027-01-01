@@ -126,10 +126,11 @@ func settle(job: Job, mode: String, answer: String) -> String:
 		# Ours had arrived, only its answer had not.
 		_agree(job, c.id, there.id, note.tried)
 	var here := [job.here.save, job.here.state]
-	match judge(note, here, c, there_is, job):
+	match judge(note, here, job.here.card_file, c, there_is, job):
 		SaveJudge.NOTHING:
 			note.waits = false
 			note.ask = {}
+			_note_card(job)
 			notes.keep(job.id, note)
 			return "same"
 		SaveJudge.SAME:
@@ -151,8 +152,9 @@ func settle(job: Job, mode: String, answer: String) -> String:
 	return await _both(job, c, there, mode, answer)
 
 
-## What to do, by the rules of SaveJudge. `there_is`: see `marks`.
-static func judge(note: Dictionary, here: Array, c: SaveChannel, there_is: Array, job: Job) -> int:
+## What to do, by the rules of SaveJudge. `card`: the one `here` is on.
+## `there_is`: see `marks`.
+static func judge(note: Dictionary, here: Array, card: String, c: SaveChannel, there_is: Array, job: Job) -> int:
 	var there := c.now if c else null
 	# Another channel, or states that were not looked at before: as if it was
 	# the first time.
@@ -161,12 +163,25 @@ static func judge(note: Dictionary, here: Array, c: SaveChannel, there_is: Array
 		was = []
 	elif not was.is_empty() and not (job.states and note.states):
 		was = [was[0], ""]
+	if is_other_card(note, card) and not was.is_empty() and was[0] != here[0]:
+		# The player did not go on from there. It can be one from years ago.
+		was = []
 	var has_moved: bool = there != null and there.id != note.id
 	if there and has_odd_place(there, job) and SaveJudge.same(here[0], there_is[0]):
 		# We never had that place, so one from here must not go on top of it
 		# without a question, however often we look.
 		has_moved = has_moved or was.is_empty() or was[1] != there_is[1]
 	return SaveJudge.judge(here, was, there_is, has_moved)
+
+
+## The save is not on the memory card it was on when it was noted.
+static func is_other_card(note: Dictionary, card: String) -> bool:
+	return note.card != "" and card != "" and note.card != card
+
+
+func _note_card(job: Job) -> void:
+	if job.here.card_file != "" and not job.note.was.is_empty() and job.note.was[0] == job.here.save:
+		job.note.card = job.here.card_file
 
 
 ## Both went on. Without an answer the one here goes beside the other, so that
@@ -205,12 +220,13 @@ func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: Stri
 
 
 func _ask_about(note: Dictionary, there: SaveSnap, job: Job) -> void:
-	note.ask = {"id": there.id, "by": _by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": job.here.at, "why": "form" if has_odd_place(there, job) else ""}
+	note.ask = {"id": there.id, "by": _by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": job.here.at, "why": "card" if is_other_card(note, job.here.card_file) else "form" if has_odd_place(there, job) else ""}
 
 
 ## Both sides are the same now.
 func _agree(job: Job, channel: String, id: int, was: Array) -> void:
 	job.note.merge({"channel": channel, "id": id, "was": was, "tried": [], "branch": [], "waits": false, "ask": {}, "states": job.states}, true)
+	_note_card(job)
 	notes.keep(job.id, job.note)
 
 
@@ -431,6 +447,8 @@ func finish(id: String) -> bool:
 	note.placing = {}
 	if p.get("channel") is String and now.size() == 2:
 		note.merge({"channel": p.channel, "id": RommApi.whole(p.get("id")), "was": now, "tried": [], "branch": [], "waits": false, "ask": {}, "states": p.states}, true)
+		if p.get("card") is Dictionary and p.card.get("card") is String:
+			note.card = String(p.card.card).get_file()
 	else:
 		note.waits = true
 	notes.keep(id, note)

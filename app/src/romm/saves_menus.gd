@@ -36,6 +36,7 @@ const WHY := {
 ## Why there are two saves, see SaveTrip._ask_about.
 const TWO := {
 	"": "You played on both.",
+	"card": "PCSX2 uses another memory card than before, with another save of this game.",
 	"form": "You played on both. The place on your server is from another version of PCSX2, so only its save can be used here.",
 }
 
@@ -146,7 +147,7 @@ func needs() -> Array[Activity.Need]:
 		out.append(Needs._need("saves/right", "bad", "Connect your RomM server again", "Its key may not keep saves yet", "Connect", connect_again))
 	for one: Array in _saves.choices():
 		var g: Game = one[1]
-		out.append(Needs._need("saves/" + one[0], "question", "Which save of %s?" % g.plain_title(), "You played on this device and on %s" % one[2].get("by", "another device") if one[2].get("by") != "this device" else "The one here and the one on your server are different", "Choose", ask.bind(g, _saves.choose)))
+		out.append(Needs._need("saves/" + one[0], "question", "Which save of %s?" % g.plain_title(), "PCSX2 uses another memory card than before" if one[2].get("why") == "card" else "You played on this device and on %s" % one[2].get("by", "another device") if one[2].get("by") != "this device" else "The one here and the one on your server are different", "Choose", ask.bind(g, _saves.choose)))
 	return out
 
 

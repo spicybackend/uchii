@@ -31,6 +31,7 @@ class One:
 	var word := ""
 	## The slot of the memory card it is on, for a PlayStation 2.
 	var card := 0
+	var card_file := ""
 	## Why it cannot go to a server, as SaveUnit says it.
 	var why := ""
 	## The place that was kept when the game was closed.
@@ -160,6 +161,7 @@ static func _read_system(system: String, games: Array, here: Dictionary, stopped
 static func _read_unit(o: One, g: Game, cards: Ps2Saves = null) -> void:
 	var now := SaveUnit.read(g.system, g.path, g.key(), "", false, cards)
 	o.card = now.card
+	o.card_file = now.card_file
 	o.word = now.save
 	o.why = now.why
 	o.at = now.at

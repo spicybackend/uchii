@@ -39,6 +39,7 @@ func run() -> void:
 	await second_disc()
 	await places()
 	await other_version()
+	await another_card()
 	s.free()
 	roms.free()
 	l.forget()
@@ -436,3 +437,58 @@ func _ended() -> void:
 	told.clear()
 	s.closed(g)
 	await _until(func() -> bool: return told.has(["ended", "ok"]) and not s._busy, "a round ends")
+
+
+func _use_card(name_: String) -> void:
+	t.put(Pcsx2State._data() + "/inis/PCSX2.ini", "[MemoryCards]\nSlot1_Filename = %s\n" % name_)
+
+
+## The player takes an old card out of a drawer, with a save from years ago.
+func another_card() -> void:
+	for pick: String in ["here", "there"]:
+		await _anew()
+		_play("newest")
+		await _close()
+		t.eq(s.notes.of(SaveNotes.id_of(g)).card, "Mcd001.ps2", "the card is noted")
+		var id: int = (await _current()).id
+		SafeFile.write(Pcsx2State.cards() + "/Old.ps2", M.card({M.A: M.one("years ago"), M.B: M.other("old too")}))
+		_use_card("Old.ps2")
+		told.clear()
+		s.closed(second)
+		await _until(func() -> bool: return told.has(["ended", "ok"]) and not s._busy, "another game was played with the old card")
+		t.eq([int((await _current()).id) == id, s.choices().size()], [true, 0], "its old save of this game goes nowhere")
+		await _look()
+		t.eq([told, int((await _current()).id) == id, s.choices().size(), s.choices()[0][2].why if s.choices() else ""], [[["ended", "ok"]], true, 1, "card"], "and not on top of the newest when all are looked at: the player is asked")
+		t.eq(SavesMenus.two(s.choices()[0][2]).contains("another memory card"), true, "and hears why")
+		s.answer_with(SaveNotes.id_of(g), pick)
+		t.eq([await _begin(), _mark() == Ps2Pack.mark(M.one("years ago" if pick == "here" else "newest")), s.notes.of(SaveNotes.id_of(g)).card], [true, true, "Old.ps2"], "the choice is made: " + pick)
+		_play_on("Old.ps2", "gone on", "old too")
+		await _ended()
+		t.eq([told, s.choices().size()], [[["sent", ""], ["ended", "ok"]], 0], "from then on that card is the usual one")
+	# The same save on a card with another name is no question.
+	await _anew()
+	_play("one")
+	await _close()
+	DirAccess.rename_absolute(_card(), Pcsx2State.cards() + "/New name.ps2")
+	_use_card("New name.ps2")
+	t.eq([await _begin(), s.choices().size()], [true, 0], "a card with a new name")
+	_play_on("New name.ps2", "two")
+	await _close()
+	t.eq(told, [["sent", ""], ["ended", "ok"]], "goes on as before")
+	# Notes of 0.8.0 have no name of a card.
+	await _anew()
+	_play("one")
+	await _close()
+	var note := s.notes.of(SaveNotes.id_of(g))
+	note.erase("card")
+	s.notes.keep(SaveNotes.id_of(g), note)
+	await _until(func() -> bool: return not s._busy, "it is still")
+	s.free()
+	s = _new_saves()
+	_play("two")
+	await _close()
+	t.eq([told, s.choices().size(), s.notes.of(SaveNotes.id_of(g)).card], [[["sent", ""], ["ended", "ok"]], 0, "Mcd001.ps2"], "notes from before go on without a question")
+
+
+func _play_on(card: String, save: String, others := "other game") -> void:
+	SafeFile.write(Pcsx2State.cards() + "/" + card, M.card({M.B: M.other(others), M.A: M.one(save)}))
