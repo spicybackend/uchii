@@ -76,6 +76,8 @@ const OPENS_NOT := "Quick settings have volume, brightness, save, load and close
 const TRY := "Press it now to try it. Nothing opens yet."
 const TRY_BOTH := "Hold them now to try it. Nothing opens yet."
 const TRIED := "That is the one."
+## Another one of the four was pressed.
+const NOT_IT := "That was %s. This is the one."
 const TRIED_BOTH := "That is it."
 const IN_GAMES := "In a game it opens"
 const IN_GAMES_CHOICES := ["Uchii's quick settings", "Steam's quick access"]

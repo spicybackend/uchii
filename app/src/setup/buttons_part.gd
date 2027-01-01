@@ -220,7 +220,7 @@ func draw_small(at: Rect2) -> void:
 func _tip() -> Array:
 	var which := opener(desk.buttons)
 	if _lit != "" and _lit != which:
-		return [Handheld.short(desk.buttons.device(), _lit), "Not this one. Look for %s." % SetupWords.inside(Handheld.in_words(desk.buttons.device(), which))]
+		return [name_of(desk.buttons), SetupWords.NOT_IT % SetupWords.inside(Handheld.in_words(desk.buttons.device(), _lit))]
 	return [name_of(desk.buttons), SetupWords.TRIED if _tried else SetupWords.TRY]
 
 

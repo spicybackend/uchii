@@ -1761,7 +1761,6 @@ func _set_up_setup() -> void:
 		_build()
 		_note_new_games()
 	d.home = _small_home
-	d.hints = _hints
 	d.use_controls = func() -> void:
 		_buttons.apply()
 		_buttons_changed()

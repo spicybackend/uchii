@@ -24,8 +24,6 @@ var use_rows := func(_to: int) -> void: pass
 ## A small home screen as it would be now, `[grid, banner, status]` to put
 ## somewhere, or nothing.
 var home := func() -> Array: return []
-## A row of `[action, words]`, drawn as at the bottom of the screen.
-var hints := Callable()
 ## The controls follow what was chosen.
 var use_controls := func() -> void: pass
 
