@@ -171,10 +171,13 @@ func is_going() -> bool:
 # ---- what the player does
 
 
-func add_all(some: Array[Game]) -> void:
+## `packs`: `{ key: its files }` of those that were looked at, see SendPack, so
+## that it is known from the start how large all of them are.
+func add_all(some: Array[Game], packs := {}) -> void:
 	for g in some:
 		if not has(g):
 			var j := SendJob.of(g)
+			j.files = packs.get(j.key, j.files)
 			_queue.append(j)
 			_jobs[j.key] = j
 	_keep()

@@ -179,8 +179,18 @@ func _downloading() -> void:
 		return
 	var value := _download.progress_of(g)
 	var about := "%s of %s" % [RommWords.size(_download.got()), RommWords.size(g.size)] if not _download.is_waiting() else "Waiting for your server"
+	if batch.has(g) and batch.of > 1:
+		var many := Activity.Many.new()
+		many.title = RommWords.title(g)
+		many.detail = "%s, %s" % [RomSystems.name_of(g.system), about if not _download.is_waiting() else "waiting for your server"]
+		many.value = value
+		many.then(batch.games().filter(func(o: RommGame) -> bool: return o != g and _id_of(o) != _id_of(g)).map(RommWords.title))
+		many.stop_title = "Stop downloading"
+		many.stop_detail = "What arrived stays on this device"
+		_activity.go(BATCH, "Downloading " + GameShelf.count(batch.of), batch.about(_download.got()), "%d of %d" % [batch.came, batch.of], batch.value(_download.got()), _stop_batch, _start_batch.bind(batch.games()), true, many)
+		return
 	if batch.has(g):
-		_activity.go(BATCH, "Downloading " + GameShelf.count(batch.of), "%s, %s" % [RommWords.title(g), about], "%d of %d" % [batch.done(), batch.of], (batch.done() + value) / batch.of, _stop_batch, _start_batch.bind(batch.games()))
+		_activity.go(BATCH, "Downloading " + RommWords.title(g), about, "%d%%" % int(value * 100), value, _stop_batch, _start_batch.bind(batch.games()))
 		return
 	if _download.waiting() > 0:
 		about += ", %d more after it" % _download.waiting()

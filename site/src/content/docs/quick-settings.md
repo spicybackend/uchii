@@ -101,6 +101,8 @@ Go up to the status bar from the top row and press **A**, or tap it, to open **A
 
 The word at the end of a row says what **A** does there: **Answer**, **Fix**, **Stop**, **Go on** with something you stopped, **Try again**, or **Show**.
 
+Many games you send or download at once are one line, with one count for all of them. Press **A** on it for the details: the game on its way, how far it is, and what comes next. **Stop sending** or **Stop downloading** is in there too.
+
 Nothing is told while you play. It waits until you are back.
 
 ### Which messages appear

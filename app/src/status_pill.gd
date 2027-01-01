@@ -99,15 +99,16 @@ func recolour() -> void:
 		_ring.queue_redraw()
 
 
-## `percent` below 0 when there is no battery.
-func show_status(time: String, percent: int, charging: bool) -> void:
+## `percent` below 0 when there is no battery. The plug is for a charger that is
+## in and has nothing to do, as with a full battery.
+func show_status(time: String, percent: int, charging: bool, plugged := false) -> void:
 	_clock.text = time
 	for n in _power.get_children():
 		_power.remove_child(n)
 		n.queue_free()
 	_power.visible = percent >= 0
 	if percent >= 0:
-		var level := "battery-charging" if charging else "battery-high" if percent > 60 else "battery-medium" if percent > 20 else "battery-low"
+		var level := "battery-charging" if charging else "plug" if plugged else "battery-high" if percent > 60 else "battery-medium" if percent > 20 else "battery-low"
 		_power.add_child(Look.icon(level, 26))
 		_power.add_child(Look.label("%d%%" % percent, 17))
 	_place()

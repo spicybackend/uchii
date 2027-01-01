@@ -34,6 +34,26 @@ class Task:
 	var since := 0
 	## The player started it. What Uchii starts by itself is only a ring.
 	var asked := true
+	## It is many things one after the other, and this is about the one now.
+	var many: Many = null
+
+
+## What a Task that is about many games says once the player opens it.
+class Many:
+	## The game now, or "" while there is none.
+	var title := ""
+	var detail := ""
+	var value := 0.0
+	## "Pivot Pup, then 87 more", or "" when it is the last.
+	var next := ""
+	var stop_title := ""
+	var stop_detail := ""
+	## Shorter words for the pill, if the title is long.
+	var pill := ""
+
+	## The names of those that come after the one now.
+	func then(names: Array) -> void:
+		next = "" if names.is_empty() else names[0] if names.size() == 1 else "%s, then %d more" % [names[0], names.size() - 1]
 
 
 class Past:
@@ -120,7 +140,7 @@ func find(id: String) -> Task:
 
 
 ## `id` started, or got further.
-func go(id: String, title: String, about: String, far: String, value: float, stop := Callable(), again := Callable(), asked := true) -> void:
+func go(id: String, title: String, about: String, far: String, value: float, stop := Callable(), again := Callable(), asked := true, many: Many = null) -> void:
 	var t := find(id)
 	if t == null:
 		t = Task.new()
@@ -134,6 +154,7 @@ func go(id: String, title: String, about: String, far: String, value: float, sto
 	t.stop = stop
 	t.again = again
 	t.asked = asked
+	t.many = many
 	_moved()
 
 
@@ -258,7 +279,8 @@ func stop(t: Task) -> void:
 		return
 	var call_ := t.stop
 	var where := "Stopped" if t.far == "" else "Stopped at " + t.far
-	end(t.id, "stopped", t.title, where if t.about == "" else "%s, %s" % [t.about, where.to_lower()], t.again, false)
+	# The line of many has the count in its words already.
+	end(t.id, "stopped", t.title, where if t.about == "" or t.many else "%s, %s" % [t.about, where.to_lower()], t.again, false)
 	if call_.is_valid():
 		call_.call()
 
@@ -331,7 +353,8 @@ func look() -> Dictionary:
 	if of.any(func(t: Task) -> bool: return t.value < 0.0):
 		out.value = -1.0
 	if not asked.is_empty():
-		out.text = asked[0].title if asked.size() == 1 else "%d things going on" % asked.size()
+		var one: Task = asked[0]
+		out.text = "%d things going on" % asked.size() if asked.size() > 1 else one.many.pill if one.many and one.many.pill != "" else one.title
 		out.more = asked[0].far if asked.size() == 1 else ""
 	return out
 
@@ -388,6 +411,8 @@ static func when(at: int, now: int, offset: int) -> String:
 static func detail(item: Variant, now: int, offset: int) -> String:
 	if item is Need:
 		return item.detail
+	if item is Task and item.many:
+		return item.about
 	if item is Task:
 		return ", ".join([item.about, item.far].filter(func(s: String) -> bool: return s != ""))
 	var time := when(item.at, now, offset)

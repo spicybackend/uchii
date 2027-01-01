@@ -631,21 +631,31 @@ func counted() -> void:
 		j.is_landed = true
 		for f: Array in j.files:
 			j.sent[f[0]] = true
-	t.eq(far.call(), "1 of 4", "the first of four")
+	t.eq([far.call(), says.running[0].title, says.running[0].many.next], ["0 of 4", "Sending 4 games", "Count 1, then 2 more"], "the first of four")
 	goes.call(q._queue[0])
-	t.eq([far.call(), q.current().title], ["2 of 4", "Count 1"], "the next one, though RomM does not show the first yet")
+	t.eq([far.call(), says.running[0].many.title], ["1 of 4", "Count 1"], "the next one, though RomM does not show the first yet")
 	q._queue[1].files.append(["Count 1.bin", "", 10, 0])
 	goes.call(q._queue[1])
 	q._queue[1].sent.erase("Count 1.bin")
-	t.eq(far.call(), "2 of 4", "a game of discs counts once all of its files are there")
+	t.eq(far.call(), "1 of 4", "a game of discs counts once all of its files are there")
 	q._queue[1].sent["Count 1.bin"] = true
-	t.eq(far.call(), "3 of 4", "and then it does")
+	t.eq(far.call(), "2 of 4", "and then it does")
+	var all := q._queue.reduce(func(sum: int, j: SendJob) -> int: return sum + j.size(), 0) as int
+	t.eq(says.running[0].about, "2 of 4 sent, %s of %s" % [RommWords.size(q._queue[0].size() + q._queue[1].size()), RommWords.size(all)], "with the bytes of all of them")
 	q.stop_all([q._queue[3]] as Array[SendJob])
-	t.eq(far.call(), "3 of 3", "one that was stopped is not one that was sent")
+	t.eq(far.call(), "2 of 3", "one that was stopped is not one that was sent")
 	var first := q._queue[0]
 	q._drop(first)
 	q.arrived.emit(first, false)
-	t.eq(far.call(), "3 of 3", "and RomM showing one changes nothing")
+	t.eq(far.call(), "2 of 3", "and RomM showing one changes nothing")
+	goes.call(q._queue[1])
+	q.changed.emit()
+	t.eq([says.running[0].title, says.running[0].about, says.running[0].many.pill, says.running[0].value], ["Waiting for RomM to find them", "3 of 3 sent", "Waiting for RomM", -1.0], "then RomM looks for them")
+	var set_ := _own("snes/Disc Set.sfc")
+	q._waits = "offline"
+	q.add_all([set_] as Array[Game], {set_.key(): [["Disc Set.sfc", set_.path, 10, 0], ["Disc Set.bin", "", 5000, 0]]})
+	t.eq(q._queue[-1].size(), 5010, "a game of several files counts with all of them before its turn")
+	q._busy = true
 	q._queue.clear()
 	q._jobs.clear()
 	tells = null

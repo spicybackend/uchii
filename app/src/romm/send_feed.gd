@@ -13,6 +13,12 @@ var _roms: RomLibrary
 var _came: Array[String] = []
 var _lost: Array[Game] = []
 var _why := ""
+## `{ key: its files }` of those that did not work, for the next try.
+var _packs := {}
+## How many did not work and are not on this device any more.
+var _gone := 0
+## Bytes of those that are there.
+var _bytes := 0
 ## How many there are in this round.
 var _of := 0
 
@@ -25,6 +31,7 @@ func _init(activity: Activity, trouble: Trouble, send: RommSend, roms: RomLibrar
 	send.changed.connect(_moved)
 	send.arrived.connect(func(j: SendJob, _was_there: bool) -> void:
 		_came.append(j.title)
+		_bytes += j.size()
 		_moved())
 	send.landed.connect(func(j: SendJob) -> void:
 		_activity.add("upload/landed", Activity.past("good", "%s was sent" % _short(j.title), "RomM shows it after its next scan. You can start one there.")))
@@ -32,8 +39,10 @@ func _init(activity: Activity, trouble: Trouble, send: RommSend, roms: RomLibrar
 		var g := _find(j.key)
 		if g:
 			_lost.append(g)
+			_packs[j.key] = j.files
 		_why = why if _why == "" else _why
 		if g == null:
+			_gone += 1
 			_activity.add("upload/lost", Activity.past("bad", "%s was not sent" % _short(j.title), why))
 		_moved())
 	send.stopped.connect(func(_j: SendJob) -> void:
@@ -58,7 +67,7 @@ static func _short(title: String) -> String:
 
 func _moved() -> void:
 	var left := _send.games().size()
-	_of = maxi(_of, left + _came.size() + _lost.size())
+	_of = maxi(_of, left + _came.size() + _lost.size() + _gone)
 	if left > 0 and _send.is_going():
 		_show(left)
 	else:
@@ -69,16 +78,49 @@ func _moved() -> void:
 
 func _show(left: int) -> void:
 	var j := _send.current()
-	# Those that were sent stay in the queue until RomM shows them, and it is only
-	# asked to look once all were sent.
-	var n := _of - _send.games().filter(func(o: SendJob) -> bool: return not o.is_sent()).size() + 1
-	var far := "%d of %d" % [n, _of] if _of > 1 else ""
+	if _of > 1:
+		_show_many(j)
+		return
+	var title := _short(_send.games()[0].title)
 	if j == null:
-		_activity.go(ID, "Waiting for RomM to find it" if left == 1 else "Waiting for RomM to find them", "%s were sent" % GameShelf.count(left) if left > 1 else _short(_send.games()[0].title), "", -1.0, _stop)
+		_activity.go(ID, "Waiting for RomM to find it", title, "", -1.0, _stop)
 		return
 	var got := _send.got(j)
 	var value := got / maxf(1.0, j.size())
-	_activity.go(ID, "Sending " + _short(j.title), "%s of %s" % [RommWords.size(got), RommWords.size(j.size())], far if far != "" else "%d%%" % int(value * 100), value, _stop)
+	_activity.go(ID, "Sending " + title, "%s of %s" % [RommWords.size(got), RommWords.size(j.size())], "%d%%" % int(value * 100), value, _stop)
+
+
+## One line for all of them. The one now is in there once it is opened.
+func _show_many(j: SendJob) -> void:
+	# Those that were sent stay in the queue until RomM shows them, and it is only
+	# asked to look once all were sent.
+	var sent := _came.size()
+	for o in _send.games():
+		sent += 1 if o.is_sent() else 0
+	var about := "%d of %d sent" % [sent, _of]
+	if not _lost.is_empty() or _gone > 0:
+		about += ", %d not sent" % (_lost.size() + _gone)
+	var many := Activity.Many.new()
+	many.stop_title = "Stop sending"
+	many.stop_detail = "What was sent stays on your server"
+	if j == null:
+		many.pill = "Waiting for RomM"
+		_activity.go(ID, "Waiting for RomM to find them", about, "", -1.0, _stop, Callable(), true, many)
+		return
+	var got := _send.got(j)
+	var all := _bytes
+	var there := _bytes
+	var names := []
+	for o in _send.games():
+		all += o.size()
+		there += got if o == j else o.done()
+		if o != j and not o.is_landed:
+			names.append(o.title)
+	many.title = j.title
+	many.value = got / maxf(1.0, j.size())
+	many.detail = "%s, %s of %s" % [RomSystems.name_of(j.system), RommWords.size(got), RommWords.size(j.size())]
+	many.then(names)
+	_activity.go(ID, "Sending %d games" % _of, "%s, %s of %s" % [about, RommWords.size(there), RommWords.size(all)], "%d of %d" % [sent, _of], there / maxf(1.0, all), _stop, Callable(), true, many)
 
 
 func _stop() -> void:
@@ -93,9 +135,12 @@ func _tell() -> void:
 	if not _lost.is_empty():
 		var some: Array[Game] = _lost.duplicate()
 		var p := Activity.past("bad", _short(some[0].plain_title()) + " was not sent" if some.size() == 1 else "%d games were not sent" % some.size(), _why)
-		p.again = _send.add_all.bind(some)
+		p.again = _send.add_all.bind(some, _packs.duplicate())
 		_activity.add("upload/lost", p)
 	_came.clear()
 	_lost.clear()
 	_why = ""
+	_packs.clear()
+	_gone = 0
+	_bytes = 0
 	_of = 0

@@ -349,7 +349,7 @@ func _show_battery() -> void:
 	var percent: int = _facts.battery[0]
 	_ring.show_share(percent / 100.0 if percent >= 0 else 0.0)
 	_left.text = "%d%%" % percent
-	_left_note.text = "charging" if _facts.battery[1] else ""
+	_left_note.text = "charging" if _facts.battery[1] else "plugged in" if _facts.battery[2] else ""
 	if percent < 0:
 		_left.text = "None"
 		_left_note.text = "found"

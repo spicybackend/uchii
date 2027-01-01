@@ -162,6 +162,7 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 
 - Godot has no way to ask Windows, so a small program beside `uchii.exe` does. It is started for each thing and ends at once; `scripts/helper.sh` builds it with a pinned Zig.
 - Tried on Windows 11 in a virtual machine: volume and power mode, from the panel and by itself. Not tried, as that machine has none of them: brightness, battery, sleep.
+- `PowerWatch` asks `uchii-helper battery` every two seconds while Uchii is in front, and on Linux reads `/sys/class/power_supply`. Plugged in and charging are two things: a full battery reports `Full` or `Not charging`, so the charger's own `online` decides.
 - The power mode uses two calls of `powrprof.dll` that Microsoft does not document. Without them the row is not there.
 - Handhelds have modern standby, where turning the screen off is what starts sleep.
 
@@ -420,7 +421,7 @@ Built on 31 December 2026: ROMs on the device, games on the RomM server and stor
 - `long_list.gd` has nodes only for the rows in sight, and asks for a row's words when it comes into sight. So nothing slow may happen in `row()`. File sizes come from a worker (`rom_facts.gd`), and so does the order of the server's games. `GameSearch.learn` takes titles apart on a worker, as that was what made a search slow.
 - **There are no tick boxes.** What is done for many games is about exactly the games in the list now, and the menu's title says how many. Nothing there removes games.
 - **Covers for many** (`cover_run.gd`): libretro, then the store, then SteamGridDB for what is still missing. "Again" only means pictures Uchii fetched: libretro's own file, `auto.*` from SteamGridDB, and store art in `user://art`. The old file stays until the next is written. After a day the names on libretro's server are asked for again, not after a month, when the player asks.
-- **Many downloads** (`download_batch.gd`) are one line in Activity and one message at the end. While they arrive, Uchii looks for games at most every 5 seconds. More than 3 that still wait at the start are a batch as well.
+- **Many downloads** (`download_batch.gd`) are one line in Activity and one message at the end. The line is an `Activity.Task` with `many`, the same as for games that are sent (`send_feed.gd`): count and ring are about all of them, by bytes, and the panel opens it to show the game now, the next one and the stop. Those that did not work leave the total, so the ring still fills. While they arrive, Uchii looks for games at most every 5 seconds. More than 3 that still wait at the start are a batch as well.
 - **Achievements of ROMs** (`retro_games.gd`) are found by name, not by the hash of the file, and the page says so. The version may be another one than RetroAchievements knows. The list of a system is asked for when it is opened, and kept for a month.
 - Measured on Jordane's PC, with 3000 ROMs and 5760 server games: 27 ms and 119 ms until the list shows, and at most 43 ms for one frame while scrolling. Not measured on a handheld.
 
@@ -471,7 +472,7 @@ What is asked and why: [docs/romm-plan.md](docs/romm-plan.md#sending-games). Bui
 - When all files of a batch are there, RomM is asked to scan once for all of their systems. A game of several files goes back to the queue for the rest after that.
 - The time a game has to show up in RomM's list only counts once RomM took the request to scan, and starts again while a scan is still on: a large library takes longer than 12 minutes. When it was told that a file is complete and gave no clear yes, it is asked again; "gone" then means the file has its place.
 - A long queue is gone through a few milliseconds per frame (`_looked`), and `RommLibrary.find` has an index.
-- `send_menus.gd` has the question before, the settings and what the player has to do; `send_feed.gd` has one line in Activity and one message at the end.
+- `send_menus.gd` has the question before, the settings and what the player has to do; `send_feed.gd` has one line in Activity and one message at the end. The question before has looked at all files, and hands them on: a disc game's `.cue` alone would make the total far too small.
 - What the account may do is in `accounts.cfg` as `send`: "yes", "no" when the server did not give it, or nothing when it was not asked for.
 - `RommSaves.why_not_there` is the question "could its save be kept there?" for a game that is not there yet. `came_there` sends the save after the game.
 - `scripts/demo_sending.py` is the stand-in's part, compared with RomM 5.5.2.

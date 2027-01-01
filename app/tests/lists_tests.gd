@@ -194,6 +194,7 @@ func _there(n: int) -> RommGame:
 	g.store = "romm"
 	g.system = "snes"
 	g.name_there = "%d.sfc" % n
+	g.size = 1000000
 	return g
 
 
@@ -201,9 +202,11 @@ func batches() -> void:
 	var b := DownloadBatch.new()
 	var all: Array[Game] = [_there(1), _there(2), _there(3)]
 	b.begin(all)
-	t.eq([b.of, b.done(), b.is_over(), b.has(all[0]), b.has(_there(9))], [3, 0, false, true, false], "three are on their way")
+	t.eq([b.of, b.came, b.is_over(), b.has(all[0]), b.has(_there(9))], [3, 0, false, true, false], "three are on their way")
 	t.eq([b.arrived(all[0]), b.arrived(_there(9)), b.came], [true, false, 1], "one that is not of these does not count")
+	t.eq([b.about(500000), b.value(500000)], ["1 of 3 here, 1.5 MB of 3.0 MB", 0.5], "how far all of them are, with half of the next one")
 	b.failed(all[1], "Too big.")
+	t.eq([b.about(0), b.value(0)], ["1 of 3 here, 1 did not arrive, 1.0 MB of 2.0 MB", 0.5], "one that did not arrive is not waited for")
 	b.stopped(all[2])
 	t.eq([b.is_over(), b.of, b.words()], [true, 2, ["bad", "1 game did not arrive", "1 game is here. Too big."]], "and one message at the end")
 	b.begin([all[2]] as Array[Game])

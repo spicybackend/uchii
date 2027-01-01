@@ -14,6 +14,7 @@ func run() -> void:
 	says()
 	pill()
 	list()
+	many()
 	await covers()
 
 
@@ -82,6 +83,41 @@ func list() -> void:
 	p._again_at = -1000
 	p.press("accept")
 	t.eq([log, a.earlier[0].how], [["start", "stop"], "stopped"], "a later press does")
+	p.free()
+	a.free()
+
+
+## Many games in one line, which opens. Its stop is inside.
+func many() -> void:
+	var a := Activity.new()
+	var log := []
+	var go := func(title: String, value: float, names: Array) -> void:
+		var m := Activity.Many.new()
+		m.title = title
+		m.detail = "SNES, 1 MB of 2 MB"
+		m.value = value
+		m.then(names)
+		m.stop_title = "Stop sending"
+		m.stop_detail = "What was sent stays"
+		a.go("upload", "Sending 4 games", "1 of 4 sent, 3 MB of 8 MB", "1 of 4", 0.375, func() -> void: log.append("stop"), Callable(), true, m)
+	go.call("Fuse Fox", 0.5, ["Pivot Pup", "Moss Hollow"])
+	var p := ActivityPanel.new(a)
+	var text := func(id: String) -> String: return p.find_child(id, true, false).text
+	t.eq([p._rows.size(), p.hints()[1][1], text.call("Detail"), p.find_child("Does", true, false) == null], [1, "Details", "1 of 4 sent, 3 MB of 8 MB", true], "one line for all, and A does not stop them")
+	p.press("accept")
+	t.eq([p._rows.size(), p._at, p.hints()[1][1], log], [2, 0, "Hide details", []], "it opens")
+	t.eq(["OneTitle", "OneFar", "OneDetail", "AfterNames"].map(text), ["Fuse Fox", "50%", "SNES, 1 MB of 2 MB", "Pivot Pup, then 1 more"], "with the game now and the next one")
+	var row: Control = p._rows[1]
+	p.move(Vector2i.DOWN)
+	go.call("Pivot Pup", 0.25, ["Moss Hollow"])
+	t.eq([text.call("OneTitle"), text.call("OneFar"), text.call("AfterNames"), p._rows[1] == row, p._at], ["Pivot Pup", "25%", "Moss Hollow", true, 1], "the next game changes the words, not the rows")
+	go.call("", 0.0, [])
+	t.eq(p.find_child("Room", true, false).visible, false, "nothing between them while none is on its way")
+	go.call("Moss Hollow", 0.5, [])
+	t.eq([p.find_child("Room", true, false).visible, p.find_child("After", true, false).visible], [true, false], "and nothing after the last one")
+	t.eq(p.hints()[1][1], "Stop", "the stop is below it")
+	p.press("accept")
+	t.eq([log, a.earlier[0].detail, p._rows.size()], [["stop"], "Stopped at 1 of 4", 1], "and stops them all")
 	p.free()
 	a.free()
 

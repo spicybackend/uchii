@@ -8,6 +8,9 @@ const MANY := 3
 
 var of := 0
 var came := 0
+## Bytes of all of them, and of those that are here.
+var bytes := 0
+var bytes_here := 0
 ## Those that did not work, and why the first one did not.
 var lost: Array[Game] = []
 var why := ""
@@ -22,13 +25,16 @@ func begin(games: Array[Game]) -> void:
 	if _waits.is_empty():
 		of = 0
 		came = 0
+		bytes = 0
+		bytes_here = 0
 		lost = []
 		why = ""
 		is_full = false
-	for g in games:
+	for g: RommGame in games:
 		if not has(g):
 			_waits[_id(g)] = g
 			of += 1
+			bytes += g.size
 
 
 static func _id(g: RommGame) -> String:
@@ -43,8 +49,15 @@ func is_over() -> bool:
 	return _waits.is_empty()
 
 
-func done() -> int:
-	return of - _waits.size()
+## How far all of them are while `got` bytes of the one now are here. Those that
+## did not work are not waited for.
+func value(got: int) -> float:
+	return (bytes_here + got) / maxf(1.0, bytes)
+
+
+## "48 of 137 here, 1.9 GB of 5.2 GB"
+func about(got: int) -> String:
+	return "%d of %d here, %s%s of %s" % [came, of, "%d did not arrive, " % lost.size() if not lost.is_empty() else "", RommWords.size(bytes_here + got), RommWords.size(bytes)]
 
 
 func games() -> Array[Game]:
@@ -54,22 +67,25 @@ func games() -> Array[Game]:
 
 
 ## Each gives true when the game was one of these.
-func arrived(g: Game) -> bool:
+func arrived(g: RommGame) -> bool:
 	came += 1 if has(g) else 0
+	bytes_here += g.size if has(g) else 0
 	return _waits.erase(_id(g))
 
 
-func failed(g: Game, reason: String) -> bool:
+func failed(g: RommGame, reason: String) -> bool:
 	if not has(g):
 		return false
 	lost.append(g)
+	bytes -= g.size
 	why = reason if why == "" else why
 	is_full = is_full or RommDownload.is_full(reason)
 	return _waits.erase(_id(g))
 
 
-func stopped(g: Game) -> bool:
+func stopped(g: RommGame) -> bool:
 	of -= 1 if has(g) else 0
+	bytes -= g.size if has(g) else 0
 	return _waits.erase(_id(g))
 
 

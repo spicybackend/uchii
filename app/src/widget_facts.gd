@@ -18,8 +18,8 @@ var today := 0
 var known_from := 0
 ## Games with some achievements unlocked but not all, the closest first.
 var near: Array[Game] = []
-## `[percent, charging]` and the minutes left, -1 when not known.
-var battery := [-1, false]
+## `[percent, charging, plugged in]` and the minutes left, -1 when not known.
+var battery := [-1, false, false]
 var minutes_left := -1
 ## As Photos and Retro give them.
 var photo := {}

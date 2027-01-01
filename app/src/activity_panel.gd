@@ -8,8 +8,17 @@ signal rebuilt
 
 const TALL := 72.0
 
+
+## The row that stops the many games of an opened line.
+class Stopper:
+	var task: Activity.Task
+
+	func _init(of: Activity.Task) -> void:
+		task = of
+
+
 var _activity: Activity
-## A Need, a Task or a Past for each row.
+## A Need, a Task, a Stopper or a Past for each row.
 var _items: Array = []
 ## What the rows were made for, to see whether they still fit.
 var _made := []
@@ -20,6 +29,10 @@ var _scroll: ScrollContainer
 var _kept := -1
 ## When something was started again. Pressing twice must not stop it at once.
 var _again_at := -1000
+## The ids of the lines about many games that the player opened.
+var _open := {}
+## What is inside of those: `{ id: the box with it }`.
+var _boxes := {}
 
 
 func _init(activity: Activity) -> void:
@@ -37,7 +50,7 @@ func _notification(what: int) -> void:
 
 
 func hints() -> Array:
-	var does := Activity.word(_items[_at]) if _at < _items.size() else ""
+	var does := _word(_items[_at]) if _at < _items.size() else ""
 	return [["back", "Close"]] + ([["accept", does]] if does != "" else [])
 
 
@@ -49,13 +62,29 @@ func press(action: String) -> void:
 				_act(_items[_at])
 
 
+## What A does there. A line about many games opens, and has its stop inside.
+func _word(item: Variant) -> String:
+	if item is Stopper:
+		return Activity.word(item.task)
+	if item is Activity.Task and item.many:
+		return "Hide details" if _open.has(item.id) else "Details"
+	return Activity.word(item)
+
+
 func _act(item: Variant) -> void:
-	if Activity.word(item) == "" or (item is Activity.Task and Time.get_ticks_msec() - _again_at < 800):
+	if item is Activity.Task and item.many:
+		ticked.emit()
+		if not _open.erase(item.id):
+			_open[item.id] = true
+		_update()
+		return
+	var stops := item is Activity.Task or item is Stopper
+	if _word(item) == "" or (stops and Time.get_ticks_msec() - _again_at < 800):
 		return
 	ticked.emit()
-	if not item is Activity.Task:
+	if not stops:
 		_again_at = Time.get_ticks_msec()
-	_activity.act(item)
+	_activity.act(item.task if item is Stopper else item)
 
 
 func move(way: Vector2i) -> void:
@@ -81,6 +110,9 @@ func _update() -> void:
 		return
 	_items = now
 	for i in _items.size():
+		if _items[i] is Stopper:
+			_fill_box(_items[i].task)
+			continue
 		if _items[i] is Activity.Task:
 			_rows[i].find_child("Ring", true, false).value = _items[i].value
 		_rows[i].find_child("Title", true, false).text = _items[i].title
@@ -90,15 +122,20 @@ func _update() -> void:
 func _all() -> Array:
 	var out: Array = []
 	out.append_array(_activity.needs)
-	out.append_array(_activity.running)
+	for task in _activity.running:
+		out.append(task)
+		if task.many and _open.has(task.id):
+			out.append(Stopper.new(task))
 	out.append_array(_activity.earlier)
 	return out
 
 
 ## Which row an item is, and what can be done there. Needs are made anew each
 ## time, so they go by their name.
-static func _kind(item: Variant) -> Array:
-	return [item.id if item is Activity.Need else str(item.get_instance_id()), Activity.word(item)]
+func _kind(item: Variant) -> Array:
+	if item is Stopper:
+		return ["stop/" + item.task.id, _word(item)]
+	return [item.id if item is Activity.Need else str(item.get_instance_id()), _word(item)]
 
 
 static func _detail(item: Variant) -> String:
@@ -110,6 +147,7 @@ func refresh() -> void:
 	_kept = _scroll.scroll_vertical if _scroll and Mouse.in_use else -1
 	_empty()
 	_rows.clear()
+	_boxes.clear()
 	_items = _all()
 	_made = _items.map(_kind)
 	_dim(0.45)
@@ -129,11 +167,17 @@ func refresh() -> void:
 	_scroll.add_child(list)
 	var part := ""
 	for i in _items.size():
+		if _items[i] is Stopper:
+			# It is in the box of the row above.
+			continue
 		var now := "Needs you" if _items[i] is Activity.Need else "Now" if _items[i] is Activity.Task else "Earlier"
 		if now != part:
 			list.add_child(_inset(Look.label(now, 17, 800, Look.c.muted), 0 if part == "" else 12))
 			part = now
-		list.add_child(_row(i))
+		if i + 1 < _items.size() and _items[i + 1] is Stopper:
+			list.add_child(_opened(i))
+		else:
+			list.add_child(_row(i))
 	if _items.is_empty():
 		list.add_child(_inset(Look.label("Nothing going on", 17, 800, Look.c.muted), 0))
 	var ids := _made.map(func(m: Array) -> String: return m[0])
@@ -150,8 +194,91 @@ func _inset(what: Control, above: int) -> Control:
 	return room
 
 
+## A line about many games with what is inside.
+func _opened(i: int) -> Control:
+	var t: Activity.Task = _items[i]
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 0)
+	all.mouse_filter = MOUSE_FILTER_IGNORE
+	all.add_child(_row(i))
+	var inside := VBoxContainer.new()
+	inside.mouse_filter = MOUSE_FILTER_IGNORE
+	inside.add_theme_constant_override("separation", 14)
+	var one := VBoxContainer.new()
+	one.name = "One"
+	one.mouse_filter = MOUSE_FILTER_IGNORE
+	one.add_theme_constant_override("separation", 6)
+	one.add_child(_pair("OneTitle", 17, Look.c.text, "OneFar", 16))
+	var line := ProgressLine.new(t.many.value)
+	line.name = "OneLine"
+	one.add_child(line)
+	one.add_child(_line("OneDetail", 16, 700, Look.c.muted))
+	inside.add_child(one)
+	var after := HBoxContainer.new()
+	after.name = "After"
+	after.mouse_filter = MOUSE_FILTER_IGNORE
+	after.add_theme_constant_override("separation", 8)
+	after.add_child(Look.label("Next", 16))
+	var names := _line("AfterNames", 16, 700, Look.c.muted)
+	names.size_flags_horizontal = SIZE_EXPAND_FILL
+	after.add_child(names)
+	inside.add_child(after)
+	# In line with the words of the row, not with its ring.
+	var room := MarginContainer.new()
+	room.name = "Room"
+	room.mouse_filter = MOUSE_FILTER_IGNORE
+	for side: Array in [["left", 66], ["right", 20], ["top", 12], ["bottom", 10]]:
+		room.add_theme_constant_override("margin_" + side[0], side[1])
+	room.add_child(inside)
+	all.add_child(room)
+	all.add_child(_row(i + 1))
+	var box := PanelContainer.new()
+	box.mouse_filter = MOUSE_FILTER_IGNORE
+	box.add_theme_stylebox_override("panel", Look.box(Look.c.bg, 22))
+	box.add_child(all)
+	_boxes[t.id] = box
+	_fill_box(t)
+	return box
+
+
+## One line of words that is cut off when it is too long.
+func _line(id: String, size_: int, weight: int, color: Color) -> Label:
+	var l := Look.label("", size_, weight, color)
+	l.name = id
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return l
+
+
+func _pair(id: String, size_: int, color: Color, other: String, other_size: int) -> Control:
+	var row := HBoxContainer.new()
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	var l := _line(id, size_, 800, color)
+	l.size_flags_horizontal = SIZE_EXPAND_FILL
+	row.add_child(l)
+	var r := Look.label("", other_size, 700, Look.c.muted)
+	r.name = other
+	row.add_child(r)
+	return row
+
+
+func _fill_box(t: Activity.Task) -> void:
+	var box: Control = _boxes[t.id]
+	var part := func(id: String) -> Control: return box.find_child(id, true, false)
+	part.call("One").visible = t.many.title != ""
+	part.call("After").visible = t.many.next != ""
+	part.call("Room").visible = t.many.title != "" or t.many.next != ""
+	part.call("OneTitle").text = t.many.title
+	part.call("OneFar").text = "%d%%" % int(t.many.value * 100)
+	part.call("OneLine").value = t.many.value
+	part.call("OneDetail").text = t.many.detail
+	part.call("AfterNames").text = t.many.next
+
+
 func _row(i: int) -> Control:
 	var item: Variant = _items[i]
+	var stops: bool = item is Stopper
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	row.mouse_filter = MOUSE_FILTER_IGNORE
@@ -159,6 +286,10 @@ func _row(i: int) -> Control:
 		var ring := ProgressRing.new(32, item.value)
 		ring.name = "Ring"
 		row.add_child(ring)
+	elif stops:
+		var sign_ := Look.icon("x", 26)
+		sign_.custom_minimum_size.x = 32
+		row.add_child(sign_)
 	else:
 		row.add_child(StatusPill.badge(item.how, 32))
 	var words := VBoxContainer.new()
@@ -166,12 +297,12 @@ func _row(i: int) -> Control:
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.size_flags_horizontal = SIZE_EXPAND_FILL
 	words.add_theme_constant_override("separation", 0)
-	var title := Look.label(item.title, 19)
+	var title := Look.label(item.task.many.stop_title if stops else item.title, 19)
 	title.name = "Title"
-	var detail := Look.label(_detail(item), 16, 700, Look.c.muted)
+	var detail := Look.label(item.task.many.stop_detail if stops else _detail(item), 16, 700, Look.c.muted)
 	detail.name = "Detail"
 	# What counts along stays one line. The rest has to be read to its end.
-	if not item is Activity.Task:
+	if not item is Activity.Task and not stops:
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title.max_lines_visible = 2
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -182,7 +313,11 @@ func _row(i: int) -> Control:
 		words.add_child(l)
 	detail.visible = detail.text != ""
 	row.add_child(words)
-	if Activity.word(item) != "":
+	if item is Activity.Task and item.many:
+		var arrow := Look.icon("caret-down", 20, Look.c.muted)
+		arrow.flip_v = _open.has(item.id)
+		row.add_child(arrow)
+	elif not stops and Activity.word(item) != "":
 		var does := Look.label(Activity.word(item), 17, 800, Look.c.muted)
 		does.name = "Does"
 		row.add_child(does)

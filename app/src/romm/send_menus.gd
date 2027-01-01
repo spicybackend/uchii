@@ -258,6 +258,9 @@ func _asked(id: String) -> void:
 			var games: Array[Game] = []
 			var there := all_there()
 			games.assign(_some.map(func(one: Array) -> Game: return one[0]).filter(func(g: Game) -> bool: return can_go(g, there)))
-			_send.add_all(games)
+			var packs := {}
+			for one: Array in _some:
+				packs[one[0].key()] = one[1]
+			_send.add_all(games, packs)
 			# The menu of the game is still open below.
 			_again.call()

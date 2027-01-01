@@ -11,11 +11,15 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Changed
 
+- When you send or download many games at once, the status bar shows one progress for all of them, such as "48 of 137", instead of a new one for each game. Open **Activity** and press **A** on it to see which game is on its way, how far it is and what comes next, or to stop them all.
 - When you hold the quick settings button and press **RT**, **X** or **Y** to fast forward, save or load, RetroArch and Dolphin now keep that second button from the game. Let go of it first: the game gets a button that is still down after that. PlayStation 2 and DS games in PCSX2 and melonDS still react to it, and **Save state** and **Load state** in the settings say so.
 
 ### Fixed
 
 - **LB** and **RB** work as L and R in PSP games on Linux, and to fast forward them.
+- The battery at the top right shows within about two seconds that you plugged the charger in or pulled it out. It could take ten seconds, and longer on Windows.
+- With the charger in and the battery full, or held at a limit such as 80%, a plug now shows beside the percentage. The **Battery** widget says **plugged in**.
+- The quick settings over a game show the battery level on Windows too.
 - When you send several games to RomM, the count goes up with each one instead of staying at "1 of 137", and a game you stop is no longer counted as sent.
 
 ## 0.7.0 - 2027-01-01
