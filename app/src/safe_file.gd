@@ -2,19 +2,40 @@ class_name SafeFile
 ## Writes a file so that all of it is there or nothing: first under another
 ## name, and only a whole one gets its place. Otherwise a full drive leaves an
 ## empty picture behind that looks like one we have.
+##
+## On Windows Godot takes the old file away before the new one gets its name. If
+## Uchii ends right there, or a virus scanner holds the new file, only that one
+## is left. It is whole then, so it stays, and `mend` gives it its name later.
 
 const PART := ".new"
 ## With less than this free it was the drive that is full, not something else.
 const LITTLE := 1 << 20
+## How often a file gets another chance to take its place, and after how many
+## milliseconds each.
+const TRIES := 10
+const PAUSE := 50
 
 ## Told on the main thread when something could not be kept, and whether the
 ## drive is full.
 static var failed := Callable()
+## Whether taking the place of a file is two steps here. The tests change it.
+static var in_two_steps := OS.get_name() == "Windows"
+## Stands in for the renaming in the tests.
+static var stand_in := Callable()
+
+static var _lock := Mutex.new()
+## `{ path: true }` of files that are only there under their other name.
+static var _only := {}
 
 
 ## `private`: only this user may read it. Works on a worker too.
 static func write(path: String, bytes: PackedByteArray, private := false) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	# What is only there under its other name must not be written over.
+	if _is_only(path) and not mend(path):
+		_tell(path, bytes)
+		return false
+	var was_there := FileAccess.file_exists(path)
 	var part := path + PART
 	var f := FileAccess.open(part, FileAccess.WRITE)
 	if f and private and OS.get_name() != "Windows":
@@ -25,17 +46,90 @@ static func write(path: String, bytes: PackedByteArray, private := false) -> boo
 		f.close()
 	# The last bytes only go out when it is closed, and nobody says if they did
 	# not fit. So its size decides.
-	good = good and FileAccess.get_size(part) == bytes.size() and DirAccess.rename_absolute(part, path) == OK
-	if not good:
-		if f:
-			DirAccess.remove_absolute(part)
-		if failed.is_valid():
-			failed.call_deferred(is_full(path.get_base_dir(), bytes.size()))
-	return good
+	good = good and FileAccess.get_size(part) == bytes.size()
+	if good and move(part, path):
+		return true
+	if good and was_there and in_two_steps and is_lost(FileAccess.file_exists(path), FileAccess.file_exists(part)):
+		_note_only(path, true)
+	elif f:
+		DirAccess.remove_absolute(part)
+	_tell(path, bytes)
+	return false
 
 
 static func write_text(path: String, text: String, private := false) -> bool:
 	return write(path, text.to_utf8_buffer(), private)
+
+
+static func _tell(path: String, bytes: PackedByteArray) -> void:
+	if failed.is_valid():
+		failed.call_deferred(is_full(path.get_base_dir(), bytes.size()))
+
+
+## Puts a whole new file in its place: gives `from` the name `to`, also when
+## there is such a file. Both are on one drive. True when it is in place. If not,
+## `from` is still there, and on Windows `to` can be gone: then `from` is the only
+## one, and the caller has to keep it and try again later. Works on a worker; on
+## Windows it can take half a second.
+static func move(from: String, to: String) -> bool:
+	_lock.lock()
+	var good := false
+	for i in TRIES + 1 if in_two_steps else 1:
+		if i > 0:
+			OS.delay_msec(PAUSE)
+		# Something that reads it may have mended it meanwhile. Then `to` is the
+		# new one, and trying again would take it away.
+		good = _rename(from, to) if not in_two_steps or FileAccess.file_exists(from) else FileAccess.file_exists(to)
+		if good:
+			break
+	_lock.unlock()
+	return good
+
+
+static func _rename(from: String, to: String) -> bool:
+	return (stand_in.call(from, to) if stand_in.is_valid() else DirAccess.rename_absolute(from, to)) == OK
+
+
+# ---- what Windows can leave behind
+
+
+## Whether the new file is all that is left. Beside the real one it can be half
+## written, or older, and never counts.
+static func is_lost(has_it: bool, has_new: bool) -> bool:
+	return has_new and not has_it
+
+
+## Before a file is read that must not get lost. True unless it is still only
+## there under its other name. Whoever takes such a file away on purpose has to
+## take the other one away first.
+static func mend(path: String) -> bool:
+	if not in_two_steps or FileAccess.file_exists(path):
+		return true
+	# While another thread writes it, this waits until that is done.
+	_lock.lock()
+	var good := not is_lost(FileAccess.file_exists(path), is_there(path + PART))
+	if not good:
+		good = move(path + PART, path)
+		print("%s was only there under its other name%s" % [path.get_file(), "" if good else ", and still is"])
+	_note_only(path, not good)
+	_lock.unlock()
+	return good
+
+
+static func _is_only(path: String) -> bool:
+	_lock.lock()
+	var out := _only.has(path)
+	_lock.unlock()
+	return out
+
+
+static func _note_only(path: String, on: bool) -> void:
+	_lock.lock()
+	if on:
+		_only[path] = true
+	else:
+		_only.erase(path)
+	_lock.unlock()
 
 
 ## Versions before this left empty files when the drive was full. Those count

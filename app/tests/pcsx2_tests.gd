@@ -27,7 +27,7 @@ func run() -> void:
 	cards()
 	broken_cards()
 	whose()
-	for one: Callable in [taking_in, starting, damaged, apart, pads, other_games, own_folders, slots, left_open, dropped, refused, asked]:
+	for one: Callable in [taking_in, clock_set_back, starting, damaged, apart, pads, other_games, own_folders, slots, left_open, dropped, refused, asked]:
 		_clean()
 		one.call()
 	_clean()
@@ -268,6 +268,23 @@ func taking_in() -> void:
 	Prefs.write("emulators/settings", {"pcsx2": "own"})
 	t.eq([KeptState.is_possible(WITH), KeptState.promise(WITH, g), KeptStart.to_start(WITH, g)], [false, "no", ""], "nothing with the player's own settings")
 	Prefs.write("emulators/settings", {"pcsx2": "ours", "retroarch": "ours"})
+
+
+## It was 13 hours ahead when the game started, and was set back after that.
+func clock_set_back() -> void:
+	_plays("before", {OWN: {"s": "1"}})
+	# From another game, by the clock as it was, and not ours to take.
+	var other := Pcsx2State.folder() + "/SLUS-20002 (00000001)" + Pcsx2State.END
+	_put(other, state("another game"))
+	_time(other, _now() + 10 * 3600)
+	for one: Array in [["two hours", 7200, "kept", "two hours"], ["title", 3, "", "two hours"]]:
+		KeptState.begin(WITH, g, true)
+		KeptState._began[g.key()] = Time.get_ticks_msec() - one[1] * 1000
+		_log()
+		_put(Pcsx2State.folder() + "/" + DISC + Pcsx2State.END, state(one[0]))
+		var how: String = KeptState.finish(WITH, g, _now() + 13 * 3600 - one[1], true, true).how
+		t.eq([how, _is(KeptState.file(g), one[3]), KeptStart.to_start(WITH, g) == KeptState.file(g)], [one[2], true, true], "the clock was set back during the game: " + one[0])
+	t.eq(_is(other, "another game"), true, "and the state of another game stays where it is")
 
 
 func starting() -> void:

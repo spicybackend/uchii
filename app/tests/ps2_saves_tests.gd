@@ -252,11 +252,11 @@ func own_cards() -> void:
 	t.put(file, "[MemoryCards]\nSlot1_Filename = Moon.ps2\n")
 	t.eq([_read().why, _read().save, _read(second).why], ["own_card", Ps2Pack.mark(M.one("its own")), ""], "a game with a card of its own stays out, and that is the save it has")
 	t.eq(SavePlace.prepare(_to({"psu": M.one("two")}, [_read().save, ""]))[0], "inuse", "nothing is put on any card for it")
+	var found := SavesHere.read([g, second])
+	t.eq(found.here[g.key()].why, "own_card", "and the list knows why")
 	for off: String in ["Slot2_Enable = false", "Slot1_Filename = "]:
 		t.put(file, "[MemoryCards]\n%s\n" % off)
 		t.eq(_read().why, "own_card", "so does one with a slot turned off: " + off)
-	var found := SavesHere.read([g, second])
-	t.eq(found.here[g.key()].why, "own_card", "and the list knows why")
 	t.put(Pcsx2State._data() + "/inis/PCSX2.ini", "[MemoryCards]\nSlot1_Filename = \n")
 	t.eq(Ps2Saves.in_use(), ["", _card(2)], "a card that was taken out is not in use")
 

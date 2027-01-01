@@ -39,7 +39,7 @@ static func took(choice: String, game: Game, _slot: int, disc := "") -> void:
 		if WindowsHelper.is_here():
 			WindowsHelper.run(["time", str(newest + 1), KeptState.file(game)])
 		elif not WindowsEmulators.is_here():
-			OS.execute("touch", ["-d", "@%d" % (newest + 1), KeptState.file(game)])
+			OS.execute("touch", ["-d", "@%d" % (newest + 1), ButtonMap.for_shell(KeptState.file(game))])
 	KeptState.took(choice, game, disc)
 
 

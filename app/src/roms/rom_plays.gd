@@ -9,6 +9,7 @@ var _plays := {}
 
 func _init(file := "user://rom_plays.json") -> void:
 	path = file
+	SafeFile.mend(path)
 	if FileAccess.file_exists(path):
 		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		_plays = j if j is Dictionary else {}

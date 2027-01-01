@@ -188,7 +188,9 @@ If Uchii ends before the last step, the next start does it, with the same questi
 
 ### Earlier saves
 
-Before anything is replaced it goes to `user://earlier`, for each game the last 8, and never fewer than 5 to make room. They are numbered, not sorted by time. **Saves > Earlier saves** in the menu of a game puts one back, and what was there is kept in turn.
+Before anything is replaced it goes to `user://earlier`, for each game the last 8, and never fewer than 5 to make room. They are numbered, not sorted by time. **Saves > Earlier saves** in the menu of a game puts one back, and what was there is kept in turn. The one that is put back stays on the list, so for a while there can be 9: if it does not work out, nothing is lost.
+
+What is here is copied with its state, also when **Save states too** is off. That only says what goes to the server, and the state does not fit the save that comes.
 
 ## Sending games
 
