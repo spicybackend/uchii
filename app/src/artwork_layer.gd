@@ -27,7 +27,7 @@ var _missing := {}
 var _at := 0
 ## By tab: null while asking, false when that failed, or the list.
 var _found := {}
-var _scroll: ScrollContainer
+var _scroll: TouchScroll
 var _note: Label
 var _cells: Array[PanelContainer] = []
 var _pictures := {}
@@ -224,10 +224,8 @@ func refresh() -> void:
 	if not found is Array:
 		_note.text = "SteamGridDB could not be reached, or did not accept the key" if found is bool else "Asking SteamGridDB"
 		return
-	_scroll = ScrollContainer.new()
+	_scroll = TouchScroll.new()
 	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_scroll.follow_focus = false
 	column.add_child(_scroll)
 	var cols: int = SHAPE[_part()][0]
@@ -342,13 +340,12 @@ func _cell(i: int, px: Vector2, found: Array) -> Control:
 		_pictures["url/" + url] = pic
 		pic.texture = _art.want_url(url)
 		p.add_child(pic)
-	p.gui_input.connect(func(e: InputEvent) -> void:
-		if clicked(e):
-			if i == _at:
-				_use()
-			else:
-				_go(i))
-	on_hover(p, _go.bind(i))
+	on_tap(p, func() -> void:
+		if i == _at:
+			_use()
+		else:
+			_go(i)
+	, _go.bind(i))
 	_cells.append(p)
 	return p
 

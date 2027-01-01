@@ -24,7 +24,7 @@ var _items: Array = []
 var _made := []
 var _rows: Array[PanelContainer] = []
 var _at := 0
-var _scroll: ScrollContainer
+var _scroll: TouchScroll
 ## How far it was scrolled when it was made again under the mouse, else -1.
 var _kept := -1
 ## When something was started again. Pressing twice must not stop it at once.
@@ -156,9 +156,7 @@ func refresh() -> void:
 	head.custom_minimum_size.y = 44
 	# In line with what is in the rows.
 	list.add_child(_inset(head, 0))
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll = TouchScroll.new()
 	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	list.add_child(_scroll)
 	list = VBoxContainer.new()

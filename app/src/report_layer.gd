@@ -8,7 +8,7 @@ var _reports: Reports
 var _link := ReportLink.new()
 ## "" before, then "sending", "sent" or "failed".
 var _state := ""
-var _scroll: ScrollContainer
+var _scroll: TouchScroll
 
 
 func _init(kind: String, reports: Reports) -> void:
@@ -83,9 +83,7 @@ func refresh() -> void:
 	card.add_theme_stylebox_override("panel", b)
 	card.size_flags_vertical = SIZE_EXPAND_FILL
 	left.add_child(card)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll = TouchScroll.new()
 	card.add_child(_scroll)
 	var text := AccountsLayer._words(_text, 15)
 	text.add_theme_color_override("font_color", Look.c.text)

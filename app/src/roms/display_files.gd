@@ -61,19 +61,25 @@ static func _plain(value: Variant) -> Variant:
 
 
 static func _value(file: String, section: String, key: String) -> Variant:
+	var all: Variant = EmulatorFiles.text(file)
+	return _value_in(all, file, section, key) if all != null else null
+
+
+## The same in a text that was read already.
+static func _value_in(all: String, file: String, section: String, key: String) -> Variant:
 	if not file.ends_with(".xml"):
-		return EmulatorFiles.read(file, section, key)
-	var found := _tag(key).search(_part(FileAccess.get_file_as_string(file) if FileAccess.file_exists(file) else "", section)[1])
+		return EmulatorFiles.read_in(all, section, key)
+	var found := _tag(key).search(_part(all, section)[1])
 	return found.get_string(1).strip_edges() if found else null
 
 
-static func _put(file: String, values: Dictionary) -> void:
+## True when the file has them now.
+static func _put(file: String, values: Dictionary) -> bool:
 	if not file.ends_with(".xml"):
-		EmulatorFiles.ini(file, {}, values, "=" if file.ends_with("qt-config.ini") else " = ")
-		return
+		return EmulatorFiles.ini(file, {}, values, "=" if file.ends_with("qt-config.ini") else " = ")
 	var all: Variant = EmulatorFiles.text(file)
 	if all == null:
-		return
+		return false
 	var text: String = all
 	for section: String in values:
 		var p := _part(text, section)
@@ -85,7 +91,7 @@ static func _put(file: String, values: Dictionary) -> void:
 			if values[section][key] != null:
 				inner = inner.strip_edges(false, true) + "\n        <%s>%s</%s>\n    " % [key, values[section][key], key]
 		text = p[0] + inner + p[2]
-	EmulatorFiles.write(file, text)
+	return EmulatorFiles.write(file, text)
 
 
 ## Before, in and after the first `<section>`.
@@ -139,65 +145,89 @@ static func wanted(choice: String, chosen: Dictionary, dir: String) -> Dictionar
 # ---- at a start
 
 
-## Brings back what a game before had and this one has not.
+## Brings back what a game before had and this one has not. The note of a file
+## that cannot be read or written now stays for the next start: nothing else knows
+## what the player had.
 static func give_back(id: String, dir: String, wants: Dictionary) -> void:
-	var note := StoreFiles.json(dir + NOTE)
-	if note.is_empty():
+	var note: Variant = SafeFile.json_or_null(dir + NOTE)
+	if note == null or note.is_empty():
 		return
 	for file: String in note.keys():
+		var all: Variant = EmulatorFiles.text(dir + file)
+		if all == null:
+			continue
 		var put := {}
+		var left: Dictionary = note[file].duplicate(true)
 		for section: String in note[file].keys():
 			for key: String in note[file][section].keys():
 				if wants.get(file, {}).get(section, {}).has(key):
 					continue
 				var was: Array = note[file][section][key]
 				# What the player changed in the emulator since then stays.
-				if _is_ours(_value(dir + file, section, key), was[1]):
+				if _is_ours(_value_in(all, file, section, key), was[1]):
 					put.get_or_add(section, {})[key] = was[0]
-				note[file][section].erase(key)
-			if note[file][section].is_empty():
-				note[file].erase(section)
-		if not put.is_empty() and FileAccess.file_exists(dir + file):
-			_put(dir + file, put)
-		if note[file].is_empty():
+				left[section].erase(key)
+			if left[section].is_empty():
+				left.erase(section)
+		if not put.is_empty() and FileAccess.file_exists(dir + file) and not _put(dir + file, put):
+			continue
+		note[file] = left
+		if left.is_empty():
 			note.erase(file)
 	_write_note(dir, note)
 
 
 static func put_in(dir: String, wants: Dictionary) -> void:
-	var note := StoreFiles.json(dir + NOTE)
-	for file: String in wants:
-		for section: String in wants[file]:
-			for key: String in wants[file][section]:
-				_note(note, dir, file, section, key, wants[file][section][key], true)
 	if wants.is_empty():
 		return
-	# First, so that nothing of ours is ever there without a note.
-	_write_note(dir, note)
+	var note: Variant = SafeFile.json_or_null(dir + NOTE)
+	if note == null:
+		return
+	var before: Dictionary = note.duplicate(true)
+	var files := []
 	for file: String in wants:
-		_put(dir + file, wants[file])
+		var all: Variant = EmulatorFiles.text(dir + file)
+		if all == null:
+			continue
+		files.append(file)
+		for section: String in wants[file]:
+			for key: String in wants[file][section]:
+				_note(note, _value_in(all, file, section, key), file, section, key, wants[file][section][key], true)
+	# First, so that nothing of ours is ever there without a note.
+	if note != before and not _write_note(dir, note):
+		return
+	before = note.duplicate(true)
+	for file: String in files:
+		if not _put(dir + file, wants[file]):
+			continue
+		# What another game had is in there no more.
+		for section: String in wants[file]:
+			for key: String in wants[file][section]:
+				note[file][section][key][1] = [wants[file][section][key]]
+	if note != before:
+		_write_note(dir, note)
 
 
 ## Those emulators keep what a key changed. So it counts as ours as well.
 static func also(choice: String, o: Dictionary, value: String, dir: String) -> void:
-	if EmulatorFiles.text(dir + NOTE) == null:
+	var note: Variant = SafeFile.json_or_null(dir + NOTE)
+	var file := file_of(choice, o, dir)
+	var all: Variant = EmulatorFiles.text(file)
+	if note == null or all == null:
 		return
-	var note := StoreFiles.json(dir + NOTE)
 	var s := settings(choice, o, value)
 	for section: String in s:
 		for key: String in s[section]:
-			_note(note, dir, file_of(choice, o, dir).trim_prefix(dir), section, key, s[section][key], false)
+			_note(note, _value_in(all, file, section, key), file.trim_prefix(dir), section, key, s[section][key], false)
 	_write_note(dir, note)
 
 
-static func _note(note: Dictionary, dir: String, file: String, section: String, key: String, value: Variant, anew: bool) -> void:
+## `here` is what the file has now.
+static func _note(note: Dictionary, here: Variant, file: String, section: String, key: String, value: Variant, anew: bool) -> void:
 	var its: Dictionary = note.get_or_add(file, {}).get_or_add(section, {})
-	var here: Variant = _value(dir + file, section, key)
 	var was: Variant = its.get(key)
 	if was == null or (anew and not _is_ours(here, was[1])):
 		its[key] = [here, [value]]
-	elif anew:
-		its[key] = [was[0], [value]]
 	elif value not in was[1]:
 		was[1].append(value)
 
@@ -206,12 +236,10 @@ static func _is_ours(here: Variant, ours: Array) -> bool:
 	return ours.any(func(v: Variant) -> bool: return FastSpeed._same(_plain(here), _plain(v)))
 
 
-static func _write_note(dir: String, note: Dictionary) -> void:
-	if note.is_empty():
-		if FileAccess.file_exists(dir + NOTE):
-			DirAccess.remove_absolute(dir + NOTE)
-	else:
-		SafeFile.write_text(dir + NOTE, JSON.stringify(note))
+static func _write_note(dir: String, note: Dictionary) -> bool:
+	if not note.is_empty():
+		return SafeFile.write_text(dir + NOTE, JSON.stringify(note))
+	return not FileAccess.file_exists(dir + NOTE) or DirAccess.remove_absolute(dir + NOTE) == OK
 
 
 ## What there would be without a choice. Read after the settings are in place.

@@ -9,6 +9,7 @@ class_name XWindows
 ## Milliseconds to wait for the server, which is on this computer.
 const PATIENCE := 1000
 const ATOM := 4
+const WINDOW := 33
 ## How long `hand` keeps a key down. Some emulators look only once a picture.
 const HELD := 100
 
@@ -108,6 +109,25 @@ static func front(display := OS.get_environment("DISPLAY")) -> int:
 		pid = x._pid(res[9], w) if w > 1 else 0
 	x._peer.disconnect_from_host()
 	return pid
+
+
+## The process of the window that the desktop calls the active one: 0 when that is
+## none of this server's, -1 when nobody can say.
+static func active(display := OS.get_environment("DISPLAY")) -> int:
+	var x := XWindows.new()
+	if not x._connect(display):
+		return -1
+	var res := x._ask(98, 0, _name("X-Resource"))
+	var w := x._numbers(x._root, x._atom("_NET_ACTIVE_WINDOW"), WINDOW)
+	var pid := -1
+	if res.size() >= 32 and res[8] != 0 and not w.is_empty():
+		# While a window that is not X11's is in front, Sway names one of its own
+		# that nobody sees.
+		var all := x._numbers(x._root, x._atom("_NET_CLIENT_LIST"), WINDOW)
+		pid = x._pid(res[9], w[0]) if w[0] > 1 and (all.is_empty() or w[0] in all) else 0
+	x._peer.disconnect_from_host()
+	# Not every desktop names one.
+	return front(display) if w.is_empty() else pid
 
 
 ## The title of the window with the keyboard, if `is_its` says yes to its
@@ -286,7 +306,7 @@ func _is_shown(w: int) -> bool:
 
 func _numbers(w: int, property: int, type: int) -> Array[int]:
 	var out: Array[int] = []
-	var a := _ask(20, 0, _u32([w, property, type, 0, 64]))
+	var a := _ask(20, 0, _u32([w, property, type, 0, 1024]))
 	if a.size() >= 32 and a[1] == 32:
 		for i in a.decode_u32(16):
 			out.append(a.decode_u32(32 + i * 4))
