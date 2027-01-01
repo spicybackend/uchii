@@ -8,17 +8,26 @@ const PARTS := ".uchii"
 
 
 ## The folder with ROMs that new games go to: the player's choice, else the
-## first one there is, else a new one in the home folder.
+## first one there is, else a new one in the home folder. A chosen one stays the
+## choice while its card is out, or games would end up on another drive.
 static func folder() -> String:
 	var all := RomPlaces.games()
 	var chosen: String = Prefs.read(PREF)
 	for path in all:
 		if chosen != "" and RomPlaces.real(path) == RomPlaces.real(chosen):
 			return path
+	if chosen != "" and not DirAccess.dir_exists_absolute(chosen) and not Prefs.read("roms/left_out").any(func(p: Variant) -> bool: return RomPlaces.real(str(p)) == RomPlaces.real(chosen)):
+		return chosen
 	for path in all:
 		if DirAccess.dir_exists_absolute(path):
 			return path
 	return usual()
+
+
+## The folder the player chose is not here now.
+static func is_out() -> bool:
+	var dir := folder()
+	return Prefs.read(PREF) != "" and dir != usual() and not DirAccess.dir_exists_absolute(dir)
 
 
 static func usual() -> String:

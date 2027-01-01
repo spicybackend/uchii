@@ -56,6 +56,9 @@ func run() -> void:
 	await another_user()
 	await many_games()
 	counted()
+	await all_fail()
+	await shown_at_once()
+	keys_held()
 	await nobody_may_scan()
 	await key_refused()
 	await with_its_save()
@@ -613,6 +616,102 @@ func menus() -> void:
 	await _until(func() -> bool: return not news.is_empty() and d.is_empty(), "it is sent")
 	t.eq([activity.running.size(), activity.earlier.map(func(p: Activity.Past) -> String: return p.title)], [0, ["Homemade Hopper (Mine) is on your server"]], "Activity says so once")
 	t.eq(MessageKinds.of(SendFeed.ID), "messages/downloads", "with the messages about downloads")
+
+
+## Their card was pulled out, so none of them can be read.
+func all_fail() -> void:
+	var says := Activity.new()
+	var tells := SendFeed.new(says, Trouble.new(says), d, roms)
+	var was := roms.roms
+	for many: int in [1, 5, 800]:
+		var some: Array[Game] = []
+		for i in many:
+			some.append(_own("gamegear/Fail %d.gg" % i, 50, "gamegear"))
+			DirAccess.remove_absolute(some[-1].path)
+		roms.roms = some
+		news.clear()
+		d.add_all(some)
+		await _until(func() -> bool: return news.size() >= many, "%d fail" % many)
+		t.eq([news.size(), d.games().size(), says.earlier.size()], [many, 0, 1], "%d are told" % many)
+		t.eq(says.earlier[0].title, "Fail 0 was not sent" if many == 1 else "%d games were not sent" % many, "and all are counted")
+		if many > 1:
+			t.eq(says.earlier[0].detail.ends_with(" Not sent: Fail 0, Fail 1 and %d more." % (many - 2)), true, "the first ones by name")
+		d.paused = true
+		says.again(says.earlier[0])
+		t.eq(d.games().map(func(j: SendJob) -> String: return j.key), some.map(func(g_: Game) -> String: return g_.key()), "and all can be tried again")
+		d.stop_all(d.games().duplicate())
+		d.paused = false
+		says.see()
+		says.earlier.clear()
+	# One of them was deleted here.
+	var two: Array[Game] = [_own("gamegear/Fail 0.gg", 50, "gamegear"), _own("gamegear/Fail 1.gg", 50, "gamegear")]
+	d.paused = true
+	d.add_all(two)
+	roms.roms = [two[1]] as Array[Game]
+	for j: SendJob in d.games().duplicate():
+		d._fail(j, "Why.")
+	t.eq([says.earlier[0].title, says.earlier[0].detail], ["2 games were not sent", "Why. Not sent: Fail 0, Fail 1."], "one that is gone is counted and named too")
+	says.again(says.earlier[0])
+	t.eq(d.games().map(func(j: SendJob) -> String: return j.title), ["Fail 1"], "only the one that is here can go again")
+	d.stop_all(d.games().duplicate())
+	d.paused = false
+	roms.roms = was
+	_no_longer(tells, [d.changed, d.arrived, d.landed, d.failed, d.stopped, d.waits_for_server])
+	says.free()
+
+
+## RomM shows many at once: the line for Activity is made once, not for each.
+func shown_at_once() -> void:
+	var q := RommSend.new(l)
+	t.root.add_child(q)
+	q.paused = true
+	var says := Activity.new()
+	var tells := SendFeed.new(says, Trouble.new(says), q, roms)
+	var was: RommList = l._list
+	l._list = RommList.new()
+	for i in 40:
+		var g_ := Game.new()
+		g_.store = "rom"
+		g_.system = "snes"
+		g_.path = home + "/snes/Shown %d.sfc" % i
+		g_.id = g_.path.md5_text().left(16)
+		var j := SendJob.of(g_)
+		# Every fourth is another file there.
+		j.files = [["Shown %d.sfc" % i, g_.path, 5, 0]]
+		j.sent = {"Shown %d.sfc" % i: true}
+		j.is_landed = true
+		q._queue.append(j)
+		q._jobs[j.key] = j
+		l._list.games[i + 1] = {"id": i + 1, "title": "x", "system": "snes", "name": "Shown %d.sfc" % i, "folder": false, "files": [[i + 1, "Shown %d.sfc" % i, 6 if i % 4 == 0 else 5, ""]], "cover": ""}
+	var n := [0]
+	says.changed.connect(func() -> void: n[0] += 1)
+	q._looked("ok")
+	await _until(func() -> bool: return not q._is_judging, "all of them")
+	t.eq([says.earlier.map(func(p: Activity.Past) -> String: return p.title), n[0] < 5, q.is_empty()], [["10 games were not sent", "30 games are on your server"], true, true], "all are counted in one go")
+	l._list = was
+	q.free()
+	says.free()
+	tells = null
+	_forget_jobs()
+
+
+## Another program holds the keys while Uchii starts.
+func keys_held() -> void:
+	if OS.get_name() != "Linux":
+		return
+	var address := Accounts.read("romm", "address")
+	SendJob.keep_all(address, [SendJob.of(_own("snes/Kept.sfc"))] as Array[SendJob])
+	Accounts._file = null
+	FileAccess.set_unix_permissions(Accounts.FILE, 0)
+	var q := RommSend.new(l)
+	q._ready()
+	t.eq([q.is_empty(), SendJob.read_all(address).size()], [true, 1], "what is to be sent stays")
+	FileAccess.set_unix_permissions(Accounts.FILE, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+	Accounts._file = null
+	q.server_changed()
+	t.eq([q.games().size(), SendJob.read_all(address).size()], [1, 1], "also when the same server is connected again")
+	q.free()
+	_forget_jobs()
 
 
 ## Which one of many it is at. RomM shows none of them before all were sent.

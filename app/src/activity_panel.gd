@@ -306,7 +306,7 @@ func _row(i: int) -> Control:
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title.max_lines_visible = 2
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detail.max_lines_visible = 4
+		detail.max_lines_visible = 5
 	for l: Label in [title, detail]:
 		l.clip_text = l.autowrap_mode == TextServer.AUTOWRAP_OFF
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

@@ -21,9 +21,10 @@ static func list(roms: RomLibrary, download: RommDownload, romm_state: String, d
 			out.append(_need("key/" + service, "bad", text[0], text[1], "Fix", does.fix.bind(service)))
 	# Before the server was asked there is nothing to say about it, and with a
 	# key that is refused the line above says it all.
-	if download and not download.is_empty() and download.is_stuck() and romm_state not in ["", "ok"] and not Accounts.is_refused("romm"):
+	var is_out := download != null and download.why_stuck() == "folder"
+	if download and not download.is_empty() and download.is_stuck() and (is_out or romm_state not in ["", "ok"]) and not Accounts.is_refused("romm"):
 		var n := download.waiting() + 1
-		out.append(_need("downloads", "bad", "1 download waits" if n == 1 else "%d downloads wait" % n, RommWords.long(romm_state), "Try again", does.downloads))
+		out.append(_need("downloads", "bad", "1 download waits" if n == 1 else "%d downloads wait" % n, RommDownload.ALL_WAIT if is_out else RommWords.long(romm_state), "Try again", does.downloads))
 	return out
 
 

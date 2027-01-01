@@ -45,6 +45,18 @@ func has(g: Game) -> bool:
 	return g is RommGame and _waits.has(_id(g))
 
 
+func waiting() -> int:
+	return _waits.size()
+
+
+## The first one that waits behind `g`, or null.
+func after(g: RommGame) -> RommGame:
+	for id: String in _waits:
+		if id != _id(g):
+			return _waits[id]
+	return null
+
+
 func is_over() -> bool:
 	return _waits.is_empty()
 
@@ -93,5 +105,5 @@ func stopped(g: RommGame) -> bool:
 func words() -> Array:
 	var here := "%s %s here" % [GameShelf.count(came), "is" if came == 1 else "are"]
 	if not lost.is_empty():
-		return ["bad", "%s did not arrive" % GameShelf.count(lost.size()), (here + ". " if came > 0 else "") + why]
+		return ["bad", "%s did not arrive" % GameShelf.count(lost.size()), (here + ". " if came > 0 else "") + why + " Not here: " + RommWords.names(lost.map(func(g: Game) -> String: return g.plain_title()))]
 	return ["good", here, "From your server"] if came > 0 else []

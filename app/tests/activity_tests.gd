@@ -96,7 +96,7 @@ func many() -> void:
 		m.title = title
 		m.detail = "SNES, 1 MB of 2 MB"
 		m.value = value
-		m.then(names)
+		m.then(names[0] if not names.is_empty() else "", names.size())
 		m.stop_title = "Stop sending"
 		m.stop_detail = "What was sent stays"
 		a.go("upload", "Sending 4 games", "1 of 4 sent, 3 MB of 8 MB", "1 of 4", 0.375, func() -> void: log.append("stop"), Callable(), true, m)
