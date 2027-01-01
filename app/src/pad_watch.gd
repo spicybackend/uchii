@@ -215,7 +215,8 @@ func hear(one: Dictionary, button: int, down: bool) -> void:
 		elif not one.since.has(what):
 			var at := Time.get_ticks_usec()
 			one.since[what] = at
-			WorkerThreadPool.add_task(_wait.bind(one, what, at))
+			# Ahead of pictures and downloads, or the panel opens late.
+			WorkerThreadPool.add_task(_wait.bind(one, what, at), true)
 	_lock.unlock()
 
 
@@ -229,8 +230,9 @@ func _is_of_another() -> bool:
 	return _open.values().any(func(o: Dictionary) -> bool: return not o.pad.own and (o.since.has(PanelHold.BOTH) or Time.get_ticks_msec() - o.both_at < LATER))
 
 
+## It may have had to wait for a free worker, and that time counts.
 func _wait(one: Dictionary, what: String, at: int) -> void:
-	OS.delay_msec(PanelHold.LONG)
+	OS.delay_msec(maxi(PanelHold.LONG - (Time.get_ticks_usec() - at) / 1000, 0))
 	_lock.lock()
 	var still: bool = one.since.get(what, -1) == at
 	if still and one.pad.copy and _is_of_another():

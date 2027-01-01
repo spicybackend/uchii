@@ -101,6 +101,15 @@ func holding() -> void:
 	t.eq(heard.size(), 1, "two short ones are not one long one")
 	OS.delay_msec(400)
 	t.eq(heard, [["both", false], ["guide", false]], "the second one is long enough by itself")
+	# Every worker is busy with something slow, as while pictures load.
+	heard.clear()
+	w.hear(one, PadWatch.GUIDE, false)
+	var slow := range(OS.get_processor_count() * 2).map(func(_i: int) -> int: return WorkerThreadPool.add_task(OS.delay_msec.bind(400)))
+	w.hear(one, PadWatch.GUIDE, true)
+	OS.delay_msec(PanelHold.LONG + 250)
+	t.eq(heard, [["guide", false]], "other work does not hold it up")
+	for id: int in slow:
+		WorkerThreadPool.wait_for_task_completion(id)
 	# A Legion Go: its own controls come through Steam, and so do all others.
 	heard.clear()
 	w.hear(one, PadWatch.GUIDE, false)
