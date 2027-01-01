@@ -41,7 +41,8 @@ var _ask := Timer.new()
 ## The drives the lists were last compared with. From before the first look, so
 ## one that comes during it is not missed.
 var _drives := drives()
-var _mounts := MOUNTS
+## The tests change it.
+static var _mounts := MOUNTS
 
 
 func _init() -> void:
@@ -118,7 +119,9 @@ static func _compared(id: int, stores: bool, roms: bool) -> void:
 			w.stale.emit(stores, roms)
 
 
-## One number for the lists of all stores: the files' names, sizes and times.
+## One number for the lists of all stores: the files' names, sizes and times. And
+## for the drives: Heroic and Epic's launcher keep their lists in the home folder,
+## and a game on a card that is not there is left out.
 static func stores_now() -> int:
 	var files: Array[String] = []
 	for root in SteamLibrary.roots():
@@ -130,7 +133,7 @@ static func stores_now() -> int:
 	for root in EpicLibrary.roots():
 		files.append(root.data + "/installations.jsonl")
 		files.append_array(_in(root.data, "item"))
-	return hash([XboxLibrary.mark()] + files.map(func(f: String) -> Array: return [f, FileAccess.get_modified_time(f), FileAccess.get_size(f)] if FileAccess.file_exists(f) else [f]))
+	return hash([XboxLibrary.mark(), drives(_mounts)] + files.map(func(f: String) -> Array: return [f, FileAccess.get_modified_time(f), FileAccess.get_size(f)] if FileAccess.file_exists(f) else [f]))
 
 
 static func _in(dir: String, type: String) -> Array[String]:
