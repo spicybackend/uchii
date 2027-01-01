@@ -22,7 +22,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Your last place in a game is kept when the clock is set back while you play.
 - Earlier saves keep your last place in the game too when **Save states too** is off.
 - Games with characters such as `$` in their name go on at the state from your other device, and a file name can no longer run a command.
-- A full drive no longer wipes the settings of your emulators.
+- A full drive no longer wipes the settings of your emulators, and neither does another program that holds them for a moment.
 - On a full drive the buttons beside the screen no longer stay Uchii's after you close it.
 - A large download that goes on no longer stops and starts over when the drive has room for the rest.
 - A download that goes on after Uchii was closed shows its progress again.
