@@ -138,6 +138,46 @@ static func is_there(path: String) -> bool:
 	return FileAccess.file_exists(path) and FileAccess.get_size(path) > 0
 
 
+# ---- what somebody else holds
+
+
+## What is in a file, or null when it is there but cannot be read now: a virus
+## scanner can hold it, or the drive has a fault. That must never look like an
+## empty file. On Windows it waits a moment first. For a worker.
+static func whole(path: String) -> Variant:
+	for i in TRIES if in_two_steps else 1:
+		if i > 0:
+			OS.delay_msec(PAUSE)
+		var f := FileAccess.open(path, FileAccess.READ)
+		var size := f.get_length() if f else 0
+		var out := f.get_buffer(size) if f else PackedByteArray()
+		if f and out.size() == size:
+			return out
+	return null
+
+
+## Opened for reading, with the same patience, or null.
+static func opened(path: String) -> FileAccess:
+	for i in TRIES if in_two_steps else 1:
+		if i > 0:
+			OS.delay_msec(PAUSE)
+		var f := FileAccess.open(path, FileAccess.READ) if FileAccess.file_exists(path) else null
+		if f or not FileAccess.file_exists(path):
+			return f
+	return null
+
+
+## Its MD5, with the same patience. "" when it cannot be read.
+static func sum(path: String) -> String:
+	for i in TRIES if in_two_steps else 1:
+		if i > 0:
+			OS.delay_msec(PAUSE)
+		var out := FileAccess.get_md5(path)
+		if out != "":
+			return out
+	return ""
+
+
 ## Less than `needs` is free there.
 static func is_full(dir: String, needs: int) -> bool:
 	var d := DirAccess.open(dir)

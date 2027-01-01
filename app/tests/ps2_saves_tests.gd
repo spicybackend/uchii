@@ -26,7 +26,7 @@ func run() -> void:
 	full()
 	many_folders()
 	odd_cards()
-	for one: Callable in [discs, finding, kinds_of_cards, own_cards, placing, disturbed, cut_short, kept_cards, units, shelf, somebody_runs]:
+	for one: Callable in [discs, finding, kinds_of_cards, own_cards, placing, disturbed, held, cut_short, kept_cards, units, shelf, somebody_runs]:
 		clean(t)
 		Ps2Saves.stand_in = func() -> bool: return false
 		SafeFile.write(g.path, M.disc(M.A))
@@ -332,6 +332,32 @@ func disturbed() -> void:
 	part[9000] ^= 1
 	SafeFile.write(_card() + SavePlace.PART, part)
 	t.eq([SavePlace.finish(got[1]), FileAccess.get_file_as_bytes(_card()) == newer], [[], true], "the copy was damaged meanwhile: the same")
+
+
+## Somebody else holds a file for a moment, as a virus scanner does.
+func held() -> void:
+	if WindowsEmulators.is_here():
+		return
+	SafeFile.write(_card(), M.card({M.A: M.one("one"), M.B: M.other()}))
+	var here := _read().save
+	var md5 := FileAccess.get_md5(_card())
+	FileAccess.set_unix_permissions(_card(), 0)
+	t.eq([_read().why, _read(second).why], ["unread", "unread"], "a card that cannot be read is not a missing one")
+	t.eq([Ps2Saves.prepare(g.path, M.one("two"), "")[0], SavePlace.prepare(_to({"psu": M.one("two")}, ["", ""]))[0]], ["unread", "unread"], "so nothing takes its place")
+	FileAccess.set_unix_permissions(_card(), 0x180)
+	t.eq([FileAccess.get_md5(_card()) == md5, FileAccess.file_exists(_card() + SavePlace.PART), _read().save == here], [true, false, true], "and later it is as it was")
+	for file: String in ["/inis/PCSX2.ini", "/gamesettings/SLES-00001_0123ABCD.ini"]:
+		t.put(Pcsx2State._data() + file, "[MemoryCards]\nSlot1_Filename = Moon.ps2\n")
+		FileAccess.set_unix_permissions(Pcsx2State._data() + file, 0)
+		t.eq(_read().why, "unread", "nobody knows which card it is: " + file)
+		DirAccess.remove_absolute(Pcsx2State._data() + file)
+	# The state it writes as it ends.
+	KeptState.begin("pcsx2", g, true)
+	var state := Pcsx2State.folder() + "/SLES-00001 (0123ABCD)" + Pcsx2State.END
+	t.put(state, "state")
+	FileAccess.set_unix_permissions(state, 0)
+	KeptState.finish("pcsx2", g, int(Time.get_unix_time_from_system()) - 60, true, true)
+	t.eq(FileAccess.file_exists(state), true, "a place that cannot be read is not thrown away")
 
 
 func cut_short() -> void:

@@ -17,6 +17,8 @@ static func prepare(to: Dictionary) -> Array:
 	# The state is copied also when it does not go to the server: it will not fit
 	# the other save.
 	var now := SaveUnit.read(to.system, to.path, to.key, to.choice, true)
+	if now.why == SaveUnit.UNREAD:
+		return [now.why, {}]
 	if [now.save, now.state if to.states else ""] != to.here or now.why != "":
 		return ["inuse", {}]
 	var g := SaveUnit._game(to.system, to.path, to.key)
@@ -120,7 +122,7 @@ static func finish(p: Dictionary) -> Array:
 		SaveState.took(p.choice, g, int(p.slot), StoreFiles.text(p, "disc"))
 	_reach_disk()
 	var now := SaveUnit.read(p.system, p.path, p.key, p.choice, p.states)
-	return [now.save, now.state]
+	return [now.save, now.state] if now.why != SaveUnit.UNREAD else []
 
 
 ## `{ path: MD5, or "" when there is none }` of the places themselves.

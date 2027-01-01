@@ -21,7 +21,8 @@ var _files := {}
 static func open(path: String) -> Pcsx2Zip:
 	var z := Pcsx2Zip.new()
 	z._path = path
-	z._bytes = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
+	var all: Variant = SafeFile.whole(path) if FileAccess.file_exists(path) else null
+	z._bytes = all if all != null else PackedByteArray()
 	return z if z._list() else null
 
 

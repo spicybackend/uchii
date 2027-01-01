@@ -26,6 +26,7 @@ func run() -> void:
 	shelf()
 	placing()
 	no_mix()
+	held()
 	cut_short()
 	odd_names()
 	clean()
@@ -66,6 +67,20 @@ static func starts_with(g: Game) -> String:
 
 
 # ---- the table in docs/romm-plan.md
+
+
+## Somebody else holds the save for a moment.
+func held() -> void:
+	if WindowsEmulators.is_here():
+		return
+	var g := game("/roms/snes/Held.sfc")
+	var file := SaveUnit.file_of("snes", "Held", "srm")
+	SafeFile.write(file, bytes("mine"))
+	FileAccess.set_unix_permissions(file, 0)
+	t.eq(read(g).why, "unread", "a save that cannot be read is not a missing one")
+	t.eq(SavePlace.prepare({"system": "snes", "path": g.path, "key": g.key(), "choice": "ra:snes9x", "states": false, "here": ["", ""], "files": {"srm": bytes("theirs")}, "state": {}})[0], "unread", "and no other takes its place")
+	FileAccess.set_unix_permissions(file, 0x180)
+	t.eq([read(g).save, FileAccess.file_exists(file + SavePlace.PART)], [SaveUnit.md5(bytes("mine")), false], "later it is as it was")
 
 
 func judging() -> void:

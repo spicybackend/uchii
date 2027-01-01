@@ -21,6 +21,7 @@ const TWO_CARDS := "two_cards"
 const ODD := "odd_card"
 const LARGE := "large"
 const OWN := "own_card"
+const UNREAD := SaveUnit.UNREAD
 
 ## Stands in for `is_running` in the tests.
 static var stand_in := Callable()
@@ -33,6 +34,8 @@ class Card:
 	var image: Ps2Image
 	var is_new := false
 	var is_missing := false
+	## It is there, but nobody can say what is on it now.
+	var is_unread := false
 	## It is a folder, and these are the folders in it.
 	var names := PackedStringArray()
 	var is_folder := false
@@ -53,12 +56,15 @@ var _discs := {}
 var _owners := {}
 ## See Pcsx2State.own_slots.
 var _own := {}
+## The settings of PCSX2 cannot be read now, so nobody knows which cards it uses.
+var _is_unsure := false
 
 
 ## Both cards, read once. Good for asking about many games.
 static func open() -> Ps2Saves:
 	var out := Ps2Saves.new()
 	out._owners = Ps2Disc.owners()
+	out._is_unsure = not Pcsx2State.can_read_slots()
 	out._own = Pcsx2State.own_slots()
 	for serial: String in out._owners:
 		for path: String in out._owners[serial]:
@@ -91,15 +97,24 @@ static func _read(path: String) -> Card:
 	if DirAccess.dir_exists_absolute(path):
 		c.is_folder = true
 		c.names = DirAccess.get_directories_at(path)
-	elif not FileAccess.file_exists(path):
+	elif not FileAccess.file_exists(path) and path.get_file() not in _names(path.get_base_dir()):
 		c.is_new = true
 		c.is_missing = true
 	else:
-		c.raw = FileAccess.get_file_as_bytes(path)
+		var raw_: Variant = SafeFile.whole(path)
+		if raw_ == null:
+			c.is_unread = true
+			return c
+		c.raw = raw_
 		c.is_new = c.raw.is_empty() or (c.raw.size() == Ps2Image.NEW_SIZE and Ps2Image.is_unused(c.raw))
 		if c.raw.size() % Ps2Image.APART == 0 and not c.is_new:
 			c.image = Ps2Image.read(c.raw)
 	return c
+
+
+## The list of a folder also has a file that cannot be asked about.
+static func _names(dir: String) -> PackedStringArray:
+	return DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray()
 
 
 func find(path: String) -> Found:
@@ -138,6 +153,8 @@ func find(path: String) -> Found:
 		out.pack = pack
 		out.card = c.path
 		out.slot = i + 1
+	if _is_unsure or its.any(func(c: Card) -> bool: return c != null and c.is_unread):
+		out.why = UNREAD
 	if out.why == "" and out.pack.size() > LARGEST:
 		out.why = LARGE
 	if out.why == "" and _owners.get(serial, []).any(func(other: String) -> bool: return other != path):
@@ -195,7 +212,7 @@ static func prepare(path: String, pack: PackedByteArray, was: String) -> Array:
 	var all := open()
 	var found := all.find(path)
 	if found.why != "":
-		return [found.why if found.why == ODD else "inuse", {}]
+		return [found.why if found.why in [ODD, UNREAD] else "inuse", {}]
 	if Ps2Pack.mark(found.pack) != was:
 		return ["inuse", {}]
 	var c: Card = null

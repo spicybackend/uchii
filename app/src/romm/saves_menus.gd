@@ -23,6 +23,7 @@ const WHY := {
 	"own_card": "You gave this game memory card settings of its own in PCSX2. So its save stays on this device.",
 	"card_full": "The save from your server does not fit on the memory card. Delete something on the card, then start the game again.",
 	"other_card": "What your server has for it is not a save of this disc, so the one here was left alone.",
+	"unread": "Its save could not be read just now, as another program may be using it. Nothing was changed, and Uchii tries again later.",
 	"left": "You chose to keep the save of this game on this device only.",
 	"card": "Its memory card has saves of other games too, so it stays on this device.",
 	"large": "Its save is larger than your server takes, so it stays on this device.",

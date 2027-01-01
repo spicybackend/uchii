@@ -36,7 +36,7 @@ const AGAIN := 60.0
 ## one game.
 const TROUBLE: Array[String] = ["offline", "unsafe", "moved", "gate", "busy", "refused", "rights", "old", "other", "broken"]
 ## What stops one game only, see SavesMenus.WHY.
-const ONE: Array[String] = ["large", "card", "hardcore", "damaged", "denied", "full", "disc", "twice", "two_cards", "odd_card", "own_card", "card_full", "other_card"]
+const ONE: Array[String] = ["large", "card", "hardcore", "damaged", "denied", "full", "disc", "twice", "two_cards", "odd_card", "own_card", "card_full", "other_card", "unread"]
 ## Of those, what stays so until the player does something about it.
 const LASTS: Array[String] = ["large", "card", "hardcore", "disc", "twice", "two_cards", "odd_card", "own_card"]
 ## So many games are asked about at once.

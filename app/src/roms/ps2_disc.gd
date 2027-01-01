@@ -76,4 +76,5 @@ static func clean(text: String) -> String:
 
 
 static func _notes() -> Dictionary:
+	SafeFile.mend(NOTES)
 	return StoreFiles.json(NOTES)

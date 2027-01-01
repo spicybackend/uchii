@@ -262,9 +262,13 @@ static func _take_in(choice: String, game: Game, since: int, well: bool, open: D
 		_no_more(game)
 		_remove(new)
 		return ""
+	# Waits until a virus scanner has done with it.
+	SafeFile.opened(new)
 	if not (Pcsx2State.is_whole(new) if choice == Pcsx2State.ID else StateFile.is_whole(new)):
 		var how := "full" if SafeFile.is_full(new.get_base_dir(), 0) else "broken"
-		_remove(new)
+		# One that somebody else holds right now can be whole.
+		if FileAccess.open(new, FileAccess.READ) != null:
+			_remove(new)
 		return how
 	# Before the start: the clock was set back, and nobody knows how long it was.
 	if at >= since and at - since < SHORT and chosen not in [SAVE, AGAIN] and made_at(choice, game) > 0:

@@ -137,7 +137,7 @@ static func place(game: Game) -> String:
 
 ## For one from another device, which lies with its save in its place now.
 static func about_fetched(state: String, disc_: String) -> Dictionary:
-	return {"disc": disc_, "fits": "yes", "cards": Ps2Card.marks(cards()), "in": _slots_in_use(), "sum": FileAccess.get_md5(state)}
+	return {"disc": disc_, "fits": "yes", "cards": Ps2Card.marks(cards()), "in": _slots_in_use(), "sum": SafeFile.sum(state)}
 
 
 # ---- what it wrote
@@ -238,7 +238,7 @@ static func disc(since: int) -> String:
 ## what was on the cards before.
 static func about(state: String, since: int, now: Dictionary, late := false) -> Dictionary:
 	var name_ := state.get_file().trim_suffix(END)
-	return {"disc": name_, "fits": "yes" if disc(since) == name_ and not late else "no", "cards": now, "in": _slots_in_use(), "sum": FileAccess.get_md5(state)}
+	return {"disc": name_, "fits": "yes" if disc(since) == name_ and not late else "no", "cards": now, "in": _slots_in_use(), "sum": SafeFile.sum(state)}
 
 
 ## `own`: a file with settings for one game, which count first.
@@ -251,6 +251,12 @@ static func _slots_in_use(own := "") -> String:
 		# A name that is there but empty is a card that was taken out.
 		out.append("" if said[0] == "false" else said[1] if said[1] != null else "Mcd%03d.ps2" % n)
 	return "|".join(out)
+
+
+static func can_read_slots() -> bool:
+	var dir := _data() + "/gamesettings"
+	var files := [_data() + "/inis/PCSX2.ini"] + Array(DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray()).map(func(f: String) -> String: return dir + "/" + f)
+	return files.all(func(f: String) -> bool: return not FileAccess.file_exists(f) or SafeFile.whole(f) != null)
 
 
 ## `{ number of the disc: its slots }` of the games that the player gave other
@@ -316,7 +322,7 @@ static func _newest(game: Game) -> String:
 
 ## PCSX2 loads a damaged state without a word, and the game is broken then.
 static func _is_sound(n: Dictionary, path: String) -> bool:
-	return is_whole(path) and FileAccess.get_md5(path) == n.get("sum")
+	return is_whole(path) and SafeFile.sum(path) == n.get("sum")
 
 
 static func _slot_at(disc_: String) -> int:
