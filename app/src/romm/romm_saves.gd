@@ -263,6 +263,9 @@ func before(g: Game, choice: String) -> bool:
 			await get_tree().process_frame
 		_busy = true
 		is_held = not await _trip.finish_cards() or not await SaveTrip.on_worker(Ps2Saves.can_play.bind(g.path))
+		if not is_held:
+			# Also when the server is not asked now: later nobody can tell.
+			await _trip.note_deleted(library.of("ps2"))
 		_busy = false
 		if is_held:
 			return false
@@ -525,6 +528,9 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 			refused.emit(g.plain_title(), "large_state")
 		if job.is_other_form and how in ["fetched", "same"]:
 			refused.emit(g.plain_title(), "other_form")
+		if how in [Ps2Saves.OWN, Ps2Saves.TWICE] and job.here.is_empty() and job.note.id == 0:
+			# There is no save of it anywhere.
+			continue
 		if how not in SETTLED:
 			count.left.append([g, how])
 		elif count.has(how):
@@ -591,6 +597,7 @@ func bring_back(g: Game, e: Dictionary, done: Callable) -> void:
 	_busy = true
 	if g.system == "ps2":
 		await _trip.finish_cards()
+		await _trip.note_deleted(library.of("ps2"))
 	var j := SaveTrip.Job.new()
 	j.id = SaveNotes.id_of(g)
 	if not notes.of(j.id).placing.is_empty():

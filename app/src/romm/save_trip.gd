@@ -115,9 +115,10 @@ func settle(job: Job, mode: String, answer: String) -> String:
 	if job.game.system == "ps2":
 		await on_worker(Pcsx2State.look_for_form)
 		cards = await on_worker(Ps2Saves.open)
-		# The game that starts now can save where the card still says what was
-		# deleted, so this is the time to look at all of them.
-		await note_deleted(library.of("ps2") if mode == "start" else [job.game], cards)
+		# The save that comes now, or the game that starts, can take the place
+		# where the card still says what was deleted. So this is the time to look
+		# at all of them.
+		await note_deleted(library.of("ps2"), cards)
 		note.gone = notes.of(job.id).gone
 	job.here = await on_worker(SaveUnit.read.bind(job.game.system, job.game.path, job.game.key(), job.choice, job.states, cards))
 	note.why = job.here.why
@@ -226,7 +227,8 @@ func _note_card(job: Job) -> void:
 
 
 ## Notes which of these games have lost their save because the player deleted it.
-func note_deleted(games: Array, cards: Ps2Saves) -> void:
+## It has to come before anything is put on a card.
+func note_deleted(games: Array, cards: Ps2Saves = null) -> void:
 	var some := []
 	for g: Game in games:
 		if not notes.has(SaveNotes.id_of(g)):
@@ -236,7 +238,11 @@ func note_deleted(games: Array, cards: Ps2Saves) -> void:
 			some.append([SaveNotes.id_of(g), g.path, note.card])
 	if some.is_empty():
 		return
-	var found: Array = await on_worker(func() -> Array: return some.filter(func(one: Array) -> bool: return cards.is_deleted(one[1], one[2])))
+	var found: Array = await on_worker(func() -> Array:
+		var now := cards if cards else Ps2Saves.open()
+		var out := some.filter(func(one: Array) -> bool: return now.is_deleted(one[1], one[2]))
+		# Some games delete their save and make it again each time.
+		return out if not out.is_empty() and not Ps2Saves.is_running() else [])
 	for one: Array in found:
 		notes.keep(one[0], notes.of(one[0]).merged({"gone": true}, true))
 
