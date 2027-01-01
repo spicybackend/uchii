@@ -45,6 +45,8 @@ func filled(games: Array) -> RomLibrary:
 
 
 func library() -> void:
+	# This computer may have a PCSX2 that somebody set up.
+	Prefs.write("emulators/settings", {"retroarch": "ours", "pcsx2": "ours"})
 	var l := filled([rom("snes", "B"), rom("snes", "a"), rom("ps2", "C"), rom("switch", "D"), rom("psp", "E"), rom("saturn", "F")])
 	t.eq(l.of("snes").map(func(g: Game) -> String: return g.title), ["a", "B"], "by name")
 	t.eq(l.tiles().map(func(g: Game) -> String: return "%s %d" % [g.key(), g.count]), ["system:snes 2", "system:ps2 1", "system:psp 1", "system:saturn 1"], "one tile for each system that something can start")
@@ -61,6 +63,7 @@ func library() -> void:
 	t.eq(l.state_of("switch"), ["ready", "Ready"], "and is ready once that is there")
 	OwnEmulators.remove(id)
 	l.free()
+	Prefs.write("emulators/settings", {})
 	# New tiles go after the last one.
 	var places := HomePlaces.new()
 	places.keep(2, {"steam:1": Vector2i(3, 0), "system:snes": Vector2i(0, 0)})
