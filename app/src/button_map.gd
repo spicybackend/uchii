@@ -51,11 +51,12 @@ const GAME := "user://panel.json"
 ## How a line about the picture begins.
 const DISPLAY := "display "
 ## Ends with Uchii, even when that is killed: Steam would wait for it and not
-## start Uchii again.
+## start Uchii again. What to do when it is told to end comes first: that can be
+## right after it started something, and `$!` is that before it has a name.
 const LISTEN_SCRIPT := """
+trap 'kill $g $t $!; exit' TERM
 gdbus monitor --system --dest "$1" & g=$!
 tail --pid=$0 -f /dev/null & t=$!
-trap 'kill $g $t; exit' TERM
 wait $t
 kill $g
 """
