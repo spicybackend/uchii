@@ -71,6 +71,7 @@ func _init() -> void:
 	await load("res://tests/shortcut_tests.gd").new(self).run()
 	await load("res://tests/state_button_tests.gd").new(self).run()
 	await load("res://tests/controls_tests.gd").new(self).run()
+	load("res://tests/uchii_button_tests.gd").new(self).run()
 	await load("res://tests/panel_hold_tests.gd").new(self).run()
 	await load("res://tests/hover_tests.gd").new(self).run()
 	await load("res://tests/home_tests.gd").new(self).run()

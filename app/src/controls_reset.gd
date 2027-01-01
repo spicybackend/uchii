@@ -5,7 +5,7 @@ class_name ControlsReset
 const BUTTONS := ["controls/own_menus", "controls/own_in_games", "controls/swap_legion"]
 const SHORTCUTS := ["controls/fast_with", "controls/fast_button", "controls/save_button", "controls/load_button"]
 const WII := [WiiControls.KIND, WiiControls.FOR_GAME, WiiControls.BUTTONS]
-const ALL := BUTTONS + PanelHold.KEYS + SHORTCUTS + WII + ["controls/fast_how", FastSpeed.PREF, "controls/icons", "controls/icons_colour", "controls/swap_confirm"]
+const ALL := UchiiButton.KEYS + BUTTONS + PanelHold.KEYS + SHORTCUTS + WII + ["controls/fast_how", FastSpeed.PREF, "controls/icons", "controls/icons_colour", "controls/swap_confirm"]
 
 
 static func run(keys: Array) -> void:

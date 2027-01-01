@@ -10,7 +10,7 @@ const PARTNER := {"view": "left", "menu": "right", "left": "view", "right": "men
 ## What a button can do, in words. Never only "Menu": that is a button too.
 const WORDS := {
 	"menu": "Uchii's menu", "quick": "Uchii's quick settings", "steam": "Steam's menu", "steam_quick": "Steam's quick access",
-	"view": "The game's View", "start": "The game's Menu",
+	"view": "The game's View", "start": "The game's Menu", "own": "The game's or Steam's",
 }
 
 ## The handheld with these buttons, see Handheld, or empty when there is none.

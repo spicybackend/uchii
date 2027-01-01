@@ -60,6 +60,11 @@ const DEFAULTS := {
 	"controls/open_other": "both",
 	## Those two trade places with View and Menu, in games too.
 	"controls/swap_legion": false,
+	## The button that opens the quick settings: on the handheld, on controllers
+	## without a choice of their own, and on those with one. See UchiiButton.
+	"controls/uchii_button": "right",
+	"controls/uchii_button_others": "both",
+	"controls/uchii_button_pads": {},
 	## The buttons that make an emulated game run fast, see SpeedUp. The one to
 	## hold is that of all shortcuts.
 	"controls/fast_how": "hold",
@@ -154,12 +159,29 @@ static func _read(key: String) -> Variant:
 			if not _file.has_section_key("theme_pocket", "mode"):
 				_file.set_value("theme_pocket", "mode", _file.get_value("look", "mode"))
 			_file.erase_section_key("look", "mode")
+		_carry_buttons()
 	var at := key.split("/")
 	var usual: Variant = DEFAULTS[key]
 	if not _file.has_section_key(at[0], at[1]):
 		return usual
 	var v: Variant = _file.get_value(at[0], at[1])
 	return v if usual == null or typeof(v) == typeof(usual) else usual
+
+
+## Older versions had six settings for what is one button now. They stay in the
+## file, for a player who goes back to one of those.
+static func _carry_buttons() -> void:
+	if not _file.has_section("controls") or _file.has_section_key("controls", UchiiButton.CARRIED):
+		return
+	var old := {}
+	for key in _file.get_section_keys("controls"):
+		old[key] = _file.get_value("controls", key)
+	_file.set_value("controls", UchiiButton.CARRIED, true)
+	var now := UchiiButton.carried(old)
+	for key: String in now:
+		if key in UchiiButton.KEYS and old.has(key.get_slice("/", 1)):
+			continue
+		_file.set_value("controls", key.get_slice("/", 1), now[key])
 
 
 static func write(key: String, value: Variant) -> void:
