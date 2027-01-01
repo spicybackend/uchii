@@ -9,6 +9,29 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 - The quick settings over a Wii U game can swap between the TV and the GamePad screen, and open Cemu's own menu. Cemu itself has no save states.
 
+### Fixed
+
+- **Close game**, saving, loading and pausing now always go to the game you see, also when an emulated game still runs behind it.
+- Play time is right when an emulated game still runs behind another game, and downloads wait until you are done playing.
+- **Send and fetch now** says which saves are not up to date and what to do, for example when PCSX2 is open or the memory card is full.
+- **Decide later** no longer lets a new save answer the question about two saves.
+- A PlayStation 2 save you delete from the memory card stays on your server until you start that game.
+- On Windows, your last place in a game is no longer lost when another program holds the new one for a moment.
+- **Save and close** goes back to the right place, also if the clock was ahead when you saved in a slot.
+- Going back to an earlier save from another core no longer removes the save you have.
+- Removing Uchii with `--all` keeps your older memory cards too, and it says which saves are left and where.
+- The guide now says where your saves are on Windows, so that you do not delete them with the settings.
+- A newly installed game no longer takes the place of a console on the home screen.
+- Heroic and Epic games on a card that is ready late now show up by themselves.
+- Downloads wait for the card you chose, and no longer go to another drive while it is out.
+- Waiting downloads are kept when another program holds Uchii's keys at the start.
+- When several games could not be sent or downloaded, Activity counts all of them, and **Try again** takes all of them.
+- Activity no longer slows Uchii down with thousands of downloads or uploads.
+- The play calendar no longer counts old hours again after a file could not be read, or when you change your Steam account.
+- In Game Mode you can now scroll menus, Activity and other long pages with a finger.
+- Your own speed, picture and overlay settings in an emulator come back even if the drive was full, or another program held them, for a while.
+- Uchii no longer hangs now and then when you close it.
+
 ## 0.8.1 - 2027-01-02
 
 ### Fixed
