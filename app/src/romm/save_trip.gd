@@ -161,7 +161,9 @@ func settle(job: Job, mode: String, answer: String) -> String:
 ## it is safe there too, and the player is asked later.
 func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: String) -> String:
 	var note := job.note
-	var before: int = note.id if note.channel == c.id else 0
+	# The one there is what we had last, only its state is new to us. With its
+	# number ours would take its place.
+	var before: int = note.id if note.channel == c.id and note.id != there.id else 0
 	var is_there: bool = not note.branch.is_empty() and [note.branch[1], note.branch[2]] == [job.here.save, job.here.state]
 	if answer == "here":
 		var got := await _stage(job, there)
