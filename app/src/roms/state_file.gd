@@ -2,8 +2,6 @@ class_name StateFile
 ## Tells whether a state of RetroArch is all there. It writes them in place, so
 ## a full drive, or an end in the middle, leaves half of one behind.
 
-## "#RZIPv", its version and "#": a packed state, which is the usual kind.
-const PACKED := "235a5249"
 const HEAD := 20
 ## In front of the parts of one that is not packed.
 const PLAIN := "RASTATE"

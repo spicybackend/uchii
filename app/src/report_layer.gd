@@ -76,7 +76,7 @@ func refresh() -> void:
 	left.add_theme_constant_override("separation", 12)
 	both.add_child(left)
 	left.add_child(Look.label("Report a problem", 28, 900))
-	left.add_child(_words("This is all it says. Names of games, files and people are left out.", 18))
+	left.add_child(AccountsLayer._words("This is all it says. Names of games, files and people are left out.", 18))
 	var card := PanelContainer.new()
 	var b := Look.box(Look.c.panel, 24)
 	b.set_content_margin_all(18)
@@ -87,7 +87,7 @@ func refresh() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	card.add_child(_scroll)
-	var text := _words(_text, 15)
+	var text := AccountsLayer._words(_text, 15)
 	text.add_theme_color_override("font_color", Look.c.text)
 	text.size_flags_horizontal = SIZE_EXPAND_FILL
 	_scroll.add_child(text)
@@ -104,19 +104,12 @@ func refresh() -> void:
 		send.size_flags_horizontal = SIZE_SHRINK_CENTER
 		on_tap(send, press.bind("accept"))
 		right.add_child(send)
-		right.add_child(_middle(_words("It could not be sent. Are you online?" if _state == "failed" else "It goes to Uchii's maker only. No account needed.", 16)))
+		right.add_child(_middle(AccountsLayer._words("It could not be sent. Are you online?" if _state == "failed" else "It goes to Uchii's maker only. No account needed.", 16)))
 	if _link.url != "":
-		right.add_child(_middle(_words("Or scan this with your phone, to say more on GitHub.", 16)))
+		right.add_child(_middle(AccountsLayer._words("Or scan this with your phone, to say more on GitHub.", 16)))
 		right.add_child(AccountsLayer.CodePicture.new(QrCode.make(_link.url)))
 
 
 func _middle(l: Label) -> Label:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
-
-
-func _words(text: String, points: int) -> Label:
-	var l := Look.label(text, points, 700, Look.c.muted)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = 300
 	return l

@@ -215,7 +215,7 @@ func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: Stri
 		var got := await _stage(job, there)
 		if got[0] != "ok":
 			return got[0]
-		if not await on_worker(SaveShelf.keep.bind(job.game.system, SaveUnit.stem(job.game.path), got[1], got[2], _by(there), there.at)):
+		if not await on_worker(SaveShelf.keep.bind(job.game.system, SaveUnit.stem(job.game.path), got[1], got[2], SaveStanding.by(there), there.at)):
 			return "full"
 		var pinned := await hear(api.pin.bind(there.id))
 		if pinned[0] != "ok":
@@ -239,7 +239,7 @@ func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: Stri
 
 
 func _ask_about(note: Dictionary, there: SaveSnap, job: Job) -> void:
-	note.ask = {"id": there.id, "by": _by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": job.here.at, "why": "card" if is_other_card(note, job.here.card_file) else "form" if has_odd_place(there, job) else ""}
+	note.ask = {"id": there.id, "by": SaveStanding.by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": job.here.at, "why": "card" if is_other_card(note, job.here.card_file) else "form" if has_odd_place(there, job) else ""}
 
 
 ## Both sides are the same now.
@@ -431,12 +431,12 @@ func _fetch(job: Job, c: SaveChannel, there: SaveSnap) -> String:
 		job.is_other_form = job.note.channel != c.id or job.note.id != there.id
 		_agree(job, c.id, there.id, [job.here.save, job.here.state])
 		return "same"
-	says.emit("Getting your save from %s" % _by(there))
+	says.emit("Getting your save from %s" % SaveStanding.by(there))
 	var got := await _stage(job, there)
 	if got[0] != "ok":
 		return got[0]
 	job.is_other_form = has_odd_place(there, job)
-	return await put(job, got[1], got[2], {"channel": c.id, "id": there.id, "by": _by(there)})
+	return await put(job, got[1], got[2], {"channel": c.id, "id": there.id, "by": SaveStanding.by(there)})
 
 
 ## From here on it is done to the end. `from` says whose it is, or is empty for
@@ -494,14 +494,6 @@ func pin(job: Job) -> void:
 		if got[0] in ["ok", "gone"]:
 			job.note.pins.erase(id)
 			notes.keep(job.id, job.note)
-
-
-## The name of a device, for the player. All that nobody named are "Uchii".
-func _by(s: SaveSnap) -> String:
-	if s.device != "" and s.device == Accounts.read("romm", "device_id"):
-		return "this device"
-	var name_ := s.by.trim_prefix("Uchii on ").left(24)
-	return name_ if name_ not in ["", "Uchii"] else "another device"
 
 
 # ---- waiting for something
