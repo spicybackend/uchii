@@ -513,8 +513,40 @@ func player() -> void:
 	t.eq(g.minutes, 10, "sleep is not play time in an emulated game")
 	p._played = PlayClock.new()
 	await _left_before_fetched(p, fresh)
+	_held_settings(p)
 	p.library.free()
 	p.free()
+
+
+## What tells RetroArch the folders of this game cannot be written.
+func _held_settings(p: RomPlayer) -> void:
+	if WindowsEmulators.is_here():
+		return
+	var was: Dictionary = Prefs.read("emulators/settings")
+	Prefs.write("emulators/settings", {"retroarch": "ours"})
+	var dir := ProjectSettings.globalize_path("user://emulators/retroarch")
+	p.library.installed = {"retroarch": {"kind": "native", "at": "/bin/true"}}
+	p.game = g
+	p._choice = WITH
+	p._stopping = false
+	p._launch()
+	var first := p.is_running()
+	p._watch.stop()
+	p._pid = 0
+	p._forget_display()
+	p._forget_pause()
+	var why := []
+	p.failed.connect(func(text: String) -> void: why.append(text))
+	FileAccess.set_unix_permissions(dir, 0b101101101)
+	p._launch()
+	FileAccess.set_unix_permissions(dir, 0b111101101)
+	t.eq([first, p.is_running(), why], [true, false, [RetroArchSetup.STUCK]], "without its settings a game does not start with the folders of the last one")
+	p._watch.stop()
+	p._pid = 0
+	p._forget_display()
+	p._forget_pause()
+	_forget()
+	Prefs.write("emulators/settings", was)
 
 
 ## RetroArch left a state that Uchii has not seen yet, and a server has a newer

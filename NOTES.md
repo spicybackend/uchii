@@ -213,7 +213,7 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 - **Cores** come from libretro's buildbot at the first start of a game. Its CRC32 finds damage, not tampering. `RommRequest` fetches them, so going back never waits for a silent server. It follows no redirect, and libretro's server sent none on 1 January 2027.
 - **Borders** (`borders.gd`, `border_drawing.gd`): a RetroArch overlay, made as one picture for the exact screen, with the game's place as a custom viewport.
   - `video_viewport_bias_x/y` have to be 0, or RetroArch 1.22 moves the viewport.
-  - RetroArch writes everything from `--appendconfig` into its own settings when it ends. So the values before the first border are kept in `before_border.cfg` and set again at the first start without one.
+  - RetroArch writes everything from `--appendconfig` into its own settings when it ends. So without `game.cfg` it would use the save folders of the last game, and a game does not start when that file cannot be written. And the values before the first border are kept in `before_border.cfg` and set again at the first start without one.
   - The community's pictures come from one commit of libretro/overlay-borders. Its licence is MIT, but the pictures were added by its keeper, not their makers, and show brands. So they are fetched by the player and never shipped, nor shown in our own pictures.
   - Raise `Borders.VERSION` when a drawing changes: finished ones are kept.
 - **In the quick settings over an emulator** (`in_game.gd`): `ButtonMap` writes what is possible to `panel.json` just before it starts the panel, and the panel answers with a word.

@@ -49,6 +49,8 @@ class Start:
 	## The player wants games to stand still under the quick settings, see
 	## GamePause. Afterwards: whether this one can.
 	var pauses := false
+	## Filled in here: why the game must not start now, for the player, or "".
+	var problem := ""
 
 
 const SYSTEMS := {"ppsspp": ["psp"], "pcsx2": ["ps2"], "dolphin": ["gc", "wii"], "azahar": ["n3ds"], "cemu": ["wiiu"], "melonds": ["nds"]}
@@ -64,6 +66,9 @@ static func arguments(id: String, s: Start) -> PackedStringArray:
 	s.live = DisplayKeys.set_up(id, s.dir)
 	s.pauses = PauseKeys.set_up(id, s.dir, s.pauses)
 	out = DisplayFiles.after(id, s, out, wants)
+	if id == "retroarch" and not FileAccess.file_exists(s.dir + "/game.cfg"):
+		# That wrote in it too, and on Windows a file can be gone then.
+		s.problem = RetroArchSetup.STUCK
 	Pcsx2Pads.spread(pads)
 	return out
 
