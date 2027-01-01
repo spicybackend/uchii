@@ -361,6 +361,8 @@ func no_note() -> void:
 
 func page() -> void:
 	await t.process_frame
+	# Not the controllers of the computer this runs on.
+	PadWatch.list = "res://tests/no_controllers"
 	t.root.size = Vector2i(1280, 800)
 	OS.set_environment("GAMESCOPE_WAYLAND_DISPLAY", "x")
 	OS.set_environment("SteamGamepadUI", "1")
@@ -482,6 +484,7 @@ func page() -> void:
 			t.eq(outside(p), [], "a PC at %d, %s: every word fits" % [wide, use])
 			t.eq(cut(p), [], "a PC at %d, %s: no name is cut short" % [wide, use])
 	t.eq([p._picker._ids()[0], p._rows()[0][3]], [PanelHold.BOTH, "Hold Xbox button, not connected"], "every controller, and the one with a choice of its own")
+	PadWatch.list = PadWatch.LIST
 	p.free()
 	ControlsReset.run(CHOICES)
 	UchiiButton.backs = []

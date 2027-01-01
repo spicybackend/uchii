@@ -37,6 +37,8 @@ wait $t
 kill $c
 """
 
+## Where the kernel says what is connected. Tests have one of their own.
+static var list := LIST
 ## Set by ButtonMap: a handheld with known controls.
 var has_own := func() -> bool: return false
 ## Called with BOTH, GUIDE or a button of its own, as UchiiButton has them,
@@ -81,7 +83,7 @@ func listen(on: bool) -> void:
 
 ## All that are there now, without those that are the handheld itself.
 static func connected(with_own: bool) -> Array:
-	return pads(text_of(LIST), with_own).filter(func(p: Dictionary) -> bool: return not p.own and not p.copy)
+	return pads(text_of(list), with_own).filter(func(p: Dictionary) -> bool: return not p.own and not p.copy)
 
 
 ## The controllers in `text`, which is what LIST says: `[{ node, name, own,
@@ -164,7 +166,7 @@ func _look() -> void:
 			return true
 		t.wait_to_finish()
 		return false)
-	var all := pads(text_of(LIST), has_own.call()).filter(wants)
+	var all := pads(text_of(list), has_own.call()).filter(wants)
 	# One that may not be read ends at once. It is tried again only when it was
 	# away, or a new one got its place.
 	for node: String in _open.keys():
