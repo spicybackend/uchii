@@ -53,6 +53,7 @@ func run() -> void:
 	await not_ours()
 	await words()
 	await forms()
+	await never_lost()
 	s.free()
 	roms.free()
 	l.forget()
@@ -655,6 +656,186 @@ func not_ours() -> void:
 	s.server_changed()
 	t.eq(s.notes.of(SaveNotes.id_of(g)).id, 0, "another one does not")
 	_use(mine)
+
+
+# ---- what must never get lost, also run by the checks for a PlayStation 2
+
+
+const ID_RA := "ra:snes9x"
+
+
+func never_lost() -> void:
+	await oldest_again()
+	await states_later()
+	await no_room_for_a_note()
+	await states_off()
+	await held_files()
+	Prefs.write(RommSaves.STATES, true)
+
+
+func _choice() -> String:
+	return ID_RA
+
+
+## A game is played up to this save and closed at this place.
+func _leaves(save: String, place: String) -> void:
+	_play(save, place)
+
+
+func _is_all_here(save: String, place: String) -> bool:
+	return _is_here(save, place)
+
+
+## `[files, state]` as SaveShelf wants them.
+func _made(save: String, place: String) -> Array:
+	var file := OS.get_user_data_dir() + "/test-saves/made.state"
+	SafeFile.write(file, Rules.bytes(place))
+	return [{"srm": Rules.bytes(save)}, {"file": file, "slot": 0, "choice": _choice(), "md5": FileAccess.get_md5(file), "disc": ""}]
+
+
+func _mark_of(save: String) -> String:
+	return SaveUnit.mark(_made(save, "x")[0])
+
+
+func _bring(e: Dictionary) -> Array:
+	var how := []
+	s.bring_back(g, e, func(h: String) -> void: how.append(h))
+	await _until(func() -> bool: return not how.is_empty() and not s._busy, "going back is over")
+	return how
+
+
+## With as many earlier saves as are kept.
+func oldest_again() -> void:
+	await _anew()
+	Prefs.write(RommSaves.STATES, true)
+	var stem := SaveUnit.stem(g.path)
+	for i in SaveShelf.MOST:
+		var m := _made("earlier %d" % i, "place %d" % i)
+		SaveShelf.keep(g.system, stem, m[0], m[1], "", 100 + i)
+	_leaves("now", "place now")
+	var oldest: Dictionary = s.earlier(g)[-1]
+	t.eq([s.earlier(g).size(), oldest.save], [SaveShelf.MOST, _mark_of("earlier 0")], g.system + ": the list is full")
+	t.eq([await _bring(oldest), _is_all_here("earlier 0", "place 0")], [["ok"], true], g.system + ": the oldest earlier save comes back, with its place")
+	t.eq([s.earlier(g)[0].save, DirAccess.dir_exists_absolute(oldest.dir)], [_mark_of("now"), true], g.system + ": what was here is kept, and the one picked is not gone")
+	t.eq([await _bring(s.earlier(g)[-1]), _is_all_here("earlier 0", "place 0")], [["ok"], true], g.system + ": the same one once more")
+	_leaves("later", "place later")
+	oldest = s.earlier(g)[-1]
+	await _bring(s.earlier(g)[0])
+	t.eq([s.earlier(g).size(), s.earlier(g).any(func(e: Dictionary) -> bool: return e.n == oldest.n)], [SaveShelf.MOST, false], g.system + ": after that there are as many as before")
+
+
+## The server got a place from another device while nobody looked at those here.
+func states_later() -> void:
+	for pick: String in ["here", "there"]:
+		await _anew()
+		Prefs.write(RommSaves.STATES, false)
+		await _other_plays("base", "their place")
+		await _begin()
+		t.eq(s.notes.of(SaveNotes.id_of(g)).id > 0, true, g.system + ": the save is known here, its place is not")
+		_leaves("mine", "my place")
+		Prefs.write(RommSaves.STATES, true)
+		await _close()
+		var all := await _saves()
+		t.eq([all.snapshots.size(), all.snapshots[-1].kind, all.channels[0].current.id, s.choices().size()], [2, "branch", all.snapshots[0].id, 1], g.system + ": ours goes beside the one with a place we did not know, and the player is asked")
+		await _anew()
+		Prefs.write(RommSaves.STATES, false)
+		await _other_plays("base", "their place")
+		await _begin()
+		_leaves("mine", "my place")
+		Prefs.write(RommSaves.STATES, true)
+		t.eq([await _begin(), s.choices().size()], [false, 1], g.system + ": asked before a start as well")
+		s.answer_with(SaveNotes.id_of(g), pick)
+		await _begin()
+		t.eq([_is_all_here("mine", "my place") if pick == "here" else _is_all_here("base", "their place"), s.choices().size()], [true, 0], g.system + ": the answer gives that one: " + pick)
+
+
+## The save would fit on the drive, the note about it does not.
+func no_room_for_a_note() -> void:
+	await _anew()
+	Prefs.write(RommSaves.STATES, true)
+	_leaves("one", "place one")
+	await _close()
+	await _other_plays("two", "place two")
+	var was: int = s.notes.of(SaveNotes.id_of(g)).id
+	var block := ProjectSettings.globalize_path(SaveNotes.FILE + SafeFile.PART)
+	SafeFile.failed = Callable()
+	DirAccess.make_dir_recursive_absolute(block)
+	t.eq([await _begin(), told, _is_all_here("one", "place one")], [true, [["refused", "full"]], true], g.system + ": without room for the note nothing changes")
+	t.eq(s.notes.of(SaveNotes.id_of(g)).placing, {}, g.system + ": and nothing is getting its place any more")
+	t.wipe(block)
+	s.notes.save()
+	s.free()
+	s = _new_saves()
+	await _until(func() -> bool: return not s._busy, "Uchii starts again")
+	t.eq([s.notes.of(SaveNotes.id_of(g)).id, s.choices().size()], [was, 0], g.system + ": the next start does not take it for done")
+	t.eq([await _begin(), _is_all_here("two", "place two")], [true, true], g.system + ": so the newer one still comes")
+	# The other way round: it is in its place, but the note still says it is not.
+	await _anew()
+	_leaves("one", "place one")
+	await _close()
+	await _other_plays("two", "place two")
+	var noted := {}
+	var job := s._trip.job_for(g, SaveIndex.new(l).twin(g), _choice())
+	job.here = SaveUnit.read(g.system, g.path, g.key(), _choice(), true)
+	var m := _made("two", "place two")
+	var p := SavePlace.prepare({"system": g.system, "path": g.path, "key": g.key(), "choice": _choice(), "states": true, "here": [job.here.save, job.here.state], "files": m[0], "state": m[1]})
+	t.eq(p[0], "ok", g.system + ": another save gets its place")
+	noted = JSON.parse_string(JSON.stringify(p[1]))
+	t.eq(SavePlace.finish(noted).size(), 2, g.system + ": once")
+	_leaves("three", "")
+	t.eq([SavePlace.finish(noted), SaveUnit.read(g.system, g.path, g.key(), _choice(), true).state], [[], ""], g.system + ": a save from after that is not taken for it, nor does its place belong to that")
+
+
+## States do not go to the server, but what is here is copied with its place.
+func states_off() -> void:
+	await _anew()
+	Prefs.write(RommSaves.STATES, false)
+	_leaves("one", "place one")
+	var state := SaveUnit.read(g.system, g.path, g.key(), _choice(), true).state_md5
+	await _close()
+	t.eq([state != "", s.notes.of(SaveNotes.id_of(g)).was[1]], [true, ""], g.system + ": the place stays here")
+	await _other_plays("two")
+	t.eq([await _begin(), _mark_here() == _mark_of("two")], [true, true], g.system + ": without states a newer save comes all the same")
+	var e: Dictionary = s.earlier(g)[0]
+	t.eq([e.save, e.state, FileAccess.get_md5(e.dir + "/state") if FileAccess.file_exists(e.dir + "/state") else ""], [_mark_of("one"), state, state], g.system + ": the save from before is kept with its place")
+	t.eq([await _bring(e), _is_all_here("one", "place one")], [["ok"], true], g.system + ": and comes back with it")
+
+
+## On Windows a scanner can hold the new file while the old one is gone already.
+func held_files() -> void:
+	var was := SafeFile.in_two_steps
+	for goes_on: bool in [false, true]:
+		await _anew()
+		Prefs.write(RommSaves.STATES, true)
+		_leaves("one", "place one")
+		await _close()
+		await _other_plays("two", "place two")
+		SafeFile.in_two_steps = true
+		SafeFile.stand_in = func(from: String, to: String) -> Error:
+			if not from.ends_with(SavePlace.PART):
+				return DirAccess.rename_absolute(from, to)
+			DirAccess.remove_absolute(to)
+			return FAILED
+		await _begin()
+		var p: Dictionary = s.notes.of(SaveNotes.id_of(g)).placing
+		t.eq([p.has("then"), p.get("moves", []).any(func(m: Array) -> bool: return m[0] != "" and FileAccess.file_exists(m[0])), s.waiting()], [true, true, 1], g.system + ": what could not get its place is kept, and so is the note")
+		await _begin()
+		t.eq(s.notes.of(SaveNotes.id_of(g)).placing.is_empty(), false, g.system + ": also when it fails once more")
+		SafeFile.stand_in = Callable()
+		SafeFile.in_two_steps = was
+		if goes_on:
+			_leaves("three", "place three")
+			await _begin()
+			t.eq([_is_all_here("three", "place three"), s.notes.of(SaveNotes.id_of(g)).placing], [true, {}], g.system + ": a player who went on meanwhile keeps that")
+			continue
+		s.free()
+		s = _new_saves()
+		await _until(func() -> bool: return not s._busy, "Uchii starts again")
+		t.eq([_is_all_here("two", "place two"), s.notes.of(SaveNotes.id_of(g)).placing, s.waiting()], [true, {}, 0], g.system + ": the next start finishes it")
+
+
+func _mark_here() -> String:
+	return SaveUnit.read(g.system, g.path, g.key(), _choice(), false).save
 
 
 # ---- what the player reads

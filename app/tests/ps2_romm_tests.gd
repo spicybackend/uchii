@@ -38,6 +38,9 @@ func run() -> void:
 	await in_use()
 	await second_disc()
 	await places()
+	await never_lost()
+	await card_full()
+	await card_gone()
 	s.free()
 	roms.free()
 	l.forget()
@@ -254,11 +257,19 @@ func second_disc() -> void:
 
 
 const DISC := "SLES-00001 (0123ABCD)"
+var _states := {}
 const ABOUT := " (pcsx2 9a590000 SLES-00001 0123ABCD)"
 
 
 ## As PCSX2 packs one. `text` tells them apart.
 func _state(text: String, form := 0x9a590000) -> PackedByteArray:
+	# A zip says when it was made, so the same one again would be another.
+	if not _states.has([text, form]):
+		_states[[text, form]] = _pack_state(text, form)
+	return _states[[text, form]]
+
+
+func _pack_state(text: String, form: int) -> PackedByteArray:
 	var file := OS.get_user_data_dir() + "/test-saves/made.zip"
 	var z := ZIPPacker.new()
 	z.open(file)
@@ -369,3 +380,58 @@ func places() -> void:
 	_plays_to("eight", "not sent")
 	await _close()
 	t.eq(SaveSnap.from(await _current()).state_for("pcsx2"), [], "without Save states too only the save goes")
+
+
+# ---- what must never get lost, see the checks this builds on
+
+
+func _choice() -> String:
+	return "pcsx2"
+
+
+func _leaves(save: String, place: String) -> void:
+	if place == "":
+		_play(save)
+	else:
+		_plays_to(save, place)
+
+
+func _is_all_here(save: String, place: String) -> bool:
+	return _is_here(save) and _starts_at() == _state(place)
+
+
+func _made(save: String, place: String) -> Array:
+	var file := OS.get_user_data_dir() + "/test-saves/made.state"
+	SafeFile.write(file, _state(place))
+	return [{SaveUnit.PACK: M.one(save)}, {"file": file, "slot": InGame.CLOSED, "choice": "pcsx2", "md5": FileAccess.get_md5(file), "disc": DISC}]
+
+
+func _other_plays(save: String, state := "", _core := "", _more := {}) -> void:
+	_says()
+	await _sends(M.one(save), "", _state(state) if state != "" else PackedByteArray(), ABOUT if state != "" else "")
+
+
+## The card has no room for the oldest earlier save.
+func card_full() -> void:
+	await _anew()
+	var stem := SaveUnit.stem(g.path)
+	for i in SaveShelf.MOST:
+		SaveShelf.keep("ps2", stem, {SaveUnit.PACK: M.one("earlier %d" % i if i > 0 else "y".repeat(500000))}, {}, "", i)
+	SafeFile.write(_card(), M.card({M.B: M.pack({M.FOLDER_B: {"data": "x".repeat(7700 * 1024)}}), M.A: M.one("now")}))
+	var oldest: Dictionary = s.earlier(g)[-1]
+	t.eq([await _bring(oldest), _mark() == Ps2Pack.mark(M.one("now")), SaveShelf.files_of(oldest).is_empty()], [["card_full"], true, false], "no room on the card for the oldest earlier save: it is not lost over that")
+
+
+## Windows took the old card away, and then the new one could not be moved.
+func card_gone() -> void:
+	await _anew()
+	_leaves("one", "place one")
+	var here := SaveUnit.read("ps2", g.path, g.key(), "pcsx2", true)
+	var m := _made("two", "place two")
+	var p: Dictionary = SavePlace.prepare({"system": "ps2", "path": g.path, "key": g.key(), "choice": "pcsx2", "states": true, "here": [here.save, here.state], "files": m[0], "state": m[1]})[1]
+	DirAccess.remove_absolute(_card())
+	emulator_runs = true
+	t.eq([SavePlace.finish(p), p.has("then"), FileAccess.file_exists(_card() + SavePlace.PART)], [[], true, true], "the new card is the only one, so it waits")
+	emulator_runs = false
+	p = JSON.parse_string(JSON.stringify(p))
+	t.eq([SavePlace.finish(p).size(), _is_all_here("two", "place two")], [2, true], "and gets its place later, with the other game on it")
