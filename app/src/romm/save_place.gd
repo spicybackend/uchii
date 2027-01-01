@@ -14,8 +14,10 @@ const PART := ".coming"
 ## "ok", "inuse" when somebody is writing here, or "full".
 static func prepare(to: Dictionary) -> Array:
 	var stem := SaveUnit.stem(to.path)
-	var now := SaveUnit.read(to.system, to.path, to.key, to.choice, to.states)
-	if [now.save, now.state] != to.here or now.why != "":
+	# The state is copied also when it does not go to the server: it will not fit
+	# the other save.
+	var now := SaveUnit.read(to.system, to.path, to.key, to.choice, true)
+	if [now.save, now.state if to.states else ""] != to.here or now.why != "":
 		return ["inuse", {}]
 	var g := SaveUnit._game(to.system, to.path, to.key)
 	if not SaveShelf.keep(to.system, stem, now.files, state_of(now, to.choice), "", now.at, to.get("spare", "")):
