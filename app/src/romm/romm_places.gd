@@ -34,7 +34,18 @@ static func choices() -> Array[String]:
 
 
 ## The folder of `system` in `root`, whatever it is called there, with every
-## link followed. "" when there is none and none can be made.
+## link followed. "" when there is none.
+static func find_system(root: String, system: String) -> String:
+	if not DirAccess.dir_exists_absolute(root):
+		return ""
+	if RomSystems.by_folder(root.get_file()) == system:
+		return RomPlaces.real(root)
+	var all := Array(DirAccess.get_directories_at(root)).filter(func(name_: String) -> bool: return RomSystems.by_folder(name_) == system)
+	all.sort()
+	return "" if all.is_empty() else RomPlaces.real(root.path_join(system if system in all else all[0]))
+
+
+## The same, but makes it when there is none. "" when that cannot be.
 static func system_folder(root: String, system: String) -> String:
 	if not DirAccess.dir_exists_absolute(root):
 		if root != usual() or DirAccess.make_dir_recursive_absolute(root) != OK:
@@ -42,14 +53,10 @@ static func system_folder(root: String, system: String) -> String:
 		if root not in RomPlaces.games():
 			# The player took it off the list once. Now there are games in it.
 			RomPlaces.add("roms", root)
-	if RomSystems.by_folder(root.get_file()) == system:
-		return RomPlaces.real(root)
-	var all := Array(DirAccess.get_directories_at(root)).filter(func(name_: String) -> bool: return RomSystems.by_folder(name_) == system)
-	all.sort()
-	var name_: String = system if system in all or all.is_empty() else all[0]
-	if all.is_empty() and DirAccess.make_dir_absolute(root.path_join(name_)) != OK:
-		return ""
-	return RomPlaces.real(root.path_join(name_))
+	var there := find_system(root, system)
+	if there == "" and DirAccess.make_dir_absolute(root.path_join(system)) == OK:
+		there = RomPlaces.real(root.path_join(system))
+	return there
 
 
 ## Where the parts of a game are until all of them are here: beside the place
