@@ -596,8 +596,12 @@ func bring_back(g: Game, e: Dictionary, done: Callable) -> void:
 	j.here = await SaveTrip.on_worker(SaveUnit.read.bind(g.system, g.path, g.key(), j.choice, true))
 	var files: Dictionary = await SaveTrip.on_worker(SaveShelf.files_of.bind(e))
 	var how := j.here.why if j.here.why != "" else "broken"
-	if j.here.why == "" and not (files.is_empty() and e.save != ""):
-		how = await _trip.put(j, files, {"file": e.dir + "/state", "md5": e.state, "disc": e.disc} if e.state != "" and e.choice == j.choice else {}, {}, e.dir)
+	var state_ := {"file": e.dir + "/state", "md5": e.state, "disc": e.disc} if e.state != "" and e.choice == j.choice else {}
+	if j.here.why == "" and e.save == "" and state_.is_empty():
+		# Then there is nothing to put back, only the one here would go.
+		how = "other_core"
+	elif j.here.why == "" and not (files.is_empty() and e.save != ""):
+		how = await _trip.put(j, files, state_, {}, e.dir)
 	_busy = false
 	changed.emit()
 	done.call("ok" if how == "fetched" else how)
