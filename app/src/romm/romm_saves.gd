@@ -277,8 +277,8 @@ func before(g: Game, choice: String) -> bool:
 	if how == "fetched":
 		_fresh = id
 		went.emit("fetched", g.plain_title(), job.note.get("by", ""))
-		if job.is_other_form:
-			refused.emit(g.plain_title(), "other_form")
+	if job.is_other_form and how in ["fetched", "same"]:
+		refused.emit(g.plain_title(), "other_form")
 	changed.emit()
 	return how != "ask" or turn != _trip.turn
 
@@ -469,6 +469,8 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 			refused.emit(g.plain_title(), how)
 		if job.is_cut and how in ["sent", "ask"]:
 			refused.emit(g.plain_title(), "large_state")
+		if job.is_other_form and how in ["fetched", "same"]:
+			refused.emit(g.plain_title(), "other_form")
 		if count.has(how):
 			count[how] += 1
 		if how not in TROUBLE and turn == _trip.turn:

@@ -26,11 +26,17 @@ const WHY := {
 	"card": "Its memory card has saves of other games too, so it stays on this device.",
 	"large": "Its save is larger than your server takes, so it stays on this device.",
 	"large_state": "Its save state is larger than your server takes, so that stays here. The save of the game itself was sent.",
-	"other_form": "The place where you closed it is from a newer or much older PCSX2 than the one here, which cannot go on there. Update PCSX2 on both devices.",
+	"other_form": "The place where you closed it last is from a newer or much older PCSX2 than the one here, which cannot go on there. It stays on your server. Update PCSX2 on both devices.",
 	"damaged": "What your server has for it does not arrive whole, so the save here was left alone.",
 	"denied": "Your server did not take its save. Uchii tries again later.",
 	"full": "There is no room for a copy of the save here, so it was left alone. Make some room on this device.",
 	"hardcore": "Your server has a save from RetroAchievements hardcore mode for it. Uchii does not put another one in its place.",
+}
+
+## Why there are two saves, see SaveTrip._ask_about.
+const TWO := {
+	"": "You played on both.",
+	"form": "You played on both. The place on your server is from another version of PCSX2, so only its save can be used here.",
 }
 
 var _saves: RommSaves
@@ -158,7 +164,11 @@ func ask(g: Game, then: Callable, starts := false) -> void:
 	_menu.call("Which save of %s?" % g.plain_title(), func() -> Array: return choices(about, starts), func(pick: String) -> void:
 		_close.call()
 		then.call(id, pick)
-	, false, "You played on both. The save you do not choose is kept too: here under Earlier saves, and on your server.")
+	, false, two(about) + " The save you do not choose is kept too: here under Earlier saves, and on your server.")
+
+
+static func two(about: Dictionary) -> String:
+	return TWO.get(about.get("why", ""), TWO[""])
 
 
 static func choices(about: Dictionary, starts := false) -> Array:

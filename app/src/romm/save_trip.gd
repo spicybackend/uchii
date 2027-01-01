@@ -41,7 +41,8 @@ class Job:
 	var here: SaveUnit.Here
 	## Its state was too large and stays here.
 	var is_cut := false
-	## The state there is from another version of PCSX2, so only the save came.
+	## The state there is from another version of PCSX2, so at most the save came.
+	## Only told once.
 	var is_other_form := false
 
 
@@ -125,14 +126,7 @@ func settle(job: Job, mode: String, answer: String) -> String:
 		# Ours had arrived, only its answer had not.
 		_agree(job, c.id, there.id, note.tried)
 	var here := [job.here.save, job.here.state]
-	# Another channel, or states that were not looked at before: as if it was
-	# the first time.
-	var was: Array = note.was if c == null or note.channel == c.id else []
-	if job.states and not note.states and there and there_is[1] != "":
-		was = []
-	elif not was.is_empty() and not (job.states and note.states):
-		was = [was[0], ""]
-	match SaveJudge.judge(here, was, there_is, there != null and there.id != note.id):
+	match judge(note, here, c, there_is, job):
 		SaveJudge.NOTHING:
 			note.waits = false
 			note.ask = {}
@@ -157,11 +151,31 @@ func settle(job: Job, mode: String, answer: String) -> String:
 	return await _both(job, c, there, mode, answer)
 
 
+## What to do, by the rules of SaveJudge. `there_is`: see `marks`.
+static func judge(note: Dictionary, here: Array, c: SaveChannel, there_is: Array, job: Job) -> int:
+	var there := c.now if c else null
+	# Another channel, or states that were not looked at before: as if it was
+	# the first time.
+	var was: Array = note.was if c == null or note.channel == c.id else []
+	if job.states and not note.states and there and there_is[1] != "":
+		was = []
+	elif not was.is_empty() and not (job.states and note.states):
+		was = [was[0], ""]
+	var has_moved: bool = there != null and there.id != note.id
+	if there and has_odd_place(there, job) and SaveJudge.same(here[0], there_is[0]):
+		# We never had that place, so one from here must not go on top of it
+		# without a question, however often we look.
+		has_moved = has_moved or was.is_empty() or was[1] != there_is[1]
+	return SaveJudge.judge(here, was, there_is, has_moved)
+
+
 ## Both went on. Without an answer the one here goes beside the other, so that
 ## it is safe there too, and the player is asked later.
 func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: String) -> String:
 	var note := job.note
-	var before: int = note.id if note.channel == c.id else 0
+	# The one there is what we had last, only its state is new to us. With its
+	# number ours would take its place.
+	var before: int = note.id if note.channel == c.id and note.id != there.id else 0
 	var is_there: bool = not note.branch.is_empty() and [note.branch[1], note.branch[2]] == [job.here.save, job.here.state]
 	if answer == "here":
 		var got := await _stage(job, there)
@@ -173,7 +187,7 @@ func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: Stri
 		if pinned[0] != "ok":
 			return pinned[0]
 		return await _send(job, c, false, there, there.id)
-	_ask_about(note, there, job.here)
+	_ask_about(note, there, job)
 	if answer == "there":
 		if not is_there:
 			var how := await _send(job, c, false, null, before)
@@ -190,8 +204,8 @@ func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: Stri
 	return await _send(job, c, false, null, before)
 
 
-func _ask_about(note: Dictionary, there: SaveSnap, here: SaveUnit.Here) -> void:
-	note.ask = {"id": there.id, "by": _by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": here.at}
+func _ask_about(note: Dictionary, there: SaveSnap, job: Job) -> void:
+	note.ask = {"id": there.id, "by": _by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": job.here.at, "why": "form" if has_odd_place(there, job) else ""}
 
 
 ## Both sides are the same now.
@@ -206,9 +220,17 @@ static func know(there: SaveSnap, note: Dictionary, channel: String) -> void:
 		there.word = note.was[0]
 
 
+## `[save, state]` of what is there. A place that cannot be used here counts too,
+## or it would look as if the server had none, and ours would go on top of it.
 static func marks(s: SaveSnap, job: Job) -> Array:
 	var state_ := s.state_for(job.core) if job.states else []
+	if has_odd_place(s, job):
+		state_ = s.states[Pcsx2State.ID][SaveSnap.SLOT]
 	return [s.save() if s.save_id > 0 else "", state_[3] if not state_.is_empty() else ""]
+
+
+static func has_odd_place(s: SaveSnap, job: Job) -> bool:
+	return job.states and job.core == Pcsx2State.ID and s.has_other_form()
 
 
 ## `expected`: the snapshot ours was built on, 0 for none. If the server has
@@ -271,7 +293,7 @@ func _send(job: Job, c: SaveChannel, is_beside: bool, on: SaveSnap, expected: in
 				return "hardcore"
 			note.merge({"tried": [], "waits": false, "branch": [got[1][1].id] + what, "pins": note.pins + [got[1][1].id]}, true)
 			if got[1][0]:
-				_ask_about(note, got[1][0], job.here)
+				_ask_about(note, got[1][0], job)
 			notes.keep(job.id, note)
 			await pin(job)
 			return "ask"
@@ -369,11 +391,16 @@ static func _how(how: String) -> String:
 
 
 func _fetch(job: Job, c: SaveChannel, there: SaveSnap) -> String:
+	if has_odd_place(there, job) and SaveJudge.same(job.here.save, there.save()):
+		# Only its place is new, and that is of no use here.
+		job.is_other_form = job.note.channel != c.id or job.note.id != there.id
+		_agree(job, c.id, there.id, [job.here.save, job.here.state])
+		return "same"
 	says.emit("Getting your save from %s" % _by(there))
 	var got := await _stage(job, there)
 	if got[0] != "ok":
 		return got[0]
-	job.is_other_form = job.states and job.choice == Pcsx2State.ID and there.has_other_form()
+	job.is_other_form = has_odd_place(there, job)
 	return await put(job, got[1], got[2], {"channel": c.id, "id": there.id, "by": _by(there)})
 
 

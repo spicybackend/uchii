@@ -12,7 +12,7 @@ const FORMAT := 1
 ## and state here then. `tried` is what we sent without knowing yet whether it
 ## arrived. `branch` is `[number, save, state]` of ours that stands beside
 ## another. `waits`: something may have to be sent. `ask` is what the player
-## has to choose about, `{ id, by, at, now, here }`. `pins` are snapshots that
+## has to choose about, `{ id, by, ago, asked, here, why }`. `pins` are snapshots that
 ## have to be kept there. `placing`: see SavePlace. `states`: they were looked
 ## at too when `was` was noted.
 const EMPTY := {"name": "", "key": "", "choice": "", "channel": "", "id": 0, "was": [], "tried": [], "branch": [], "waits": false, "ask": {}, "pins": [], "placing": {}, "states": false}

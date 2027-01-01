@@ -294,7 +294,7 @@ If you connected your server before, Uchii asks you to do that once more, becaus
 - **After a game**, Uchii sends its save to your server and tells you when it is there. **Activity** has it too.
 - **Before a game**, it looks for a newer one for up to a few seconds. Press **B** to skip that.
 - **Without the server**, games start as always. What could not be sent waits, and goes within a minute after the server is back, while Uchii is open and no game runs. Uchii tells you that a save waits, and again when it was sent.
-- **Save states too** sends the state you saved last from the quick settings. With **Start at your last saved state** you go on right where you were. A state only fits the same core, so choose the same one on both devices under **Start with**. For PlayStation 2 it is the place where you closed the game, about 20 MB, and your own slots stay on this device. Keep PCSX2 at about the same version on both: if it does not fit, the game starts from its save.
+- **Save states too** sends the state you saved last from the quick settings. With **Start at your last saved state** you go on right where you were. A state only fits the same core, so choose the same one on both devices under **Start with**. For PlayStation 2 it is the place where you closed the game, about 20 MB, and your own slots stay on this device. Keep PCSX2 at about the same version on both: if the place does not fit, Uchii tells you, the game goes on from what is on this device, and the other place stays on your server.
 - **Send and fetch now** does all games at once. Use it before you leave home.
 
 ### See how your saves stand

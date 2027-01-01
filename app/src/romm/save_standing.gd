@@ -41,13 +41,8 @@ static func live(note: Dictionary, here: Array, channels: Array, system: String,
 	var n := note.duplicate(true)
 	if there and not n.tried.is_empty() and SaveJudge.are_same(n.tried, there_is):
 		n.merge({"channel": c.id, "id": there.id, "was": n.tried, "states": states}, true)
-	var was: Array = n.was if c == null or n.channel == c.id else []
-	if states and not n.states and there and there_is[1] != "":
-		was = []
-	elif not was.is_empty() and not (states and n.states):
-		was = [was[0], ""]
 	var how := NONE
-	match SaveJudge.judge(here, was, there_is, there != null and there.id != n.id):
+	match SaveTrip.judge(n, here, c, there_is, j):
 		SaveJudge.SAME: how = SAME
 		SaveJudge.NOTHING: how = SAME if there else HERE if here != ["", ""] else NONE
 		SaveJudge.SEND: how = WAITS if n.waits else NEWER_HERE if there else HERE

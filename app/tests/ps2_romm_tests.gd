@@ -38,6 +38,7 @@ func run() -> void:
 	await in_use()
 	await second_disc()
 	await places()
+	await other_version()
 	s.free()
 	roms.free()
 	l.forget()
@@ -319,12 +320,13 @@ func places() -> void:
 	t.eq([told, (await _current()).states.pcsx2.uchii.content_hash], [[["sent", ""], ["ended", "ok"]], _word(second_place)], "a new place alone is sent too")
 	# From the other device.
 	var slot := Pcsx2State.folder() + "/" + DISC + ".03.p2s"
-	SafeFile.write(slot, _state("my own"))
+	var own := _state("my own")
+	SafeFile.write(slot, own)
 	t.touch(slot, int(Time.get_unix_time_from_system()) - 500)
 	var theirs := _state("their place")
 	await _sends(M.one("two", 15), "", theirs, ABOUT)
 	t.eq([await _begin(), _is_here("two"), _starts_at() == theirs], [true, true, true], "both come back together, and the game goes on there")
-	t.eq(FileAccess.get_file_as_bytes(slot) == _state("my own") or FileAccess.get_size(slot) > 0, true, "the player's slots stay")
+	t.eq(FileAccess.get_file_as_bytes(slot) == own, true, "the player's slots stay")
 	t.eq(FileAccess.get_md5(KeptState.older(g)), SaveUnit.md5(second_place), "the place from before steps back")
 	t.eq(SaveShelf.all("ps2", SaveUnit.stem(g.path))[0].state, SaveUnit.md5(second_place), "and is among the earlier ones with its save")
 	await _close()
@@ -369,3 +371,68 @@ func places() -> void:
 	_plays_to("eight", "not sent")
 	await _close()
 	t.eq(SaveSnap.from(await _current()).state_for("pcsx2"), [], "without Save states too only the save goes")
+
+
+func _look() -> void:
+	told.clear()
+	s.look_at_all()
+	await _until(func() -> bool: return told.has(["ended", "ok"]) and not s._busy, "all are looked at")
+
+
+## How the list of saves would say it.
+func _stands() -> String:
+	var a := RommSavesApi.new()
+	t.root.add_child(a)
+	var c: Array = await _wait(a.channels.bind([SaveIndex.new(l).twin(g).files[0][0]]))
+	a.free()
+	var h := SaveUnit.read("ps2", g.path, g.key(), "pcsx2", true)
+	return SaveStanding.live(s.notes.of(SaveNotes.id_of(g)), [h.save, h.state], c[1], "ps2", "pcsx2", true)[0]
+
+
+## The other device has a PCSX2 whose places do not load here. It went on from
+## the same save and did not save in the game.
+func other_version() -> void:
+	const NEWER := " (pcsx2 9b000000 SLES-00001 0123ABCD)"
+	Prefs.write(RommSaves.STATES, true)
+	for pick: String in ["here", "there"]:
+		await _anew()
+		var old := _plays_to("one", "old place")
+		await _close()
+		await _look()
+		var theirs := _state("later place", 0x9b000000)
+		await _sends(M.one("one", 15), "", theirs, NEWER)
+		var id: int = (await _current()).id
+		t.eq([await _begin(), told, _starts_at() == old], [true, [["refused", "other_form"]], true], "a later place that does not load here: the player hears of it")
+		t.eq(await _begin() and told.is_empty(), true, "once")
+		await _look()
+		t.eq([told, int((await _current()).id) == id, await _stands()], [[["ended", "ok"]], true, SaveStanding.NEWER_THERE], "the old place from here never goes on top of it")
+		var on := _plays_to("", "gone on here")
+		await _ended()
+		var c := await _current()
+		t.eq([told, int(c.id) == id, s.choices().size(), s.choices()[0][2].why if s.choices() else ""], [[["ended", "ok"]], true, 1, "form"], "both went on from the same save: the player is asked")
+		var words := (await _saves()).snapshots.map(func(one: Dictionary) -> String: return one.states.get("pcsx2", {}).get("uchii", {}).get("content_hash", "")) as Array
+		t.eq([_word(theirs) in words, _word(on) in words], [true, true], "and both are safe there")
+		s.answer_with(SaveNotes.id_of(g), pick)
+		t.eq([await _begin(), s.choices().size(), (await _current()).states.pcsx2.uchii.content_hash, _starts_at() == on], [true, 0, _word(on if pick == "here" else theirs), true], "what was chosen counts there, and here nothing is lost: " + pick)
+		var kept: Array = (await _saves()).snapshots.filter(func(one: Dictionary) -> bool: return one.is_pinned or one.kind == "channel").map(func(one: Dictionary) -> String: return one.states.get("pcsx2", {}).get("uchii", {}).get("content_hash", ""))
+		t.eq([_word(theirs) in kept, _word(on) in kept], [true, true], "the other one is kept")
+	# Saved in the game after that was told: that is newer than both.
+	await _anew()
+	_says()
+	await _sends(M.one("two"), "", _state("later place", 0x9b000000), NEWER)
+	t.eq([await _begin(), told, _is_here_alone("two")], [true, [["fetched", "Legion Go"], ["refused", "other_form"]], true], "only the save comes")
+	_plays_to("three", "here")
+	await _close()
+	t.eq(told, [["sent", ""], ["ended", "ok"]], "and going on from that save is no question")
+	Prefs.write(RommSaves.STATES, false)
+
+
+func _is_here_alone(save: String) -> bool:
+	return _mark() == Ps2Pack.mark(M.one(save))
+
+
+## As `_close`, when other games are noted too: those are looked at first.
+func _ended() -> void:
+	told.clear()
+	s.closed(g)
+	await _until(func() -> bool: return told.has(["ended", "ok"]) and not s._busy, "a round ends")
