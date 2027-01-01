@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+## 0.8.0 - 2027-01-01
+
 ### Added
 
 - Any controller can open the quick settings over a game you started from Uchii: hold **View** and **Menu** for about half a second. In **Settings > Controls > Open quick settings over a game** you can choose the Xbox button instead, or both. A short press of it still belongs to Steam or Windows. Your handheld's own buttons and connected controllers each have a choice, and it works on a Linux desktop as well.
