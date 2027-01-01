@@ -169,6 +169,7 @@ If Uchii ends before the last step, the next start does it, with the same questi
 | Without the bytes for finding errors, kept as a folder, broken, with worn out places, or cut short while a console wrote it | Leaves it alone. Only a card that adds up in every detail is ever changed |
 | The save is on another card than last time, as the player chose one in PCSX2 | It can be years old, so it never counts as "changed here": if it is not the same, the player is asked. After another game it is passed over |
 | The game's folders are on both cards | Leaves both alone: nobody knows which one counts |
+| The player gave the game a card of its own, or turned a slot off for it, in PCSX2's settings for that game (`gamesettings`) | Stays out, and the list of saves says so. Settings there that name the same cards change nothing |
 | Two games here are the same disc | Neither goes: both would claim one save |
 | A second disc | Has a number of its own, and the game saves under that of the first. So the save goes with the first disc, also when it changed while the second ran. It is not fetched before the second disc starts |
 | Another region of the game | Has another number, and so another save |

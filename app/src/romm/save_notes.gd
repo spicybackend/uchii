@@ -16,7 +16,8 @@ const FORMAT := 1
 ## have to be kept there. `placing`: see SavePlace. `states`: they were looked
 ## at too when `was` was noted. `card`: the file of the memory card `was` was on, for
 ## a PlayStation 2; "" before version 0.8.1.
-const EMPTY := {"name": "", "key": "", "choice": "", "channel": "", "id": 0, "was": [], "tried": [], "branch": [], "waits": false, "ask": {}, "pins": [], "placing": {}, "states": false, "card": ""}
+## `why`: what kept it here the last time, see SaveUnit.Here.
+const EMPTY := {"name": "", "key": "", "choice": "", "channel": "", "id": 0, "was": [], "tried": [], "branch": [], "waits": false, "ask": {}, "pins": [], "placing": {}, "states": false, "card": "", "why": ""}
 
 ## The server all this is about.
 var server := ""

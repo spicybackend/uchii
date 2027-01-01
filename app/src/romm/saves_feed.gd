@@ -40,7 +40,7 @@ func _init(activity: Activity, trouble: Trouble, saves: RommSaves, menus: SavesM
 		if how == "ok":
 			activity.end("saves/back", "good", "Your earlier save is back", g.plain_title())
 		else:
-			activity.end("saves/back", "bad", "The save stays as it was", {"busy": "The game still runs. End it first.", "inuse": "The game still runs. End it first.", "full": "There is no room for a copy of the one you have."}.get(how, "The earlier one is damaged."))
+			activity.end("saves/back", "bad", "The save stays as it was", {"busy": "The game still runs. End it first.", "inuse": "The game still runs. End it first.", "full": "There is no room for a copy of the one you have."}.get(how, SavesMenus.WHY.get(how, "The earlier one is damaged.")))
 
 
 ## The pill has one line, and "sent" comes after the title.

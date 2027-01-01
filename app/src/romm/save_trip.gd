@@ -96,8 +96,10 @@ func settle(job: Job, mode: String, answer: String) -> String:
 	if job.game.system == "ps2":
 		await on_worker(Pcsx2State.look_for_form)
 	job.here = await on_worker(SaveUnit.read.bind(job.game.system, job.game.path, job.game.key(), job.choice, job.states))
-	if job.here.why != "":
-		return job.here.why
+	note.why = job.here.why
+	if note.why != "":
+		notes.keep(job.id, note)
+		return note.why
 	if job.game.system == "ps2" and await on_worker(Ps2Saves.is_running):
 		# What is on the card can change any moment.
 		note.waits = true

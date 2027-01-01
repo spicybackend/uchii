@@ -40,6 +40,7 @@ func run() -> void:
 	await places()
 	await other_version()
 	await another_card()
+	await card_of_its_own()
 	s.free()
 	roms.free()
 	l.forget()
@@ -492,3 +493,29 @@ func another_card() -> void:
 
 func _play_on(card: String, save: String, others := "other game") -> void:
 	SafeFile.write(Pcsx2State.cards() + "/" + card, M.card({M.B: M.other(others), M.A: M.one(save)}))
+
+
+func card_of_its_own() -> void:
+	await _anew()
+	_play("one")
+	await _close()
+	var menus := SavesMenus.new(s, Callable(), Callable(), Callable())
+	t.eq(menus.note(g), "Your server has it.", "its save is there")
+	t.put(Pcsx2State._data() + "/gamesettings/SLES-00001_0123ABCD.ini", "[MemoryCards]\nSlot1_Filename = Moon.ps2\n")
+	_play_on("Moon.ps2", "five")
+	await _close()
+	t.eq([told, s.waiting()], [[["refused", "own_card"], ["ended", "ok"]], 0], "a game that got a card of its own: the player hears that it stays here")
+	t.eq([menus.note(g), menus.row(g)[3]], [SavesMenus.WHY.own_card, ""], "and its menu does not say that the server has it")
+	await _sends(M.one("two"))
+	t.eq([await _begin(), _on_card("one")], [true, true], "nothing is put on a card it does not use")
+	told.clear()
+	SaveShelf.keep("ps2", SaveUnit.stem(g.path), {"psu": M.one("earlier")}, {}, "", 5)
+	s.bring_back(g, s.earlier(g)[0], func(how: String) -> void: told.append(how))
+	await _until(func() -> bool: return not told.is_empty(), "an earlier one is asked for")
+	t.eq(told, ["own_card"], "and the reason is the right one")
+	DirAccess.remove_absolute(Pcsx2State._data() + "/gamesettings/SLES-00001_0123ABCD.ini")
+	t.eq([await _begin(), _is_here("two"), menus.note(g)], [true, true, "Your server has it."], "without that card it goes on as before")
+
+
+func _on_card(save: String) -> bool:
+	return Ps2Image.read(FileAccess.get_file_as_bytes(_card())).take(M.A) == M.one(save)

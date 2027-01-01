@@ -25,7 +25,7 @@ func run() -> void:
 	full()
 	many_folders()
 	odd_cards()
-	for one: Callable in [discs, finding, kinds_of_cards, placing, disturbed, cut_short, kept_cards, units, shelf, somebody_runs]:
+	for one: Callable in [discs, finding, kinds_of_cards, own_cards, placing, disturbed, cut_short, kept_cards, units, shelf, somebody_runs]:
 		clean(t)
 		Ps2Saves.stand_in = func() -> bool: return false
 		SafeFile.write(g.path, M.disc(M.A))
@@ -238,6 +238,27 @@ func kinds_of_cards() -> void:
 	t.eq(Ps2Saves.in_use(), ["", Pcsx2State.cards() + "/Mine.ps2"], "the cards are those PCSX2 uses")
 	t.put(Pcsx2State._data() + "/inis/PCSX2.ini", "[MemoryCards]\nSlot1_Filename = ../../x.ps2\nSlot2_Filename = C:\\x.ps2\n")
 	t.eq(Ps2Saves.in_use(), ["", ""], "and never one somewhere else")
+
+
+## PCSX2 has settings for one game, which can name other cards.
+func own_cards() -> void:
+	SafeFile.write(_card(), M.card({M.A: M.one("before"), M.B: M.other()}))
+	SafeFile.write(_card(2), M.card({}))
+	SafeFile.write(Pcsx2State.cards() + "/Moon.ps2", M.card({M.A: M.one("its own")}))
+	var file := Pcsx2State._data() + "/gamesettings/SLES-00001_0123ABCD.ini"
+	for plain: String in ["[EmuCore/GS]\nupscale_multiplier = 2\n", "[MemoryCards]\nSlot1_Filename = Mcd001.ps2\nSlot2_Enable = true\n", "[MemoryCards]\nSlot1_Filename = Mcd002.ps2\nSlot2_Filename = Mcd001.ps2\n"]:
+		t.put(file, plain)
+		t.eq([_read().why, _read().save], ["", Ps2Pack.mark(M.one("before"))], "settings of one game that name no other card change nothing")
+	t.put(file, "[MemoryCards]\nSlot1_Filename = Moon.ps2\n")
+	t.eq([_read().why, _read().save, _read(second).why], ["own_card", Ps2Pack.mark(M.one("its own")), ""], "a game with a card of its own stays out, and that is the save it has")
+	t.eq(SavePlace.prepare(_to({"psu": M.one("two")}, [_read().save, ""]))[0], "inuse", "nothing is put on any card for it")
+	for off: String in ["Slot2_Enable = false", "Slot1_Filename = "]:
+		t.put(file, "[MemoryCards]\n%s\n" % off)
+		t.eq(_read().why, "own_card", "so does one with a slot turned off: " + off)
+	var found := SavesHere.read([g, second])
+	t.eq(found.here[g.key()].why, "own_card", "and the list knows why")
+	t.put(Pcsx2State._data() + "/inis/PCSX2.ini", "[MemoryCards]\nSlot1_Filename = \n")
+	t.eq(Ps2Saves.in_use(), ["", _card(2)], "a card that was taken out is not in use")
 
 
 func placing() -> void:

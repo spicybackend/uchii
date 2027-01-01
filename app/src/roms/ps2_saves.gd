@@ -20,6 +20,7 @@ const TWICE := "twice"
 const TWO_CARDS := "two_cards"
 const ODD := "odd_card"
 const LARGE := "large"
+const OWN := "own_card"
 
 ## Stands in for `is_running` in the tests.
 static var stand_in := Callable()
@@ -50,24 +51,37 @@ var cards: Array[Card] = []
 ## `{ path: number of the disc }`, and how many games here have each number.
 var _discs := {}
 var _owners := {}
+## See Pcsx2State.own_slots.
+var _own := {}
 
 
 ## Both cards, read once. Good for asking about many games.
 static func open() -> Ps2Saves:
 	var out := Ps2Saves.new()
 	out._owners = Ps2Disc.owners()
+	out._own = Pcsx2State.own_slots()
 	for serial: String in out._owners:
 		for path: String in out._owners[serial]:
 			out._discs[path] = serial
-	for path: String in in_use():
-		out.cards.append(_read(path) if path != "" else null)
+	out.cards = _read_all(in_use())
+	return out
+
+
+static func _read_all(paths: Array) -> Array[Card]:
+	var out: Array[Card] = []
+	for path: String in paths:
+		out.append(_read(path) if path != "" else null)
 	return out
 
 
 ## The files of slot 1 and 2, "" for one that is turned off or that lies
 ## somewhere we do not look.
 static func in_use() -> Array:
-	return Array(Pcsx2State._slots_in_use().split("|")).map(func(n: String) -> String:
+	return _files(Pcsx2State._slots_in_use())
+
+
+static func _files(slots: String) -> Array:
+	return Array(slots.split("|")).map(func(n: String) -> String:
 		return Pcsx2State.cards() + "/" + n if n != "" and n == n.get_file() and not n.contains("\\") and n not in [".", ".."] else "")
 
 
@@ -96,8 +110,11 @@ func find(path: String) -> Found:
 	if serial == "":
 		out.why = NO_DISC
 		return out
-	for i in cards.size():
-		var c := cards[i]
+	# With cards of its own it is only looked at, so that the player sees the
+	# save the game really has.
+	var its := _read_all(_files(_own[serial])) if _own.has(serial) else cards
+	for i in its.size():
+		var c := its[i]
 		if c == null or c.is_new:
 			continue
 		if c.is_folder:
@@ -123,6 +140,8 @@ func find(path: String) -> Found:
 		out.why = LARGE
 	if out.why == "" and _owners.get(serial, []).any(func(other: String) -> bool: return other != path):
 		out.why = TWICE
+	if _own.has(serial):
+		out.why = OWN
 	return out
 
 

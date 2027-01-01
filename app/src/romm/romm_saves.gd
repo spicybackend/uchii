@@ -36,9 +36,9 @@ const AGAIN := 60.0
 ## one game.
 const TROUBLE: Array[String] = ["offline", "unsafe", "moved", "gate", "busy", "refused", "rights", "old", "other", "broken"]
 ## What stops one game only, see SavesMenus.WHY.
-const ONE: Array[String] = ["large", "card", "hardcore", "damaged", "denied", "full", "disc", "twice", "two_cards", "odd_card", "card_full", "other_card"]
+const ONE: Array[String] = ["large", "card", "hardcore", "damaged", "denied", "full", "disc", "twice", "two_cards", "odd_card", "own_card", "card_full", "other_card"]
 ## Of those, what stays so until the player does something about it.
-const LASTS: Array[String] = ["large", "card", "hardcore", "disc", "twice", "two_cards", "odd_card"]
+const LASTS: Array[String] = ["large", "card", "hardcore", "disc", "twice", "two_cards", "odd_card", "own_card"]
 ## So many games are asked about at once.
 const MANY := 50
 
@@ -542,8 +542,8 @@ func bring_back(g: Game, e: Dictionary, done: Callable) -> void:
 	j.note.key = g.key()
 	j.here = await SaveTrip.on_worker(SaveUnit.read.bind(g.system, g.path, g.key(), j.choice, true))
 	var files: Dictionary = await SaveTrip.on_worker(SaveShelf.files_of.bind(e))
-	var how := "broken"
-	if not (files.is_empty() and e.save != ""):
+	var how := j.here.why if j.here.why != "" else "broken"
+	if j.here.why == "" and not (files.is_empty() and e.save != ""):
 		how = await _trip.put(j, files, {"file": e.dir + "/state", "md5": e.state, "disc": e.disc} if e.state != "" and e.choice == j.choice else {}, {})
 	_busy = false
 	changed.emit()

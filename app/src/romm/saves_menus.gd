@@ -20,6 +20,7 @@ const WHY := {
 	"twice": "Another game here is the same disc, and both use one save on the memory card. So it stays on this device.",
 	"two_cards": "It has a save on both memory cards, and Uchii cannot tell which one counts. So they stay on this device.",
 	"odd_card": "Uchii does not know this kind of memory card well enough, so it leaves the card alone.",
+	"own_card": "You gave this game memory card settings of its own in PCSX2. So its save stays on this device.",
 	"card_full": "The save from your server does not fit on the memory card. Delete something on the card, then start the game again.",
 	"other_card": "What your server has for it is not a save of this disc, so the one here was left alone.",
 	"left": "You chose to keep the save of this game on this device only.",
@@ -193,7 +194,7 @@ func row(g: Game) -> Array:
 		return []
 	var value := ""
 	if _saves.is_on():
-		value = "Choose one" if not _saves.notes.of(SaveNotes.id_of(g)).ask.is_empty() else "On RomM" if _saves.why_not(g) == "" and _saves.notes.of(SaveNotes.id_of(g)).id > 0 else ""
+		value = "Choose one" if not _saves.notes.of(SaveNotes.id_of(g)).ask.is_empty() else "On RomM" if _saves.why_not(g) == "" and _saves.notes.of(SaveNotes.id_of(g)).id > 0 and _saves.notes.of(SaveNotes.id_of(g)).why == "" else ""
 	return ["saves", "floppy-disk", "Saves", value]
 
 
@@ -220,6 +221,8 @@ func note(g: Game) -> String:
 	if why != "":
 		return WHY[why]
 	var n := _saves.notes.of(SaveNotes.id_of(g))
+	if WHY.has(n.why):
+		return WHY[n.why]
 	if n.waits:
 		return "It goes to your server when that can be reached."
 	return "Your server has it." if n.id > 0 else "It goes to your server after you play."

@@ -239,12 +239,35 @@ static func about(state: String, since: int, now: Dictionary, late := false) -> 
 	return {"disc": name_, "fits": "yes" if disc(since) == name_ and not late else "no", "cards": now, "in": _slots_in_use(), "sum": FileAccess.get_md5(state)}
 
 
-static func _slots_in_use() -> String:
+## `own`: a file with settings for one game, which count first.
+static func _slots_in_use(own := "") -> String:
 	var out := []
 	for n: int in [1, 2]:
-		var name_ := _ini("MemoryCards", "Slot%d_Filename" % n)
-		out.append("" if _ini("MemoryCards", "Slot%d_Enable" % n) == "false" else name_ if name_ != "" else "Mcd%03d.ps2" % n)
+		var said := ["Slot%d_Enable" % n, "Slot%d_Filename" % n].map(func(key: String) -> Variant:
+			var v: Variant = EmulatorFiles.read(own, "MemoryCards", key) if own != "" else null
+			return v if v != null else EmulatorFiles.read(_data() + "/inis/PCSX2.ini", "MemoryCards", key))
+		# A name that is there but empty is a card that was taken out.
+		out.append("" if said[0] == "false" else said[1] if said[1] != null else "Mcd%03d.ps2" % n)
 	return "|".join(out)
+
+
+## `{ number of the disc: its slots }` of the games that the player gave other
+## cards than the rest, in PCSX2's settings for one game. Those are in
+## "SLES-12345_0123ABCD.ini".
+static func own_slots() -> Dictionary:
+	var out := {}
+	var dir := _data() + "/gamesettings"
+	var cards_of := func(slots: String) -> Array:
+		var names := Array(slots.split("|", false))
+		names.sort()
+		return names
+	for f in DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
+		var serial := Ps2Disc.clean(f.get_slice("_", 0)) if f.get_extension() == "ini" else ""
+		var slots := _slots_in_use(dir + "/" + f) if serial != "" else ""
+		# The same two the other way round are no others.
+		if serial != "" and cards_of.call(slots) != cards_of.call(_slots_in_use()):
+			out[serial] = slots
+	return out
 
 
 ## Folders on the cards that this game has written, as far as Uchii saw. Some

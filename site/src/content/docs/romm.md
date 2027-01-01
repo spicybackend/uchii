@@ -337,7 +337,7 @@ The game has to be on your server, start in RetroArch or PCSX2 with Uchii's sett
 | Game Boy, Color, Advance | Neo Geo, arcade |
 | Master System, Mega Drive, 32X, Game Gear, with the same core on both | DS, 3DS, PSP, GameCube, Wii, Wii U |
 | PlayStation, if its memory card has only this game | Games in another emulator than RetroArch and PCSX2 |
-| PlayStation 2 in PCSX2, each game by itself | PlayStation 2 cards that PCSX2 keeps as a folder |
+| PlayStation 2 in PCSX2, each game by itself | PlayStation 2 cards that PCSX2 keeps as a folder, and games with a card of their own in **Game Properties** |
 
 **Saves** in a game's menu says why one stays, and lets you leave a game out.
 
