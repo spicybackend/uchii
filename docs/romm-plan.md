@@ -164,6 +164,7 @@ If Uchii ends before the last step, the next start does it, with the same questi
 
 - It is never thrown away or written over. Uchii tries for half a second, then copies it, and tries again when it starts, before every look at a PlayStation 2 save and before every PlayStation 2 game, also without a server (`Ps2Saves.mend`). If the copy itself is damaged, the last whole card from `earlier_cards` comes back.
 - While it is away, no PlayStation 2 game starts by itself: PCSX2 would make an empty card, and the game would save on that. The player hears why, and can try again or start without it. The same goes for every game whose save waits for its place, and **Earlier saves** does not run over such a save.
+- A card that is in its place but held by another program counts the same (`Ps2Saves.can_play`): PCSX2 would start without it.
 - Nothing has to be noted for that, so a card that version 0.8.0 left like this comes back too, unless a game has saved on a new one since. Then the new one counts, and the copy stays in `earlier_cards` for good, as `was away <time>.ps2`. Nothing puts the two together.
 
 | Case | What Uchii does |

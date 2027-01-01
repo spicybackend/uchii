@@ -248,7 +248,7 @@ func turn_off() -> void:
 ## Before `g` starts with `choice`. False when it must not start now, as the
 ## player has to choose first: `choices` has it then. Nor while its save could
 ## not get its place, or the memory card of a PlayStation 2: the game would begin
-## without it. Then `is_held` is set.
+## without it, as PCSX2 does when somebody holds its card. Then `is_held` is set.
 func before(g: Game, choice: String) -> bool:
 	_fresh = ""
 	is_held = false
@@ -259,7 +259,7 @@ func before(g: Game, choice: String) -> bool:
 		while _busy:
 			await get_tree().process_frame
 		_busy = true
-		is_held = not await _trip.finish_cards()
+		is_held = not await _trip.finish_cards() or not await SaveTrip.on_worker(Ps2Saves.can_play)
 		_busy = false
 		if is_held:
 			return false

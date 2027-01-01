@@ -257,6 +257,14 @@ func nobody_may_read() -> void:
 	Prefs.write("sound/on", false)
 	Prefs._file = null
 	t.eq(Prefs.read("look/clock_24"), true, "settings that were held at the start are not written over")
+	# Held for a moment only, as by a virus scanner.
+	Prefs._file = null
+	FileAccess.set_unix_permissions(Prefs.FILE, 0)
+	var soon := WorkerThreadPool.add_task(func() -> void:
+		OS.delay_msec(SafeFile.PAUSE * 3)
+		FileAccess.set_unix_permissions(Prefs.FILE, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER))
+	t.eq(Prefs.read("look/clock_24"), true, "and who lets go soon is waited for")
+	WorkerThreadPool.wait_for_task_completion(soon)
 	for key: String in ["look/clock_24", "sound/on"]:
 		Prefs.remove(key)
 	# The player takes the server out while the note of a sending is like that.

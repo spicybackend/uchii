@@ -8,7 +8,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 ### Fixed
 
 - A PlayStation 2 memory card that Windows could not put back in its place now comes back by itself, also if version 0.8.0 left it like that.
-- A game no longer starts without its save when another program holds it. You can try again or start without it.
+- A game no longer starts without its save or memory card when another program holds it. You can try again or start without it.
 - Going on with another version of PCSX2 no longer replaces a later place on your RomM server with an older one, and Uchii tells you why it cannot use it.
 - If you choose another memory card in PCSX2, Uchii asks before an old save replaces a newer one.
 - PlayStation 2 games with a memory card of their own in PCSX2 now say that their saves stay on this device.

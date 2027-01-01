@@ -121,8 +121,8 @@ static func mend(path: String) -> bool:
 ## read it.
 static func find(path: String) -> String:
 	if mend(path):
-		# There, but nobody can read it now: as if it was away.
-		_note(_unread, path, FileAccess.file_exists(path) and FileAccess.open(path, FileAccess.READ) == null)
+		# There, but nobody can read it, also not in a moment: as if it was away.
+		_note(_unread, path, opened(path) == null and FileAccess.file_exists(path))
 		return path
 	if FileAccess.open(path + PART, FileAccess.READ) == null:
 		return path

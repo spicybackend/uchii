@@ -205,6 +205,20 @@ static func _is_free(path: String) -> bool:
 	return not is_running() and (not FileAccess.file_exists(path) or FileAccess.open(path, FileAccess.READ_WRITE) != null)
 
 
+## PCSX2 can open the cards it uses. If somebody else holds one it starts without
+## it, and the player would play on with no saves. For a worker, as it waits a
+## moment for who lets go.
+static func can_play() -> bool:
+	for path: String in in_use():
+		for i in SafeFile.TRIES if SafeFile.in_two_steps else 1:
+			if path == "" or not FileAccess.file_exists(path) or FileAccess.open(path, FileAccess.READ_WRITE) != null:
+				break
+			if i == (SafeFile.TRIES if SafeFile.in_two_steps else 1) - 1:
+				return false
+			OS.delay_msec(SafeFile.PAUSE)
+	return true
+
+
 # ---- putting one in its place
 
 

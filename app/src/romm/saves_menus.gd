@@ -23,7 +23,7 @@ const WHY := {
 	"own_card": "You gave this game memory card settings of its own in PCSX2. So its save stays on this device.",
 	"card_full": "The save from your server does not fit on the memory card. Delete something on the card, then start the game again.",
 	"other_card": "What your server has for it is not a save of this disc, so the one here was left alone.",
-	"card_away": "Another program holds the PlayStation 2 memory card, so Uchii could not put it back yet. Nothing is lost. Close PCSX2 if it is open, then try again. If that does not help, restart this device.",
+	"card_away": "Another program holds the PlayStation 2 memory card, and the game would start without it. Nothing is lost. Close PCSX2 if it is open, then try again. If that does not help, restart this device.",
 	"held": "Another program holds the save of this game, so Uchii could not put it in its place yet. Nothing is lost. Try again in a moment. If that does not help, restart this device.",
 	"unread": "Its save could not be read just now, as another program may be using it. Nothing was changed, and Uchii tries again later.",
 	"left": "You chose to keep the save of this game on this device only.",
@@ -177,7 +177,7 @@ func ask(g: Game, then: Callable, starts := false) -> void:
 func ask_held(g: Game, then: Callable) -> void:
 	_menu.call("%s did not start" % g.plain_title(), func() -> Array: return [
 		["again", "arrows-clockwise", "Try again", ""],
-		["without", "play", "Start without the save", "", {"below": "On a new memory card. Uchii keeps the old one" if g.system == "ps2" else "Uchii keeps the save for later"}],
+		["without", "play", "Start without the save", "", {"below": "Uchii keeps the card with your saves" if g.system == "ps2" else "Uchii keeps the save for later"}],
 		["later", "clock", "Not now", ""],
 	], func(pick: String) -> void:
 		_close.call()

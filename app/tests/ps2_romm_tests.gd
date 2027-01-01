@@ -47,6 +47,7 @@ func run() -> void:
 	await card_gone()
 	await card_away()
 	await card_away_unnoted()
+	await card_held()
 	await place_finished_late()
 	s.free()
 	roms.free()
@@ -665,6 +666,25 @@ func card_away() -> void:
 			t.eq(_cards_there(), [false, true] if emulator_runs else [true, false], "the next start of Uchii puts it back, if nobody is at the cards")
 			emulator_runs = false
 		t.eq([await s.before(second, "pcsx2"), _is_here("two"), _cards_there(), s.notes.of(SaveNotes.id_of(g)).placing], [true, true, [true, false], {}], "the whole card is back before any game starts: " + ends)
+
+
+## The card is in its place, but somebody holds it, for good or only against
+## writing. PCSX2 would start without it.
+func card_held() -> void:
+	if WindowsEmulators.is_here():
+		return
+	Prefs.write(RommSaves.STATES, false)
+	await _anew()
+	_play("one")
+	await _close()
+	var md5 := FileAccess.get_md5(_card())
+	for mode: int in [0, FileAccess.UNIX_READ_OWNER]:
+		FileAccess.set_unix_permissions(_card(), mode)
+		t.eq([await _begin(), s.is_held], [false, true], "no game starts while its card is held")
+		s.go_without(g)
+		t.eq(await _begin(), true, "unless the player wants that")
+		FileAccess.set_unix_permissions(_card(), FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+		t.eq([await _begin(), s.is_held, FileAccess.get_md5(_card()) == md5], [true, false, true], "and it does once that is over, with the same card")
 
 
 ## As version 0.8.0 could leave it, and with no server at all.
