@@ -378,10 +378,10 @@ func _fetch(job: Job, c: SaveChannel, there: SaveSnap) -> String:
 
 
 ## From here on it is done to the end. `from` says whose it is, or is empty for
-## an earlier save, which counts as something new here.
-func put(job: Job, files: Dictionary, state_: Dictionary, from: Dictionary) -> String:
+## an earlier save, which counts as something new here. `spare`: see SaveShelf.
+func put(job: Job, files: Dictionary, state_: Dictionary, from: Dictionary, spare := "") -> String:
 	is_placing = true
-	var how: Array = await on_worker(SavePlace.prepare.bind({"system": job.game.system, "path": job.game.path, "key": job.game.key(), "choice": job.choice, "states": job.states or from.is_empty(), "here": [job.here.save, job.here.state], "files": files, "state": state_}))
+	var how: Array = await on_worker(SavePlace.prepare.bind({"system": job.game.system, "path": job.game.path, "key": job.game.key(), "choice": job.choice, "states": job.states or from.is_empty(), "here": [job.here.save, job.here.state], "files": files, "state": state_, "spare": spare}))
 	if how[0] == "ok":
 		job.note.placing = how[1].merged(from)
 		if notes.keep(job.id, job.note):

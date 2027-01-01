@@ -9,16 +9,16 @@ const PART := ".coming"
 
 ## Everything but the last step. `to` is `{ system, path, key, choice, states,
 ## here, files, state }`: `here` is `[save, state]` as it was looked at, `files`
-## `{ ending: bytes }`, and `state` is empty or `{ file, md5 }`. Gives `[how,
-## what is to be noted]`. `how` is "ok", "inuse" when somebody is writing here,
-## or "full".
+## `{ ending: bytes }`, and `state` is empty or `{ file, md5 }`. It can have
+## `spare` too, see SaveShelf.keep. Gives `[how, what is to be noted]`. `how` is
+## "ok", "inuse" when somebody is writing here, or "full".
 static func prepare(to: Dictionary) -> Array:
 	var stem := SaveUnit.stem(to.path)
 	var now := SaveUnit.read(to.system, to.path, to.key, to.choice, to.states)
 	if [now.save, now.state] != to.here or now.why != "":
 		return ["inuse", {}]
 	var g := SaveUnit._game(to.system, to.path, to.key)
-	if not SaveShelf.keep(to.system, stem, now.files, state_of(now, to.choice), "", now.at):
+	if not SaveShelf.keep(to.system, stem, now.files, state_of(now, to.choice), "", now.at, to.get("spare", "")):
 		return ["full", {}]
 	var card := {}
 	if to.system == "ps2" and SaveUnit.mark(to.files) != now.save:

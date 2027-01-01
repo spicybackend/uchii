@@ -541,7 +541,7 @@ func bring_back(g: Game, e: Dictionary, done: Callable) -> void:
 	var files: Dictionary = await SaveTrip.on_worker(SaveShelf.files_of.bind(e))
 	var how := "broken"
 	if not (files.is_empty() and e.save != ""):
-		how = await _trip.put(j, files, {"file": e.dir + "/state", "md5": e.state, "disc": e.disc} if e.state != "" and e.choice == j.choice else {}, {})
+		how = await _trip.put(j, files, {"file": e.dir + "/state", "md5": e.state, "disc": e.disc} if e.state != "" and e.choice == j.choice else {}, {}, e.dir)
 	_busy = false
 	changed.emit()
 	done.call("ok" if how == "fetched" else how)

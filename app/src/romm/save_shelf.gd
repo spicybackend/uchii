@@ -15,8 +15,9 @@ static func folder(system: String, stem: String) -> String:
 
 ## Puts a save there. `from` is the name of the device it is from, "" for this
 ## one. `state` is empty or `{ file, slot, choice, md5, disc }`. False when it could
-## not be kept, and then nothing may be replaced.
-static func keep(system: String, stem: String, files: Dictionary, state: Dictionary, from: String, at: int) -> bool:
+## not be kept, and then nothing may be replaced. `spare`: the folder of the one
+## that is about to come back. It stays, even if it is one too many for a while.
+static func keep(system: String, stem: String, files: Dictionary, state: Dictionary, from: String, at: int, spare := "") -> bool:
 	if files.is_empty() and state.is_empty():
 		return true
 	var mark := SaveUnit.mark(files)
@@ -27,7 +28,7 @@ static func keep(system: String, stem: String, files: Dictionary, state: Diction
 	# is the last one again, so it must not be the next to go.
 	for e: Dictionary in here:
 		if e.save == mark and e.state == state.get("md5", ""):
-			return e.n == n - 1 or DirAccess.rename_absolute(e.dir, "%s/%d" % [dir, n]) == OK
+			return e.n == n - 1 or e.dir == spare or DirAccess.rename_absolute(e.dir, "%s/%d" % [dir, n]) == OK
 	var part := "%s/%d.new" % [dir, n]
 	_drop(part)
 	DirAccess.make_dir_recursive_absolute(part)
@@ -44,7 +45,7 @@ static func keep(system: String, stem: String, files: Dictionary, state: Diction
 	if not good:
 		_drop(part)
 		return false
-	_make_room(system, stem)
+	_make_room(system, stem, spare)
 	return true
 
 
@@ -74,9 +75,10 @@ static func files_of(e: Dictionary) -> Dictionary:
 	return out if SaveUnit.mark(out) == e.save else {}
 
 
-static func _make_room(system: String, stem: String) -> void:
+static func _make_room(system: String, stem: String, spare: String) -> void:
 	for e: Dictionary in all(system, stem).slice(MOST):
-		_drop(e.dir)
+		if e.dir != spare:
+			_drop(e.dir)
 	# All games together: from the oldest on, but each keeps a few.
 	var sizes := []
 	var total := 0
@@ -91,7 +93,7 @@ static func _make_room(system: String, stem: String) -> void:
 				for f in DirAccess.get_files_at(one):
 					bytes += FileAccess.get_size(one + "/" + f)
 				total += bytes
-				if i < numbers.size() - FEWEST:
+				if i < numbers.size() - FEWEST and one != spare:
 					sizes.append([FileAccess.get_modified_time(one + "/about.json"), one, bytes])
 	sizes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for one: Array in sizes:
