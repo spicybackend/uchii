@@ -505,7 +505,7 @@ func refused() -> void:
 
 
 func asked() -> void:
-	var says := func(c: String) -> String: return InGame.advice(InGame.about(c, g, false, 1).rows)
+	var says := func(c: String) -> String: return InGame.advice(InGame.about(c, g, false, 1).rows, c)
 	Prefs.write("emulators/settings", {"pcsx2": "ours", "dolphin": "own"})
 	t.eq(says.call("dolphin"), "Sure? Save in the game first", "with the player's own settings only the game can save")
 	Prefs.write("emulators/settings", {"dolphin": "ours", "ppsspp": "ours", "cemu": "ours", "melonds": "ours", "pcsx2": "ours", "retroarch": "ours"})

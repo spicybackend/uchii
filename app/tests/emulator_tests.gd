@@ -201,6 +201,16 @@ func commands() -> void:
 	t.eq(["--filesystem=/roms/psp:ro" in c, "--filesystem=/my bios:ro" in c, "--filesystem=" + base + "/saves" in c], [true, true, true], "a sandbox may read the game and the BIOS, and write saves")
 	t.eq(c.find("XDG_CONFIG_HOME=%s/emulators/ppsspp/config" % base) > c.find("org.ppsspp.PPSSPP"), true, "our folders are set inside the sandbox")
 	t.eq(c.any(func(x: String) -> bool: return x in ["sh", "bash", "-c"]), false, "no shell")
+	var large := start_of("wiiu", "cemu")
+	large.tall = 1600
+	for kind: String in ["flatpak", "program"]:
+		for how: String in ["ours", "own"]:
+			Prefs.write("emulators/settings", {"cemu": how})
+			var w := Array(EmulatorRun.command("cemu", {"cemu": {"kind": kind, "at": "the.cemu"}}, large))
+			var scale := "--env=GDK_DPI_SCALE=2.00" if kind == "flatpak" and how == "own" else "GDK_DPI_SCALE=2.00"
+			t.eq([scale in w, (w.find(scale) < w.find("the.cemu")) == (kind == "program" or how == "own")], [true, true], "Cemu's menu is large enough to touch: %s, %s" % [kind, how])
+	Prefs.write("emulators/settings", {})
+	t.eq([EmulatorRun.menu_size("cemu", 800), EmulatorRun.menu_size("cemu", 0), EmulatorRun.menu_size("dolphin", 1600)], [PackedStringArray(), PackedStringArray(), PackedStringArray()], "and as it was on other screens and in other emulators")
 	c = Array(EmulatorRun.command("ra:snes9x", box, start_of("snes", "retroarch")))
 	t.eq(c.slice(5), ["/usr/bin/retroarch", "--fullscreen", "-L", "/cores/x_libretro.so", "/roms/snes/My game (World).x"], "with the player's own settings nothing of ours is given")
 	Prefs.write("emulators/settings", {})
@@ -354,7 +364,8 @@ func in_game() -> void:
 	t.wipe(ProjectSettings.globalize_path("user://saves/snes"))
 	t.eq([InGame.keys("dolphin", "save", 1), InGame.keys("dolphin", "save", 3), InGame.keys("melonds", "load", 8), InGame.keys("pcsx2", "load", 0)], [[50, 67], [50, 69], [74], [69]], "a key for each slot")
 	t.eq(InGame.about("pcsx2", g, false, 0).rows[0], "save", "PCSX2 chooses the slot in its own menu")
-	t.eq([InGame.about("dolphin", g, false, 1).rows, InGame.about("cemu", g, false, 0).rows, InGame.about("ppsspp", g, false, 0).rows], [["slot", "save", "load", "undo"], [], []], "others can do less, and nothing with the player's own settings")
+	t.eq([InGame.about("dolphin", g, false, 1).rows, InGame.about("cemu", g, false, 0).rows, InGame.about("ppsspp", g, false, 0).rows], [["slot", "save", "load", "undo"], ["screen", "menu"], []], "others can do less, and nothing with the player's own settings, but the keys of Cemu are always the same")
+	t.eq([InGame.keys("cemu", "screen", 0), InGame.keys("cemu", "menu", 0)], [[37, 23], [95]], "Ctrl goes down before Tab, which alone does something else")
 	Prefs.write("emulators/settings", {})
 	t.eq([InGame.ago(100, 130), InGame.ago(0, 5 * 60), InGame.ago(0, 7300), InGame.ago(0, 90000), InGame.ago(0, 400000)], ["Just now", "5 min ago", "2 h ago", "Yesterday", "4 days ago"], "how long ago")
 

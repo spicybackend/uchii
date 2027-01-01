@@ -5,6 +5,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Added
+
+- The quick settings over a Wii U game can swap between the TV and the GamePad screen, and open Cemu's own menu. Cemu itself has no save states.
+
 ## 0.8.1 - 2027-01-02
 
 ### Fixed

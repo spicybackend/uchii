@@ -202,6 +202,7 @@ func _game_rows() -> Array:
 			"undo": out.append(["undo", "arrow-elbow-left-up", "Sure? Unsaved progress is lost" if _sure == "undo" else "Undo load", ""])
 			"fast": out.append(["fast", "fast-forward", "Fast forward", "On" if _game.fast else "Off"])
 			"restart": out.append(["restart", "arrow-counter-clockwise", "Sure? Unsaved progress is lost" if _sure == "restart" else "Restart game", ""])
+			"screen": out.append(["screen", "swap", "Swap TV and GamePad", ""])
 			"menu" when display == null: out.append(["menu", "list", "%s menu" % _game.menu, ""])
 	if display:
 		out.append(["display", "monitor", "Display", display.summary()])

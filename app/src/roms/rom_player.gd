@@ -239,6 +239,8 @@ func _launch(with_state := true) -> void:
 	_loaded = false
 	s.speed = FastSpeed.chosen()
 	s.pauses = Prefs.read(GamePause.PREF)
+	if ButtonMap.can_cover_games():
+		s.tall = DisplayServer.screen_get_size(get_window().current_screen).y
 	if _choice.begins_with("ra:"):
 		s.core = RetroArchSetup.find_core(_choice.trim_prefix("ra:"), library.installed.retroarch.kind == "flatpak")
 	var pads := Input.get_connected_joypads()
@@ -413,7 +415,7 @@ func about() -> Dictionary:
 	var picture := _display.about() if _display else {}
 	if not picture.is_empty():
 		out.display = picture
-	out.advice = InGame.advice([] if KeptState.is_possible(_choice) else out.rows)
+	out.advice = InGame.advice([] if KeptState.is_possible(_choice) else out.rows, Emulators.program_of(_choice))
 	return out
 
 
