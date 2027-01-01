@@ -318,6 +318,9 @@ static func _newest(game: Game) -> String:
 	var now := Ps2Card.marks(cards())
 	var best := ""
 	var best_at := 0
+	## The newest slot when `best` was made, which is no newer whatever its time
+	## says, see KeptState._about.
+	var slot_then := ""
 	var newest_slot := 0
 	for pair: Array in [["again", KeptState.again(game)], ["now", KeptState.file(game)], ["before", KeptState.older(game)], ["slot", ""]]:
 		var n: Variant = its.get(pair[0])
@@ -329,11 +332,13 @@ static func _newest(game: Game) -> String:
 		# back for any other reason would surprise the player.
 		if pair[0] == "before" and its.get("now") is Dictionary and _is_sound(its.now, KeptState.file(game)):
 			continue
-		if int(n.at) > best_at and _fits(its, n, path, now):
+		if int(n.at) > best_at and not (pair[0] == "slot" and n.at == slot_then) and _fits(its, n, path, now):
 			best = path
 			best_at = int(n.at)
+			if pair[0] != "slot":
+				slot_then = StoreFiles.text(n, "slot_at")
 	# A newer one that the player saved in PCSX2 is not known well enough.
-	return best if best_at >= newest_slot else ""
+	return best if best_at >= newest_slot or slot_then == str(newest_slot) else ""
 
 
 ## PCSX2 loads a damaged state without a word, and the game is broken then.

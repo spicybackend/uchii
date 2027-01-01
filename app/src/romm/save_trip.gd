@@ -7,6 +7,8 @@ extends RefCounted
 signal says(text: String)
 
 const COMING := "user://romm/coming"
+## The player deleted the save here, and the one on the server stays there.
+const ONLY_THERE := "only_there"
 
 var api: RommSavesApi
 var notes: SaveNotes
@@ -89,7 +91,7 @@ static func main_file(g: RommGame) -> int:
 ## Does what there is to do. `mode`: "start" before a game, "end" after one,
 ## "look" at all of them, "choose" with the player's `answer`. Gives "same",
 ## "sent", "fetched", "later" when it is sent after the game, "newer" when it is
-## fetched before the next start, "ask", or what went wrong.
+## fetched before the next start, "ask", ONLY_THERE, or what went wrong.
 func settle(job: Job, mode: String, answer: String) -> String:
 	var from := turn
 	if job.game.system == "ps2":
@@ -109,9 +111,15 @@ func settle(job: Job, mode: String, answer: String) -> String:
 		if not job.note.placing.is_empty():
 			return "inuse"
 	var note := job.note
+	var cards: Ps2Saves = null
 	if job.game.system == "ps2":
 		await on_worker(Pcsx2State.look_for_form)
-	job.here = await on_worker(SaveUnit.read.bind(job.game.system, job.game.path, job.game.key(), job.choice, job.states))
+		cards = await on_worker(Ps2Saves.open)
+		# The game that starts now can save where the card still says what was
+		# deleted, so this is the time to look at all of them.
+		await note_deleted(library.of("ps2") if mode == "start" else [job.game], cards)
+		note.gone = notes.of(job.id).gone
+	job.here = await on_worker(SaveUnit.read.bind(job.game.system, job.game.path, job.game.key(), job.choice, job.states, cards))
 	note.why = job.here.why
 	if note.why != "":
 		notes.keep(job.id, note)
@@ -167,6 +175,11 @@ func settle(job: Job, mode: String, answer: String) -> String:
 				note.waits = false
 				notes.keep(job.id, note)
 				return "newer"
+			if mode == "look" and note.gone:
+				# The card can be full. It still comes when that game starts.
+				note.waits = false
+				notes.keep(job.id, note)
+				return ONLY_THERE
 			return await _fetch(job, c, there)
 	return await _both(job, c, there, mode, answer)
 
@@ -182,15 +195,23 @@ static func judge(note: Dictionary, here: Array, card: String, c: SaveChannel, t
 		was = []
 	elif not was.is_empty() and not (job.states and note.states):
 		was = [was[0], ""]
-	if is_other_card(note, card) and not was.is_empty() and was[0] != here[0]:
-		# The player did not go on from there. It can be one from years ago.
+	if (is_other_card(note, card) or note.gone) and not was.is_empty() and was[0] != here[0]:
+		# The player did not go on from there. It can be one from years ago, or
+		# begun anew.
 		was = []
 	var has_moved: bool = there != null and there.id != note.id
 	if there and has_odd_place(there, job) and SaveJudge.same(here[0], there_is[0]):
 		# We never had that place, so one from here must not go on top of it
 		# without a question, however often we look.
 		has_moved = has_moved or was.is_empty() or was[1] != there_is[1]
-	return SaveJudge.judge(here, was, there_is, has_moved)
+	var how := SaveJudge.judge(here, was, there_is, has_moved)
+	# An open question about what is there now waits for its answer, whatever
+	# the player does here meanwhile. Only if both are the same it is none, and
+	# without states nobody can say that of the places.
+	var is_open: bool = there != null and not note.ask.is_empty() and RommApi.whole(note.ask.get("id")) == there.id
+	if is_open and here != ["", ""] and (how != SaveJudge.SAME or (note.ask.get("states") == true and not job.states)):
+		return SaveJudge.ASK
+	return how
 
 
 ## The save is not on the memory card it was on when it was noted.
@@ -201,6 +222,23 @@ static func is_other_card(note: Dictionary, card: String) -> bool:
 func _note_card(job: Job) -> void:
 	if job.here.card_file != "" and not job.note.was.is_empty() and job.note.was[0] == job.here.save:
 		job.note.card = job.here.card_file
+		job.note.gone = false
+
+
+## Notes which of these games have lost their save because the player deleted it.
+func note_deleted(games: Array, cards: Ps2Saves) -> void:
+	var some := []
+	for g: Game in games:
+		if not notes.has(SaveNotes.id_of(g)):
+			continue
+		var note := notes.of(SaveNotes.id_of(g))
+		if not note.gone and not note.was.is_empty() and note.was[0] != "":
+			some.append([SaveNotes.id_of(g), g.path, note.card])
+	if some.is_empty():
+		return
+	var found: Array = await on_worker(func() -> Array: return some.filter(func(one: Array) -> bool: return cards.is_deleted(one[1], one[2])))
+	for one: Array in found:
+		notes.keep(one[0], notes.of(one[0]).merged({"gone": true}, true))
 
 
 ## Both went on. Without an answer the one here goes beside the other, so that
@@ -239,12 +277,12 @@ func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: Stri
 
 
 func _ask_about(note: Dictionary, there: SaveSnap, job: Job) -> void:
-	note.ask = {"id": there.id, "by": SaveStanding.by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": job.here.at, "why": "card" if is_other_card(note, job.here.card_file) else "form" if has_odd_place(there, job) else ""}
+	note.ask = {"id": there.id, "by": SaveStanding.by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": job.here.at, "why": "card" if is_other_card(note, job.here.card_file) else "form" if has_odd_place(there, job) else "", "states": job.states}
 
 
 ## Both sides are the same now.
 func _agree(job: Job, channel: String, id: int, was: Array) -> void:
-	job.note.merge({"channel": channel, "id": id, "was": was, "tried": [], "branch": [], "waits": false, "ask": {}, "states": job.states}, true)
+	job.note.merge({"channel": channel, "id": id, "was": was, "tried": [], "branch": [], "waits": false, "ask": {}, "gone": false, "states": job.states}, true)
 	_note_card(job)
 	notes.keep(job.id, job.note)
 
@@ -474,6 +512,7 @@ func finish(id: String) -> bool:
 			note.card = String(p.card.card).get_file()
 	else:
 		note.waits = true
+	note.gone = note.gone and now.size() != 2
 	notes.keep(id, note)
 	return now.size() == 2
 

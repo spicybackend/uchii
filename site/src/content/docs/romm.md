@@ -319,7 +319,7 @@ If you connected your server before, Uchii asks you to do that once more, becaus
 
 ### When you played on both
 
-If both devices went on without the server in between, Uchii asks which save you want before the game starts, with the device and the time of each. **The other one is kept**, on your device and on your server.
+If both devices went on without the server in between, Uchii asks which save you want before the game starts, with the device and the time of each. **The other one is kept**, on your device and on your server. With **Decide later** you play on with the save here, and Uchii asks again until you choose.
 
 ### Get an earlier save back
 
@@ -348,6 +348,7 @@ All PlayStation 2 games share one or two memory cards. Uchii takes only the save
 - **It never touches a card while PCSX2 runs**, also if you started PCSX2 yourself. The save then waits for the next time.
 - **The card from before is kept.** The last 3 of each are in `~/.local/share/uchii/earlier_cards`, or `%APPDATA%\uchii\earlier_cards` on Windows. The saves of each game are under **Earlier saves** as well. If you start a game while the card is held by another program, and save on a new one, the old card stays there too, and its name begins with `was away`.
 - **If you choose another card in PCSX2**, Uchii asks which save you want before it sends or replaces anything.
+- **If you delete a save on the card** to make room, **Send and fetch now** leaves it on your server. It comes back when you start that game.
 - **Games of several discs** keep their save with the first disc. Start that one first on another device, so that Uchii fetches the save.
 - Packed discs, such as `.chd`, do not tell Uchii which game they are. Your server usually knows. If not, start the game once.
 
@@ -356,6 +357,7 @@ All PlayStation 2 games share one or two memory cards. Uchii takes only the save
 | **Needs RomM 5.5** | [Update your server](#update-and-back-up) |
 | **Connect your server again** | The key may not keep saves. Scan the code and approve all four rights |
 | **1 save waits for your server** | The words beside it say why, such as **Could not be reached**. It goes by itself later, or choose **Try again** in **Activity** |
+| **3 saves are not up to date** | They were not sent or fetched. The words below it in **Activity** say why, for example that PCSX2 is open. Do what they say, then choose **Try again** |
 | The save from your server **does not fit on the memory card** | Delete something on the card, in the game or in the PlayStation's own menu |
 | **Save state stays here** | Something in front of your server takes only small files. In nginx that is `client_max_body_size` |
 

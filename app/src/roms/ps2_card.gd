@@ -221,6 +221,17 @@ static func changed(a: Dictionary, b: Dictionary) -> Variant:
 	return out
 
 
+## `{ card: [folder] }` of those in `a` that are not in `b` any more. Nothing
+## about a card that one of them cannot tell about.
+static func gone(a: Dictionary, b: Dictionary) -> Dictionary:
+	var out := {}
+	for card: String in a:
+		var y: Variant = b.get(card)
+		if a[card] is Dictionary and y is Dictionary:
+			out[card] = a[card].keys().filter(func(f: String) -> bool: return not y.has(f))
+	return out
+
+
 static func _both(a: Dictionary, b: Dictionary) -> Array:
 	return a.keys() + b.keys().filter(func(k: String) -> bool: return not a.has(k))
 

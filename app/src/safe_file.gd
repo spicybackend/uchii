@@ -28,10 +28,8 @@ static var _lock := Mutex.new()
 ## `{ path: Mutex }`: one for each file, as a file that is held must not stop
 ## those that write another one.
 static var _locks := {}
-## `{ path: true }` of files that are only there under their other name.
-static var _only := {}
-## And of those where whoever wanted to read them got nothing. What they have
-## now is not what was in there, so it must not take its place.
+## `{ path: true }` of files where whoever wanted to read them got nothing. What
+## they have now is not what was in there, so it must not take its place.
 static var _unread := {}
 
 
@@ -39,7 +37,7 @@ static var _unread := {}
 static func write(path: String, bytes: PackedByteArray, private := false) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	# What is only there under its other name must not be written over.
-	if _is_in(_unread, path) or (_is_in(_only, path) and not _bring_back(path)):
+	if _is_in(_unread, path) or not _bring_back(path):
 		_tell(path, bytes)
 		return false
 	var was_there := FileAccess.file_exists(path)
@@ -56,9 +54,8 @@ static func write(path: String, bytes: PackedByteArray, private := false) -> boo
 	good = good and FileAccess.get_size(part) == bytes.size()
 	if good and move(part, path):
 		return true
-	if good and was_there and in_two_steps and is_lost(FileAccess.file_exists(path), FileAccess.file_exists(part)):
-		_note(_only, path, true)
-	elif f:
+	# The old one can be gone by now. Then this is the only one.
+	if f and not (good and was_there and in_two_steps and is_lost(FileAccess.file_exists(path), FileAccess.file_exists(part))):
 		DirAccess.remove_absolute(part)
 	_tell(path, bytes)
 	return false
@@ -166,7 +163,6 @@ static func _bring_back(path: String) -> bool:
 	if not good:
 		good = move(path + PART, path)
 		print("%s was only there under its other name%s" % [path.get_file(), "" if good else ", and still is"])
-	_note(_only, path, not good)
 	lock.unlock()
 	return good
 
@@ -207,37 +203,36 @@ static func is_there(path: String) -> bool:
 ## scanner can hold it, or the drive has a fault. That must never look like an
 ## empty file. On Windows it waits a moment first. For a worker.
 static func whole(path: String) -> Variant:
-	for i in TRIES if in_two_steps else 1:
-		if i > 0:
-			OS.delay_msec(PAUSE)
+	return patiently(func() -> Variant:
 		var f := FileAccess.open(path, FileAccess.READ)
 		var size := f.get_length() if f else 0
 		var out := f.get_buffer(size) if f else PackedByteArray()
-		if f and out.size() == size:
-			return out
-	return null
+		return out if f and out.size() == size else null)
 
 
 ## Opened for reading, with the same patience, or null.
 static func opened(path: String) -> FileAccess:
-	for i in TRIES if in_two_steps else 1:
-		if i > 0:
-			OS.delay_msec(PAUSE)
-		var f := FileAccess.open(path, FileAccess.READ) if FileAccess.file_exists(path) else null
-		if f or not FileAccess.file_exists(path):
-			return f
-	return null
+	return patiently(func() -> Variant: return FileAccess.open(path, FileAccess.READ)) if FileAccess.file_exists(path) else null
 
 
 ## Its MD5, with the same patience. "" when it cannot be read.
 static func sum(path: String) -> String:
+	var out: Variant = patiently(func() -> Variant:
+		var md5 := FileAccess.get_md5(path)
+		return md5 if md5 != "" else null)
+	return out if out != null else ""
+
+
+## What `ask` gives. While that is null it is asked again for a moment, where
+## somebody else can hold a file.
+static func patiently(ask: Callable) -> Variant:
 	for i in TRIES if in_two_steps else 1:
 		if i > 0:
 			OS.delay_msec(PAUSE)
-		var out := FileAccess.get_md5(path)
-		if out != "":
+		var out: Variant = ask.call()
+		if out != null:
 			return out
-	return ""
+	return null
 
 
 ## Less than `needs` is free there.
