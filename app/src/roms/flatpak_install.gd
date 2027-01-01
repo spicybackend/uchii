@@ -150,7 +150,8 @@ func install(what: String) -> void:
 
 
 func _begin(what: String) -> void:
-	if id != what:
+	# Stopped and chosen again at once, it comes here twice.
+	if id != what or _pid > 0:
 		return
 	# --noninteractive would tell nothing about how far it is. Without a
 	# terminal -y asks nothing either.
