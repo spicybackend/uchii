@@ -34,7 +34,7 @@ func run() -> void:
 	await closing()
 	_clean()
 	command()
-	not_for_romm()
+	for_romm()
 	_clean()
 	Prefs.write("emulators/settings", {})
 	Prefs.write(RomResume.PREF, false)
@@ -529,12 +529,72 @@ func command() -> void:
 	t.eq(args.slice(-4), PackedStringArray(["-statefile", s.state, "--", s.rom]), "and which state to start with")
 
 
-## Only RetroArch's saves go to a server.
-func not_for_romm() -> void:
+## The place a game was closed at, never a slot of the player.
+func for_romm() -> void:
 	if WindowsEmulators.is_here():
 		t.eq([WindowsEmulators.runs(WITH, OS.get_process_id()), WindowsEmulators.runs("nothing", 4)], [false, false], "a number that belongs to another program now")
 	_card({OWN: {"save": "1"}})
 	_plays("one")
-	t.eq([KeptStart.to_start(WITH, g) != "", KeptStart.newest(WITH, g), SaveState.find(WITH, g), SaveUnit.is_any("ps2", g.path)], [true, "", {}, false], "nothing of a PlayStation 2 goes to RomM")
-	var here := SaveUnit.read("ps2", g.path, g.key(), WITH, true)
-	t.eq([here.is_empty(), here.files], [true, {}], "neither its state nor its cards")
+	t.eq(SaveState.find(WITH, g), {"file": KeptState.file(g), "slot": InGame.CLOSED}, "the place goes to RomM")
+	Prefs.write(RomResume.PREF, false)
+	t.eq(SaveState.find(WITH, g).is_empty(), false, "also when the game does not start there here")
+	Prefs.write(RomResume.PREF, true)
+	var slot := Pcsx2State.folder() + "/" + DISC + ".03.p2s"
+	_log()
+	_put(slot, state("slot"))
+	_time(slot, _now() + 60)
+	Pcsx2State.note_slot(g, ["", 0], _now() - 60)
+	t.eq([KeptStart.to_start(WITH, g) == slot, SaveState.find(WITH, g)], [true, {}], "a slot of the player never does, nor a place that is older than that")
+	DirAccess.remove_absolute(slot)
+	_card({OWN: {"save": "2"}})
+	t.eq(SaveState.find(WITH, g), {}, "nor one from before the game saved")
+	forms()
+	packed()
+
+
+## A file packed as PCSX2 does it, which nothing else here can read.
+func packed() -> void:
+	var text := "memory ".repeat(500).to_utf8_buffer()
+	var inner := text.compress(FileAccess.COMPRESSION_ZSTD)
+	var make := func(how: int, data: PackedByteArray, size: int) -> PackedByteArray:
+		var name_ := "eeMemory.bin".to_ascii_buffer()
+		var head := PackedByteArray()
+		head.resize(30)
+		head.encode_u32(0, 0x04034b50)
+		head.encode_u16(26, name_.size())
+		var list := PackedByteArray()
+		list.resize(46)
+		list.encode_u32(0, Pcsx2Zip.LIST)
+		list.encode_u16(10, how)
+		list.encode_u32(20, data.size())
+		list.encode_u32(24, size)
+		list.encode_u16(28, name_.size())
+		var end := PackedByteArray()
+		end.resize(22)
+		end.encode_u32(0, Pcsx2Zip.OVER)
+		end.encode_u16(10, 1)
+		end.encode_u32(12, 46 + name_.size())
+		end.encode_u32(16, 30 + name_.size() + data.size())
+		return head + name_ + data + list + name_ + end
+	var word := func(b: PackedByteArray) -> String:
+		_put(base + "/z", b)
+		var z := Pcsx2Zip.open(base + "/z")
+		return z.word() if z else "no"
+	var good: PackedByteArray = make.call(93, inner, text.size())
+	var right := ("eeMemory.bin:" + SaveUnit.md5(text)).md5_text()
+	t.eq([word.call(good), word.call(make.call(0, text, text.size()))], [right, right], "a state is known by what is in it, however it is packed")
+	t.eq([word.call(make.call(14, inner, text.size())), word.call(good.slice(0, -1)), word.call(make.call(0, text, 1 << 30)), word.call(PackedByteArray())], ["", "no", "no", "no"], "one packed in a way we do not know, half of one, one that says it is huge, none")
+
+
+## Which states of another PCSX2 this one can take.
+func forms() -> void:
+	_log()
+	Pcsx2State.look_for_form()
+	t.eq([Pcsx2State.form_here, Pcsx2State.takes("12345678")], ["", true], "an unknown version leaves it to PCSX2")
+	t.put(Pcsx2State._data() + "/logs/emulog.txt", "[    0.0346] PCSX2 v2.8.2\n[    0.0346] Savestate version: 0x9a590003\r\n")
+	Pcsx2State.look_for_form()
+	t.eq([Pcsx2State.version(), Pcsx2State.form_here], ["v2.8.2", "9a590003"], "PCSX2 says which form it writes")
+	t.eq(["9a590003", "9a590001", "9a590004", "9a580001", "9b590000"].map(Pcsx2State.takes), [true, true, false, false, false], "older ones of the same kind are fine, as PCSX2 itself decides")
+	t.eq(Pcsx2State.tagged("Moon (save 0123456789ab) (pcsx2 9a590000 SLES-00001 0123ABCD) [2027-01-01_02-04-57-274].p2s"), ["9a590000", DISC], "the name says it")
+	t.eq([Pcsx2State.tagged("Moon (save 0123456789ab).p2s"), Pcsx2State.tagged("x (pcsx2 9a590000 ../x 0123ABCD)")], [[], []], "or nothing")
+	Pcsx2State.form_here = ""

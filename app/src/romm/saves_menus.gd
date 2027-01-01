@@ -5,7 +5,7 @@ extends RefCounted
 
 const NEEDS := "This needs RomM 5.5 or newer: older ones keep only one save, so another device could take its place. Update your server, then turn this on."
 const ABOUT := "Sends the save after you play, and fetches a newer one before you start. For games in RetroArch and PCSX2 that are on your server too."
-const STATES := "The game goes on right where it was, on another device too. They only fit the same core, and take a few MB each."
+const STATES := "The game goes on right where it was, on another device too. They only fit the same core, or the same PCSX2, and take a few MB each. For PlayStation 2 it is the place where you closed the game, about 20 MB."
 const NOW := "Do this before you leave home, and the newest saves are here without your server too."
 ## Why the save of a game stays here.
 const WHY := {
@@ -26,6 +26,7 @@ const WHY := {
 	"card": "Its memory card has saves of other games too, so it stays on this device.",
 	"large": "Its save is larger than your server takes, so it stays on this device.",
 	"large_state": "Its save state is larger than your server takes, so that stays here. The save of the game itself was sent.",
+	"other_form": "The place where you closed it is from a newer or much older PCSX2 than the one here, which cannot go on there. Update PCSX2 on both devices.",
 	"damaged": "What your server has for it does not arrive whole, so the save here was left alone.",
 	"denied": "Your server did not take its save. Uchii tries again later.",
 	"full": "There is no room for a copy of the save here, so it was left alone. Make some room on this device.",

@@ -14,7 +14,7 @@ static func folder(system: String, stem: String) -> String:
 
 
 ## Puts a save there. `from` is the name of the device it is from, "" for this
-## one. `state` is empty or `{ file, slot, choice, md5 }`. False when it could
+## one. `state` is empty or `{ file, slot, choice, md5, disc }`. False when it could
 ## not be kept, and then nothing may be replaced.
 static func keep(system: String, stem: String, files: Dictionary, state: Dictionary, from: String, at: int) -> bool:
 	if files.is_empty() and state.is_empty():
@@ -38,7 +38,7 @@ static func keep(system: String, stem: String, files: Dictionary, state: Diction
 		good = good and copy(state.file, part + "/state", state.md5)
 		if FileAccess.file_exists(state.file + ".png"):
 			copy(state.file + ".png", part + "/state.png")
-	var about := {"stem": stem, "from": from, "at": at, "save": mark, "ends": files.keys(), "state": state.get("md5", ""), "slot": state.get("slot", -1), "choice": state.get("choice", "")}
+	var about := {"stem": stem, "from": from, "at": at, "save": mark, "ends": files.keys(), "state": state.get("md5", ""), "slot": state.get("slot", -1), "choice": state.get("choice", ""), "disc": state.get("disc", "")}
 	good = good and SafeFile.write_text(part + "/about.json", JSON.stringify(about))
 	good = good and DirAccess.rename_absolute(part, "%s/%d" % [dir, n]) == OK
 	if not good:
@@ -53,14 +53,14 @@ static func copy(from: String, to: String, md5 := "") -> bool:
 
 
 ## The earlier saves of a game, the last one first: `{ n, dir, from, at, save,
-## ends, state, slot, choice }`.
+## ends, state, slot, choice, disc }`.
 static func all(system: String, stem: String) -> Array:
 	var out := []
 	var dir := folder(system, stem)
 	for d in DirAccess.get_directories_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
 		var j := StoreFiles.json("%s/%s/about.json" % [dir, d]) if d.is_valid_int() else {}
 		if j.get("ends") is Array and j.get("save") is String and j.get("state") is String:
-			out.append({"n": int(d), "dir": dir + "/" + d, "from": StoreFiles.text(j, "from"), "at": RommApi.whole(j.get("at")), "save": j.save, "state": j.state, "slot": RommApi.whole(j.get("slot")), "choice": StoreFiles.text(j, "choice"),
+			out.append({"n": int(d), "dir": dir + "/" + d, "from": StoreFiles.text(j, "from"), "at": RommApi.whole(j.get("at")), "save": j.save, "state": j.state, "slot": RommApi.whole(j.get("slot")), "choice": StoreFiles.text(j, "choice"), "disc": StoreFiles.text(j, "disc"),
 				"ends": j.ends.filter(func(e: Variant) -> bool: return e is String and e in SaveUnit.ENDS.get(system, []))})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.n > b.n)
 	return out

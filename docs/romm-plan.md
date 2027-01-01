@@ -176,6 +176,14 @@ If Uchii ends before the last step, the next start does it, with the same questi
 | The number of the disc is not known | Nothing goes until the game was started once |
 | The server's card has no folder of this disc | Leaves both alone |
 
+**The place where the game was closed** goes along with **Save states too**, as the state of the emulator `pcsx2`, about 20 MB. Never the player's own slots.
+
+- It goes only while `Pcsx2State` says that it counts: nothing on the cards that could be this game's has changed since. That does not depend on whether the player starts there.
+- A state does not hold the memory card, so it is only taken with the save it was made with. The card changes first. If that cannot be, the state stays away too. Once both are in place it is noted with the cards as they are then, so the same rule holds on this device. The place from before no longer fits the card, and is among the earlier saves.
+- Its name says the form of the state, the disc and its CRC: `(pcsx2 9a590000 SLES-12345 0123ABCD)`. By PCSX2's own rule the first half of the form has to be the same, and the whole not newer. If it does not fit, only the save comes and the player hears why, without fetching 20 MB in vain. Where the form here is not known yet, PCSX2 says no itself, and the game starts from its save.
+- One of another disc is not taken. One that did not arrive whole changes nothing here.
+- RomM knows a zip by what is in it and not by its MD5, and a state of PCSX2 is a zip packed with Zstandard. `pcsx2_zip.gd` reads it and comes to the same word.
+
 ### Earlier saves
 
 Before anything is replaced it goes to `user://earlier`, for each game the last 8, and never fewer than 5 to make room. They are numbered, not sorted by time. **Saves > Earlier saves** in the menu of a game puts one back, and what was there is kept in turn.

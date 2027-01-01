@@ -33,7 +33,7 @@ func _init(activity: Activity, trouble: Trouble, saves: RommSaves, menus: SavesM
 		if not _is_round:
 			_tell_went(false))
 	saves.refused.connect(func(title: String, why: String) -> void:
-		activity.end("saves/refused", "bad", "Save of %s stays here" % title if why != "large_state" else "Save state of %s stays here" % title, SavesMenus.WHY[why], Callable(), not _told.has(title + why))
+		activity.end("saves/refused", "bad", {"large_state": "Save state of %s stays here", "other_form": "%s starts from its own save"}.get(why, "Save of %s stays here") % title, SavesMenus.WHY[why], Callable(), not _told.has(title + why))
 		_told[title + why] = true)
 	saves.ended.connect(_ended)
 	menus.went_back = func(g: Game, how: String) -> void:

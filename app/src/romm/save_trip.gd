@@ -41,6 +41,8 @@ class Job:
 	var here: SaveUnit.Here
 	## Its state was too large and stays here.
 	var is_cut := false
+	## The state there is from another version of PCSX2, so only the save came.
+	var is_other_form := false
 
 
 func _init(api_: RommSavesApi, notes_: SaveNotes) -> void:
@@ -90,6 +92,8 @@ static func main_file(g: RommGame) -> int:
 func settle(job: Job, mode: String, answer: String) -> String:
 	var from := turn
 	var note := job.note
+	if job.game.system == "ps2":
+		await on_worker(Pcsx2State.look_for_form)
 	job.here = await on_worker(SaveUnit.read.bind(job.game.system, job.game.path, job.game.key(), job.choice, job.states))
 	if job.here.why != "":
 		return job.here.why
@@ -291,7 +295,11 @@ static func _pack(here: SaveUnit.Here, state_: Dictionary, stem: String, core: S
 		if SaveUnit.md5(bytes) != state_.md5:
 			return []
 		var name_ := "state:%s:%s" % [core, SaveSnap.SLOT]
-		out.append([name_, SaveUnit.safe(stem) + SaveUnit.tag(here.save) + ".state", bytes])
+		var is_ps2 := core == Pcsx2State.ID
+		out.append([name_, SaveUnit.safe(stem) + SaveUnit.tag(here.save) + (Pcsx2State.tag(state_.file, here.disc) + ".p2s" if is_ps2 else ".state"), bytes])
+		var shot := Pcsx2State.picture(state_.file) if is_ps2 else PackedByteArray()
+		if not shot.is_empty():
+			out.append([name_ + ":screenshot", "state.png", shot])
 		if SafeFile.is_there(state_.file + ".png"):
 			out.append([name_ + ":screenshot", "state.png", FileAccess.get_file_as_bytes(state_.file + ".png")])
 	return out
@@ -332,7 +340,7 @@ func _stage(job: Job, there: SaveSnap) -> Array:
 	if state_.is_empty():
 		return ["ok", files, {}]
 	var at := COMING + "/state"
-	var state_got := await hear(api.content.bind("states", state_[0], state_[2], state_[3], at))
+	var state_got := await hear(api.content.bind("states", state_[0], state_[2], state_[3] if job.choice != Pcsx2State.ID else "", at))
 	if from != turn or state_got[0] != "ok":
 		return [_how(state_got[0]) if from == turn else "stopped"]
 	DirAccess.remove_absolute(at + ".png")
@@ -342,9 +350,17 @@ func _stage(job: Job, there: SaveSnap) -> Array:
 			SafeFile.write(at + ".png", shot[1])
 	if from != turn:
 		return ["stopped"]
-	if await on_worker(func() -> String: return FileAccess.get_md5(at)) != state_[3]:
+	var md5: String = await on_worker(func() -> String: return FileAccess.get_md5(at))
+	if await on_worker(SaveState.word.bind(job.choice, at, md5)) != state_[3]:
 		return ["damaged"]
-	return ["ok", files, {"file": at, "md5": state_[3], "slot": -1, "choice": job.choice}]
+	var disc := ""
+	if job.choice == Pcsx2State.ID:
+		disc = Pcsx2State.tagged(state_[1])[1]
+		if not await on_worker(Pcsx2State.is_whole.bind(at)) or disc.get_slice(" ", 0) != await on_worker(Ps2Disc.of.bind(job.game.path)):
+			# PCSX2 would load it without a word. Its save is good all the same.
+			print("a state from the server does not fit this disc")
+			return ["ok", files, {}]
+	return ["ok", files, {"file": at, "md5": md5, "slot": -1, "choice": job.choice, "disc": disc}]
 
 
 ## RommFile has words of its own.
@@ -357,6 +373,7 @@ func _fetch(job: Job, c: SaveChannel, there: SaveSnap) -> String:
 	var got := await _stage(job, there)
 	if got[0] != "ok":
 		return got[0]
+	job.is_other_form = job.states and job.choice == Pcsx2State.ID and there.has_other_form()
 	return await put(job, got[1], got[2], {"channel": c.id, "id": there.id, "by": _by(there)})
 
 

@@ -30,7 +30,8 @@ const SHORT := 12
 
 
 ## Everything is read in one go, so that what is sent is what was looked at.
-## `state` is the MD5 of the state that counts, and `slot` where it is.
+## `state` is what the server calls the state that counts, which is its MD5 but
+## for PCSX2, and `slot` where it is.
 class Here:
 	## `{ ending: bytes }` of all files that hold something.
 	var files := {}
@@ -38,7 +39,11 @@ class Here:
 	var save := ""
 	var state := ""
 	var state_file := ""
+	## The MD5 of that file itself.
+	var state_md5 := ""
 	var slot := -1
+	## The disc it was made with, for PCSX2.
+	var disc := ""
 	## When the newest of it was written, by the clock of this device.
 	var at := 0
 	## The slot of the memory card it is on, for a PlayStation 2.
@@ -103,9 +108,14 @@ static func read(system: String, path: String, key: String, choice: String, with
 		var one := SaveState.find(choice, g)
 		var file: String = one.get("file", "")
 		if file != "" and FileAccess.file_exists(file) and FileAccess.get_size(file) <= MOST_STATE:
-			out.state = FileAccess.get_md5(file)
+			out.state_md5 = FileAccess.get_md5(file)
+			out.state = SaveState.word(choice, file, out.state_md5)
+			if out.state == "":
+				return out
 			out.state_file = file
 			out.slot = one.slot
+			if choice == Pcsx2State.ID:
+				out.disc = Pcsx2State.disc_of(g, out.state_md5)
 			out.at = maxi(out.at, FileAccess.get_modified_time(file))
 	return out
 

@@ -20,16 +20,16 @@ static func prepare(to: Dictionary) -> Array:
 	var g := SaveUnit._game(to.system, to.path, to.key)
 	if not SaveShelf.keep(to.system, stem, now.files, state_of(now, to.choice), "", now.at):
 		return ["full", {}]
-	# Asked before anything new lies beside the save.
-	var place := SaveState.place(to.choice, g) if not to.state.is_empty() else {}
-	var moves := []
-	var good := true
 	var card := {}
 	if to.system == "ps2" and SaveUnit.mark(to.files) != now.save:
 		var got := Ps2Saves.prepare(to.path, to.files.get(SaveUnit.PACK, PackedByteArray()), now.save)
 		if got[0] != "ok":
 			return got
 		card = got[1]
+	# Asked before anything new lies beside the save.
+	var place := SaveState.place(to.choice, g) if not to.state.is_empty() else {}
+	var moves := []
+	var good := true
 	for end: String in to.files if to.system != "ps2" else {}:
 		var at := SaveUnit.file_of(to.system, stem, end)
 		moves.append([at + PART, at])
@@ -55,7 +55,7 @@ static func prepare(to: Dictionary) -> Array:
 			Ps2Saves._drop(card.card + PART)
 		return ["full", {}]
 	_reach_disk()
-	return ["ok", {"moves": moves, "card": card, "slot": slot, "system": to.system, "path": to.path, "key": to.key, "choice": to.choice, "states": to.states}]
+	return ["ok", {"moves": moves, "card": card, "slot": slot, "system": to.system, "path": to.path, "key": to.key, "choice": to.choice, "states": to.states, "disc": to.state.get("disc", "")}]
 
 
 ## Gives up what `prepare` made.
@@ -72,7 +72,7 @@ static func drop(moves: Array) -> void:
 
 
 static func state_of(now: SaveUnit.Here, choice: String) -> Dictionary:
-	return {"file": now.state_file, "slot": now.slot, "choice": choice, "md5": now.state} if now.state != "" else {}
+	return {"file": now.state_file, "slot": now.slot, "choice": choice, "md5": now.state_md5, "disc": now.disc} if now.state != "" else {}
 
 
 ## The last step, as noted by `prepare`. It can run twice. Gives `[save,
@@ -95,7 +95,7 @@ static func finish(p: Dictionary) -> Array:
 				return []
 	if int(p.slot) >= 0:
 		var g := SaveUnit._game(p.system, p.path, p.key)
-		SaveState.took(p.choice, g, int(p.slot))
+		SaveState.took(p.choice, g, int(p.slot), StoreFiles.text(p, "disc"))
 	_reach_disk()
 	var now := SaveUnit.read(p.system, p.path, p.key, p.choice, p.states)
 	return [now.save, now.state]

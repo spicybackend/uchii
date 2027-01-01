@@ -57,6 +57,89 @@ static func version() -> String:
 	return m.get_string(1).left(50) if m else ""
 
 
+# ---- states for other devices
+
+
+## What is in a state beside the game: the number of its form, the disc, and its
+## picture.
+const FORM := "PCSX2 Savestate Version.id"
+const PICTURE := "Screenshot.png"
+const TAG := " \\(pcsx2 ([0-9a-f]{8}) ([A-Z]{4}-[0-9]{5}) ([0-9A-F]{8})\\)"
+
+## The form that the PCSX2 here writes, "9a590000", or "" while nobody knows.
+static var form_here := ""
+
+
+## Looks that up in the log, where PCSX2 says it at each start. For a worker.
+static func look_for_form() -> void:
+	var log_ := _data() + "/logs/emulog.txt"
+	var f := FileAccess.open(log_, FileAccess.READ) if FileAccess.file_exists(log_) else null
+	var m := RegEx.create_from_string("Savestate version: 0x([0-9a-fA-F]{1,8})\\b").search(f.get_buffer(8192).get_string_from_utf8()) if f else null
+	form_here = m.get_string(1).to_lower().lpad(8, "0") if m else ""
+
+
+## By PCSX2's own rule: the first half has to be the same, and the whole not
+## newer than its own. Where that is not known, PCSX2 itself says no at the start.
+static func takes(form: String) -> bool:
+	return form_here == "" or (form.left(4) == form_here.left(4) and form.hex_to_int() <= form_here.hex_to_int())
+
+
+## For the name of a state on a server, so that nobody has to fetch it to learn
+## that it is of no use. "" when it is not known well enough to be sent.
+static func tag(state: String, disc_: String) -> String:
+	var z := Pcsx2Zip.open(state) if disc_ != "" else null
+	var form: Variant = z.read(FORM) if z else null
+	var out := " (pcsx2 %08x %s)" % [form.decode_u32(0), disc_.replace("(", "").replace(")", "")] if form != null and form.size() >= 4 else ""
+	return out if not tagged(out).is_empty() else ""
+
+
+## `[form, "SLES-12345 (0123ABCD)"]` of what `tag` said, or nothing.
+static func tagged(name_: String) -> Array:
+	var m := RegEx.create_from_string(TAG).search(name_)
+	return [m.get_string(1), "%s (%s)" % [m.get_string(2), m.get_string(3)]] if m else []
+
+
+static func picture(state: String) -> PackedByteArray:
+	var z := Pcsx2Zip.open(state)
+	var out: Variant = z.read(PICTURE) if z else null
+	return out if out != null else PackedByteArray()
+
+
+## What the server calls this state, see Pcsx2Zip. Reading it all takes a moment,
+## so it is done once for each.
+static var _words := {}
+
+
+static func word(state: String, md5: String) -> String:
+	if not _words.has(md5):
+		var z := Pcsx2Zip.open(state)
+		_words = _words.merged({md5: z.word() if z else ""})
+	return _words[md5]
+
+
+## What is known about the disc of a state of `game`, or "".
+static func disc_of(game: Game, sum: String) -> String:
+	var its := KeptState.of(KeptState.notes(), game)
+	for part: String in ["now", "again", "before"]:
+		var n: Variant = its.get(part)
+		if n is Dictionary and n.get("sum") == sum:
+			return StoreFiles.text(n, "disc")
+	return ""
+
+
+## The place the game was closed at, if it still belongs to what is on the cards
+## and is the newest, also when the player does not start with it. Never a slot
+## of the player.
+static func place(game: Game) -> String:
+	var out := _newest(game) if is_possible() and not is_hardcore() else ""
+	return out if out.get_base_dir() != folder() else ""
+
+
+## For one from another device, which lies with its save in its place now.
+static func about_fetched(state: String, disc_: String) -> Dictionary:
+	return {"disc": disc_, "fits": "yes", "cards": Ps2Card.marks(cards()), "in": _slots_in_use(), "sum": FileAccess.get_md5(state)}
+
+
 # ---- what it wrote
 
 
@@ -180,8 +263,10 @@ static func add_own(its: Dictionary, before: Variant, now: Dictionary) -> void:
 
 ## The state to start `game` with, or "".
 static func to_start(game: Game) -> String:
-	if not RomResume.is_on(game) or not is_possible() or is_hardcore():
-		return ""
+	return _newest(game) if RomResume.is_on(game) and is_possible() and not is_hardcore() else ""
+
+
+static func _newest(game: Game) -> String:
 	var its := KeptState.of(KeptState.notes(), game)
 	var now := Ps2Card.marks(cards())
 	var best := ""

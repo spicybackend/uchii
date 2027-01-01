@@ -37,6 +37,7 @@ func run() -> void:
 	await reasons()
 	await in_use()
 	await second_disc()
+	await places()
 	s.free()
 	roms.free()
 	l.forget()
@@ -46,6 +47,7 @@ func run() -> void:
 	for key: String in [RommSaves.KEEP, RommSaves.STATES, RommSaves.LEFT_OUT, "emulators/settings"]:
 		Prefs.remove(key)
 	Ps2Saves.stand_in = Callable()
+	Pcsx2State.form_here = ""
 	Cards.clean(t)
 	t.wipe(OS.get_user_data_dir() + "/test-saves")
 	OS.kill(server.pid)
@@ -108,7 +110,7 @@ func _anew() -> void:
 
 
 ## `name_`: without ours in it, as RomM's other apps send it.
-func _sends(pack: PackedByteArray, name_ := "") -> void:
+func _sends(pack: PackedByteArray, name_ := "", state := PackedByteArray(), about := "") -> void:
 	_use(other)
 	var a := RommSavesApi.new()
 	t.root.add_child(a)
@@ -120,7 +122,11 @@ func _sends(pack: PackedByteArray, name_ := "") -> void:
 	var last: SaveChannel = c[1][0]
 	var card := Ps2Pack.to_card(pack)
 	var manifest := {"rom_file_id": file, "channel_id": last.id, "expected_current_id": last.now.id if last.now else null, "save": {"hash": SaveUnit.md5(card), "shape": "SINGLE", "format": "native"}, "emulator": "armsx2_refresh"}
-	t.eq((await _wait(a.push.bind(RommSavesApi.form(manifest, [["save", name_ if name_ != "" else "x%s.ps2" % SaveUnit.tag(Ps2Pack.mark(pack)), card]], "edge"), "edge")))[0], "ok", "the other device sends its card")
+	var parts := [["save", name_ if name_ != "" else "x%s.ps2" % SaveUnit.tag(Ps2Pack.mark(pack)), card]]
+	if not state.is_empty():
+		manifest.states = {"pcsx2": {"uchii": _word(state)}}
+		parts.append(["state:pcsx2:uchii", "x%s%s.p2s" % [SaveUnit.tag(Ps2Pack.mark(pack)), about], state])
+	t.eq((await _wait(a.push.bind(RommSavesApi.form(manifest, parts, "edge"), "edge")))[0], "ok", "the other device sends its card")
 	a.free()
 	_use(mine)
 
@@ -242,3 +248,124 @@ func second_disc() -> void:
 	var there := RommGame.new()
 	there.files = [[5, "Game (Disc 1).iso", 1, ""], [6, "Game (Disc 2).iso", 1, ""]]
 	t.eq([RommSaves._is_main_file(M.game("/x/Game (Disc 1).iso"), there), RommSaves._is_main_file(M.game("/x/Game (Disc 2).iso"), there)], [true, false], "a game of several discs has its save with the first")
+
+
+# ---- the place where the game was closed
+
+
+const DISC := "SLES-00001 (0123ABCD)"
+const ABOUT := " (pcsx2 9a590000 SLES-00001 0123ABCD)"
+
+
+## As PCSX2 packs one. `text` tells them apart.
+func _state(text: String, form := 0x9a590000) -> PackedByteArray:
+	var file := OS.get_user_data_dir() + "/test-saves/made.zip"
+	var z := ZIPPacker.new()
+	z.open(file)
+	var number_ := PackedByteArray()
+	number_.resize(36)
+	number_.encode_u32(0, form)
+	for one: Array in [[Pcsx2State.FORM, number_], [Pcsx2State.PICTURE, _png()], ["eeMemory.bin", text.to_utf8_buffer()]]:
+		z.start_file(one[0])
+		z.write_file(one[1])
+		z.close_file()
+	z.close()
+	return FileAccess.get_file_as_bytes(file)
+
+
+## What RomM calls it.
+func _word(state: PackedByteArray) -> String:
+	var file := OS.get_user_data_dir() + "/test-saves/word.zip"
+	SafeFile.write(file, state)
+	var z := Pcsx2Zip.open(file)
+	return z.word() if z else SaveUnit.md5(state)
+
+
+func _says(form := "9a590000") -> void:
+	t.put(Pcsx2State._data() + "/logs/emulog.txt", "[ 0.1] PCSX2 v2.8.2\n[ 0.1] Savestate version: 0x%s\n[ 0.2]   Serial: SLES-00001\n[ 0.2]   CRC: 0123ABCD\n" % form)
+
+
+## The game runs for a minute, saves `save` unless that is "", and is closed at
+## a place. Gives that.
+func _plays_to(save: String, place: String) -> PackedByteArray:
+	KeptState.begin("pcsx2", g, true)
+	if save != "":
+		_play(save)
+	_says()
+	var bytes := _state(place)
+	SafeFile.write(Pcsx2State.folder() + "/" + DISC + Pcsx2State.END, bytes)
+	KeptState.finish("pcsx2", g, int(Time.get_unix_time_from_system()) - 60, true, true)
+	return bytes
+
+
+func _starts_at() -> PackedByteArray:
+	Prefs.write(RomResume.PREF, true)
+	var at := KeptStart.to_start("pcsx2", g)
+	Prefs.write(RomResume.PREF, false)
+	return FileAccess.get_file_as_bytes(at) if at != "" else PackedByteArray()
+
+
+func places() -> void:
+	await _anew()
+	Prefs.write(RommSaves.STATES, true)
+	var ours := _plays_to("one", "place one")
+	t.eq(_starts_at() == ours, true, "here it goes on where it was closed")
+	await _close()
+	var c := await _current()
+	var one: Dictionary = c.states.pcsx2.uchii
+	t.eq([one.content_hash, one.file_name.contains("(save %s)%s" % [_mark().left(12), ABOUT]), one.screenshot != null], [_word(ours), true, true], "the place goes along with the save, and says which save, disc and PCSX2 it belongs to")
+	var second_place := _plays_to("", "place two")
+	await _close()
+	t.eq([told, (await _current()).states.pcsx2.uchii.content_hash], [[["sent", ""], ["ended", "ok"]], _word(second_place)], "a new place alone is sent too")
+	# From the other device.
+	var slot := Pcsx2State.folder() + "/" + DISC + ".03.p2s"
+	SafeFile.write(slot, _state("my own"))
+	t.touch(slot, int(Time.get_unix_time_from_system()) - 500)
+	var theirs := _state("their place")
+	await _sends(M.one("two", 15), "", theirs, ABOUT)
+	t.eq([await _begin(), _is_here("two"), _starts_at() == theirs], [true, true, true], "both come back together, and the game goes on there")
+	t.eq(FileAccess.get_file_as_bytes(slot) == _state("my own") or FileAccess.get_size(slot) > 0, true, "the player's slots stay")
+	t.eq(FileAccess.get_md5(KeptState.older(g)), SaveUnit.md5(second_place), "the place from before steps back")
+	t.eq(SaveShelf.all("ps2", SaveUnit.stem(g.path))[0].state, SaveUnit.md5(second_place), "and is among the earlier ones with its save")
+	await _close()
+	t.eq(told, [["ended", "ok"]], "nothing goes back")
+	# Only a save comes: the place here belongs to the one before.
+	await _sends(M.one("three", 16))
+	t.eq([await _begin(), _is_here("three"), _starts_at().is_empty()], [true, true, true], "a place that belongs to another save does not count")
+	s.bring_back(g, s.earlier(g)[0], func(how: String) -> void: told.append(how))
+	await _until(func() -> bool: return "ok" in told and not s._busy, "an earlier one comes back")
+	t.eq([_is_here("two"), _starts_at() == theirs], [true, true], "with the place that belongs to it")
+	# One that this PCSX2 cannot load.
+	for about: String in [" (pcsx2 9a590001 SLES-00001 0123ABCD)", " (pcsx2 9b000000 SLES-00001 0123ABCD)"]:
+		var n := about.hash()
+		await _sends(M.one("v%d" % n), "", _state("newer %d" % n), about)
+		t.eq([await _begin(), _is_here("v%d" % n), _starts_at().is_empty(), told], [true, true, true, [["fetched", "Legion Go"], ["refused", "other_form"]]], "from another PCSX2 only the save comes, and the player hears why")
+	await _sends(M.one("four"), "", _state("other disc"), " (pcsx2 9a590000 SLES-00009 0123ABCD)")
+	t.eq([await _begin(), _is_here("four"), _starts_at().is_empty()], [true, true, true], "nor does one of another disc")
+	await _sends(M.one("five"), "", "not a state".to_utf8_buffer(), ABOUT)
+	t.eq([await _begin(), _is_here("four"), told], [true, true, [["refused", "damaged"]]], "one that is not whole changes nothing here")
+	await _sends(M.one("six"), "", _state("refused"), ABOUT)
+	await _begin()
+	KeptState.forget(g, true)
+	t.eq([await _begin(), _starts_at().is_empty(), told], [true, true, []], "one that PCSX2 refused is not fetched again")
+	# The card full, or PCSX2 at it: then no place without its save either.
+	emulator_runs = true
+	await _sends(M.one("seven"), "", _state("seven"), ABOUT)
+	t.eq([await _begin(), _is_here("six"), _starts_at().is_empty()], [true, true, true], "while the card is in use neither comes")
+	emulator_runs = false
+	# Never saved in the game.
+	await _anew()
+	SafeFile.write(_card(), M.card({M.B: M.other()}))
+	var alone := _plays_to("", "only a place")
+	await _close()
+	c = await _current()
+	t.eq([c.save, c.states.pcsx2.uchii.content_hash], [null, _word(alone)], "a game that never saved has only its place")
+	Cards.clean(t)
+	s.free()
+	s = _new_saves()
+	SafeFile.write(_card(), M.card({M.B: M.other()}))
+	t.eq([await _begin(), _starts_at() == alone, _mark(second) == Ps2Pack.mark(M.other())], [true, true, true], "which another device goes on from")
+	Prefs.write(RommSaves.STATES, false)
+	_plays_to("eight", "not sent")
+	await _close()
+	t.eq(SaveSnap.from(await _current()).state_for("pcsx2"), [], "without Save states too only the save goes")

@@ -103,7 +103,17 @@ func state_for(core_: String) -> Array:
 	var one: Array = states.get(core_, {}).get(SLOT, [])
 	if one.is_empty() or one[2] <= 0 or one[2] > SaveUnit.MOST_STATE:
 		return []
+	if core_ == Pcsx2State.ID and (Pcsx2State.tagged(one[1]).is_empty() or not Pcsx2State.takes(Pcsx2State.tagged(one[1])[0])):
+		# As with another core, only its save is of use here.
+		return []
 	return one if SaveUnit.tagged(one[1]) == (save().left(SaveUnit.SHORT) if save_id > 0 else "none") else []
+
+
+## There is a place for this save, but from a PCSX2 that the one here cannot
+## follow.
+func has_other_form() -> bool:
+	var one: Array = states.get(Pcsx2State.ID, {}).get(SLOT, [])
+	return not one.is_empty() and not Pcsx2State.tagged(one[1]).is_empty() and not Pcsx2State.takes(Pcsx2State.tagged(one[1])[0]) and SaveUnit.tagged(one[1]) == (save().left(SaveUnit.SHORT) if save_id > 0 else "none")
 
 
 ## Whether a game of `system` in our `core_` can go on from here. What another

@@ -125,6 +125,7 @@ static func _read_system(system: String, games: Array, here: Dictionary, stopped
 	if system == "ps2":
 		Ps2Disc.learn(games.map(func(g: Game) -> Array: return [g.path, ""]))
 		cards = Ps2Saves.open()
+		Pcsx2State.look_for_form()
 	if saves.is_empty() and states.is_empty() and closed.is_empty() and earlier.is_empty() and cards == null:
 		return
 	var stems := {}
@@ -283,6 +284,6 @@ static func state_of(g: Game, choice: String) -> String:
 	var now := [FileAccess.get_modified_time(file), FileAccess.get_size(file)]
 	var known: Array = _sums.get(file, [])
 	if known.slice(0, 2) != now:
-		known = now + [FileAccess.get_md5(file)]
+		known = now + [SaveState.word(choice, file, FileAccess.get_md5(file))]
 		_sums[file] = known
 	return known[2]

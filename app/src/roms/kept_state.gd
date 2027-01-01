@@ -305,10 +305,12 @@ static func forget_again(game: Game) -> void:
 
 
 ## One from another device is in its place now, see SaveState.
-static func took(choice: String, game: Game) -> void:
+static func took(choice: String, game: Game, disc := "") -> void:
+	var about := Pcsx2State.about_fetched(file(game), disc) if choice == Pcsx2State.ID else {"save": RomResume.save_of(game)}
+	about.merge({"with": choice, "at": str(FileAccess.get_modified_time(file(game)))})
 	change(func(all: Dictionary) -> void:
 		var its := of(all, game)
-		its.now = {"with": choice, "at": str(FileAccess.get_modified_time(file(game))), "save": RomResume.save_of(game)}
+		its.now = about
 		its.erase("again")
 		all.games[game.key()] = its)
 

@@ -277,6 +277,8 @@ func before(g: Game, choice: String) -> bool:
 	if how == "fetched":
 		_fresh = id
 		went.emit("fetched", g.plain_title(), job.note.get("by", ""))
+		if job.is_other_form:
+			refused.emit(g.plain_title(), "other_form")
 	changed.emit()
 	return how != "ask" or turn != _trip.turn
 
@@ -539,7 +541,7 @@ func bring_back(g: Game, e: Dictionary, done: Callable) -> void:
 	var files: Dictionary = await SaveTrip.on_worker(SaveShelf.files_of.bind(e))
 	var how := "broken"
 	if not (files.is_empty() and e.save != ""):
-		how = await _trip.put(j, files, {"file": e.dir + "/state", "md5": e.state} if e.state != "" and e.choice == j.choice else {}, {})
+		how = await _trip.put(j, files, {"file": e.dir + "/state", "md5": e.state, "disc": e.disc} if e.state != "" and e.choice == j.choice else {}, {})
 	_busy = false
 	changed.emit()
 	done.call("ok" if how == "fetched" else how)
