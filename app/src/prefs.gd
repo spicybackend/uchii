@@ -147,6 +147,7 @@ static func read(key: String) -> Variant:
 static func _read(key: String) -> Variant:
 	if _file == null:
 		_file = ConfigFile.new()
+		SafeFile.mend(FILE)
 		_file.load(FILE)
 		# Light or dark was one setting for every theme before.
 		if _file.has_section_key("look", "mode"):

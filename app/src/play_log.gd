@@ -19,6 +19,7 @@ var _since := ""
 
 func _init(file := "user://play_log.json") -> void:
 	path = file
+	SafeFile.mend(path)
 	if not FileAccess.file_exists(path):
 		return
 	var j := JSON.new()

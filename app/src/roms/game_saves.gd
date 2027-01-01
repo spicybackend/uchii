@@ -21,7 +21,8 @@ static func by_name(game: Game) -> PackedStringArray:
 	var dir := RomResume.folder(game)
 	var out := PackedStringArray()
 	for f in DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
-		if f.begins_with(game.path.get_file().get_basename() + "."):
+		# One that still waits for its place is no save yet, see SavePlace.
+		if f.begins_with(game.path.get_file().get_basename() + ".") and not f.ends_with(SavePlace.PART):
 			out.append(dir + "/" + f)
 	return out
 

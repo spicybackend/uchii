@@ -19,6 +19,7 @@ static func _load() -> void:
 	if not _data.is_empty():
 		return
 	_data = {"games": [], "queue": [], "parts": {}}
+	SafeFile.mend(FILE)
 	var j: Variant = StoreFiles.parse(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else null
 	if not j is Dictionary or j.get("format") != float(FORMAT):
 		return

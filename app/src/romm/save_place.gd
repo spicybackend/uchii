@@ -78,12 +78,23 @@ static func state_of(now: SaveUnit.Here, choice: String) -> Dictionary:
 
 
 ## The last step, as noted by `prepare`. It can run twice. Gives `[save,
-## state]` of what is here then, or nothing when it did not work.
+## state]` of what is here then, or nothing when it did not work. If it has to be
+## finished later, `p` has `then` after that: what is in each place now.
 static func finish(p: Dictionary) -> Array:
 	if not is_note(p):
 		return []
 	# The card first: if somebody is at it, nothing else changes either.
+	var then: Variant = p.get("then")
+	p.erase("then")
 	if p.get("card") is Dictionary and not p.card.is_empty() and not Ps2Saves.finish(p.card):
+		# It leaves the new card only when that may be the only whole one.
+		if FileAccess.file_exists(p.card.card + PART):
+			p.then = _sums(p.moves)
+		else:
+			drop(p.moves)
+		return []
+	if then is Dictionary and then != _sums(p.moves):
+		# The player has gone on since, and that counts for more.
 		drop(p.moves)
 		return []
 	for m: Array in p.moves:
@@ -91,7 +102,12 @@ static func finish(p: Dictionary) -> Array:
 			if FileAccess.file_exists(m[1]):
 				DirAccess.remove_absolute(m[1])
 		elif FileAccess.file_exists(m[0]):
-			if DirAccess.rename_absolute(m[0], m[1]) != OK:
+			if not SafeFile.move(m[0], m[1]):
+				# On Windows the old one can be gone by now. Nor may half of
+				# them be new.
+				if SafeFile.in_two_steps and (SafeFile.is_lost(FileAccess.file_exists(m[1]), true) or p.moves.any(func(o: Array) -> bool: return o[0] != "" and not FileAccess.file_exists(o[0]))):
+					p.then = _sums(p.moves)
+					return []
 				# The save comes first, so there is no state without it.
 				drop(p.moves)
 				return []
@@ -105,6 +121,14 @@ static func finish(p: Dictionary) -> Array:
 	_reach_disk()
 	var now := SaveUnit.read(p.system, p.path, p.key, p.choice, p.states)
 	return [now.save, now.state]
+
+
+## `{ path: MD5, or "" when there is none }` of the places themselves.
+static func _sums(moves: Array) -> Dictionary:
+	var out := {}
+	for m: Array in moves:
+		out[m[1]] = FileAccess.get_md5(m[1]) if FileAccess.file_exists(m[1]) else ""
+	return out
 
 
 static func is_note(p: Dictionary) -> bool:

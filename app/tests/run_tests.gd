@@ -74,6 +74,7 @@ func _init() -> void:
 	await load("res://tests/pcsx2_tests.gd").new(self).run()
 	load("res://tests/ps2_saves_tests.gd").new(self).run()
 	await load("res://tests/feedback_tests.gd").new(self).run()
+	load("res://tests/safe_file_tests.gd").new(self).run()
 	await load("res://tests/looks_tests.gd").new(self).run()
 	await load("res://tests/settings_tests.gd").new(self).run()
 	await load("res://tests/version_tests.gd").new(self).run()

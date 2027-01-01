@@ -250,6 +250,10 @@ func before(g: Game, choice: String) -> bool:
 	# Right after Uchii started nobody knows yet what the server has.
 	while _busy or (is_ready() and not _romm.is_settled() and Time.get_ticks_msec() < until):
 		await get_tree().process_frame
+	if not notes.of(id).placing.is_empty():
+		_busy = true
+		await _trip.finish(id)
+		_busy = false
 	if not is_ready() or why_not(g) != "":
 		return true
 	_busy = true
