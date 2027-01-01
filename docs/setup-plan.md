@@ -93,11 +93,11 @@ Read in the source of EmuDeck and RetroDECK and in the guides of ES-DE and Retro
 
 ## For building
 
-- **Who is new:** no `settings.cfg`, and reading it really found nothing. A file that is held or cannot be read is not a new player. Players who update never see the setup by themselves.
+- **Who is new:** the data folder is empty but for logs and shaders. Any file of a player counts, also one that is held or cannot be read. Players who update never see the setup by themselves.
 - **The home screen must wait.** `_note_new_games` in `main.gd` fixes the place of every tile as soon as games are found. During the setup that would leave gaps for a store that is then turned off. So it happens at the end.
 - **Installing needs a queue.** `FlatpakInstall` takes one at a time and drops a second request. One that fails must not stop the others.
 - **On Windows** winget tells no size and has no working Dolphin, so that row leads to its page. Some installers ask for permission.
-- **Start fresh** is `SettingsReset.ALL` plus the ticked parts, which are in `STAYS` today. Each of them needs a check that the others stay.
+- **Start fresh** is `SettingsReset.ALL` plus the ticked parts. Stores that are turned off go with the home screen, and what the RomM server is used for goes with the accounts, though the reset in the settings takes both. Each of them needs a check that the others stay.
 - The crash question (`look_back`) waits until the setup is over.
 - The accounts page can be used as it is: one code already leads to all three.
 
@@ -108,4 +108,6 @@ Read in the source of EmuDeck and RetroDECK and in the guides of ES-DE and Retro
 - The Buttons step says so when another one was pressed.
 - The accounts share their work with the accounts page (`AccountsDesk`), but not its layout.
 - Without a controller, Hello asks for Enter.
+- Stop in Activity stops all emulators that wait, as one line stands for all of them.
+- On Linux no size shows until Flathub is there, as it is only added with the press.
 - The preview on the Look step is the real home screen, not a drawing.

@@ -8,6 +8,7 @@ signal wanted(parts: Array)
 const TALL := 418.0
 
 var _ticked := {}
+var _did_not_work := false
 
 
 func _init() -> void:
@@ -17,7 +18,13 @@ func _init() -> void:
 
 
 func _look() -> Array:
-	return [_ticked.keys()]
+	return [_ticked.keys(), _did_not_work]
+
+
+## It could not be written, and everything is as it was.
+func say_it_did_not_work() -> void:
+	_did_not_work = true
+	update()
 
 
 func _rows() -> Array[SettingRow]:
@@ -43,6 +50,8 @@ func _draw_page() -> void:
 	for one: Array in SetupWords.STAYS_ALL:
 		stays.append(SettingRow.fact(one[1], one[0], one[1], ""))
 	_page.add_child(SetupCard.new("stays", stays, Rect2(LEFT + wide + 24, TOP, _wide() - wide - 24, TALL)))
+	if _did_not_work:
+		_words(_page, SetupWords.FRESH_FAILED, 18, Vector2(LEFT, size.y - BUTTONS + 22), 640, Look.c.text, 800)
 	_put_place(SetupButtons.new("buttons", [{"id": "fresh", "text": SetupWords.FRESH, "icon": "arrow-counter-clockwise"}, {"id": "keep", "text": SetupWords.KEEP, "main": true}], Vector2(size.x - LEFT, size.y - BUTTONS)))
 
 

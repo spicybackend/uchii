@@ -41,6 +41,7 @@ func run() -> void:
 	await with_states()
 	await both_changed()
 	await nobody_there()
+	await taken_off()
 	await lost_answer()
 	await wrong_answers()
 	await no_rights()
@@ -965,3 +966,67 @@ func forms() -> void:
 	t.eq(f.get_string_from_ascii().begins_with("--edge\r\nContent-Disposition: form-data; name=\"manifest\"\r\n\r\n{"), true, "a form")
 	t.eq(RommAsk._date(PackedStringArray(["Server: x", "date: Wed, 30 Dec 2026 05:56:30 GMT"])), 1798610190, "the clock of the server")
 	t.eq(RommAsk._date(PackedStringArray(["date: tomorrow"])), 0, "or none")
+
+
+## The server is taken off while a save waits, and connected again.
+func taken_off() -> void:
+	await _anew()
+	_play("one")
+	await _close()
+	await _demo("silent=1")
+	s.api.patience = 0.5
+	_play("two")
+	await _close()
+	t.eq(s.waiting(), 1, "a save waits")
+	await _demo("silent=0")
+	var kept := {}
+	for id: String in s.notes.all():
+		kept[id] = s.notes.of(id)
+	Accounts.forget("romm")
+	s.server_changed()
+	await t.create_timer(0.2).timeout
+	told.clear()
+	s.send_waiting(true)
+	await t.create_timer(0.3).timeout
+	t.eq([s.notes.server, s.notes.of(SaveNotes.id_of(g)) == kept[SaveNotes.id_of(g)], s.waiting()], [base, true, 1], "the note stays, with its server")
+	_play("three")
+	# Also over a start without a server.
+	s.free()
+	s = _new_saves()
+	t.eq(s.notes.server, base, "it is known after a start too")
+	_use(mine)
+	s._failed_at = -RommSaves.MOMENT
+	s.server_changed()
+	t.eq(s.waiting(), 1, "connected again it still waits")
+	s.send_waiting(true)
+	await _until(func() -> bool: return s.waiting() == 0 and not s._busy, "and it is sent")
+	t.eq((await _current()).save.content_hash, SaveUnit.md5(Rules.bytes("three")), "as it was when the game ended")
+	# A game runs, also one that was never sent, while all of it is turned off.
+	for known: bool in [true, false]:
+		if not known:
+			await _anew()
+			await _begin()
+		Accounts.forget("romm")
+		Prefs.write(RommSaves.KEEP, false)
+		s.server_changed()
+		_play("four" if known else "five")
+		await s.closed(g)
+		Prefs.write(RommSaves.KEEP, true)
+		_use(mine)
+		s.server_changed()
+		t.eq(s.waiting(), 1, "its save waits when all is back, known there: %s" % known)
+		s.send_waiting(true)
+		await _until(func() -> bool: return s.waiting() == 0 and not s._busy, "and is sent")
+		t.eq((await _current()).save.content_hash, SaveUnit.md5(Rules.bytes("four" if known else "five")), "the one from that game")
+	# Another one starts over, but not while a save gets its place.
+	s._busy = true
+	var other_ := Accounts.read("romm", "token")
+	Accounts.write("romm", {"address": "http://127.0.0.1:1", "token": other_, "saves": "yes"})
+	s.server_changed()
+	await t.process_frame
+	t.eq([s.notes.server, s.is_ready()], [base, false], "not while it is at work, and nothing goes to the new one")
+	s._busy = false
+	await _until(func() -> bool: return s.notes.server == "http://127.0.0.1:1", "then it starts over")
+	t.eq(s.waiting(), 0, "nothing waits for another server")
+	_use(mine)
+	s.server_changed()

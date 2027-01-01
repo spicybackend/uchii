@@ -19,6 +19,9 @@ const UNITS := {"bytes": 1.0, "kB": 1e3, "MB": 1e6, "GB": 1e9}
 var id := ""
 ## 0 to 1.
 var progress := 0.0
+## `{ id: true }` of what got here since the last look for emulators. Until that
+## look is through they still seem to be missing.
+var came := {}
 
 ## `{ id: text }`, "" when it could not be looked up.
 var _sizes := {}
@@ -30,6 +33,13 @@ var _err: FileAccess
 var _said := ""
 ## 1 or 0 once it is known.
 static var _possible := -1
+
+
+func _init() -> void:
+	# The first to hear of it, before anybody asks.
+	done.connect(func(what: String, problem: String) -> void:
+		if problem == "":
+			came[what] = true)
 
 
 func _ready() -> void:
@@ -52,7 +62,7 @@ func size_text(what: String) -> String:
 	if not _sizes.has(what) and not _asking.has(what):
 		_asking[what] = true
 		WorkerThreadPool.add_task(func() -> void:
-			_measured.call_deferred(what, _measure(what)))
+			_measured.call_deferred(what, _measure(what), has_flathub()))
 	if _asking.has(what):
 		return "Looking up the size"
 	return _sizes[what]
@@ -61,7 +71,8 @@ func size_text(what: String) -> String:
 ## The app and the parts it stands on, when those are not here yet. Drivers and
 ## translations can come on top of that, which Flathub does not tell before.
 static func _measure(what: String) -> String:
-	_add_flathub()
+	if not has_flathub():
+		return ""
 	var out: Array = []
 	_flatpak(["remote-info", "--user", "flathub", what], out)
 	var about: String = out[0] if not out.is_empty() else ""
@@ -89,11 +100,18 @@ static func download_of(text: String) -> float:
 	return p[0].to_float() * UNITS.get(p[1], 0.0) if p.size() == 2 else 0.0
 
 
-func _measured(what: String, size: String) -> void:
+## Whether this player has Flathub already. It is only read: adding it is for
+## when something is installed.
+static func has_flathub() -> bool:
+	var file := Emulators.flatpak_folders()[0] + "/repo/config"
+	return FileAccess.file_exists(file) and FileAccess.get_file_as_string(file).contains("[remote \"flathub\"]")
+
+
+func _measured(what: String, size: String, could := true) -> void:
 	_asking.erase(what)
 	_sizes[what] = size
 	changed.emit()
-	if size == "":
+	if size == "" and could:
 		# Asked again the next time, there may be internet then.
 		(func() -> void: _sizes.erase(what)).call_deferred()
 
@@ -143,6 +161,10 @@ func install(what: String) -> void:
 	progress = 0.0
 	_said = ""
 	_parts = []
+	# With Flathub there, the sizes can be looked up.
+	for other: String in _sizes.keys():
+		if _sizes[other] == "":
+			_sizes.erase(other)
 	changed.emit()
 	WorkerThreadPool.add_task(func() -> void:
 		_add_flathub()

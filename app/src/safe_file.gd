@@ -68,6 +68,24 @@ static func write_text(path: String, text: String, private := false) -> bool:
 	return write(path, text.to_utf8_buffer(), private)
 
 
+## After a `write` that did not work: on Windows the new file can be all there is
+## then, and the next start would take it for what the player has. So `text`, what
+## was there before, gets a file again. Only for who told the player that
+## everything is as it was.
+static func put_back(path: String, text: String) -> void:
+	if not in_two_steps or _is_in(_unread, path) or not is_lost(FileAccess.file_exists(path), FileAccess.file_exists(path + PART)):
+		return
+	var bytes := text.to_utf8_buffer()
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	var good := f != null and f.store_buffer(bytes)
+	if f:
+		f.close()
+	if good and FileAccess.get_size(path) == bytes.size():
+		DirAccess.remove_absolute(path + PART)
+	elif f:
+		DirAccess.remove_absolute(path)
+
+
 ## Tells the player that something is not kept, for who did not even try.
 static func could_not(path: String) -> void:
 	_tell(path, PackedByteArray())

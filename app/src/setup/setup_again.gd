@@ -81,6 +81,9 @@ func _to_list() -> void:
 
 
 func _did(place: SetupPlace, by: int) -> void:
+	# A finger or the mouse can come here straight from inside the part.
+	if not _is_in_part(place.id):
+		part.is_open = false
 	match place.id:
 		"list":
 			_show_part(place.item())

@@ -148,6 +148,16 @@ static func read(key: String) -> Variant:
 	return v
 
 
+## Whether the player chose something, also when that is what it is anyway.
+static func has(key: String) -> bool:
+	_lock.lock()
+	_read(key)
+	var at := key.split("/")
+	var out := _file.has_section_key(at[0], at[1])
+	_lock.unlock()
+	return out
+
+
 static func _read(key: String) -> Variant:
 	if _file == null:
 		_file = ConfigFile.new()
@@ -183,6 +193,49 @@ static func remove(key: String) -> void:
 	if _file.has_section_key(at[0], at[1]):
 		_file.erase_section_key(at[0], at[1])
 		SafeFile.write_text(FILE, _file.encode_to_text())
+	_lock.unlock()
+
+
+## Takes out all of `away` and sets what is in `to`, in one go. False when that
+## could not be written: then nothing is different, here and in the file.
+static func change(away: Array, to := {}) -> bool:
+	_lock.lock()
+	_read(DEFAULTS.keys()[0])
+	var was := _file.encode_to_text()
+	var next := ConfigFile.new()
+	next.parse(was)
+	for key: String in away:
+		var at := key.split("/")
+		if next.has_section_key(at[0], at[1]):
+			next.erase_section_key(at[0], at[1])
+	for key: String in to:
+		next.set_value(key.get_slice("/", 0), key.get_slice("/", 1), to[key])
+	var good := SafeFile.write_text(FILE, next.encode_to_text())
+	if good:
+		_file = next
+	else:
+		SafeFile.put_back(FILE, was)
+	_lock.unlock()
+	return good
+
+
+## Everything as text, for `put_back`.
+static func text() -> String:
+	_lock.lock()
+	_read(DEFAULTS.keys()[0])
+	var out := _file.encode_to_text()
+	_lock.unlock()
+	return out
+
+
+## As it was before a `change`. It counts at once; if the file cannot be written
+## now, the next choice of the player writes all of it.
+static func put_back(was: String) -> void:
+	_lock.lock()
+	_file = ConfigFile.new()
+	_file.parse(was)
+	if not SafeFile.write_text(FILE, was):
+		SafeFile.put_back(FILE, was)
 	_lock.unlock()
 
 

@@ -175,7 +175,7 @@ Your handheld and your phone have to be on the same network as the server.
 3. When it says **Found it**, choose **Approve on RomM** and log in there.
 4. RomM shows **Authorize device**, with `platforms.read` and `roms.read`, two more if you [keep your saves there](#keep-your-saves-there), and three more if you [send games to it](#send-games-to-it). Leave them on, leave **Token expires in** at **Never**, and choose **Approve**. Uchii says **Connected** a few seconds later, and how many games it found.
 
-You have ten minutes for this. Uchii never sees your password, and with the first two rights it can look at your games and fetch them, but change nothing on the server. To cut it off, choose **Remove** on the Accounts screen, or delete Uchii in RomM under **Client API Tokens**.
+You have ten minutes for this. Uchii never sees your password, and with the first two rights it can look at your games and fetch them, but change nothing on the server. To cut it off, choose **Remove** on the Accounts screen, or delete Uchii in RomM under **Client API Tokens**. Saves and games that still wait are sent if you connect the same server again.
 
 | Uchii says | What to do |
 |---|---|

@@ -112,6 +112,7 @@ func _one(one: Dictionary) -> SettingRow:
 	match desk.install_state(one.id):
 		"now": r = SettingRow.fact(one.id, "download-simple", one.name, "Installing, %d%%" % int(desk.installer.progress * 100))
 		"waits": r = SettingRow.fact(one.id, "clock", one.name, "Comes next")
+		"here": r = SettingRow.fact(one.id, "check-circle", one.name, "Installed")
 		var how:
 			if desk.can_install(one):
 				r = SettingRow.tick(one.id, "disc", one.name, not desk.unticked.has(one.id), _tick.bind(one.id))

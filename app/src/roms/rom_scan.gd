@@ -27,12 +27,16 @@ var _answers := {}
 var _seen := {}
 var _looked := false
 var _visited := {}
+## Folders the player took out, see RomPlaces.left_out. They stay out below one
+## that is looked through. One in the list itself was added again.
+var _out := {}
 var _ids := {}
 var _root := ""
 
 
-static func scan(folders: Array[String], answers := {}, seen_file := SEEN) -> RomScan:
+static func scan(folders: Array[String], answers := {}, seen_file := SEEN, out := {}) -> RomScan:
 	var s := RomScan.new()
+	s._out = out
 	for path: Variant in answers:
 		if path is String and (answers[path] == NOTHING or RomSystems.ALL.has(answers[path])):
 			s._answers[RomPlaces.real(path)] = answers[path]
@@ -60,7 +64,7 @@ static func _named_above(folder: String) -> String:
 
 func _folder(path: String, system: String, depth: int) -> void:
 	var where := RomPlaces.real(path)
-	if _visited.has(where) or depth > DEEPEST:
+	if _visited.has(where) or depth > DEEPEST or (depth > 0 and _out.has(RomPlaces.key_of(where))):
 		return
 	_visited[where] = true
 	# Before it is read, so that what comes meanwhile is not missed.

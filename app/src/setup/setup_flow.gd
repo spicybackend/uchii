@@ -97,17 +97,19 @@ func _through() -> void:
 
 func _ask_fresh() -> void:
 	var ask := SetupFresh.new()
-	ask.wanted.connect(_fresh)
+	ask.wanted.connect(_fresh.bind(ask))
 	_open.call(ask)
 
 
-func _fresh(parts: Array) -> void:
-	SetupReset.run(parts)
+func _fresh(parts: Array, ask: SetupFresh) -> void:
+	# In one go with the rest: if Uchii ends right now, the setup begins again.
+	if not SetupReset.run(parts, {SetupStart.STEP: SetupStart.STEPS[0]}):
+		ask.say_it_did_not_work()
+		return
 	_forget()
 	is_first = true
 	step = SetupStart.STEPS[0]
 	_owes_choices = true
-	SetupStart.note(step)
 	_drop_all.call()
 	reset.emit(parts)
 	begin()

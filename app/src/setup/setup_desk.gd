@@ -29,7 +29,8 @@ var use_controls := func() -> void: pass
 
 ## Emulators that are missing and that the player does not want.
 var unticked := {}
-## Those that were given to the queue from here.
+## Those that were given to the queue from here. What came of each is up to
+## `install_state` and `installed`.
 var asked := {}
 ## Folders with ROMs that were seen, and whether each is used. One that is
 ## turned off stays in sight, to be turned on again.
@@ -68,6 +69,7 @@ func use_folder(path: String, on: bool) -> void:
 		RomPlaces.add("roms", path)
 	else:
 		RomPlaces.remove("roms", path)
+	roms.note_place("roms", path, on)
 	roms.look()
 
 
@@ -91,13 +93,20 @@ func learn_used() -> void:
 # ---- installing
 
 
-## "" when nothing happens with it, "now", "waits" or "failed".
+## "" when nothing happens with it, "now", "waits", "here" or "failed".
 func install_state(id: String) -> String:
 	if installer.id != "" and installer.id == Emulators.package(id):
 		return "now"
 	if queue.failed.has(id):
 		return "failed"
-	return "waits" if asked.has(id) and queue.is_busy() else ""
+	if installer.came.has(Emulators.package(id)):
+		return "here"
+	return "waits" if id in queue.waiting() else ""
+
+
+## How many of those that were asked for are here now.
+func installed() -> int:
+	return asked.keys().filter(func(id: String) -> bool: return roms.installed.has(id) or install_state(id) == "here").size()
 
 
 func can_install(one: Dictionary) -> bool:

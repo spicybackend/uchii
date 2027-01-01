@@ -44,7 +44,7 @@ static func list(file := LIST) -> Array[Entry]:
 
 ## `{ md5: path }` of the known files in these folders. Only files with the
 ## size of a known one are read, and only once while they do not change.
-static func find(folders: Array[String], known: Array[Entry], seen_file := SEEN) -> Dictionary:
+static func find(folders: Array[String], known: Array[Entry], seen_file := SEEN, left_out := {}) -> Dictionary:
 	var sizes := {}
 	var sums := {}
 	for e in known:
@@ -56,7 +56,7 @@ static func find(folders: Array[String], known: Array[Entry], seen_file := SEEN)
 	var out := {}
 	var visited := {}
 	for folder in folders:
-		_look(folder, sizes, sums, seen, now, out, visited, 0)
+		_look(folder, sizes, sums, seen, now, out, visited, 0, left_out)
 	if now != seen:
 		var f := FileAccess.open(seen_file, FileAccess.WRITE)
 		if f:
@@ -64,9 +64,9 @@ static func find(folders: Array[String], known: Array[Entry], seen_file := SEEN)
 	return out
 
 
-static func _look(folder: String, sizes: Dictionary, sums: Dictionary, seen: Dictionary, now: Dictionary, out: Dictionary, visited: Dictionary, depth: int) -> void:
+static func _look(folder: String, sizes: Dictionary, sums: Dictionary, seen: Dictionary, now: Dictionary, out: Dictionary, visited: Dictionary, depth: int, left_out: Dictionary) -> void:
 	var where := RomPlaces.real(folder)
-	if visited.has(where) or depth > DEEPEST or not DirAccess.dir_exists_absolute(folder):
+	if visited.has(where) or depth > DEEPEST or (depth > 0 and left_out.has(RomPlaces.key_of(where))) or not DirAccess.dir_exists_absolute(folder):
 		return
 	visited[where] = true
 	for name in DirAccess.get_files_at(folder):
@@ -82,7 +82,7 @@ static func _look(folder: String, sizes: Dictionary, sums: Dictionary, seen: Dic
 			out[md5] = path
 	for name in DirAccess.get_directories_at(folder):
 		if not name.begins_with("."):
-			_look(folder.path_join(name), sizes, sums, seen, now, out, visited, depth + 1)
+			_look(folder.path_join(name), sizes, sums, seen, now, out, visited, depth + 1, left_out)
 
 
 ## `[level, text]` for a system: "ready", "some" when only a few games miss

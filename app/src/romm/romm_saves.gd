@@ -135,7 +135,7 @@ func has_right() -> bool:
 
 
 func is_ready() -> bool:
-	return is_on() and has_right() and not Accounts.is_refused("romm") and state != "old"
+	return is_on() and has_right() and not Accounts.is_refused("romm") and state != "old" and notes.server == Accounts.read("romm", "address")
 
 
 ## `[id, title, what the note says]` of the games whose save the player has to
@@ -212,9 +212,28 @@ func server_changed() -> void:
 	state = ""
 	_knows_version = false
 	_failed_at = -MOMENT
-	if notes.server != Accounts.read("romm", "address"):
-		notes.start_over(Accounts.read("romm", "address"))
+	_follow_server()
 	changed.emit()
+
+
+## Without a server the notes stay, for when the same one is connected again.
+## Only another one starts them over, and not while a save gets its place: that
+## still writes down what it is.
+func _follow_server() -> void:
+	while _busy and is_inside_tree():
+		await get_tree().process_frame
+	if Accounts.has("romm") and notes.server != Accounts.read("romm", "address"):
+		notes.start_over(Accounts.read("romm", "address"))
+		changed.emit()
+
+
+## The player checked the key and it is good: a server that was too old before
+## can be a newer one now.
+func key_is_good() -> void:
+	if state == "old":
+		state = ""
+		_knows_version = false
+		changed.emit()
 
 
 ## `done` gets "ok", "again" when the server has to be connected once more for
@@ -245,12 +264,17 @@ func turn_off() -> void:
 # ---- before and after a game
 
 
+## The game that began while its save was kept on the server, by key.
+var _began := ""
+
+
 ## Before `g` starts with `choice`. False when it must not start now, as the
 ## player has to choose first: `choices` has it then. Nor while its save could
 ## not get its place, or the memory card of a PlayStation 2: the game would begin
 ## without it, as PCSX2 does when somebody holds its card. Then `is_held` is set.
 func before(g: Game, choice: String) -> bool:
 	_fresh = ""
+	_began = g.key() if is_on() else ""
 	is_held = false
 	if _without.erase(SaveNotes.id_of(g)):
 		return true
@@ -343,16 +367,18 @@ func choose(id: String, answer: String) -> void:
 		_round([g], "choose", true, answer)
 
 
-## `g` has ended, and everything it wrote is on the drive.
+## `g` has ended, and everything it wrote is on the drive. What the server knows
+## of is noted also while none is connected or saves are not kept there: that can
+## be since the game started, and the same server can come back.
 func closed(g: Game) -> void:
-	if is_on() and g.system == "ps2":
+	if g.system == "ps2":
 		await _look_at_others(g)
-	if is_on() and why_not(g) == "":
+	if why_not(g) == "" if is_on() else (_began == g.key() or notes.has(SaveNotes.id_of(g))) and why_not_there(g) == "":
 		var note := notes.of(SaveNotes.id_of(g))
 		note.waits = true
 		note.key = g.key()
 		notes.keep(SaveNotes.id_of(g), note)
-		just_played = true
+		just_played = is_on()
 		send_waiting()
 
 

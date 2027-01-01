@@ -5,6 +5,7 @@ extends RefCounted
 ## for new games, see GameLooks.
 
 const BATCH := "download/many"
+const MANY := "install/many"
 ## Milliseconds between two looks for games while many arrive.
 const LOOKS := 5000
 
@@ -110,13 +111,41 @@ func follow_installs(installer: FlatpakInstall, queue: InstallQueue) -> void:
 
 
 func _installing() -> void:
-	if _installer.id == "":
+	var at := _queue.counts()
+	if at[1] > 1 and _queue.now() != "":
+		_install_many(at)
+		return
+	# Between two of them the line stays.
+	if _installs == MANY and _queue.is_busy():
+		return
+	if _installs != "" and (_installer.id == "" or _installs != "install/" + _installer.id):
 		_activity.drop(_installs)
+		_installs = ""
+	if _installer.id == "":
 		return
 	_installs = "install/" + _installer.id
 	var id := Emulators.id_of_package(_installer.id)
-	var at := _queue.counts()
-	_activity.go(_installs, "Installing " + Emulators.of_package(_installer.id), "%d of %d" % at if at[1] > 1 and _queue.now() == id else "", "%d%%" % int(_installer.progress * 100), _installer.progress, _installer.cancel, _queue.add.bind([id]))
+	_activity.go(_installs, "Installing " + Emulators.of_package(_installer.id), "", "%d%%" % int(_installer.progress * 100), _installer.progress, _installer.cancel, _queue.add.bind([id]))
+
+
+## One line for all of them, and stopping it stops all. One alone can be stopped
+## on its own page in the settings.
+func _install_many(at: Array) -> void:
+	if _installs != MANY:
+		_activity.drop(_installs)
+	_installs = MANY
+	var id := _queue.now()
+	var left := _queue.waiting()
+	# While the next one begins, the last one's number is still there.
+	var value := _installer.progress if _installer.id == Emulators.package(id) else 0.0
+	var many := Activity.Many.new()
+	many.title = Emulators.name_of(id)
+	many.value = value
+	many.pill = "Installing " + many.title
+	many.then(left.map(Emulators.name_of))
+	many.stop_title = "Stop installing"
+	many.stop_detail = "Emulators that are here already stay"
+	_activity.go(MANY, "Installing %d emulators" % at[1], "", "%d of %d" % at, (at[0] - 1 + value) / at[1], _queue.stop, _queue.add.bind([id] + left), true, many)
 
 
 func _installed(what: String, problem: String) -> void:

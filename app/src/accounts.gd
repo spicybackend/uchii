@@ -60,6 +60,25 @@ static func forget(service: String) -> void:
 	_save()
 
 
+## All of these at once. False when that could not be written: then they are all
+## still there, here and in the file.
+static func forget_all(services: Array) -> bool:
+	_load()
+	if not FileAccess.file_exists(FILE) and not FileAccess.file_exists(FILE + SafeFile.PART):
+		return true
+	var was := _file.encode_to_text()
+	var next := ConfigFile.new()
+	next.parse(was)
+	for service: String in services:
+		if next.has_section(service):
+			next.erase_section(service)
+	if not SafeFile.write_text(FILE, next.encode_to_text(), true):
+		SafeFile.put_back(FILE, was)
+		return false
+	_file = next
+	return true
+
+
 ## Changes one of `more`, and leaves the rest.
 static func note(service: String, field: String, value: String) -> void:
 	_load()

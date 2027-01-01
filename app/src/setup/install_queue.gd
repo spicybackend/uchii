@@ -32,7 +32,7 @@ func _init(installer: FlatpakInstall) -> void:
 ## Emulator ids; twice the same counts once. One Uchii cannot install is left out.
 func add(ids: Array) -> void:
 	for id: Variant in ids:
-		if id is String and id != _now and id not in _waiting and Emulators.package(id) != "":
+		if id is String and id != _now and id not in _waiting and Emulators.package(id) != "" and not _installer.came.has(Emulators.package(id)):
 			failed.erase(id)
 			_waiting.append(id)
 	_go_on()
@@ -58,6 +58,11 @@ func is_busy() -> bool:
 ## Emulator id, or "": also while another one that was started by hand is not done.
 func now() -> String:
 	return _now
+
+
+## Those that come after the one now.
+func waiting() -> Array[String]:
+	return _waiting.duplicate()
 
 
 ## [number of the one now, or next, of how many]. Both are 0 when nothing waits.

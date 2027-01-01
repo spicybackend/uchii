@@ -16,6 +16,20 @@ Uchii now helps you set it up the first time you open it. It finds your games fi
 - Uchii finds the ROM and BIOS folders you chose in EmuDeck, RetroDECK or ES-DE, and RetroBat's on Windows.
 - A folder named bios beside your ROM folder is found by itself.
 
+### Changed
+
+- **Stop** in Activity stops all emulators that wait to be installed, not only the one now.
+- Uchii adds Flathub only when you install an emulator. Until then it cannot show the size.
+
+### Fixed
+
+- If you remove your RomM server and connect the same one again, the saves and games that waited are still sent.
+- A save from a game that was running while you turned off **Keep saves on RomM** or removed the server is sent once both are back.
+- Checking a key that works no longer interrupts a save on its way, and no longer loads your RomM games again.
+- A ROM or BIOS folder you took off the list stays out, also when it is inside another folder on the list.
+- The settings for emulated games no longer stand still while a slow drive answers.
+- Uchii asks about a crash at a later start too if it was closed before you saw the question.
+
 ## 0.8.1 - 2027-01-02
 
 ### Fixed

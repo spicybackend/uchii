@@ -25,6 +25,7 @@ func run() -> void:
 	inside()
 	beside()
 	cheap()
+	await from_the_look()
 	needs()
 	await queue()
 	await by_hand()
@@ -200,6 +201,37 @@ func inside() -> void:
 	_make([home + "/Emulation/roms"])
 	RomPlaces.add("roms", home + "/Emulation")
 	t.eq(RomPlaces.games(), [home + "/Emulation", home + "/Emulation/roms"] as Array[String], "the usual ones stay, also in one that was added")
+	# Out is out, also below a folder that is looked through.
+	t.put(home + "/Emulation/roms/gba/A.gba", "x")
+	t.put(home + "/Emulation/more/gba/B.gba", "x")
+	var found := func() -> Array:
+		var s := RomScan.scan(RomPlaces.games(), {}, base + "/seen.json", RomPlaces.left_out("roms"))
+		var out := s.games.map(func(g: Game) -> String: return g.path.get_file())
+		out.sort()
+		return out
+	t.eq(found.call(), ["A.gba", "B.gba"], "both are found")
+	RomPlaces.remove("roms", home + "/Emulation/roms")
+	t.eq(found.call(), ["B.gba"], "not below the one around it")
+	RomPlaces.add("roms", home + "/Emulation/roms")
+	t.eq(found.call(), ["A.gba", "B.gba"], "added again it is back")
+	RomPlaces.add("roms", home + "/Emulation/more/gba")
+	RomPlaces.remove("roms", home + "/Emulation/more/gba")
+	t.eq(found.call(), ["A.gba"], "nor one that was only added by hand")
+	RomPlaces.remove("roms", home + "/Emulation/more")
+	RomPlaces.add("roms", home + "/Emulation/more/gba")
+	t.eq(found.call(), ["A.gba", "B.gba"], "a folder in one that is out can be added")
+	_forget()
+	var entry := Bios.Entry.new()
+	entry.system = "psx"
+	entry.name = "a.bin"
+	entry.size = 4
+	entry.md5 = "abcd".md5_text()
+	t.put(home + "/files/in/a.bin", "abcd")
+	RomPlaces.add("bios", home + "/files")
+	var bios := func() -> int: return Bios.find(RomPlaces.bios(), [entry] as Array[Bios.Entry], base + "/seen_bios.json", RomPlaces.left_out("bios")).size()
+	t.eq(bios.call(), 1, "a BIOS file below the folder")
+	RomPlaces.remove("bios", home + "/files/in")
+	t.eq(bios.call(), 0, "and not when its own folder is out")
 	_forget()
 
 
@@ -227,6 +259,28 @@ func cheap() -> void:
 	_say(home + "/deck/roms/")
 	t.eq(RomPlaces.games().size(), 2, "but when it changed")
 	_forget()
+	OS.unset_environment("UCHII_ROM_BASES")
+
+
+## The pages go by the last look and ask no drive.
+func from_the_look() -> void:
+	_make([home + "/ROMs", home + "/Emulation/bios"])
+	OS.set_environment("UCHII_ROM_BASES", home)
+	var l := RomLibrary.new()
+	l.look()
+	await l.looked
+	await t.process_frame
+	t.eq([l.places.roms, l.places.bios, l.places.there.size(), l.places.drives], [[home + "/ROMs"], [home + "/Emulation/bios"], 2, [home]], "what the look found")
+	t.eq(RommPlaces.shown(l.places), RommPlaces.folder(), "downloads go to the same folder")
+	_make([home + "/retrodeck/roms"])
+	t.eq(RommPlaces.shown(l.places), home + "/ROMs", "nothing is asked in between")
+	l.note_place("roms", base + "/new", true)
+	t.eq(l.places.roms, [home + "/ROMs", base + "/new"], "one that is added shows at once")
+	l.note_place("roms", home + "/ROMs", false)
+	t.eq(l.places.roms, [base + "/new"], "and one that is taken out is gone")
+	l.free()
+	_forget()
+	t.eq(RommPlaces.shown({"roms": [], "there": {}}), RommPlaces.usual(), "without any it is the usual one")
 	OS.unset_environment("UCHII_ROM_BASES")
 
 
@@ -372,9 +426,13 @@ func queue() -> void:
 	await _soon()
 	t.eq([q.now(), q.is_busy(), q.counts(), said], ["", false, [0, 0], ["finished"]], "over once")
 	t.eq(q.failed, {"pcsx2": "No room"}, "why is still known")
+	q.add(["ppsspp"])
+	t.eq([q.is_busy(), i.came.keys()], [false, [Emulators.package("ppsspp"), Emulators.package("melonds")]], "what got here is not installed again before Uchii looked")
+	i.came.clear()
 	q.add(["pcsx2"])
 	t.eq([q.failed, q.counts()], [{}, [1, 1]], "tried again it is a new round")
 	# Stopped by hand in Activity or the settings, which calls this.
+	t.eq(q.waiting(), [] as Array[String], "none waits behind it")
 	q.add(["cemu", "azahar"])
 	i.cancel()
 	await _soon()
@@ -434,6 +492,7 @@ func by_hand() -> void:
 	t.eq([i.id, q.is_busy()], [Emulators.package("melonds"), false], "to stop the queue leaves the one started by hand")
 	i._end("")
 	# One that is next anyway.
+	i.came.clear()
 	q.add(["cemu", "pcsx2"])
 	i._end("")
 	i.install(Emulators.package("pcsx2"))
@@ -467,22 +526,29 @@ func offline() -> void:
 	q.add(["ppsspp", "pcsx2"])
 	i._end("")
 	await _soon()
-	t.eq([a.running.map(func(one: Activity.Task) -> Array: return [one.title, one.about]), a.earlier[0].title], [[["Installing PCSX2", "2 of 2"]], "PPSSPP is ready"], "and the one now")
+	t.eq([a.running.map(func(one: Activity.Task) -> Array: return [one.title, one.far, one.many.title]), a.earlier[0].title], [[["Installing 2 emulators", "2 of 2", "PCSX2"]], "PPSSPP is ready"], "one line for both, and the one now")
 	# Stopped while another one waits, and wanted after all.
 	q.add(["melonds"])
+	t.eq(a.running[0].many.next, "melonDS", "and what comes next")
 	a.stop(a.running[0])
 	await _soon()
 	var stopped := a.earlier[0]
-	t.eq([q.now(), Activity.word(stopped)], ["melonds", "Go on"], "the one that is stopped makes room for the next")
+	t.eq([q.is_busy(), i.id, a.running.size(), Activity.word(stopped)], [false, "", 0, "Go on"], "Stop is for all of them")
 	i.asked.clear()
 	a.again(stopped)
-	t.eq(i.asked, [], "it waits for its turn")
+	t.eq([q.now(), q.waiting(), i.asked], ["pcsx2", ["melonds"] as Array[String], ["PCSX2"]], "and all of them can go on")
 	i._end("")
 	await _soon()
-	t.eq([q.now(), i.asked], ["pcsx2", ["PCSX2"]], "and then it is installed")
+	t.eq(a.running.size(), 1, "the line stays")
+	i._end("")
+	await _soon()
+	t.eq([q.is_busy(), a.running.size()], [false, 0], "until all are here")
+	i.came.clear()
+	q.add(["cemu"])
+	t.eq([a.running[0].title, a.running[0].many], ["Installing " + Emulators.name_of("cemu"), null], "one alone is about itself")
 	a.stop(a.running[0])
 	await _soon()
-	t.eq([q.is_busy(), a.running.size()], [false, 0], "Stop in Activity ends it")
+	t.eq([q.is_busy(), a.running.size()], [false, 0], "and can be stopped")
 	SafeFile.failed = Callable()
 	q.free()
 	i.free()
@@ -502,7 +568,20 @@ func pretend_flatpak() -> void:
 	t.root.add_child(i)
 	var q := _queue(i)
 	t.root.add_child(q)
+	# To look is not to change: the size needs Flathub, which is added later.
+	OS.set_environment("FLATPAK_USER_DIR", base + "/flatpak")
+	i.size_text("org.ppsspp.PPSSPP")
+	await i.changed
+	t.eq([i.size_text("org.ppsspp.PPSSPP"), FileAccess.file_exists(base + "/asked")], ["", false], "without Flathub no size, and nothing is run")
+	await _soon()
+	t.eq(i.size_text("org.ppsspp.PPSSPP"), "", "and it is not looked up over and over")
+	t.put(base + "/flatpak/repo/config", "[core]\nmode=bare\n\n[remote \"flathub\"]\nurl=x\n")
+	i.size_text("net.pcsx2.PCSX2")
+	await i.changed
+	t.eq(FileAccess.get_file_as_string(base + "/asked"), "remote-info --user flathub net.pcsx2.PCSX2\n", "with it, it is only asked about")
+	await _soon()
 	q.add(["ppsspp", "pcsx2", "cemu", "melonds"])
+	t.eq(i._sizes.has("org.ppsspp.PPSSPP"), false, "once something is installed the sizes are asked for again")
 	var asked := func() -> int: return FileAccess.get_file_as_string(base + "/asked").count("install --user") if FileAccess.file_exists(base + "/asked") else 0
 	await _until(func() -> bool: return q.now() == "cemu" and asked.call() == 3)
 	t.eq(q.failed, {"pcsx2": FlatpakInstall.reason("")}, "one worked, one did not, and it went on")
@@ -513,7 +592,9 @@ func pretend_flatpak() -> void:
 	await _soon()
 	t.eq([said, i.id], [["finished"], ""], "and all of it can be stopped")
 	t.eq(asked.call(), 4, "each was asked for once")
+	t.eq(FileAccess.get_file_as_string(base + "/asked").contains("remote-add --user"), true, "Flathub is added with the press")
 	OS.set_environment("PATH", path)
+	OS.unset_environment("FLATPAK_USER_DIR")
 	q.free()
 	i.free()
 
@@ -570,7 +651,7 @@ func decisions() -> void:
 		all.append_array(SetupReset.PARTS[part])
 	for key: String in SettingsReset.STAYS:
 		t.eq(all.count(key), 1, key + " goes with one part of Start fresh, or is said to be kept")
-	t.eq(all.filter(func(key: String) -> bool: return not SettingsReset.STAYS.has(key)), [], "nothing else is in there")
+	t.eq(all.filter(func(key: String) -> bool: return not SettingsReset.STAYS.has(key) and key not in SettingsReset.ALL), [], "nothing else is in there")
 
 
 func _other(key: String) -> Variant:
@@ -610,20 +691,51 @@ func resets() -> void:
 			Accounts.write(service, all)
 			Accounts.refuse(service, true)
 		var files := _files()
-		SetupReset.run(parts)
+		t.eq(SetupReset.run(parts), true, "%s: it worked" % [parts])
 		# Read anew, as the next start does.
 		Prefs._file = null
 		Accounts._file = null
-		var gone: Array = SettingsReset.ALL.duplicate()
-		for part: Variant in parts:
-			gone.append_array(SetupReset.PARTS.get(part, []))
+		var gone: Array = SetupReset.keys(parts)
+		t.eq(["games/hidden" in gone, "romm/saves" in gone, "romm/send" in gone, "theme_pocket/accent" in gone], ["home" in parts, "accounts" in parts, "accounts" in parts, true], "%s: stores and the server go with their part" % [parts])
 		var wrong := Prefs.DEFAULTS.keys().filter(func(key: String) -> bool: return Prefs.read(key) != (Prefs.DEFAULTS[key] if key in gone else _other(key)))
 		t.eq(wrong, [], "%s: these go back and every other setting stays" % [parts])
 		var keeps := "accounts" not in parts
 		t.eq(Accounts.SERVICES.keys().map(func(s: String) -> Array: return [Accounts.has(s), Accounts.is_refused(s), Accounts.read(s, "token_id") != "" if s == "romm" else keeps]), [[keeps, keeps, keeps], [keeps, keeps, keeps], [keeps, keeps, keeps]], "%s: the accounts" % [parts])
 		t.eq(Accounts.device(), device, "%s: a server knows this copy again" % [parts])
 		t.eq(_files() == files, true, "%s: no other file is touched" % [parts])
+	t.eq(["games/hidden", "romm/show", "romm/saves", "romm/states", "romm/send"].map(func(k: String) -> bool: return k in SettingsReset.ALL), [true, true, true, true, true], "the reset in the settings is as it was")
+	failing()
 	for key: String in Prefs.DEFAULTS:
 		Prefs.remove(key)
 	for service: String in Accounts.SERVICES:
 		Accounts.forget(service)
+
+
+## Nothing is different when one of the two files cannot be written, whichever it
+## is. On Windows the old file is gone by then, and only the new one is there.
+func failing() -> void:
+	var real := SafeFile.in_two_steps
+	for two: bool in [false, true]:
+		SafeFile.in_two_steps = two
+		for which: String in [Prefs.FILE, Accounts.FILE]:
+			for key: String in Prefs.DEFAULTS:
+				Prefs.write(key, _other(key))
+			Accounts.write("steamgriddb", {"key": "made up"})
+			Accounts.write("romm", {"address": "http://made.up", "token": "x"})
+			var was := [SafeFile.read(Prefs.FILE), SafeFile.read(Accounts.FILE)]
+			SafeFile.stand_in = func(from: String, to: String) -> Error:
+				if to != which:
+					return DirAccess.rename_absolute(from, to)
+				if two and FileAccess.file_exists(to):
+					DirAccess.remove_absolute(to)
+				return FAILED
+			var good := SetupReset.run(["home", "accounts"], {"setup/step": "hello"})
+			SafeFile.stand_in = Callable()
+			var why := "%s, in %d steps: " % [which.get_file(), 2 if two else 1]
+			t.eq([good, Accounts.has("steamgriddb"), Accounts.has("romm"), Prefs.read("home/rows"), Prefs.read("setup/step")], [false, true, true, _other("home/rows"), _other("setup/step")], why + "nothing is different in here")
+			Prefs._file = null
+			Accounts._file = null
+			t.eq([SafeFile.read(Prefs.FILE) == was[0], SafeFile.read(Accounts.FILE) == was[1]], [true, true], why + "nor in the files, as the next start reads them")
+			t.eq([Accounts.has("romm"), Prefs.read("home/rows")], [true, _other("home/rows")], why + "and it is understood")
+			t.eq([FileAccess.file_exists(Prefs.FILE + SafeFile.PART), FileAccess.file_exists(Accounts.FILE + SafeFile.PART)], [false, false], why + "nothing is left over")
+	SafeFile.in_two_steps = real

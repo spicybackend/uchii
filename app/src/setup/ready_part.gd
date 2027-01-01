@@ -32,7 +32,9 @@ func _going() -> Array:
 		return ["Installing " + Emulators.name_of(q.now()) if q.now() != "" else "Installing", "%d of %d" % at, snappedf(desk.installer.progress, 0.01)]
 	if not q.failed.is_empty():
 		return ["%s not installed" % (Emulators.name_of(q.failed.keys()[0]) + " was" if q.failed.size() == 1 else "%d emulators were" % q.failed.size()), "See Activity", "bad"]
-	return [SetupWords.INSTALLED, "", "good"] if not desk.asked.is_empty() else []
+	# Some can have been stopped.
+	var here := desk.installed()
+	return [] if here == 0 else [SetupWords.INSTALLED if here == desk.asked.size() else SetupWords.SOME_INSTALLED % [here, desk.asked.size()], "", "good"]
 
 
 func _rows() -> Array[SettingRow]:

@@ -65,6 +65,13 @@ func stop() -> void:
 		_end("")
 
 
+## The page for it is gone. A key that comes now is not taken, and nobody is told.
+func leave() -> void:
+	_turn += 1
+	_next.stop()
+	_secret = ""
+
+
 ## Forgets the server, and tells it that the key is done with if it lets us.
 func forget() -> void:
 	var was := ["address", "token", "token_id"].map(func(f: String) -> String: return Accounts.read("romm", f))

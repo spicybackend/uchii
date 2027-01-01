@@ -26,6 +26,9 @@ var ready_once := false
 
 ## `[places, folders]` as they were at the last look, for LibraryWatch.
 var seen := []
+## `{ "roms": folders, "bios": folders, "there": { path: true }, "drives": folders }`
+## of the last look. The pages go by this: asking a slow drive would stop them.
+var places := {"roms": [], "bios": [], "there": {}, "drives": []}
 
 var _busy := false
 var _again := false
@@ -38,6 +41,18 @@ var _by_system := {}
 
 ## `quietly`: `changed` only comes if something did, as the page is made again
 ## then, maybe under the player's finger.
+func is_looking() -> bool:
+	return _busy or not ready_once
+
+
+## One that was added or taken out shows at once, before the look for it is through.
+func note_place(kind: String, path: String, on: bool) -> void:
+	places[kind] = places[kind].filter(func(p: String) -> bool: return p != path)
+	if on:
+		places[kind].append(path)
+		places.there[path] = true
+
+
 func look(quietly := false) -> void:
 	looking.emit()
 	if _busy:
@@ -52,8 +67,8 @@ func look(quietly := false) -> void:
 	var pinned: Array = Prefs.read("roms/pinned").duplicate()
 	WorkerThreadPool.add_task(func() -> void:
 		var t := Time.get_ticks_msec()
-		var places := RomPlaces.games()
-		var s := RomScan.scan(places, answers)
+		var in_roms := RomPlaces.games()
+		var s := RomScan.scan(in_roms, answers, RomScan.SEEN, RomPlaces.left_out("roms"))
 		for g in s.games:
 			SteamGrid.dress(g, covers)
 		RomCovers.dress(s.games)
@@ -66,15 +81,23 @@ func look(quietly := false) -> void:
 				at_home.append(g)
 		GameLibrary.date(at_home)
 		var list := Bios.list()
-		var found := Bios.find(RomPlaces.bios(), list)
+		var in_bios := RomPlaces.bios()
+		var found := Bios.find(in_bios, list, Bios.SEEN, RomPlaces.left_out("bios"))
+		var there := {}
+		for path: String in in_roms + in_bios:
+			if DirAccess.dir_exists_absolute(path):
+				there[path] = true
+		var places_now := {"roms": in_roms, "bios": in_bios, "there": there, "drives": FolderPicker.places()}
 		var emulators := Emulators.find()
 		print("%d ROM games in %d ms, %d BIOS files, emulators: %s" % [s.games.size(), Time.get_ticks_msec() - t, found.size(), emulators.keys()])
-		_looked.call_deferred(s, list, found, emulators, [places, s.folders], hash([s.mark(), found, emulators])))
+		_looked.call_deferred(s, list, found, emulators, [in_roms, s.folders], hash([s.mark(), found, emulators, places_now]), places_now))
 
 
-func _looked(s: RomScan, list: Array[Bios.Entry], found: Dictionary, emulators: Dictionary, seen_now := [], mark := 0) -> void:
+func _looked(s: RomScan, list: Array[Bios.Entry], found: Dictionary, emulators: Dictionary, seen_now := [], mark := 0, places_now := {}) -> void:
 	_busy = false
 	seen = seen_now
+	if not places_now.is_empty():
+		places = places_now
 	var is_new := _loud or mark != _mark or not ready_once
 	_mark = mark
 	if is_new:

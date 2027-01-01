@@ -203,6 +203,13 @@ func _ready() -> void:
 	add_child(_queue)
 	_queue.changed.connect(_refresh_menu)
 	_installer.done.connect(func(_what: String, _problem: String) -> void: _roms.look())
+	# The look that began before one got here does not know it.
+	_roms.looked.connect(func(last: bool) -> void:
+		if last:
+			_installer.came.clear()
+			_refresh_menu()
+			if _grid:
+				_note_new_games())
 	_player.library = _roms
 	add_child(_player)
 	add_child(_state_buttons)
@@ -421,6 +428,8 @@ func _scanned(r: Dictionary) -> void:
 	if _scan_again:
 		_scan_again = false
 		_look_in_stores()
+	elif _grid:
+		_note_new_games()
 
 
 func _use_stores(r: Dictionary) -> void:
@@ -560,8 +569,12 @@ func _note_last_started(all: Array[Game]) -> void:
 
 
 ## A new game gets the place after the last one and keeps it. Not before the
-## first setup is over: a store that is turned off there would leave gaps.
+## first setup is over: a store that is turned off there would leave gaps. And the
+## first ones only once all looks are through, as what is not there after all
+## would leave some too. If Uchii is closed before that, the next start does it.
 func _note_new_games() -> void:
+	if _places.is_empty() and _is_looking():
+		return
 	if _setup.is_first or games.is_empty() or state == MOVING or _is_sorted() or not (_places.is_empty() or _places.has(_rows)):
 		return
 	if _places.is_empty():
@@ -569,6 +582,10 @@ func _note_new_games() -> void:
 	elif not _places.add_new(_rows, _grid.places_now()):
 		return
 	_save_places()
+
+
+func _is_looking() -> bool:
+	return state == LOADING or _scanning or _roms.is_looking()
 
 
 func _save_places() -> void:
@@ -1556,13 +1573,28 @@ func _buttons_changed() -> void:
 ## `on`: the service to begin at.
 func _open_accounts(on := "") -> void:
 	var a := AccountsLayer.new(_key_checks(), _romm, on)
-	a.checked.connect(_feed.trouble.key.bind(true))
+	a.checked.connect(_key_checked)
 	a.account_changed.connect(_account_changed)
 	_open(a)
 
 
 func _key_checks() -> Dictionary:
 	return {"steamgriddb": _sgdb.check, "retro": _retro.check, "romm": _romm.check}
+
+
+## How a service took a key that was there. What goes on with it is left alone,
+## and only what stood still for it begins again.
+func _key_checked(service: String, how: String) -> void:
+	var was_refused := Accounts.is_refused(service)
+	_feed.trouble.key(service, how, true)
+	if how != "ok":
+		return
+	if was_refused:
+		_account_changed(service)
+	elif service == "romm":
+		_saves.key_is_good()
+		if _send.is_stuck():
+			_send.resume()
 
 
 ## A key was accepted or removed.
@@ -1752,7 +1784,7 @@ func _set_up_setup() -> void:
 	d.is_looking = func() -> bool: return state == LOADING or _scanning or not _roms.ready_once or _settings.tools.is_looking.call()
 	d.accounts = func() -> AccountsDesk:
 		var a := AccountsDesk.new(_key_checks(), _romm)
-		a.checked.connect(_feed.trouble.key.bind(true))
+		a.checked.connect(_key_checked)
 		a.account_changed.connect(_account_changed)
 		return a
 	d.use_rows = func(to: int) -> void:

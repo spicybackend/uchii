@@ -21,6 +21,15 @@ func run() -> void:
 	for name_: String in here:
 		before[name_] = OS.get_environment(name_)
 		OS.set_environment(name_, here[name_])
+	# Whatever is installed on the computer that runs this.
+	Emulators.stand_in = {}
+	var possible := FlatpakInstall._possible
+	FlatpakInstall._possible = 0
+	var said := SystemClock._said
+	var task := SystemClock._task
+	if WindowsEmulators.is_here():
+		SystemClock.is_24()
+		SystemClock._said = "    sShortTime    REG_SZ    HH:mm"
 	await t.process_frame
 	t.root.size = Vector2i(1280, 800)
 	_clean()
@@ -29,11 +38,23 @@ func run() -> void:
 	await skipped()
 	await once_more()
 	await fresh()
+	await clock_once()
+	await two_at_once()
+	await first_places()
+	await could_not_write()
+	await one_link()
 	await nothing_here()
 	await after_a_crash()
+	keys_told()
+	outcomes()
 	Mouse.stop()
 	KeyHints.on = false
 	_clean()
+	Emulators.stand_in = null
+	FlatpakInstall._possible = possible
+	if task != SystemClock.ASKED and WindowsEmulators.is_here():
+		SystemClock._said = said
+		SystemClock._task = -1
 	for name_: String in before:
 		if before[name_] == "":
 			OS.unset_environment(name_)
@@ -51,25 +72,27 @@ func _clean() -> void:
 
 
 func who_is_new() -> void:
-	var file := base + "/who/settings.cfg"
-	var ran := base + "/who/running.json"
-	DirAccess.make_dir_recursive_absolute(base + "/who")
-	t.eq(SetupStart.is_new(file, ran), true, "nothing was ever kept: a new player")
-	t.put(ran, "{}")
-	t.eq(SetupStart.is_new(file, ran), false, "Uchii ran here before, without a setting")
-	DirAccess.remove_absolute(ran)
-	t.put(file + SafeFile.PART, "[look]\n")
-	t.eq(SetupStart.is_new(file, ran), false, "settings that are only there under their other name")
-	DirAccess.remove_absolute(file + SafeFile.PART)
-	t.put(file, "")
-	t.eq(SetupStart.is_new(file, ran), false, "an empty file of settings is one")
+	var dir := base + "/who"
+	DirAccess.make_dir_recursive_absolute(dir)
+	t.eq(SetupStart.is_new(dir), true, "nothing was ever kept: a new player")
+	t.put(dir + "/logs/godot.log", "x")
+	t.put(dir + "/shader_cache/one/two.cache", "x")
+	t.put(dir + "/vulkan/pipelines.cache", "x")
+	t.put(dir + "/steam_art.txt", "x")
+	t.eq(SetupStart.is_new(dir), true, "what is there before the first start does not count")
+	for name_: String in ["running.json", "settings.cfg", "settings.cfg.new", "accounts.cfg", "accounts.cfg.new", "play_log.json", "rom_plays.json", "romm/saves.json", "saves/snes/saves/a.srm", "emulators/pcsx2/a.ini", ".something"]:
+		t.put(dir + "/" + name_, "")
+		t.eq(SetupStart.is_new(dir), false, "somebody used Uchii here: " + name_)
+		DirAccess.remove_absolute(dir + "/" + name_)
+		if name_.contains("/"):
+			t.wipe(dir + "/" + name_.get_slice("/", 0))
 	if not WindowsEmulators.is_here():
-		FileAccess.set_unix_permissions(file, 0)
-		t.eq(SetupStart.is_new(file, ran), false, "settings that nobody can read now")
-		FileAccess.set_unix_permissions(file, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
-		DirAccess.remove_absolute(file)
+		t.put(dir + "/settings.cfg", "")
+		FileAccess.set_unix_permissions(dir + "/settings.cfg", 0)
+		t.eq(SetupStart.is_new(dir), false, "settings that nobody can read now")
+		DirAccess.remove_absolute(dir + "/settings.cfg")
 		FileAccess.set_unix_permissions(base + "/who", 0)
-		t.eq(SetupStart.is_new(file, ran), false, "a folder that nobody can look into")
+		t.eq(SetupStart.is_new(dir), false, "a folder that nobody can look into")
 		FileAccess.set_unix_permissions(base + "/who", FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_EXECUTE_OWNER)
 
 
@@ -134,6 +157,21 @@ func _past_hello() -> void:
 
 static func _kept() -> String:
 	return SafeFile.read(Prefs.FILE)
+
+
+## `{ setting: [before, now] }` of those that differ.
+static func _differs(was: String) -> Dictionary:
+	var all := [ConfigFile.new(), ConfigFile.new()]
+	all[0].parse(was)
+	all[1].parse(_kept())
+	var out := {}
+	for c: ConfigFile in all:
+		for s in c.get_sections():
+			for k in c.get_section_keys(s):
+				var two := all.map(func(one: ConfigFile) -> Variant: return one.get_value(s, k, null))
+				if two[0] != two[1]:
+					out[s + "/" + k] = two
+	return out
 
 
 # ---- the first time
@@ -274,7 +312,7 @@ func once_more() -> void:
 		await _press(JOY_BUTTON_DPAD_DOWN)
 		if page._on != "list":
 			break
-	t.eq(_kept(), was, "looking at every part changes nothing")
+	t.eq(_differs(was), {}, "looking at every part changes nothing")
 	page.be_on("all", "all")
 	await _press(JOY_BUTTON_B)
 	t.eq(_at(), "hello", "through all of it")
@@ -284,7 +322,7 @@ func once_more() -> void:
 		if _at() in ["", "ready"]:
 			break
 		await _press(JOY_BUTTON_RIGHT_SHOULDER)
-	t.eq([_at(), _kept()], ["ready", was], "going through all of it changes no setting")
+	t.eq([_at(), _differs(was)], ["ready", {}], "going through all of it changes no setting")
 	await _press(JOY_BUTTON_START)
 	t.eq(main._layers[-1], page, "leaving goes back to the page")
 	page.be_on("list", "look")
@@ -310,7 +348,7 @@ func fresh() -> void:
 	t.eq([ask._on, ask.here().item()], ["buttons", "keep"], "the ring is on the button that keeps all")
 	var was := _kept()
 	await _press(JOY_BUTTON_A)
-	t.eq([main._layers[-1] is SetupAgain, _kept()], [true, was], "it keeps all")
+	t.eq([main._layers[-1] is SetupAgain, _differs(was)], [true, {}], "it keeps all")
 	main._setup._ask_fresh()
 	ask = main._layers[-1]
 	ask.be_on("buttons", "fresh")
@@ -366,3 +404,187 @@ func nothing_here() -> void:
 	t.eq(_at(), "games", "on the way back too")
 	await _end()
 	_clean()
+
+
+# ---- what a review found
+
+
+## Hello again, after another clock was chosen and Uchii was closed.
+func clock_once() -> void:
+	OS.set_environment("UCHII_SETUP", "")
+	Prefs.write(SystemStatus.PREF, false)
+	Prefs.write("setup/step", "hello")
+	_start()
+	await _past_hello()
+	t.eq([_at(), Prefs.read(SystemStatus.PREF)], ["games", false], "the clock the player chose stays")
+	await _end()
+	_clean()
+
+
+## Some controllers send their button as a key too.
+func two_at_once() -> void:
+	Prefs.write("setup/step", "hello")
+	_start()
+	button(JOY_BUTTON_A)
+	key(KEY_ENTER)
+	for i in 4:
+		await t.process_frame
+	t.eq(_at(), "games", "one press that comes twice is one step")
+	await wait(SetupWalk.DEAF / 1000.0 + 0.05)
+	var part := _walk().part
+	part.done.emit()
+	part.done.emit()
+	for i in 4:
+		await t.process_frame
+	t.eq(_at(), "emulators", "a part is done once")
+	if is_instance_valid(part):
+		part.done.emit()
+	await t.process_frame
+	t.eq(_at(), "emulators", "and a page that is gone moves nothing")
+	await _end()
+	_clean()
+
+
+## The player leaves while Uchii still looks through the folders they chose.
+func first_places() -> void:
+	for closed: bool in [false, true]:
+		var why := "closed before that" if closed else "left before that"
+		Prefs.write("setup/step", "games")
+		_start()
+		await _settled()
+		t.eq(main.games.any(func(g: Game) -> bool: return g.is_system()), true, "a folder brought a system")
+		# The look for the folders as they are now takes long.
+		main._roms._busy = true
+		_walk().desk.use_folder(base + "/drive/roms", false)
+		await _press(JOY_BUTTON_START)
+		t.eq([main._layers.size(), Prefs.read("home/places")], [0, null], why + ": the player is at home at once, without places")
+		if closed:
+			main.free()
+			await t.process_frame
+			_start()
+		else:
+			main._roms._busy = false
+			main._roms.look()
+			t.eq(Prefs.read("home/places"), null, "still none while it looks")
+		for i in 600:
+			await t.process_frame
+			if not main._is_looking():
+				break
+		await wait(0.1)
+		_no_gaps(why)
+		t.eq(main.games.any(func(g: Game) -> bool: return g.is_system()), false, why + ": the folder is out")
+		await _end()
+		_clean()
+
+
+## A full drive, or a file that is held.
+func could_not_write() -> void:
+	OS.set_environment("UCHII_SETUP", "off")
+	Accounts.write("steamgriddb", {"key": "made up"})
+	_start()
+	await _settled()
+	Prefs.write("theme_pocket/accent", "orange")
+	main._setup.again()
+	main._setup._ask_fresh()
+	var ask := main._layers[-1] as SetupFresh
+	var was := _kept()
+	ask.be_on("goes", "accounts")
+	await _press(JOY_BUTTON_A)
+	ask.be_on("buttons", "fresh")
+	SafeFile.stand_in = func(_from: String, _to: String) -> Error: return FAILED
+	await _press(JOY_BUTTON_A)
+	SafeFile.stand_in = Callable()
+	var words := ask.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	t.eq([main._layers[-1] == ask, _differs(was), Accounts.has("steamgriddb"), main._setup.is_first, SetupWords.FRESH_FAILED in words], [true, {}, true, false, true], "it did not work: the page stays and says so, and nothing is lost")
+	await _press(JOY_BUTTON_A)
+	t.eq([_at(), Accounts.has("steamgriddb"), Prefs.read("theme_pocket/accent")], ["hello", false, Prefs.DEFAULTS["theme_pocket/accent"]], "and the next try works")
+	await _end()
+	_clean()
+	Prefs.remove("theme_pocket/accent")
+	OS.set_environment("UCHII_SETUP", "on")
+
+
+func _links() -> int:
+	return main.find_children("*", "AccountsDesk", true, false).size()
+
+
+## The page for the phone is open once, and never behind another page.
+func one_link() -> void:
+	OS.set_environment("UCHII_SETUP", "off")
+	_start()
+	await _settled()
+	main._setup.again()
+	var page := main._layers[-1] as SetupAgain
+	page.be_on("list", "accounts")
+	await _press(JOY_BUTTON_A)
+	t.eq([page.part.id, page.part.is_open, _links()], ["accounts", true, 1], "it runs while the player is there")
+	var over := SetupFresh.new()
+	main._open(over)
+	await t.process_frame
+	t.eq(_links(), 0, "not while something else is in front")
+	main._drop(over)
+	await t.process_frame
+	t.eq(_links(), 1, "and again after that")
+	# As a finger does it, without going back to the list first.
+	for p: SetupPlace in page._places:
+		if p.id == "all":
+			page._did(p, 1)
+			break
+	await t.process_frame
+	t.eq([_at(), _links()], ["hello", 0], "and ends when another page covers it")
+	await wait(SetupWalk.DEAF / 1000.0 + 0.05)
+	_walk()._to("accounts")
+	await t.process_frame
+	t.eq(_links(), 1, "one at a time")
+	await _press(JOY_BUTTON_START)
+	t.eq([main._layers[-1], _links()], [page, 1 if page.part.is_open else 0], "leaving closes it")
+	await _end()
+	_clean()
+	OS.set_environment("UCHII_SETUP", "on")
+
+
+## Only a key that came or went is news for the rest of Uchii.
+func keys_told() -> void:
+	var l := RommLibrary.new()
+	var how := ["ok"]
+	var check := func(done: Callable) -> void: done.call(how[0])
+	Accounts.write("retro", {"user": "made", "key": "up"})
+	var d := AccountsDesk.new({"retro": check, "steamgriddb": check, "romm": check}, l)
+	var news := []
+	var asked := []
+	d.account_changed.connect(func(s: String) -> void: news.append(s))
+	d.checked.connect(func(s: String, h: String) -> void: asked.append([s, h]))
+	d.attempt("retro")
+	t.eq([news, asked], [[], [["retro", "ok"]]], "a key that was there and is good changes nothing")
+	how[0] = "offline"
+	d.link.got.emit("retro", {"user": "made", "key": "new"})
+	t.eq(news, [], "a new one that could not be asked about yet")
+	how[0] = "ok"
+	d.attempt("retro")
+	d.attempt("retro")
+	t.eq(news, ["retro"], "is told once it is good")
+	d.press("retro", "options")
+	t.eq([news, Accounts.has("retro")], [["retro", "retro"], false], "and one that was removed")
+	d.free()
+	l.free()
+
+
+## The last page says what really came of the emulators.
+func outcomes() -> void:
+	var d := SetupDesk.new()
+	d.roms = RomLibrary.new()
+	d.installer = FlatpakInstall.new()
+	d.queue = InstallQueue.new(d.installer)
+	d.store_games = func() -> Array[Game]: return [] as Array[Game]
+	var page := ReadyPart.new(d)
+	t.eq(page._going(), [], "nothing was asked for")
+	d.asked = {"ppsspp": true, "pcsx2": true}
+	t.eq(page._going(), [], "all were stopped")
+	d.installer.done.emit(Emulators.package("ppsspp"), "")
+	t.eq(page._going()[0], SetupWords.SOME_INSTALLED % [1, 2], "one got here and one was stopped")
+	d.roms.installed = {"ppsspp": {}, "pcsx2": {}}
+	t.eq(page._going()[0], SetupWords.INSTALLED, "both are here")
+	page.free()
+	d.queue.free()
+	d.installer.free()
+	d.roms.free()

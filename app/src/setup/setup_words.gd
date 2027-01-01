@@ -119,6 +119,7 @@ const GUIDES_SUB := "How everything works, on your phone."
 const TO_GAMES := "Go to your games"
 const TO_HOME := "Go to your home screen"
 const INSTALLED := "Your emulators are ready"
+const SOME_INSTALLED := "%d of %d emulators are ready"
 
 # ---- once more
 
@@ -129,14 +130,15 @@ const ALL_OF_IT := "Go through all of it"
 const FRESH := "Start fresh"
 const FRESH_ASK := "Start fresh?"
 const FRESH_SUB := "Your choices go back to how they were at first, and the setup begins again."
+const FRESH_FAILED := "That did not work, and nothing was lost. Try again in a moment."
 const KEEP := "Keep everything"
 const GOES := "Goes back to how it was at first"
 const GOES_ALWAYS := ["Look, controls, sounds and messages", "Always part of it"]
 const GOES_TICKED := "Only if you tick it"
 const PARTS := {
-	"home": ["house-simple", "Home screen", "Widgets, sizes and the place of each game"],
+	"home": ["house-simple", "Home screen", "Widgets, sizes, places and the stores you turned off"],
 	"folders": ["folder", "Folders you added", "The files in them stay"],
-	"accounts": ["key", "Accounts and keys", "You would have to connect them again"],
+	"accounts": ["key", "Accounts and keys", "You would have to connect them again, and turn on sending"],
 }
 const STAYS := "Always stays"
 const STAYS_ALL := [["game-controller", "The files of your games"], ["floppy-disk", "Saves and save states"], ["stack", "Emulators and their settings"], ["image", "Artwork you chose"], ["chart-bar", "Play time"]]

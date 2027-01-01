@@ -426,9 +426,9 @@ func installs() -> void:
 	var i := FlatpakInstall.new()
 	var q := InstallQueue.new(i)
 	feed.follow_installs(i, q)
-	i.done.emit("org.ppsspp.PPSSPP", "There is not enough free space for it.")
+	i.done.emit(Emulators.package("ppsspp"), "There is not enough free space for it.")
 	var p := a.earlier[0]
-	i.id = "org.DolphinEmu.dolphin-emu"
+	i.id = Emulators.package("pcsx2")
 	i.changed.emit()
 	a.again(p)
 	t.eq([a.earlier.has(p), a.running.size(), q.is_busy(), q.now()], [false, 1, true, ""], "it waits for its turn")

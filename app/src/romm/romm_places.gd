@@ -21,6 +21,18 @@ static func folder() -> String:
 	return usual()
 
 
+## The same to show in a list, from what the last look found, see
+## RomLibrary.places. So no drive is asked.
+static func shown(places: Dictionary) -> String:
+	var chosen: String = Prefs.read(PREF)
+	if chosen in places.roms:
+		return chosen
+	for path: String in places.roms:
+		if places.there.has(path):
+			return path
+	return RomPlaces.first_base().path_join("ROMs")
+
+
 static func usual() -> String:
 	return RomPlaces.bases()[0].path_join("ROMs")
 

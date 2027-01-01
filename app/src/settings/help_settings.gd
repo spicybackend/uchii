@@ -147,12 +147,15 @@ func look_back(quietly := false) -> void:
 	Problems.begin()
 	if Problems.before == "crash" and Reports.is_on():
 		_reports.send_crash()
+		Problems.settled()
 	if not quietly:
 		ask_back()
 
 
 ## After something broke in the last session, until the player has chosen.
 func ask_back() -> void:
+	if Problems.before != "":
+		Problems.settled()
 	if Problems.before == "" or Prefs.read(Reports.PREF) != "ask" or not Reports.is_possible():
 		return
 	var kind := "Uchii closed by itself" if Problems.before == "crash" else "Something went wrong in Uchii"

@@ -83,7 +83,7 @@ Uchii looks for your games and goes through a few short steps with you:
 
 **Settings > Help and about > Set up Uchii again** shows how everything is now. Change one part, or choose **Go through all of it**. Nothing changes until you choose something.
 
-**Start fresh** there puts the look, controls, sounds and messages back to how they were at first, and begins the setup again. Your home screen, added folders and accounts go back only if you tick them. Your games, saves, emulators, chosen artwork and play time always stay.
+**Start fresh** there puts the look, controls, sounds and messages back to how they were at first, and begins the setup again. Your home screen with the stores you turned off, your folders and your accounts go back only if you tick them. Your games, saves, emulators, chosen artwork and play time always stay.
 
 ## Next
 

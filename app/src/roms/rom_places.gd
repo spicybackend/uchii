@@ -40,6 +40,12 @@ static func bases() -> Array[String]:
 	return out
 
 
+## The first of them, without asking any drive.
+static func first_base() -> String:
+	var custom := OS.get_environment("UCHII_ROM_BASES")
+	return custom.get_slice(";" if WindowsEmulators.is_here() else ":", 0) if custom != "" else home()
+
+
 ## The folders in `wanted` that exist under `from`, each once. Case does not
 ## matter: on a card from Windows `ROMs` and `roms` are the same folder.
 static func find(wanted: Array[String], from: Array[String] = bases(), known := {}) -> Array[String]:
@@ -80,7 +86,7 @@ static func once(paths: Array[String], known := {}) -> Array[String]:
 ## `known`: those of this round, as following links takes longest of all here.
 static func _key(path: String, known := {}) -> String:
 	if not known.has(path):
-		known[path] = real(path).to_lower() if WindowsEmulators.is_here() else real(path)
+		known[path] = key_of(real(path))
 	return known[path]
 
 
@@ -119,6 +125,19 @@ static func games() -> Array[String]:
 
 static func bios() -> Array[String]:
 	return _chosen("bios", bases(), {})
+
+
+## `{ key: true }` of the folders the player took out, see `key_of`.
+static func left_out(kind: String) -> Dictionary:
+	var out := {}
+	for p: Variant in Prefs.read(kind + "/left_out"):
+		out[_key(str(p))] = true
+	return out
+
+
+## The same for every name of a folder that has no links in it.
+static func key_of(real_path: String) -> String:
+	return real_path.to_lower() if WindowsEmulators.is_here() else real_path
 
 
 ## `known`: see _key.
@@ -179,6 +198,9 @@ static func _is_fit(key: String, own: Array) -> bool:
 		return false
 	var system := SYSTEM.duplicate()
 	if WindowsEmulators.is_here():
+		# Like /home, also when the home folder in use is somewhere else.
+		if key == _key(home().get_base_dir()):
+			return false
 		system.assign([_key(WindowsEmulators.named("SystemRoot"))])
 		if key in ["ProgramFiles", "ProgramFiles(x86)", "ProgramData"].map(func(v: String) -> String: return _key(WindowsEmulators.named(v))):
 			return false
@@ -208,7 +230,9 @@ static func remove(kind: String, path: String) -> void:
 	var from := bases()
 	var found := find(_usual(kind), from) + _more(kind, from, {})
 	Prefs.write(kind + "/folders", Prefs.read(kind + "/folders").filter(func(p: Variant) -> bool: return _key(str(p)) != key))
-	if found.any(func(p: String) -> bool: return _key(p) == key):
+	# One that was added can be in another that is looked through.
+	var is_around := (games() if kind == "roms" else bios()).any(func(p: String) -> bool: return _is_in(key, _key(p), kind))
+	if (is_around or found.any(func(p: String) -> bool: return _key(p) == key)) and not left_out(kind).has(key):
 		Prefs.write(kind + "/left_out", Prefs.read(kind + "/left_out") + [path])
 
 

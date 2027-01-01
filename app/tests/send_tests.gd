@@ -50,6 +50,7 @@ func run() -> void:
 	await changed_here()
 	await while_playing()
 	await after_a_restart()
+	await taken_off_too()
 	await stopped()
 	await two_stopped()
 	await switched_off()
@@ -664,3 +665,31 @@ func counted() -> void:
 	q.free()
 	says.free()
 	_forget_jobs()
+
+
+## The server is taken off while a game waits to be sent, and connected again.
+func taken_off_too() -> void:
+	await _demo("forget=1&stopat=1")
+	d.tries.assign([])
+	t.eq(await _go([_own("snes/Put Away (World).sfc", SendJob.PIECE * 2 + 9)] as Array[Game]), ["waits", "offline"], "it waits for the server")
+	var was := {}
+	for key_: String in ["address", "token", "token_id", "saves", "send", "device_id"]:
+		was[key_] = Accounts.read("romm", key_)
+	Accounts.forget("romm")
+	d.server_changed()
+	await t.create_timer(0.2).timeout
+	t.eq([d.games().size(), SendJob.read_all(base).size()], [1, 1], "without a server it is kept")
+	# Once more with Uchii closed in between.
+	for again: bool in [false, true]:
+		if again:
+			d.free()
+			d = _new_send()
+			t.eq(d.games().size(), 0, "nobody hears of it without a server")
+		await t.process_frame
+	news.clear()
+	d.tries.assign([0.05, 0.05])
+	Accounts.write("romm", was)
+	d.server_changed()
+	await _until(func() -> bool: return not news.is_empty(), "the same server again")
+	t.eq(news[0], ["there", "Put Away (World).sfc", false], "it goes on where it was")
+	t.eq(await _asked("/upload/start"), 1, "without beginning again")

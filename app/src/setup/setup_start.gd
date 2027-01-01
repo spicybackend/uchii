@@ -6,6 +6,10 @@ class_name SetupStart
 const STEP := "setup/step"
 ## How many games there were when the last one ended, below 0 before that.
 const GAMES := "setup/games"
+## What is there before the player ever saw Uchii, on Linux and on Windows: the
+## logs and the shaders of Godot, and what install.sh notes about the pictures it
+## gives our shortcut in Steam.
+const BY_ITSELF: Array[String] = ["logs", "shader_cache", "vulkan", "steam_art.txt"]
 const STEPS: Array[String] = ["hello", "games", "emulators", "look", "buttons", "accounts", "ready"]
 ## Started like this Uchii is no home screen: the panel over a game, and what
 ## runs without a window.
@@ -23,19 +27,22 @@ static func wanted(how := OS.get_environment("UCHII_SETUP"), words := OS.get_cmd
 	return STEPS[0] if how == "on" or is_new() else ""
 
 
-## No settings, and that is certain: a file that is held, cannot be read or is
-## only there under its other name belongs to somebody. So does a folder where
-## Uchii ran before, as of a player who never had a game or chose anything.
-static func is_new(file := Prefs.FILE, ran := Problems.NOTE) -> bool:
-	for path: String in [file, file + SafeFile.PART, ran]:
-		if FileAccess.file_exists(path):
-			return false
-	var d := DirAccess.open(file.get_base_dir())
-	if d == null or d.list_dir_begin() != OK:
+## Only an empty folder is that of a new player. Whatever else is in it, also a
+## file that is held or only there under its other name, belongs to somebody who
+## used Uchii before.
+static func is_new(dir := "user://") -> bool:
+	var d := DirAccess.open(dir)
+	if d == null:
 		return false
-	d.list_dir_end()
-	var all: Variant = SafeFile.read(file)
-	return all is String and all == ""
+	d.include_hidden = true
+	if d.list_dir_begin() != OK:
+		return false
+	var name_ := d.get_next()
+	while name_ != "":
+		if name_ not in BY_ITSELF:
+			return false
+		name_ = d.get_next()
+	return true
 
 
 ## From here on the next start goes on at `step`.
@@ -47,7 +54,8 @@ static func note(step: String) -> void:
 ## What is different for a new player from the defaults. After the first page, as
 ## Windows takes a moment to say it, see SystemClock.
 static func first_choices() -> void:
-	if SystemClock.is_24():
+	# Once: after that it is the player's, also when they go back to Hello.
+	if not Prefs.has(SystemStatus.PREF) and SystemClock.is_24():
 		Prefs.write(SystemStatus.PREF, true)
 
 

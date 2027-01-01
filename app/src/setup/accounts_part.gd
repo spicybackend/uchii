@@ -1,7 +1,7 @@
 class_name AccountsPart
 extends SetupPart
 ## The accounts: one code for the phone, and how each service took its key. The
-## page for the phone runs only while the player is here.
+## page for the phone runs only while the player is here and nothing covers it.
 
 const TALL := 466.0
 
@@ -13,11 +13,17 @@ func _init(from: SetupDesk) -> void:
 
 
 func _enter_tree() -> void:
+	on.visibility_changed.connect(_opened)
 	_opened()
 
 
+func _exit_tree() -> void:
+	on.visibility_changed.disconnect(_opened)
+
+
 func _opened() -> void:
-	if is_open and is_inside_tree() and _accounts == null:
+	var is_here := is_open and is_inside_tree() and on.visible
+	if is_here and _accounts == null:
 		_accounts = desk.accounts.call()
 		_accounts.changed.connect(func() -> void: changed.emit())
 		# The phone sent something: the ring goes there, as the words are about
@@ -27,9 +33,12 @@ func _opened() -> void:
 			changed.emit())
 		add_child(_accounts)
 		_accounts.start()
-	elif not is_open and _accounts:
-		_accounts.queue_free()
+	elif not is_here and _accounts:
+		# At once: a second one may open in this same moment.
+		var was := _accounts
 		_accounts = null
+		remove_child(was)
+		was.queue_free()
 
 
 func title() -> String:

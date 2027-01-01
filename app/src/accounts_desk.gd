@@ -8,7 +8,8 @@ extends Node
 signal changed
 ## The phone sent something for this service.
 signal came(service: String)
-## A key was accepted, or removed.
+## A key that the player just gave was accepted, or one was removed. Never for one
+## that was there and is only checked: what hears of this starts over.
 signal account_changed(service: String)
 ## How a service took its key.
 signal checked(service: String, how: String)
@@ -26,6 +27,9 @@ var state := {}
 
 var _romm: RommLibrary
 var _check: Dictionary
+## `{ service: true }` of keys that nobody heard of yet: they were saved, but
+## the service could not be reached. Also once this page is closed.
+static var _untold := {}
 
 
 ## `check`: for each service, a function that calls back with how it went.
@@ -42,6 +46,7 @@ func _init(check: Dictionary, romm: RommLibrary) -> void:
 			pair.start(values.get("address", ""))
 			return
 		Accounts.write(service, values)
+		_untold[service] = true
 		attempt(service))
 	pair.changed.connect(func() -> void:
 		state.romm = pair.state
@@ -68,8 +73,13 @@ func attempt(service: String) -> void:
 		state[service] = how
 		changed.emit()
 		checked.emit(service, how)
-		if how == "ok":
+		if how == "ok" and _untold.erase(service):
 			account_changed.emit(service))
+
+
+## A page that is left takes no key any more, whatever the server says now.
+func _exit_tree() -> void:
+	pair.leave()
 
 
 func is_pairing(service: String) -> bool:
@@ -133,6 +143,7 @@ func press(service: String, action: String) -> bool:
 		account_changed.emit("romm")
 	else:
 		Accounts.forget(service)
+		_untold.erase(service)
 		state[service] = ""
 		changed.emit()
 		account_changed.emit(service)

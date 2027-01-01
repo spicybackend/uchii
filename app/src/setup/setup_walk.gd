@@ -19,6 +19,8 @@ var is_again := false
 var part: SetupPart
 var step := ""
 var _deaf_until := 0
+## The player leaves this step at the end of the frame. Nothing more counts then.
+var _is_leaving := false
 ## The steps the player went through, for the ticks at the top.
 var _seen := {}
 
@@ -50,7 +52,8 @@ func _to(id: String) -> void:
 	part = make(id, desk)
 	part.on = self
 	part.changed.connect(update)
-	part.done.connect(_next, CONNECT_DEFERRED)
+	part.done.connect(_done_with.bind(part))
+	_is_leaving = false
 	_was = {}
 	_scrolls = {}
 	_on = ""
@@ -74,8 +77,20 @@ func _beside_step(by: int) -> String:
 	return ""
 
 
+## One press can come as a button and as a key, both in one frame: the second
+## would skip a step.
+func _done_with(from: SetupPart) -> void:
+	if from == part and not _is_leaving:
+		_is_leaving = true
+		_next.call_deferred()
+
+
+func _end(skipped: bool) -> void:
+	_is_leaving = true
+	ended.emit(skipped)
+
+
 func _next() -> void:
-	# A second press in the same frame would skip one.
 	if is_queued_for_deletion():
 		return
 	var to := _beside_step(1)
@@ -83,7 +98,7 @@ func _next() -> void:
 		_deaf_until = Time.get_ticks_msec() + DEAF
 		Mouse.page_changed()
 	if to == "":
-		ended.emit(false)
+		_end(false)
 	else:
 		_to(to)
 		picked.emit()
@@ -104,12 +119,12 @@ func keeps(action: String) -> bool:
 
 
 func press(action: String) -> void:
-	if Time.get_ticks_msec() < _deaf_until:
+	if _is_leaving or Time.get_ticks_msec() < _deaf_until:
 		return
 	if part.press(action):
 		return
 	match action:
-		"menu", "leave": ended.emit(true)
+		"menu", "leave": _end(true)
 		"back": _back()
 		"page_left":
 			if step != "hello":
@@ -126,7 +141,7 @@ func move(way: Vector2i) -> void:
 
 
 func _did(place: SetupPlace, by: int) -> void:
-	if part.did(place, by):
+	if _is_leaving or part.did(place, by):
 		return
 	if place.id == "buttons":
 		part.pressed_button(place.item())
@@ -207,5 +222,8 @@ func _draw_steps() -> void:
 
 
 func _jump(id: String) -> void:
+	if _is_leaving:
+		return
+	_is_leaving = true
 	_to.call_deferred(id)
 	ticked.emit()
