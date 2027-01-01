@@ -29,6 +29,8 @@ class One:
 	var at := 0
 	## What it is, in the word SaveUnit has for it.
 	var word := ""
+	## The slot of the memory card it is on, for a PlayStation 2.
+	var card := 0
 	## Why it cannot go to a server, as SaveUnit says it.
 	var why := ""
 	## The place that was kept when the game was closed.
@@ -119,7 +121,11 @@ static func _read_system(system: String, games: Array, here: Dictionary, stopped
 	var states := _names(root + "/states")
 	var closed := _names(root + "/closed")
 	var earlier := _folders("%s/%s" % [SaveShelf.ROOT, system])
-	if saves.is_empty() and states.is_empty() and closed.is_empty() and earlier.is_empty():
+	var cards: Ps2Saves = null
+	if system == "ps2":
+		Ps2Disc.learn(games.map(func(g: Game) -> Array: return [g.path, ""]))
+		cards = Ps2Saves.open()
+	if saves.is_empty() and states.is_empty() and closed.is_empty() and earlier.is_empty() and cards == null:
 		return
 	var stems := {}
 	for g: Game in games:
@@ -134,8 +140,8 @@ static func _read_system(system: String, games: Array, here: Dictionary, stopped
 		var stem := SaveUnit.stem(g.path)
 		var o := One.new()
 		if SaveUnit.ENDS.has(system):
-			if SaveUnit.ENDS[system].any(func(end: String) -> bool: return saves.has(stem + "." + end)):
-				_read_unit(o, g)
+			if cards or SaveUnit.ENDS[system].any(func(end: String) -> bool: return saves.has(stem + "." + end)):
+				_read_unit(o, g, cards)
 			if not earlier.is_empty() and earlier.has(SaveShelf.folder(system, stem).get_file()):
 				o.earlier = SaveShelf.all(system, stem).size()
 		elif own.has(stem):
@@ -150,14 +156,15 @@ static func _read_system(system: String, games: Array, here: Dictionary, stopped
 			here[g.key()] = o
 
 
-static func _read_unit(o: One, g: Game) -> void:
-	var now := SaveUnit.read(g.system, g.path, g.key(), "", false)
+static func _read_unit(o: One, g: Game, cards: Ps2Saves = null) -> void:
+	var now := SaveUnit.read(g.system, g.path, g.key(), "", false, cards)
+	o.card = now.card
 	o.word = now.save
 	o.why = now.why
 	o.at = now.at
 	for end: String in now.files:
-		o.size += now.files[end].size()
-	if now.why == "large":
+		o.size += now.files[end].size() if end != SaveUnit.PACK else Ps2Pack.size(now.files[end])
+	if now.why == "large" and cards == null:
 		for end: String in SaveUnit.ENDS[g.system]:
 			var file := SaveUnit.file_of(g.system, SaveUnit.stem(g.path), end)
 			if not now.files.has(end) and FileAccess.file_exists(file) and FileAccess.get_size(file) > SaveUnit.MOST:

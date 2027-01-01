@@ -17,7 +17,7 @@ It also reads your ROM and BIOS folders, to find your [emulated games](/docs/emu
 - **In Steam's folders**: only Uchii's own cover, banner and logo for its shortcut, and never over art you chose yourself.
 - **In Heroic's and the Epic Games Launcher's folders**: nothing.
 - **In your ROM folders**: only games you download from [your own RomM server](/docs/romm/), in the folder of their system, with a list of the discs if a game has several. While one is on its way, its parts are in a hidden folder called `.uchii` there. Uchii never writes over a file that is there.
-- **Its own folder**: settings, keys, saved art, trailers, logs, the saves of emulated games with copies of earlier ones, and its own settings for each emulator, and a note of how long you play each game per day. Steam and Heroic only keep totals, and the Epic Games Launcher and the Xbox app nothing, so Uchii keeps this itself for the widgets Play time and Play calendar. It never leaves your device.
+- **Its own folder**: settings, keys, saved art, trailers, logs, the saves of emulated games with copies of earlier ones, the last memory cards of PlayStation 2 from before Uchii changed them, and its own settings for each emulator, and a note of how long you play each game per day. Steam and Heroic only keep totals, and the Epic Games Launcher and the Xbox app nothing, so Uchii keeps this itself for the widgets Play time and Play calendar. It never leaves your device.
 
 **What it deletes in your ROM folders**: only a game it downloaded itself, only when you choose **Remove download**, and only if the file has not changed since. Saves stay.
 
@@ -40,7 +40,7 @@ Uchii goes online only for these.
 | You added a RetroAchievements key and open a system in **Your games** | RetroAchievements | The list of its games with achievements, once a month, and your progress. It learns which system you look at, not which games you have |
 | You open a system of emulated games, choose **Find missing covers** or **Fetch covers again**, or have one of its games on the home screen, with **Covers from libretro** on | libretro's picture server | Covers for its games. The server sees the names of the games it is asked for |
 | You connected your own RomM server | Your server, and nobody else | The list of its games, at the start and after a game, at most every half hour. Covers of the games on screen, and the games you download |
-| You turned on **Keep saves on RomM** | Your server, and nobody else | The saves of your games in RetroArch, and your save states if you want: sent after a game, and fetched before one |
+| You turned on **Keep saves on RomM** | Your server, and nobody else | The saves of your games in RetroArch and PCSX2, and your save states if you want: sent after a game, and fetched before one |
 | You choose **Send to RomM** | Your server, and nobody else | The files of the games you chose, with their names. Uchii then asks RomM to look for new games |
 | You open **Your saves** with **Keep saves on RomM** on | Your server, and nobody else | Which saves it has, when they were made and by which device. Nothing is sent or fetched for that |
 | You start the first game of a system in RetroArch | libretro | The core that plays that system |

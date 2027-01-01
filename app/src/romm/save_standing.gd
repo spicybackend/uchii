@@ -31,6 +31,8 @@ const ICONS := {
 static func live(note: Dictionary, here: Array, channels: Array, system: String, core: String, states: bool) -> Array:
 	var c: SaveChannel = SaveChannel.pick(channels, note.channel, system, core).channel
 	var there := c.now if c else null
+	if there and there.is_unread():
+		SaveTrip.know(there, note, c.id)
 	var j := SaveTrip.Job.new()
 	j.core = core
 	j.states = states

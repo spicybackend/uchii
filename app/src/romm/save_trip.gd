@@ -15,6 +15,9 @@ var library: RomLibrary
 var turn := 0
 ## Something is getting its place, which is done to the end.
 var is_placing := false
+## `{ MD5 of a memory card on the server: what is on it }` of those without a
+## name of ours.
+var _cards := {}
 
 
 class Later:
@@ -90,6 +93,11 @@ func settle(job: Job, mode: String, answer: String) -> String:
 	job.here = await on_worker(SaveUnit.read.bind(job.game.system, job.game.path, job.game.key(), job.choice, job.states))
 	if job.here.why != "":
 		return job.here.why
+	if job.game.system == "ps2" and await on_worker(Ps2Saves.is_running):
+		# What is on the card can change any moment.
+		note.waits = true
+		notes.keep(job.id, note)
+		return "inuse"
 	var got := await hear(api.channels.bind([job.file]))
 	if from != turn:
 		return "stopped"
@@ -98,6 +106,16 @@ func settle(job: Job, mode: String, answer: String) -> String:
 	var chosen := SaveChannel.pick(got[1], note.channel, job.game.system, job.core)
 	var c: SaveChannel = chosen.channel
 	var there := c.now if c else null
+	if there and there.is_unread():
+		know(there, note, c.id)
+	if there and there.is_unread():
+		# Otherwise the same save would look like another one.
+		if not _cards.has(there.save_hash):
+			var card := await _stage_save(job, there)
+			if card[0] != "ok":
+				return card[0]
+			_cards[there.save_hash] = SaveUnit.mark(card[1])
+		there.word = _cards[there.save_hash]
 	var there_is := marks(there, job) if there else []
 	if there and not note.tried.is_empty() and SaveJudge.are_same(note.tried, there_is):
 		# Ours had arrived, only its answer had not.
@@ -178,6 +196,12 @@ func _agree(job: Job, channel: String, id: int, was: Array) -> void:
 	notes.keep(job.id, job.note)
 
 
+## A card we had last is the one that was noted then.
+static func know(there: SaveSnap, note: Dictionary, channel: String) -> void:
+	if note.channel == channel and note.id == there.id and not note.was.is_empty():
+		there.word = note.was[0]
+
+
 static func marks(s: SaveSnap, job: Job) -> Array:
 	var state_ := s.state_for(job.core) if job.states else []
 	return [s.save() if s.save_id > 0 else "", state_[3] if not state_.is_empty() else ""]
@@ -205,10 +229,13 @@ func _send(job: Job, c: SaveChannel, is_beside: bool, on: SaveSnap, expected: in
 	var parts: Array = await on_worker(SaveTrip._pack.bind(job.here, SavePlace.state_of(job.here, job.choice), stem, job.core))
 	if parts.is_empty():
 		return "stopped"
-	var build: String = await on_worker(SaveTrip._build_of.bind(RetroArchSetup.find_core(job.core, library.installed.retroarch.kind == "flatpak")))
+	var is_ps2 := job.game.system == "ps2"
+	var build: String = await on_worker(Pcsx2State.version if is_ps2 else SaveTrip._build_of.bind(RetroArchSetup.find_core(job.core, library.installed.retroarch.kind == "flatpak")))
 	if from != turn:
 		return "stopped"
 	var manifest := {"rom_file_id": job.file, "channel_id": c.id, "expected_current_id": expected if expected > 0 else null, "save": null, "emulator": "retroarch", "core": job.core, "core_version": build}
+	if is_ps2:
+		manifest.merge({"emulator": Pcsx2State.ID, "emulator_version": build, "core": null, "core_version": null}, true)
 	if parts[0][0] == "save":
 		manifest.save = {"hash": parts[0][3], "shape": parts[0][4], "format": "native"}
 	if job.here.state != "":
@@ -275,6 +302,22 @@ static func _build_of(file: String) -> String:
 	return "build " + FileAccess.get_md5(file).left(12) if file != "" else ""
 
 
+## Only its save: `[how, files]`.
+func _stage_save(job: Job, there: SaveSnap) -> Array:
+	var from := turn
+	var files := {}
+	var into := COMING + "/save"
+	var got := await hear(api.content.bind("saves", there.save_id, there.save_size, there.save_hash if there.shape == "SINGLE" else "", into))
+	if got[0] == "ok":
+		var serial: String = await on_worker(Ps2Disc.of.bind(job.game.path)) if job.game.system == "ps2" else ""
+		files = await on_worker(SaveUnit.unpack.bind(into, there.save_name, there.shape, there.save_hash, job.game.system, serial))
+	if from != turn or got[0] != "ok":
+		return [_how(got[0]) if from == turn else "stopped"]
+	if files.is_empty() or not (there.is_unread() or SaveJudge.same(SaveUnit.mark(files), there.save())):
+		return ["damaged" if job.game.system != "ps2" else "other_card"]
+	return ["ok", files]
+
+
 ## Fetches what `there` has into a folder of its own: `[how, files, state]`, as
 ## SavePlace wants them.
 func _stage(job: Job, there: SaveSnap) -> Array:
@@ -282,14 +325,10 @@ func _stage(job: Job, there: SaveSnap) -> Array:
 	var files := {}
 	var state_ := there.state_for(job.core) if job.states else []
 	if there.save_id > 0:
-		var into := COMING + "/save"
-		var got := await hear(api.content.bind("saves", there.save_id, there.save_size, there.save_hash if there.shape == "SINGLE" else "", into))
-		if got[0] == "ok":
-			files = await on_worker(SaveUnit.unpack.bind(into, there.save_name, there.shape, there.save_hash, job.game.system))
-		if from != turn or got[0] != "ok":
-			return [_how(got[0]) if from == turn else "stopped"]
-		if files.is_empty() or not SaveJudge.same(SaveUnit.mark(files), there.save()):
-			return ["damaged"]
+		var got := await _stage_save(job, there)
+		if got[0] != "ok":
+			return got
+		files = got[1]
 	if state_.is_empty():
 		return ["ok", files, {}]
 	var at := COMING + "/state"
@@ -329,11 +368,11 @@ func put(job: Job, files: Dictionary, state_: Dictionary, from: Dictionary) -> S
 	if how[0] == "ok":
 		job.note.placing = how[1].merged(from)
 		if notes.keep(job.id, job.note):
-			how[0] = "ok" if await finish(job.id) else "full"
+			how[0] = "ok" if await finish(job.id) else "full" if job.game.system != "ps2" else "inuse"
 			job.note = notes.of(job.id)
 			job.note.by = from.get("by", "")
 		else:
-			SavePlace.drop(how[1].moves)
+			SavePlace.give_up(how[1])
 			job.note.placing = {}
 			how[0] = "full"
 	is_placing = false

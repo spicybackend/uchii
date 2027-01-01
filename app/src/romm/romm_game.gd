@@ -12,6 +12,8 @@ var in_folder := false
 ## Its names were checked: none is hidden or leads out of there. RomM's MD5 of
 ## a zip is that of what is inside.
 var files: Array = []
+## The number of a PlayStation 2 disc, or "".
+var disc := ""
 ## All of them together, in bytes.
 var size := 0
 ## For RommApi.picture, or "".
@@ -51,7 +53,10 @@ func is_same_as(g: Game) -> bool:
 
 ## The other way round of `from`.
 func record() -> Dictionary:
-	return {"id": number, "title": title, "system": system, "name": name_there, "folder": in_folder, "files": files, "cover": cover_there}
+	var out := {"id": number, "title": title, "system": system, "name": name_there, "folder": in_folder, "files": files, "cover": cover_there}
+	if disc != "":
+		out.disc = disc
+	return out
 
 
 static func from(r: Dictionary) -> RommGame:
@@ -65,6 +70,7 @@ static func from(r: Dictionary) -> RommGame:
 	g.in_folder = r.folder
 	g.files = r.files
 	g.cover_there = r.cover
+	g.disc = r.get("disc", "")
 	for f: Array in r.files:
 		g.size += f[2]
 	return g

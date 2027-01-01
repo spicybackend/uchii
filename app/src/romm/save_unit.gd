@@ -1,6 +1,8 @@
 class_name SaveUnit
 ## What a game itself has saved on this device, and the state that belongs to
-## it. Only for games in RetroArch whose save is theirs alone.
+## it. Only for games in RetroArch whose save is theirs alone, and for those in
+## PCSX2, whose folders are taken off the memory card that all games share, see
+## Ps2Saves.
 
 ## How the files of a save end after the game's name. RetroArch writes `srm`
 ## for nearly everything; `rtc` is a clock, which goes on by itself, so it never
@@ -8,7 +10,12 @@ class_name SaveUnit
 const ENDS := {
 	"nes": ["srm"], "snes": ["srm", "rtc"], "n64": ["srm"], "gb": ["srm", "rtc"], "gbc": ["srm", "rtc"], "gba": ["srm", "rtc"],
 	"mastersystem": ["srm"], "megadrive": ["srm"], "sega32x": ["srm"], "gamegear": ["srm"], "psx": ["srm", "1.mcr"],
+	"ps2": [PACK],
 }
+## The folders of a PlayStation 2 game, see Ps2Pack. On a server they are a whole
+## card of their own.
+const PACK := "psu"
+const CARD := "ps2"
 const CLOCK := "rtc"
 ## Their cores write the same save in different ways.
 const PICKY: Array[String] = ["mastersystem", "megadrive", "sega32x", "gamegear"]
@@ -34,8 +41,10 @@ class Here:
 	var slot := -1
 	## When the newest of it was written, by the clock of this device.
 	var at := 0
+	## The slot of the memory card it is on, for a PlayStation 2.
+	var card := 0
 	## "" or why it has to stay out of this: "card" when a memory card has the
-	## saves of other games too, "large".
+	## saves of other games too, "large", or what Ps2Saves says.
 	var why := ""
 
 	func is_empty() -> bool:
@@ -58,14 +67,19 @@ static func file_of(system: String, stem_: String, end: String) -> String:
 
 
 ## Whether there is a file at all.
-static func is_any(system: String, path: String) -> bool:
+static func is_any(system: String, path: String, cards: Ps2Saves = null) -> bool:
+	if system == "ps2":
+		return not (cards if cards else Ps2Saves.open()).find(path).pack.is_empty()
 	return ENDS.get(system, []).any(func(end: String) -> bool: return FileAccess.file_exists(file_of(system, stem(path), end)))
 
 
-## For a worker. `with_state`: the state counts too, for this `choice`.
-static func read(system: String, path: String, key: String, choice: String, with_state: bool) -> Here:
+## For a worker. `with_state`: the state counts too, for this `choice`. `cards`:
+## when many games of a PlayStation 2 are asked about.
+static func read(system: String, path: String, key: String, choice: String, with_state: bool, cards: Ps2Saves = null) -> Here:
 	var out := Here.new()
-	for end: String in ENDS.get(system, []):
+	if system == "ps2":
+		_read_cards(out, (cards if cards else Ps2Saves.open()).find(path))
+	for end: String in ENDS.get(system, []) if system != "ps2" else []:
 		var file := file_of(system, stem(path), end)
 		if not FileAccess.file_exists(file):
 			continue
@@ -96,6 +110,17 @@ static func read(system: String, path: String, key: String, choice: String, with
 	return out
 
 
+static func _read_cards(out: Here, found: Ps2Saves.Found) -> void:
+	out.why = found.why
+	if Ps2Pack.is_blank(found.pack):
+		return
+	out.files[PACK] = found.pack
+	out.card = found.slot
+	# A clock that was set wrong in the console must not say "in two years".
+	var at_ := Ps2Pack.at(found.pack)
+	out.at = at_ if at_ > 0 and at_ <= Time.get_unix_time_from_system() else FileAccess.get_modified_time(found.card)
+
+
 static func _game(system: String, path: String, key: String) -> Game:
 	var g := Game.new()
 	g.store = "rom"
@@ -112,6 +137,8 @@ static func mark(files: Dictionary) -> String:
 	ends.sort()
 	if ends.is_empty():
 		return ""
+	if ends == [PACK]:
+		return Ps2Pack.mark(files[PACK])
 	if ends.size() == 1:
 		return md5(files[ends[0]])
 	return "\n".join(ends.map(func(e: String) -> String: return e + ":" + md5(files[e]))).md5_text()
@@ -160,6 +187,9 @@ static func makers(bytes: PackedByteArray) -> Array:
 static func pack(files: Dictionary, name_: String, aside: String) -> Array:
 	var ends := files.keys()
 	ends.sort()
+	if ends == [PACK]:
+		var card := Ps2Pack.to_card(files[PACK])
+		return ["%s%s.%s" % [safe(name_), tag(mark(files)), CARD], card, md5(card), "SINGLE"] if not card.is_empty() else []
 	if ends.size() == 1:
 		return ["%s.%s" % [safe(name_), ends[0]], files[ends[0]], md5(files[ends[0]]), "SINGLE"]
 	DirAccess.make_dir_recursive_absolute(aside.get_base_dir())
@@ -186,9 +216,14 @@ static func hash_of_several(files: Dictionary, before := "") -> String:
 
 
 ## `{ ending: bytes }` of a save from the server, or empty when it is not one
-## for `system`. Its names are only used for how they end.
-static func unpack(file: String, name_: String, shape: String, hash_: String, system: String) -> Dictionary:
+## for `system`. Its names are only used for how they end. `serial`: the number
+## of the disc, for a PlayStation 2.
+static func unpack(file: String, name_: String, shape: String, hash_: String, system: String, serial := "") -> Dictionary:
 	var out := {}
+	if system == "ps2":
+		var raw := FileAccess.get_file_as_bytes(file)
+		var pack_: Variant = Ps2Pack.from_card(raw, serial) if md5(raw) == hash_ else null
+		return {PACK: pack_} if pack_ != null and not Ps2Pack.is_blank(pack_) else {}
 	if shape == "SINGLE":
 		var bytes := FileAccess.get_file_as_bytes(file)
 		var end := end_of(name_, system)

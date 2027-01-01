@@ -538,7 +538,8 @@ func server_words() -> String:
 
 
 func _own_settings() -> String:
-	return SavesMenus.WHY.own if _roms.installed.has("retroarch") and not Emulators.uses_ours("retroarch") else ""
+	var with := ["retroarch", "pcsx2"].filter(func(id_: String) -> bool: return _roms.installed.has(id_) and not Emulators.uses_ours(id_) and (id_ != "pcsx2" or not _roms.of("ps2").is_empty()))
+	return GameFacts.sentences(with.map(func(id_: String) -> String: return "%s uses your own settings, so Uchii does not know where its saves are" % Emulators.name_of(id_)))
 
 
 func nothing(group: String, filter: String, text: String) -> String:

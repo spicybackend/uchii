@@ -24,6 +24,8 @@ var format := ""
 var core := ""
 ## `{ core: { slot: [number, name, bytes, hash, number of its picture] } }`
 var states := {}
+## What is on a memory card that says nothing in its name, once it was looked at.
+var word := ""
 
 
 ## Null when it makes no sense.
@@ -74,9 +76,25 @@ static func time(text: String) -> int:
 ## What the save is, in the word SaveUnit has for it. A zip says it in its
 ## name, as its own hash changes with the clock in it.
 func save() -> String:
+	if word != "":
+		return word
+	if is_card() and SaveUnit.tagged(save_name) != "":
+		return SaveUnit.tagged(save_name)
 	if shape == "MULTI":
 		return SaveUnit.tagged(save_name)
 	return save_hash
+
+
+## A memory card of a PlayStation 2. Two with the same save can differ in the
+## times on them.
+func is_card() -> bool:
+	return shape == "SINGLE" and save_name.to_lower().ends_with("." + SaveUnit.CARD)
+
+
+## Only whoever has read that card knows what is on it. Uchii writes it into the
+## name, RomM's other apps do not.
+func is_unread() -> bool:
+	return word == "" and is_card() and SaveUnit.tagged(save_name) == ""
 
 
 ## The state for `core_`, if it was made together with the save beside it: RomM
@@ -96,6 +114,9 @@ func fits(system: String, core_: String) -> bool:
 		return not state_for(core_).is_empty()
 	if format != "native" or save_size > SaveUnit.MOST:
 		return false
+	if system == "ps2":
+		# The card is the same whoever wrote it.
+		return is_card() and save_size == Ps2Image.NEW_SIZE
 	if shape == "SINGLE":
 		if SaveUnit.end_of(save_name, system) in ["", SaveUnit.CLOCK]:
 			return false

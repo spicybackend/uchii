@@ -328,22 +328,33 @@ RomM has a history as well, on the page of the game. A save you delete there sta
 
 ### Which games
 
-The game has to be on your server, start in RetroArch with Uchii's settings, and have a save of its own.
+The game has to be on your server, start in RetroArch or PCSX2 with Uchii's settings, and have a save of its own.
 
 | Works | Stays on your device |
 |---|---|
 | NES, SNES, Nintendo 64 | Dreamcast, Mega CD, Saturn, as games share one memory |
 | Game Boy, Color, Advance | Neo Geo, arcade |
-| Master System, Mega Drive, 32X, Game Gear, with the same core on both | DS, 3DS, PSP, PlayStation 2, GameCube, Wii, Wii U |
-| PlayStation, if its memory card has only this game | Games in another emulator than RetroArch |
+| Master System, Mega Drive, 32X, Game Gear, with the same core on both | DS, 3DS, PSP, GameCube, Wii, Wii U |
+| PlayStation, if its memory card has only this game | Games in another emulator than RetroArch and PCSX2 |
+| PlayStation 2 in PCSX2, each game by itself | PlayStation 2 cards that PCSX2 keeps as a folder |
 
 **Saves** in a game's menu says why one stays, and lets you leave a game out.
+
+### PlayStation 2 memory cards
+
+All PlayStation 2 games share one or two memory cards. Uchii takes only the save of the game you played off the card, and when it fetches one, it puts that back and leaves the saves of your other games as they are.
+
+- **It never touches a card while PCSX2 runs**, also if you started PCSX2 yourself. The save then waits for the next time.
+- **The card from before is kept.** The last 3 of each are in `~/.local/share/uchii/earlier_cards`, or `%APPDATA%\uchii\earlier_cards` on Windows. The saves of each game are under **Earlier saves** as well.
+- **Games of several discs** keep their save with the first disc. Start that one first on another device, so that Uchii fetches the save.
+- Packed discs, such as `.chd`, do not tell Uchii which game they are. Your server usually knows. If not, start the game once.
 
 | Uchii says | What to do |
 |---|---|
 | **Needs RomM 5.5** | [Update your server](#update-and-back-up) |
 | **Connect your server again** | The key may not keep saves. Scan the code and approve all four rights |
 | **1 save waits for your server** | The words beside it say why, such as **Could not be reached**. It goes by itself later, or choose **Try again** in **Activity** |
+| The save from your server **does not fit on the memory card** | Delete something on the card, in the game or in the PlayStation's own menu |
 | **Save state stays here** | Something in front of your server takes only small files. In nginx that is `client_max_body_size` |
 
 ## Away from home

@@ -93,7 +93,11 @@ static func _read_game(r: Dictionary, id: int, system: String) -> Variant:
 	var cover := StoreFiles.text(r, "path_cover_large")
 	if cover == "":
 		cover = StoreFiles.text(r, "path_cover_small")
-	return {"id": id, "title": title if title != "" else RomNames.clean(name_.get_basename()), "system": system, "name": name_, "folder": in_folder, "files": files, "cover": cover if RommApi.is_picture(cover) else ""}
+	var out := {"id": id, "title": title if title != "" else RomNames.clean(name_.get_basename()), "system": system, "name": name_, "folder": in_folder, "files": files, "cover": cover if RommApi.is_picture(cover) else ""}
+	# RomM reads packed discs too, which we cannot.
+	if system == "ps2" and Ps2Disc.clean(StoreFiles.text(r, "title_id")) != "":
+		out.disc = Ps2Disc.clean(r.title_id)
+	return out
 
 
 ## A name from the server that may become a file or folder: only a name, not a
@@ -225,7 +229,7 @@ static func is_whole_record(r: Variant) -> bool:
 
 static func is_record(r: Variant) -> bool:
 	return r is Dictionary and r.get("id") is float and r.get("title") is String and r.get("system") is String and RomSystems.ALL.has(r.system) and r.get("name") is String and is_safe(r.name) \
-		and r.get("folder") is bool and r.get("cover") is String and r.get("files") is Array \
+		and r.get("folder") is bool and r.get("cover") is String and r.get("disc", "") is String and r.get("files") is Array \
 		and r.files.all(func(f: Variant) -> bool: return f is Array and f.size() == 4 and f[0] is float and f[1] is String and Array(f[1].split("/")).all(is_safe) and f[2] is float and f[3] is String)
 
 

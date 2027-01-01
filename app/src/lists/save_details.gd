@@ -40,7 +40,7 @@ func rows(g: Game) -> Array:
 	if e.how == SaveStanding.ASK and not e.note.ask.is_empty():
 		out.append(["choose", "question", "Choose between two saves", "", {"opens": true}])
 	if not g is RommGame:
-		out.append(["here", "game-controller", "On this device", _here_words(g, e)])
+		out.append(["here", "game-controller", "On this device", _here_words(g, e)] + ([{"below": "On the memory card in slot %d" % e.here.card}] if e.here.card > 0 else []))
 	if e.here.closed_at > 0:
 		out.append(["closed", "play", "Where you closed it", _both(e.here.closed_at, e.here.closed_size)])
 	if not e.here.slots.is_empty():
@@ -59,7 +59,7 @@ func rows(g: Game) -> Array:
 func _here_words(g: Game, e: SavedShelf.Entry) -> String:
 	if e.here.size > 0:
 		return _both(e.here.at, e.here.size)
-	return "No save" if SavesHere.can_tell(g.system) and _is_ours(g) else "Not known"
+	return "No save" if SavesHere.can_tell(g.system) and _is_ours(g) and e.here.why == "" else "Not known"
 
 
 ## Uchii knows where the emulator of `g` keeps what it saves.
@@ -122,6 +122,8 @@ func note(g: Game) -> String:
 		out.append("%s uses your own settings, so Uchii does not know where its saves are." % Emulators.name_of(Emulators.program_of(_shelf.choice(g))))
 	if not g is RommGame and not SavesHere.can_tell(g.system) and e.why != "system":
 		out.append(_shelf.together(g.system))
+	if e.here.why == Ps2Saves.NO_DISC and not _shelf.with_server():
+		out.append("Start the game once, then Uchii knows which save on the memory card is its own.")
 	if e.here.is_shared and e.why != "name":
 		out.append("Another game here has the same name, and both use one save.")
 	return GameFacts.sentences(out)

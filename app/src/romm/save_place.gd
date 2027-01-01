@@ -24,11 +24,17 @@ static func prepare(to: Dictionary) -> Array:
 	var place := SaveState.place(to.choice, g) if not to.state.is_empty() else {}
 	var moves := []
 	var good := true
-	for end: String in to.files:
+	var card := {}
+	if to.system == "ps2" and SaveUnit.mark(to.files) != now.save:
+		var got := Ps2Saves.prepare(to.path, to.files.get(SaveUnit.PACK, PackedByteArray()), now.save)
+		if got[0] != "ok":
+			return got
+		card = got[1]
+	for end: String in to.files if to.system != "ps2" else {}:
 		var at := SaveUnit.file_of(to.system, stem, end)
 		moves.append([at + PART, at])
 		good = good and SafeFile.write(at + PART, to.files[end])
-	for end: String in SaveUnit.ENDS[to.system]:
+	for end: String in SaveUnit.ENDS[to.system] if to.system != "ps2" else []:
 		# What the other one does not have would be a mix of both. A clock may
 		# stay: without it the game asks what time it is.
 		if not to.files.has(end) and (end != SaveUnit.CLOCK or to.files.is_empty()):
@@ -45,9 +51,18 @@ static func prepare(to: Dictionary) -> Array:
 		good = good and (not has_shot or SaveShelf.copy(to.state.file + ".png", at + ".png" + PART))
 	if not good:
 		drop(moves)
+		if not card.is_empty():
+			Ps2Saves._drop(card.card + PART)
 		return ["full", {}]
 	_reach_disk()
-	return ["ok", {"moves": moves, "slot": slot, "system": to.system, "path": to.path, "key": to.key, "choice": to.choice, "states": to.states}]
+	return ["ok", {"moves": moves, "card": card, "slot": slot, "system": to.system, "path": to.path, "key": to.key, "choice": to.choice, "states": to.states}]
+
+
+## Gives up what `prepare` made.
+static func give_up(p: Dictionary) -> void:
+	drop(p.moves)
+	if Ps2Saves.is_note(p.get("card")):
+		Ps2Saves._drop(p.card.card + PART)
 
 
 static func drop(moves: Array) -> void:
@@ -64,6 +79,10 @@ static func state_of(now: SaveUnit.Here, choice: String) -> Dictionary:
 ## state]` of what is here then, or nothing when it did not work.
 static func finish(p: Dictionary) -> Array:
 	if not is_note(p):
+		return []
+	# The card first: if somebody is at it, nothing else changes either.
+	if p.get("card") is Dictionary and not p.card.is_empty() and not Ps2Saves.finish(p.card):
+		drop(p.moves)
 		return []
 	for m: Array in p.moves:
 		if m[0] == "":
@@ -84,6 +103,8 @@ static func finish(p: Dictionary) -> Array:
 
 static func is_note(p: Dictionary) -> bool:
 	if not (p.get("moves") is Array and p.get("system") is String and SaveUnit.ENDS.has(p.system) and p.get("path") is String and p.get("key") is String and p.get("choice") is String and p.get("states") is bool and (p.get("slot") is int or p.get("slot") is float)):
+		return false
+	if p.get("card") is Dictionary and not p.card.is_empty() and not Ps2Saves.is_note(p.card):
 		return false
 	var ours := ProjectSettings.globalize_path("user://saves/%s/" % p.system)
 	return p.moves.all(func(m: Variant) -> bool: return m is Array and m.size() == 2 and m[0] is String and m[1] is String and (m[0] == "" or m[0] == m[1] + PART) and ProjectSettings.globalize_path(m[1]).begins_with(ours) and not m[1].contains("/../"))

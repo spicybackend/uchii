@@ -2,7 +2,7 @@ class_name Ps2Card
 ## Looks into the memory cards of a PlayStation 2, only to tell whether a game
 ## has saved since. All games share the same two cards, so a change of the file
 ## says little: this gives one mark for each folder on them, and a game has
-## folders of its own. Nothing is ever written here.
+## folders of its own. Nothing is ever written here: Ps2Image makes changed cards.
 ##
 ## How a card is laid out follows Ross Ridge's "PlayStation 2 Memory Card File
 ## System", as mymc and PCSX2 do.
@@ -225,11 +225,22 @@ static func _both(a: Dictionary, b: Dictionary) -> Array:
 	return a.keys() + b.keys().filter(func(k: String) -> bool: return not a.has(k))
 
 
+## Whether a folder is surely of the game with this number. Only then may Uchii
+## take it to another device.
+static func is_of(folder: String, serial: String) -> bool:
+	return serial != "" and _number(folder) == serial.replace("-", "").to_upper()
+
+
+## The number in a folder's name, "SLES12345", or "".
+static func _number(folder: String) -> String:
+	var m := RegEx.create_from_string("^B[A-Z]([A-Z]{4})-?([0-9]{5})").search(folder)
+	return m.get_string(1) + m.get_string(2) if m else ""
+
+
 ## Whether a folder is surely not of the game with this number, "SLES-12345".
 ## Games name theirs after a number, with two letters for the region before it.
 ## The console's own one holds its settings and what was played.
 static func is_of_another(folder: String, serial: String) -> bool:
-	var m := RegEx.create_from_string("^B[A-Z]([A-Z]{4})-?([0-9]{5})").search(folder)
-	if m == null:
+	if _number(folder) == "":
 		return folder.ends_with("DATA-SYSTEM")
-	return serial != "" and m.get_string(1) + m.get_string(2) != serial.replace("-", "").to_upper()
+	return serial != "" and not is_of(folder, serial)

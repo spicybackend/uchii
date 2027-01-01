@@ -36,7 +36,9 @@ const AGAIN := 60.0
 ## one game.
 const TROUBLE: Array[String] = ["offline", "unsafe", "moved", "gate", "busy", "refused", "rights", "old", "other", "broken"]
 ## What stops one game only, see SavesMenus.WHY.
-const ONE: Array[String] = ["large", "card", "hardcore", "damaged", "denied", "full"]
+const ONE: Array[String] = ["large", "card", "hardcore", "damaged", "denied", "full", "disc", "twice", "two_cards", "odd_card", "card_full", "other_card"]
+## Of those, what stays so until the player does something about it.
+const LASTS: Array[String] = ["large", "card", "hardcore", "disc", "twice", "two_cards", "odd_card"]
 ## So many games are asked about at once.
 const MANY := 50
 
@@ -152,9 +154,18 @@ func why_not(g: Game) -> String:
 	var there := _index.twin(g)
 	if there == null:
 		return "server"
+	if g.system == "ps2" and not _is_main_file(g, there):
+		return "second_disc"
 	if not RommDiscs.list_for(there).is_empty() and g.path.get_extension().to_lower() != "m3u":
 		return "discs"
 	return why
+
+
+## The discs of a game have numbers of their own, and all of them save under
+## that of the first.
+static func _is_main_file(g: Game, there: RommGame) -> bool:
+	var main := SaveTrip.main_file(there)
+	return there.files.size() == 1 or there.files.any(func(f: Array) -> bool: return f[0] == main and String(f[1]).get_file() == g.path.get_file())
 
 
 ## The same as if the server had the game already.
@@ -162,9 +173,9 @@ func why_not_there(g: Game) -> String:
 	if not SaveUnit.ENDS.has(g.system) or g.path.get_extension().to_lower() == "fds":
 		return "system"
 	var choice := RomPlayer.choice_for(g, library)
-	if not choice.begins_with("ra:"):
+	if choice != Pcsx2State.ID if g.system == "ps2" else not choice.begins_with("ra:"):
 		return "emulator"
-	if not Emulators.uses_ours("retroarch"):
+	if not Emulators.uses_ours(Emulators.program_of(choice)):
 		return "own"
 	if _index.shares_name(g):
 		return "name"
@@ -244,6 +255,7 @@ func before(g: Game, choice: String) -> bool:
 	_busy = true
 	_is_starting = true
 	var turn := _trip.turn
+	await _learn_discs([g])
 	says.emit("Looking for a newer save")
 	var is_away := Time.get_ticks_msec() - _failed_at < MOMENT
 	api.patience = LITTLE_PATIENCE if is_away and answer == "" else PATIENCE
@@ -259,7 +271,8 @@ func before(g: Game, choice: String) -> bool:
 	_heard(how)
 	_is_starting = false
 	_busy = false
-	if how in ONE:
+	# The first start tells which disc it is.
+	if how in ONE and how != Ps2Saves.NO_DISC:
 		refused.emit(g.plain_title(), how)
 	if how == "fetched":
 		_fresh = id
@@ -293,6 +306,8 @@ func choose(id: String, answer: String) -> void:
 
 ## `g` has ended, and everything it wrote is on the drive.
 func closed(g: Game) -> void:
+	if is_on() and g.system == "ps2":
+		await _look_at_others(g)
 	if is_on() and why_not(g) == "":
 		var note := notes.of(SaveNotes.id_of(g))
 		note.waits = true
@@ -300,6 +315,40 @@ func closed(g: Game) -> void:
 		notes.keep(SaveNotes.id_of(g), note)
 		just_played = true
 		send_waiting()
+
+
+## All discs of a PlayStation 2 share the cards, and the second disc of a game
+## saves where the first does. So a save can change while another game ran.
+func _look_at_others(g: Game) -> void:
+	var some := []
+	for id: String in notes.all():
+		var other := _find(id) if id.begins_with("ps2/") and id != SaveNotes.id_of(g) and not notes.of(id).was.is_empty() else null
+		if other:
+			some.append([id, other.path, notes.of(id).was[0]])
+	if some.is_empty():
+		return
+	var changed_: Array = await SaveTrip.on_worker(func() -> Array:
+		var cards := Ps2Saves.open()
+		return some.filter(func(one: Array) -> bool:
+			var now := SaveUnit.read("ps2", one[1], "", "", false, cards)
+			return now.why == "" and now.save != "" and now.save != one[2]))
+	for one: Array in changed_:
+		var note := notes.of(one[0])
+		note.waits = true
+		notes.keep(one[0], note)
+	if not changed_.is_empty():
+		send_waiting()
+
+
+## Which disc each game of a PlayStation 2 is, read on a worker. All of them, as
+## two that are the same disc must not use one save.
+func _learn_discs(games: Array) -> void:
+	if not games.any(func(g: Game) -> bool: return g.system == "ps2"):
+		return
+	var all := library.of("ps2").map(func(g: Game) -> Array:
+		var there := _index.twin(g)
+		return [g.path, there.disc if there and _is_main_file(g, there) else ""])
+	await SaveTrip.on_worker(Ps2Disc.learn.bind(all))
 
 
 ## `g` has just been added to the server, so its save can go there too.
@@ -370,7 +419,9 @@ func _worth_it(games: Array) -> Array:
 		var has := {}
 		for c: SaveChannel in got[1] if got[0] == "ok" else []:
 			has[c.file] = true
-		var here: Array = await SaveTrip.on_worker(func() -> Array: return some.map(func(g: Game) -> bool: return SaveUnit.is_any(g.system, g.path)))
+		var here: Array = await SaveTrip.on_worker(func() -> Array:
+			var cards := Ps2Saves.open() if some.any(func(g: Game) -> bool: return g.system == "ps2") else null
+			return some.map(func(g: Game) -> bool: return SaveUnit.is_any(g.system, g.path, cards)))
 		for k in some.size():
 			if got[0] != "ok" or here[k] or has.has(files[k]) or notes.has(SaveNotes.id_of(some[k])):
 				out.append(some[k])
@@ -394,6 +445,7 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 	api.patience_all = 300.0
 	var count := {"sent": 0, "fetched": 0, "ask": 0}
 	var how := await _check_version()
+	await _learn_discs(games)
 	if mode == "look" and how == "ok":
 		games = await _worth_it(games)
 	var n := 0
@@ -410,7 +462,7 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 			went.emit(how, g.plain_title(), job.note.get("by", ""))
 		elif how in ONE:
 			# Some of these may be over the next time.
-			job.note.waits = how not in ["large", "card", "hardcore"]
+			job.note.waits = how not in LASTS
 			notes.keep(job.id, job.note)
 			refused.emit(g.plain_title(), how)
 		if job.is_cut and how in ["sent", "ask"]:

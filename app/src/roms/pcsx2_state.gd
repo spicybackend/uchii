@@ -49,6 +49,14 @@ static func is_hardcore() -> bool:
 	return _ini("Achievements", "Enabled") == "true" and _ini("Achievements", "ChallengeMode") == "true"
 
 
+## The one that ran last, "v2.8.2", or "". Its log begins with that.
+static func version() -> String:
+	var log_ := _data() + "/logs/emulog.txt"
+	var f := FileAccess.open(log_, FileAccess.READ) if FileAccess.file_exists(log_) else null
+	var m := RegEx.create_from_string("PCSX2 (v?[0-9][0-9A-Za-z.\\-]*)").search(f.get_buffer(4096).get_string_from_utf8()) if f else null
+	return m.get_string(1).left(50) if m else ""
+
+
 # ---- what it wrote
 
 

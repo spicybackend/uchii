@@ -203,6 +203,8 @@ static func is_written(game: Game) -> bool:
 ## `dropped`: the player did not want this place.
 static func finish(choice: String, game: Game, since: int, keeps: bool, well: bool) -> Dictionary:
 	var open := left_open(game)
+	if choice == Pcsx2State.ID and not open.has("until"):
+		Ps2Disc.ran(game.path, Pcsx2State.disc(since))
 	var cards := Ps2Card.marks(Pcsx2State.cards()) if keeps and choice == Pcsx2State.ID else {}
 	var how := _take_in(choice, game, since, well, open, cards) if keeps else ""
 	var is_again := how == AGAIN

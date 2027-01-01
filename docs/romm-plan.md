@@ -130,17 +130,51 @@ It asks before a game starts, with a few seconds of patience, and sends after it
 
 ### Which games
 
-Games on the device that RomM knows, by the same match as for the cloud mark (system, name, size), started in RetroArch with Uchii's settings.
+Games on the device that RomM knows, by the same match as for the cloud mark (system, name, size), started in RetroArch, or in PCSX2 for PlayStation 2, with Uchii's settings.
 
 | In | Out, and why |
 |---|---|
 | NES, SNES, N64, Game Boy, Game Boy Color, Game Boy Advance, Master System, Mega Drive, 32X, Game Gear | Dreamcast, Mega CD, Saturn: memory shared by all games |
 | PlayStation, as each game has its own card. A card with saves of several games is left out | Neo Geo, arcade: saves in folders of the core |
-| | DS, 3DS, PSP, PS2, GameCube, Wii, Wii U: emulators of their own, mostly shared cards or folders |
+| PlayStation 2, one game at a time off the shared card, see below | DS, 3DS, PSP, GameCube, Wii, Wii U: emulators of their own, mostly shared cards or folders |
 | | Two games here with the same name: they share one save |
 | | Disk games of the NES, and discs that are each a game of their own |
 
 Master System, Mega Drive, 32X and Game Gear need the same core on both devices: Genesis Plus GX and PicoDrive write them differently.
+
+### PlayStation 2
+
+Built on 1 January 2027, tried with PCSX2 2.8.2 and RomM 5.5.2. All games share two memory cards of 8 MB, so a game's folders are taken off the card and put on another one (`ps2_image.gd`, `ps2_pack.gd`, `ps2_saves.gd`).
+
+**What is sent** is a whole card of 8 MB, with the bytes for finding errors and only this game's folders on it, as `SINGLE` and `native`, with the emulator `pcsx2`. RomM's own library for saves, argosy-sigil, makes the same card to the last byte from the same save, so RomM's app Argosy and Uchii can take each other's. Its code was only read, not taken; ours follows Ross Ridge's description of the card.
+
+**Whose a folder is** goes by the number of the disc: `BESLES-12345...` is of SLES-12345. PCSX2's log says the number when the game ran, and that counts most. Before that it is read from the disc, and for packed ones (chd, cso) RomM says it (`title_id`).
+
+**What counts as the same save** is one word for the names and contents of the files. Times, the order of folders and where on the card something lies are left out, so a device that only played another game, or put the save on a card of its own, comes to the same word. The server knows only the MD5 of the whole card, so the word goes into the file's name. A card without it, from another app, is fetched and read before anything is decided.
+
+**Writing a card**
+
+1. Not while any PCSX2 runs, also one the player started alone. That is no fault, only later.
+2. The game's save goes to the earlier ones, and the whole card to `user://earlier_cards`, where the last 3 of each card stay.
+3. A changed copy is made in memory and read again from scratch: the tables add up, this game's folders are what came, and every other folder is the same to the last byte and in the same place.
+4. The copy is written beside the card, read from the drive and compared, and noted.
+5. Right before the last step PCSX2 and the card are looked at again. If the card is not the one that was read, it stays and the copy goes. Else the copy gets its name.
+
+If Uchii ends before the last step, the next start does it, with the same questions. Windows takes the old card away before the new one gets its name: if it ends right there, the copy is the only whole card, so that is never thrown away.
+
+| Case | What Uchii does |
+|---|---|
+| The card is full | Leaves it alone and says so |
+| No card yet, or one no game has prepared | Makes one |
+| Without the bytes for finding errors, kept as a folder, broken, with worn out places, or cut short while a console wrote it | Leaves it alone. Only a card that adds up in every detail is ever changed |
+| The game's folders are on both cards | Leaves both alone: nobody knows which one counts |
+| Two games here are the same disc | Neither goes: both would claim one save |
+| A second disc | Has a number of its own, and the game saves under that of the first. So the save goes with the first disc, also when it changed while the second ran. It is not fetched before the second disc starts |
+| Another region of the game | Has another number, and so another save |
+| A game that saves under the number of another, or under none | Stays out: its folders are not surely its own |
+| A game that only reads the save of another | Not affected |
+| The number of the disc is not known | Nothing goes until the game was started once |
+| The server's card has no folder of this disc | Leaves both alone |
 
 ### Earlier saves
 
@@ -180,4 +214,4 @@ Built on 31 December 2026, tried with RomM 5.5.2. Off at first. A game goes to t
 ## Later
 
 1. Collections, descriptions, play time, and BIOS files from the player's own server that match our list.
-2. Saves in folders, and memory cards shared by all games.
+2. Saves in folders, and the memory cards of GameCube, Dreamcast and the others that all games share. PCSX2's cards that are folders.

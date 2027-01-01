@@ -1,0 +1,288 @@
+class_name Ps2Saves
+extends RefCounted
+## What one game has on the memory cards of a PlayStation 2, and how another
+## save of it gets there. All games share the cards, and PCSX2 keeps the one it
+## uses open. So nothing is ever written into a card: a changed copy is made
+## beside it, read again and compared, and only then takes its name. The card
+## from before is kept too.
+##
+## Only cards in PCSX2's usual form, a file with the bytes for finding errors,
+## and only with Uchii's settings. Everything else is left alone. For a worker.
+
+## Whole cards from before a change, for each card the last few.
+const BEFORE := "user://earlier_cards"
+const MOST := 3
+## As much as surely fits on an empty card, with room for the folders.
+const LARGEST := 7900 * 1024
+## Why a game stays out of this, see SavesMenus.WHY.
+const NO_DISC := "disc"
+const TWICE := "twice"
+const TWO_CARDS := "two_cards"
+const ODD := "odd_card"
+const LARGE := "large"
+
+## Stands in for `is_running` in the tests.
+static var stand_in := Callable()
+
+
+class Card:
+	var path := ""
+	var raw: PackedByteArray
+	## Null when it cannot be read, or has nothing on it yet.
+	var image: Ps2Image
+	var is_new := false
+	var is_missing := false
+	## It is a folder, and these are the folders in it.
+	var names := PackedStringArray()
+	var is_folder := false
+
+
+class Found:
+	## See Ps2Pack. Empty when there is none.
+	var pack := PackedByteArray()
+	## The card it is on, and its slot, 1 or 2.
+	var card := ""
+	var slot := 0
+	var why := ""
+
+
+var cards: Array[Card] = []
+## `{ path: number of the disc }`, and how many games here have each number.
+var _discs := {}
+var _owners := {}
+
+
+## Both cards, read once. Good for asking about many games.
+static func open() -> Ps2Saves:
+	var out := Ps2Saves.new()
+	out._owners = Ps2Disc.owners()
+	for serial: String in out._owners:
+		for path: String in out._owners[serial]:
+			out._discs[path] = serial
+	for path: String in in_use():
+		out.cards.append(_read(path) if path != "" else null)
+	return out
+
+
+## The files of slot 1 and 2, "" for one that is turned off or that lies
+## somewhere we do not look.
+static func in_use() -> Array:
+	return Array(Pcsx2State._slots_in_use().split("|")).map(func(n: String) -> String:
+		return Pcsx2State.cards() + "/" + n if n != "" and n == n.get_file() and not n.contains("\\") and n not in [".", ".."] else "")
+
+
+static func _read(path: String) -> Card:
+	var c := Card.new()
+	c.path = path
+	if DirAccess.dir_exists_absolute(path):
+		c.is_folder = true
+		c.names = DirAccess.get_directories_at(path)
+	elif not FileAccess.file_exists(path):
+		c.is_new = true
+		c.is_missing = true
+	else:
+		c.raw = FileAccess.get_file_as_bytes(path)
+		c.is_new = c.raw.is_empty() or (c.raw.size() == Ps2Image.NEW_SIZE and Ps2Image.is_unused(c.raw))
+		if c.raw.size() % Ps2Image.APART == 0 and not c.is_new:
+			c.image = Ps2Image.read(c.raw)
+	return c
+
+
+func find(path: String) -> Found:
+	var out := Found.new()
+	var serial: String = _discs.get(path, "")
+	if serial == "":
+		serial = Ps2Disc.of(path)
+	if serial == "":
+		out.why = NO_DISC
+		return out
+	for i in cards.size():
+		var c := cards[i]
+		if c == null or c.is_new:
+			continue
+		if c.is_folder:
+			if Array(c.names).any(func(n: String) -> bool: return Ps2Card.is_of(n, serial)):
+				out.why = ODD
+			continue
+		if c.image == null:
+			out.why = ODD
+			continue
+		if not c.image.has(serial):
+			continue
+		var pack: Variant = c.image.take(serial) if c.image.is_sound(serial) else null
+		if pack == null:
+			out.why = ODD
+			continue
+		if out.card != "":
+			out.why = TWO_CARDS
+			continue
+		out.pack = pack
+		out.card = c.path
+		out.slot = i + 1
+	if out.why == "" and out.pack.size() > LARGEST:
+		out.why = LARGE
+	if out.why == "" and _owners.get(serial, []).any(func(other: String) -> bool: return other != path):
+		out.why = TWICE
+	return out
+
+
+# ---- is somebody else at the cards
+
+
+## Whether any PCSX2 runs, also one that the player started alone: nobody can
+## tell from outside which cards it will open next.
+static func is_running() -> bool:
+	if stand_in.is_valid():
+		return stand_in.call()
+	if WindowsEmulators.is_here():
+		var out := []
+		# If it does not say, a card in use is locked there, see `_is_free`.
+		return OS.execute("tasklist", ["/NH", "/FO", "CSV"], out) == 0 and "".join(out).to_lower().contains('"pcsx2')
+	for d in DirAccess.get_directories_at("/proc"):
+		if d.is_valid_int() and _is_pcsx2(int(d)):
+			return true
+	return false
+
+
+static func _is_pcsx2(pid: int) -> bool:
+	var f := FileAccess.open("/proc/%d/stat" % pid, FileAccess.READ)
+	var stat := f.get_line() if f else ""
+	if stat == "" or GameCloser.is_over(stat):
+		return false
+	if stat.get_slice("(", 1).to_lower().begins_with("pcsx2"):
+		return true
+	f = FileAccess.open("/proc/%d/cmdline" % pid, FileAccess.READ)
+	var line := GameCloser.split(f.get_buffer(4096)) if f else PackedStringArray()
+	return not line.is_empty() and line[0].get_file().to_lower().begins_with("pcsx2")
+
+
+## Windows lets nobody write to a card that PCSX2 has open.
+static func _is_free(path: String) -> bool:
+	return not is_running() and (not FileAccess.file_exists(path) or FileAccess.open(path, FileAccess.READ_WRITE) != null)
+
+
+# ---- putting one in its place
+
+
+## Everything but the last step. `was`: the word for what the game has there
+## now. Gives `[how, { card, old, new }]` for `finish`, and the changed copy lies
+## beside the card. `how` is "ok", "inuse", "full", "card_full" when it does not
+## fit on the card, or ODD.
+static func prepare(path: String, pack: PackedByteArray, was: String) -> Array:
+	if is_running():
+		return ["inuse", {}]
+	var all := open()
+	var found := all.find(path)
+	if found.why != "":
+		return [found.why if found.why == ODD else "inuse", {}]
+	if Ps2Pack.mark(found.pack) != was:
+		return ["inuse", {}]
+	var c: Card = null
+	for one in all.cards:
+		if one and (one.path == found.card or (found.card == "" and c == null)):
+			c = one
+	# A new card of PCSX2 has the usual size; anything else in that place we
+	# would not understand.
+	if c == null or c.is_folder or (c.image == null and not c.is_new):
+		return [ODD, {}]
+	var serial := Ps2Disc.of(path)
+	var raw := c.raw if c.image else Ps2Image.fresh()
+	var changed := Ps2Image.read(raw)
+	if changed == null:
+		return [ODD, {}]
+	if not changed.replace(serial, pack):
+		return ["card_full", {}]
+	var bytes := changed.bytes()
+	if not is_right(raw, bytes, serial, pack):
+		return [ODD, {}]
+	if not c.raw.is_empty() and not _keep(c.path, c.raw):
+		return ["full", {}]
+	var part := c.path + SavePlace.PART
+	var note := {"card": c.path, "old": SaveUnit.md5(c.raw) if not c.is_missing else "", "new": SaveUnit.md5(bytes)}
+	# Read again from the drive, not from memory.
+	if not SafeFile.write(part, bytes) or FileAccess.get_md5(part) != note.new:
+		if FileAccess.file_exists(part):
+			DirAccess.remove_absolute(part)
+		return ["full", {}]
+	return ["ok", note]
+
+
+## Whether `after` is `before` with nothing else changed than this game's
+## folders, and with those being `pack`.
+static func is_right(before: PackedByteArray, after: PackedByteArray, serial: String, pack: PackedByteArray) -> bool:
+	var a := Ps2Image.read(before)
+	var b := Ps2Image.read(after)
+	if a == null or b == null or before.size() != after.size() or b.take(serial) != pack or not b.is_sound(serial) or not b.is_sound_around():
+		return false
+	var others := func(i: Ps2Image) -> Dictionary:
+		var out := {}
+		for f in i.folders:
+			if not Ps2Card.is_of(f.name, serial):
+				out[f.name] = i.place_of(f)
+		return out
+	# Not only the same files, also in the same places and with the same bytes
+	# for finding errors.
+	return others.call(a) == others.call(b) and a.lost() == b.lost()
+
+
+## The last step. It can run twice, also after Uchii was ended in the middle.
+## False when somebody was at the card meanwhile: then that stays as it is.
+static func finish(note: Dictionary) -> bool:
+	var card: String = note.card
+	var part := card + SavePlace.PART
+	var there := FileAccess.get_md5(card) if FileAccess.file_exists(card) else ""
+	if there == note.new:
+		_drop(part)
+		return true
+	if not FileAccess.file_exists(part) or FileAccess.get_md5(part) != note.new:
+		_drop(part)
+		return false
+	# Windows takes the old one away before the new one gets its name. If Uchii
+	# ended right there, no card is left, or a new one that PCSX2 made.
+	var is_gone: bool = note.old != "" and (there == "" or Ps2Image.is_unused(FileAccess.get_file_as_bytes(card)))
+	if (there != note.old and not is_gone) or not _is_free(card):
+		_drop_unless(is_gone, part)
+		return false
+	return DirAccess.rename_absolute(part, card) == OK
+
+
+## The changed copy is the only whole card when the other one is gone.
+static func _drop_unless(is_gone: bool, part: String) -> void:
+	if not is_gone:
+		_drop(part)
+
+
+static func _drop(part: String) -> void:
+	if part.ends_with(SavePlace.PART) and FileAccess.file_exists(part):
+		DirAccess.remove_absolute(part)
+
+
+static func is_note(n: Variant) -> bool:
+	return n is Dictionary and n.get("card") is String and n.get("old") is String and n.get("new") is String and SaveSnap.is_hash(n.new) \
+		and String(n.card).get_base_dir() == Pcsx2State.cards() and not String(n.card).get_file() in ["", ".", ".."]
+
+
+## Keeps the whole card. False when it could not.
+static func _keep(path: String, raw: PackedByteArray) -> bool:
+	var dir := BEFORE + "/" + path.get_file()
+	var numbers := _kept(dir)
+	var md5 := SaveUnit.md5(raw)
+	if not numbers.is_empty() and FileAccess.get_md5("%s/%d.ps2" % [dir, numbers[-1]]) == md5:
+		return true
+	var to := "%s/%d.ps2" % [dir, numbers[-1] + 1 if not numbers.is_empty() else 1]
+	if not SafeFile.write(to, raw) or FileAccess.get_md5(to) != md5:
+		return false
+	numbers = _kept(dir)
+	while numbers.size() > MOST:
+		var n: int = numbers.pop_front()
+		DirAccess.remove_absolute("%s/%d.ps2" % [dir, n])
+	return true
+
+
+static func _kept(dir: String) -> Array:
+	var out := []
+	for f in DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
+		if f.get_extension() == "ps2" and f.get_basename().is_valid_int():
+			out.append(int(f.get_basename()))
+	out.sort()
+	return out

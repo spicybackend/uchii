@@ -9,6 +9,9 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 - An emulated game can pause while the quick settings are open over it, and goes on when you close them. Turn on **Settings > Emulated games > Pause while quick settings are open**, then start a game. It works in RetroArch, PCSX2, Dolphin, PPSSPP, melonDS and Azahar, and on Windows in the first four. A game you paused yourself stays paused, except in RetroArch on Windows.
 
+- **Keep saves on RomM** works for PlayStation 2 games in PCSX2 too. Uchii takes only the one game's save off the memory card, and puts one from another device back without changing the saves of your other games. It keeps the card from before, and never touches a card while PCSX2 runs.
+- **Your saves** shows which PlayStation 2 games have a save on the memory card, when it was made and how large it is.
+
 ### Changed
 
 - When you send many games to RomM, the status bar shows one progress for all of them, such as "48 of 137", instead of a new one for each game, as it does for downloads. For both, open **Activity** and press **A** on that line to see which game is on its way, how far it is and what comes next, or to stop them all.

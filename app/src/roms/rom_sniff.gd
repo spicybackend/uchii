@@ -26,6 +26,27 @@ static func system_of(path: String) -> String:
 	return _by_bytes(path)
 
 
+## The number of a PlayStation 2 disc as it says it itself, "SLES_123.45", or ""
+## when it does not, which includes all that are packed.
+static func disc_of(path: String) -> String:
+	match path.get_extension().to_lower():
+		"m3u":
+			var parts := RomFiles.parts_of(path)
+			return disc_of(parts[0]) if not parts.is_empty() and parts[0].get_extension().to_lower() != "m3u" else ""
+		"chd", "cso", "zso", "gz", "zip", "7z": return ""
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null or f.get_length() < RAW_SECTOR * 17:
+		return ""
+	var head := f.get_buffer(16)
+	var raw := _is_raw(head)
+	var m := RegEx.create_from_string("BOOT2\\s*=\\s*CDROM0?:[^\\r\\n]*?([A-Z]{4}[_-][0-9]{3}\\.?[0-9]{2})").search(_cnf(f, RAW_SECTOR if raw else SECTOR, (24 if head[15] == 2 else 16) if raw else 0))
+	return m.get_string(1) if m else ""
+
+
+static func _is_raw(head: PackedByteArray) -> bool:
+	return head[0] == 0 and head.slice(1, 11).count(0xFF) == 10 and head[11] == 0
+
+
 static func _by_bytes(path: String) -> String:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null or f.get_length() < 0x200:
@@ -40,7 +61,7 @@ static func _by_bytes(path: String) -> String:
 	# A raw copy of a CD has 16 or 24 bytes before the content of each sector.
 	f.seek(0)
 	var head := f.get_buffer(0x110)
-	var raw := head[0] == 0 and head.slice(1, 11).count(0xFF) == 10 and head[11] == 0
+	var raw := _is_raw(head)
 	var skip := (24 if head[15] == 2 else 16) if raw else 0
 	var first := _text(head, skip, 15)
 	if first == "SEGA SEGASATURN":
@@ -68,6 +89,15 @@ static func _iso(f: FileAccess, sector: int, skip: int) -> String:
 		return "ps3"
 	if not system.begins_with("PLAYSTATION") and system.strip_edges() != "":
 		return ""
+	var text := _cnf(f, sector, skip)
+	return "ps2" if text.contains("BOOT2") else "psx" if text.contains("BOOT") else ""
+
+
+## What SYSTEM.CNF on a disc of a PlayStation says, in capitals.
+static func _cnf(f: FileAccess, sector: int, skip: int) -> String:
+	var about := _sector(f, 16, sector, skip)
+	if _text(about, 1, 5) != "CD001":
+		return ""
 	# The record of the main folder is at 156: where it starts and its size.
 	var at := about.decode_u32(156 + 2)
 	var size := mini(about.decode_u32(156 + 10), SECTOR * 8)
@@ -76,8 +106,7 @@ static func _iso(f: FileAccess, sector: int, skip: int) -> String:
 		var p := 0
 		while p < folder.size() - 34 and folder[p] >= 34:
 			if _text(folder, p + 33, folder[p + 32]).to_upper().begins_with("SYSTEM.CNF"):
-				var text := _text(_sector(f, folder.decode_u32(p + 2), sector, skip), 0, 512).to_upper()
-				return "ps2" if text.contains("BOOT2") else "psx" if text.contains("BOOT") else ""
+				return _text(_sector(f, folder.decode_u32(p + 2), sector, skip), 0, 512).to_upper()
 			p += folder[p]
 	return ""
 

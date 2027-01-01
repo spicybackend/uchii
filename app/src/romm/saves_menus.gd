@@ -4,17 +4,24 @@ extends RefCounted
 ## in the menu of a game, and the question when there are two.
 
 const NEEDS := "This needs RomM 5.5 or newer: older ones keep only one save, so another device could take its place. Update your server, then turn this on."
-const ABOUT := "Sends the save after you play, and fetches a newer one before you start. For games in RetroArch that are on your server too."
+const ABOUT := "Sends the save after you play, and fetches a newer one before you start. For games in RetroArch and PCSX2 that are on your server too."
 const STATES := "The game goes on right where it was, on another device too. They only fit the same core, and take a few MB each."
 const NOW := "Do this before you leave home, and the newest saves are here without your server too."
 ## Why the save of a game stays here.
 const WHY := {
 	"system": "Saves of this system stay on this device: its games share one memory, or keep their saves in a way Uchii does not know well enough.",
-	"emulator": "Only saves of games in RetroArch can go to your server.",
-	"own": "RetroArch uses your own settings, so Uchii does not know where its saves are.",
+	"emulator": "Only saves of games in RetroArch and PCSX2 can go to your server.",
+	"own": "Its emulator uses your own settings, so Uchii does not know where its saves are.",
 	"server": "Your server does not have this game, so its save stays on this device.",
 	"name": "Another game here has the same name, and both use one save. So it stays on this device.",
 	"discs": "Each disc has a save of its own here. Put a list of the discs beside them (.m3u) to keep it on your server.",
+	"second_disc": "Its save goes to your server with the first disc of the game.",
+	"disc": "Uchii does not know yet which disc this is. Start the game once, then its save can go to your server.",
+	"twice": "Another game here is the same disc, and both use one save on the memory card. So it stays on this device.",
+	"two_cards": "It has a save on both memory cards, and Uchii cannot tell which one counts. So they stay on this device.",
+	"odd_card": "Uchii does not know this kind of memory card well enough, so it leaves the card alone.",
+	"card_full": "The save from your server does not fit on the memory card. Delete something on the card, then start the game again.",
+	"other_card": "What your server has for it is not a save of this disc, so the one here was left alone.",
 	"left": "You chose to keep the save of this game on this device only.",
 	"card": "Its memory card has saves of other games too, so it stays on this device.",
 	"large": "Its save is larger than your server takes, so it stays on this device.",
