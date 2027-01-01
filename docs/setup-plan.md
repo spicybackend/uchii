@@ -1,6 +1,6 @@
 # First setup: the plan
 
-**State, 2 January 2027:** drawn and waiting for a pick. Nothing of it is built.
+**Decided by Jordane, 2 January 2027:** A for the first time, the page of B for running it again. The two questions on the last page are off at first. He looks at the wording of the whole app separately.
 Drawings: `design/setup/setup.pen`, made by `build.js` beside it. All names and numbers in them are made up, except the sizes of the two emulators (Flathub, 2 January 2027).
 
 ## What it is for
@@ -18,7 +18,7 @@ The setup should take a minute, ask only what Uchii cannot find out, and be safe
 | For | The player sees and learns each thing once | Fastest, and nothing is hidden | No wait at all, questions come when they matter |
 | Against | The longest | Easy to start without reading, so the quick settings button is missed | Setup may never be finished, and the most places to build |
 
-**Recommended:** A for the first time, and the page of B for running it again. Both open the same five parts, so each part is built once.
+**Picked:** A for the first time, and the page of B for running it again. Both open the same five parts, so each part is built once.
 
 ## The steps, and why in this order
 
@@ -100,9 +100,3 @@ Read in the source of EmuDeck and RetroDECK and in the guides of ES-DE and Retro
 - **Start fresh** is `SettingsReset.ALL` plus the ticked parts, which are in `STAYS` today. Each of them needs a check that the others stay.
 - The crash question (`look_back`) waits until the setup is over.
 - The accounts page can be used as it is: one code already leads to all three.
-
-## Open questions
-
-1. Which flow?
-2. Should **Open Uchii when Game Mode starts** be on at first?
-3. Is the question about new versions right on the last page?

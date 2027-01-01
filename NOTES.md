@@ -523,5 +523,5 @@ The table of what happens when, and why: [docs/romm-plan.md](docs/romm-plan.md#s
 - Quick settings over a game were tested on the Legion Go with a stand-in game and button presses sent by software: no press reached the game, Steam's menu opens from it, and buttons are restored when the game or Uchii ends or is killed.
 - Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel.
 - ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.
-- First setup: drawn, waiting for a pick, see [docs/setup-plan.md](docs/setup-plan.md).
+- First setup: picked and being built, see [docs/setup-plan.md](docs/setup-plan.md).
 - Not built: music, ScreenScraper (needs a developer id for the app).
