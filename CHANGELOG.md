@@ -7,6 +7,15 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Fixed
 
+- A PlayStation 2 memory card that Windows could not put back in its place now comes back by itself, also if version 0.8.0 left it like that.
+- A game no longer starts without its save when another program holds it. You can try again or start without it.
+- Going on with another version of PCSX2 no longer replaces a later place on your RomM server with an older one, and Uchii tells you why it cannot use it.
+- If you choose another memory card in PCSX2, Uchii asks before an old save replaces a newer one.
+- PlayStation 2 games with a memory card of their own in PCSX2 now say that their saves stay on this device.
+- A save or memory card that cannot be read for a moment is no longer taken for a missing one.
+- PlayStation 2 games with several save folders, or with very many files, no longer have trouble getting their save.
+- A memory card that another app sent for several games now works for each of them.
+- A save you made after going back to an earlier one is no longer removed when the drive was full.
 - Going back to the oldest of your earlier saves works now, and no longer deletes it.
 - If you turn on **Save states too** later, Uchii asks before your save takes the place of one with a state from another device.
 - A save from another device is no longer skipped after the drive was full.
