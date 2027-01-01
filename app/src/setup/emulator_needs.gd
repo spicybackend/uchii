@@ -14,7 +14,7 @@ static func missing(library: RomLibrary) -> Array[Dictionary]:
 		if id == "":
 			continue
 		if not by_id.has(id):
-			by_id[id] = {"id": id, "name": Emulators.name_of(id), "systems": [] as Array[String], "games": 0, "package": Emulators.package(id)}
+			by_id[id] = {"id": id, "name": Emulators.name_of(id), "systems": [] as Array[String], "games": 0, "package": Emulators.package(id) if FlatpakInstall.is_possible() else ""}
 		by_id[id].systems.append(system)
 		by_id[id].games += library.of(system).size()
 	var out: Array[Dictionary] = []
@@ -39,17 +39,35 @@ static func ready(library: RomLibrary) -> Array:
 	return out
 
 
-## Systems with games that miss a BIOS file they cannot do without.
+## Systems with games that miss a BIOS file they cannot do without. Also those
+## whose emulator is missing too: it starts with Uchii's settings once it is here.
 static func bios(library: RomLibrary) -> Array[String]:
-	return library.systems().filter(func(system: String) -> bool: return library.state_of(system)[0] == "bios")
+	var out: Array[String] = []
+	for system in library.systems():
+		var how: String = library.state_of(system)[0]
+		var comes := _wanted(system) if how == "emulator" else ""
+		if how == "bios" or (comes != "" and Emulators.uses_ours(comes) and not Bios.can_start(system, library.known, library.bios)):
+			out.append(system)
+	return out
 
 
 ## Ids of emulators that are here, needed, and start with the player's own earlier settings.
 static func used_before(library: RomLibrary) -> Array[String]:
-	var out: Array[String] = []
+	var chosen: Dictionary = Prefs.read("emulators/for_game")
+	var needed: Array[String] = []
 	for system in library.systems():
+		var is_asked := false
 		for g in library.of(system):
+			# All games without a choice of their own start the same way.
+			var has_own := not chosen.is_empty() and chosen.has(g.key())
+			if is_asked and not has_own:
+				continue
+			is_asked = is_asked or not has_own
 			var id := Emulators.program_of(Emulators.choice_for(g, library.installed))
-			if id not in out and Emulators.can_use_ours(id) and not Emulators.uses_ours(id):
-				out.append(id)
+			if id not in needed:
+				needed.append(id)
+	var out: Array[String] = []
+	for id in needed:
+		if Emulators.can_use_ours(id) and not Emulators.uses_ours(id) and Emulators.has_settings(id):
+			out.append(id)
 	return out
