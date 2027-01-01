@@ -21,6 +21,7 @@ func run() -> void:
 		live()
 		left_behind()
 		await picked()
+		await forgotten()
 	Prefs.remove(GamePause.PREF)
 	t.wipe(base)
 
@@ -307,3 +308,29 @@ func picked() -> void:
 	DirAccess.remove_absolute(state)
 	StateBefore.file(state)
 	DirAccess.remove_absolute(StateBefore.file(state))
+
+
+## The game ends while a worker still sees to it, and nobody else keeps it.
+func forgotten() -> void:
+	Prefs.write(GamePause.PREF, true)
+	var steps := [0]
+	var left := _left_alone(steps)
+	await t.create_timer(0.15).timeout
+	t.eq([steps[0], left.get_ref() != null], [1, true], "the worker keeps what it works on")
+	await t.create_timer(0.6).timeout
+	t.eq(left.get_ref(), null, "and lets go of it when it is done")
+
+
+## Of its own, so that nothing here still holds it.
+func _left_alone(steps: Array) -> WeakRef:
+	var s := EmulatorSetup.Start.new()
+	s.pauses = true
+	s.choice = "pcsx2"
+	s.dir = base
+	var p := GamePause.of(s, OS.get_process_id())
+	p.watcher = func() -> bool:
+		steps[0] += 1
+		OS.delay_msec(400)
+		return false
+	p.panel(true)
+	return weakref(p)

@@ -524,17 +524,7 @@ func _show_panel(by_other := false) -> void:
 		GameCloser.note_front()
 	_tell_panel()
 	_work("game")
-	var c := PackedStringArray(["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "systemd-run", "--user", "--quiet", "--collect", "--pipe", "--wait", "--unit=" + UNIT, "--property=TimeoutStopSec=3", "--setenv=DISPLAY=:0"])
-	for name_: String in ["HOME", "PATH", "XDG_DATA_HOME", "UCHII_SYS_DIR"]:
-		if OS.has_environment(name_):
-			c.append("--setenv=%s=%s" % [name_, OS.get_environment(name_)])
-	if is_desktop:
-		# A desktop puts a new window in front by itself. Steam tells the
-		# programs it starts to ignore the real controllers.
-		c = PackedStringArray(["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "-u", "SDL_GAMECONTROLLER_IGNORE_DEVICES", "-u", "SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT"])
-	c.append_array([OS.get_executable_path(), "--log-file", ProjectSettings.globalize_path("user://logs/panel.log"), "--", "--panel"])
-	if by_other or is_desktop:
-		c.append(PanelWindow.PADS)
+	var c := panel_command(by_other, is_desktop)
 	var io := OS.execute_with_pipe("env", c)
 	var pick := ""
 	var slot := -1
@@ -564,6 +554,25 @@ func _show_panel(by_other := false) -> void:
 	# Also without a pick: the slot stays chosen.
 	elif pick != "" or slot >= 0:
 		game_wanted.emit.call_deferred(pick, slot)
+
+
+## What starts the second Uchii. systemd hands on none of what says that this is
+## Game Mode, so the panel has to be told.
+static func panel_command(by_other: bool, is_desktop: bool) -> PackedStringArray:
+	var c := PackedStringArray(["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "systemd-run", "--user", "--quiet", "--collect", "--pipe", "--wait", "--unit=" + UNIT, "--property=TimeoutStopSec=3", "--setenv=DISPLAY=:0"])
+	for name_: String in ["HOME", "PATH", "XDG_DATA_HOME", "UCHII_SYS_DIR"]:
+		if OS.has_environment(name_):
+			c.append("--setenv=%s=%s" % [name_, OS.get_environment(name_)])
+	if is_desktop:
+		# A desktop puts a new window in front by itself. Steam tells the
+		# programs it starts to ignore the real controllers.
+		c = PackedStringArray(["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "-u", "SDL_GAMECONTROLLER_IGNORE_DEVICES", "-u", "SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT"])
+	c.append_array([OS.get_executable_path(), "--log-file", ProjectSettings.globalize_path("user://logs/panel.log"), "--", "--panel"])
+	if by_other or is_desktop:
+		c.append(PanelWindow.PADS)
+	if not is_desktop:
+		c.append(PanelWindow.OVER_GAME)
+	return c
 
 
 func _end_panel() -> void:

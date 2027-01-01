@@ -15,6 +15,9 @@ const NEARLY_OPAQUE := "4294967294"
 ## Said at the start when a controller that InputPlumber does not turn into
 ## keys opened the panel, so that we listen to it as it is.
 const PADS := "--pads"
+## Said in Game Mode, where the window becomes a layer over the game. Without
+## that gamescope never shows it, while it has the controls.
+const OVER_GAME := "--over-game"
 ## Buttons that open the panel when they are held.
 const OPENERS: Array[JoyButton] = [JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_GUIDE]
 ## What was held before we came is told within this time, in seconds.
@@ -141,7 +144,7 @@ func _tell(is_only_open: bool) -> void:
 
 
 func _show_over_game() -> void:
-	if OS.get_name() == "Windows" or not ButtonMap.can_cover_games():
+	if OVER_GAME not in OS.get_cmdline_user_args():
 		get_window().always_on_top = true
 		get_window().grab_focus()
 		print("panel: shown after %d ms, in front: %s" % [Time.get_ticks_msec(), get_window().has_focus()])
