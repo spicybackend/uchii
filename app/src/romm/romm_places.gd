@@ -24,10 +24,14 @@ static func folder() -> String:
 	return usual()
 
 
-## The folder the player chose is not here now.
+## The folder the player chose is not here now. The usual one is made when it is
+## missing, unless it is a link to a card.
 static func is_out() -> bool:
 	var dir := folder()
-	return Prefs.read(PREF) != "" and dir != usual() and not DirAccess.dir_exists_absolute(dir)
+	if Prefs.read(PREF) == "" or DirAccess.dir_exists_absolute(dir):
+		return false
+	var above := DirAccess.open(dir.get_base_dir())
+	return dir != usual() or (above != null and above.is_link(dir))
 
 
 static func usual() -> String:

@@ -605,6 +605,15 @@ func card_out() -> void:
 	Prefs.write(RommPlaces.PREF, card + "/ROMs")
 	RomPlaces.remove("roms", card + "/ROMs")
 	t.eq([RommPlaces.folder(), RommPlaces.is_out()], [home + "/ROMs", false], "a folder the player took off the list is not waited for")
+	if not WindowsEmulators.is_here():
+		# The usual folder can be a link to the card.
+		DirAccess.rename_absolute(home + "/ROMs", home + "/ROMs.was")
+		Prefs.write(RommPlaces.PREF, home + "/ROMs")
+		t.eq(RommPlaces.is_out(), false, "the usual folder is made when it is missing")
+		DirAccess.open(home).create_link(card + "/ROMs", home + "/ROMs")
+		t.eq([RommPlaces.folder(), RommPlaces.is_out()], [home + "/ROMs", true], "but as a link to a card that is out it is waited for")
+		DirAccess.remove_absolute(home + "/ROMs")
+		DirAccess.rename_absolute(home + "/ROMs.was", home + "/ROMs")
 	Prefs.write(RommPlaces.PREF, "")
 	OS.set_environment("UCHII_ROM_BASES", home)
 	t.wipe(home + "/out")

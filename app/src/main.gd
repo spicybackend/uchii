@@ -375,7 +375,8 @@ func _back_in_rom() -> void:
 
 ## The emulated game has ended. When another one is in front that one goes on.
 func _rom_is_over() -> void:
-	var was_behind := state == PLAYING and not _over_rom
+	# Behind a window that is no game of ours there is nothing that goes on.
+	var was_behind := state == PLAYING and not _over_rom and _started.store != "rom"
 	if state == PLAYING and _over_rom and _beside and _activity.away:
 		# It may be there again since the last look. If not, Uchii gets the focus.
 		_started = _beside

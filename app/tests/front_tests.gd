@@ -265,6 +265,17 @@ func games(where: String, closes_for_real: bool) -> void:
 	p._played._sum = 60000
 	await _until(func() -> bool: return not p.is_running())
 	_end(emulator)
+	# Something else was in front for a moment, and no other game was started.
+	_start_emulator()
+	_in_front(emulator[1])
+	_play(rom)
+	_in_front(store[1])
+	await _panel()
+	_end(emulator)
+	p._watch.start()
+	p._played._sum = 60000
+	await _until(func() -> bool: return not p.is_running())
+	t.eq([main.state, main._romm_download.paused], [main.HOME, false], "the only game has ended, so downloads go on" + where)
 	_end(store)
 	_focus(true)
 	main._go_home()

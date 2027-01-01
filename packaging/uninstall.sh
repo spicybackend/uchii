@@ -19,14 +19,21 @@ DATA=$BASE/uchii
 # memory cards from before a change.
 KEPT=(saves earlier earlier_cards)
 
+# The player keeps all of it somewhere else. Nothing is removed through a link.
+if [[ -L $DATA ]] && { $ALL || $SAVES; }; then
+  echo "$DATA leads to $(readlink -f "$DATA"), which was left as it is."
+  ALL=false SAVES=false
+fi
+
 # The folder of an emulator has links to the saves. If one could not be made,
-# the saves are in there themselves.
-has_saves() { # <folder of an emulator>
-  [[ -n $(cd "$1" && find . -type f \( -ipath '*/savedata/*' -o -ipath '*/ppsspp_state/*' -o -ipath '*/GC/*' -o -ipath '*/Wii/*' \
+# the saves are in there themselves, beside its settings.
+saves_in() { # <folder of an emulator> <what find does with them>
+  (cd "$1" && shift && find . -type f \( -ipath '*/savedata/*' -o -ipath '*/ppsspp_state/*' -o -ipath '*/GC/*' -o -ipath '*/Wii/*' \
     -o -ipath '*/nand/*' -o -ipath '*/sdmc/*' -o -ipath '*/mlc01/*' -o -ipath '*/dc/*' -o -ipath '*/saves/*' -o -ipath '*/states/*' \
     -o -ipath '*/statesaves/*' -o -ipath '*/sstates/*' -o -ipath '*/memcards/*' -o -iname '*.srm' -o -iname '*.sav' -o -iname '*.dsv' \
-    -o -iname '*.ps2' -o -iname '*.p2s' -o -iname '*.state' -o -iname '*.state.auto' \) -print -quit) ]]
+    -o -iname '*.ps2' -o -iname '*.p2s' -o -iname '*.state' -o -iname '*.state.auto' \) "$@")
 }
+has_saves() { [[ -n $(saves_in "$1" -print -quit) ]]; }
 
 # The pictures Uchii gave its Steam shortcut, unless they were changed since.
 NOTES=$DATA/steam_art.txt
@@ -34,7 +41,7 @@ if [[ -r $NOTES ]]; then
   while read -r sum path; do
     [[ -f $path && $(sha256sum < "$path") == "$sum "* ]] && rm -f "$path"
   done < "$NOTES"
-  rm -f "$NOTES"
+  [[ -L $DATA ]] || rm -f "$NOTES"
 fi
 # What opens Uchii when Game Mode starts, if that was turned on.
 UNITS=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
@@ -56,10 +63,10 @@ if [[ ! -L $DATA/emulators ]]; then
   done
 fi
 for dir in "${EMULATORS[@]}"; do
-  if has_saves "$dir"; then
-    $SAVES && rm -rf "$dir"
-  elif $ALL; then
+  if $ALL && { $SAVES || ! has_saves "$dir"; }; then
     rm -rf "$dir"
+  elif $SAVES; then
+    saves_in "$dir" -delete
   fi
 done
 if $ALL && [[ -d $DATA ]]; then
