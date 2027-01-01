@@ -442,7 +442,8 @@ func player() -> void:
 		p._keeps = keeps
 		p._stopping = false
 		p._how = ""
-		p._since = Time.get_ticks_msec() - 60000
+		p._played.start()
+		p._played._sum = 60000
 		p._started = _now() - 60
 		KeptState.begin(WITH, g, keeps)
 		# Not sh: that counts as something around an emulator.
@@ -483,6 +484,20 @@ func player() -> void:
 	play.call("exit 0", false)
 	await until_over.call()
 	t.eq([said, p.promise()], [[[WITH, "", false], "ended"], "no"], "turned off")
+	# Asleep for eight hours after ten minutes, as Windows counts it.
+	play.call("exit 0", false)
+	var at := [0]
+	p.library.plays = RomPlays.new(base + "/plays.json")
+	p._played.clock = func() -> int: return at[0]
+	p._played.counts_sleep = true
+	p._played.start()
+	for i in 1200:
+		at[0] += 500
+		p._played.look()
+	at[0] += 8 * 3600 * 1000
+	await until_over.call()
+	t.eq(g.minutes, 10, "sleep is not play time in an emulated game")
+	p._played = PlayClock.new()
 	await _left_before_fetched(p, fresh)
 	p.library.free()
 	p.free()

@@ -41,6 +41,7 @@ func run() -> void:
 		await menu_under_a_mouse()
 		await pill()
 		await calendar()
+		slept()
 	main.free()
 	Mouse.stop()
 	KeyHints.on = false
@@ -331,3 +332,25 @@ func pill() -> void:
 	t.eq(main._layers.size() == 1 and main._layers[0] is ActivityPanel, true, "one click opens Activity")
 	main._drop_all()
 	await t.process_frame
+
+
+## Half an hour of an Xbox game, then eight hours of sleep, as Windows counts.
+func slept() -> void:
+	var g := Game.new()
+	g.store = "xbox"
+	g.id = "made-up"
+	main._started = g
+	var now := [5000]
+	main._played.clock = func() -> int: return now[0]
+	main._played.counts_sleep = true
+	main._hand_over()
+	for i in 1800:
+		now[0] += 1000
+		main._watch_game()
+	now[0] += 8 * 3600 * 1000
+	main._note_epic_play()
+	main._epic_plays.dress([g] as Array[Game])
+	t.eq(g.minutes, 30, "sleep is not play time")
+	main._go_home()
+	main._started = null
+	main._may_follow = false

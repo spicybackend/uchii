@@ -193,3 +193,18 @@ func plays() -> void:
 	RomPlays.new(file).add(g, 1900, 5000)
 	RomPlays.new(file).dress([g] as Array[Game])
 	t.eq([g.minutes, g.last_played, g.playtime_text()], [31, 5000, "31 min played"], "so Uchii counts")
+	var now := [0]
+	for windows: bool in [true, false]:
+		var c := PlayClock.new()
+		c.clock = func() -> int: return now[0]
+		c.counts_sleep = windows
+		c.start()
+		# Behind a game Uchii looks less often, and can be held up for long.
+		for gap: int in [250, 1000, 4000, 25000]:
+			now[0] += gap
+			c.look()
+		t.eq(c.look(), 30250, "no time that was played is lost, Windows %s" % windows)
+		now[0] += 3600000
+		t.eq(c.look(), 30250 + (PlayClock.LONGEST if windows else 3600000), "an hour without a look, Windows %s" % windows)
+		c.start()
+		t.eq(c.look(), 0, "and from nothing again")

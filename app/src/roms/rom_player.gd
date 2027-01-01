@@ -32,8 +32,9 @@ var library: RomLibrary
 var game: Game
 var _choice := ""
 var _pid := 0
-var _since := 0
-## The same by a clock that also counts sleep, see RetroSession.uptime.
+## Since it started, without sleep.
+var _played := PlayClock.new()
+## When that was, by a clock that also counts sleep, see RetroSession.uptime.
 var _up := 0.0
 var _fetch: CoreDownload
 var _stopping := false
@@ -261,7 +262,7 @@ func _launch(with_state := true) -> void:
 	_pid = maxi(0, OS.create_process(c[0], c.slice(1)))
 	if id == "retroarch" and Emulators.uses_ours(id) and WindowsHelper.is_here() and _pid > 0:
 		_door = InGame.BY_KEYS + str(_pid)
-	_since = Time.get_ticks_msec()
+	_played.start()
 	_up = RetroSession.uptime()
 	print("%s started, process %d" % [emulator(), _pid])
 	if _pid == 0:
@@ -293,6 +294,7 @@ func _fail(text: String) -> void:
 
 
 func _look() -> void:
+	_played.look()
 	# Until its files are in place it counts as running, or the same game could
 	# start again without them.
 	if _pause:
@@ -303,7 +305,7 @@ func _look() -> void:
 	_settling = true
 	var code := OS.get_process_exit_code(_pid)
 	var well := code == 0 and _how != "stopped"
-	if _with != "" and not _stopping and Pcsx2State.did_not_load(Time.get_ticks_msec() - _since, code):
+	if _with != "" and not _stopping and Pcsx2State.did_not_load(_played.look(), code):
 		_without_state()
 		return
 	WorkerThreadPool.add_task(_settle.bind(get_instance_id(), game, _choice, _started, _keeps, well, _how == "stopped"))
@@ -346,7 +348,7 @@ func _over(files: Dictionary) -> void:
 	_pid = 0
 	_forget_display()
 	_forget_pause()
-	var took := Time.get_ticks_msec() - _since
+	var took := _played.look()
 	print("kept: %s" % (files.how if files.how != "" else "nothing new"))
 	kept.emit(game, _choice, files)
 	print("%s has ended after %d s" % [emulator(), took / 1000])

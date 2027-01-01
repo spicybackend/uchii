@@ -122,8 +122,8 @@ var _store_mark := 0
 ## The program that starts the game, while it runs.
 var _process_id := 0
 var _started_at := 0
-## The game took over then, by the same clock.
-var _played_from := 0
+## Runs from when the game took over.
+var _played := PlayClock.new()
 ## Uchii is in front again, but it may have been only the launcher that closed
 ## its window, with the game still to come. Until the player does something.
 var _may_follow := false
@@ -1040,7 +1040,7 @@ func _hand_over() -> void:
 	state = PLAYING
 	_start_watch.stop()
 	_activity.forget("start/" + _started.key())
-	_played_from = Time.get_ticks_msec()
+	_played.start()
 	_play_quietly(true)
 	print("handed over to the game")
 	Prefs.write("home/last_started", {"key": _started.key(), "at": int(Time.get_unix_time_from_system())})
@@ -1174,6 +1174,7 @@ func _rom_failed(text: String) -> void:
 ## a Heroic that was open already, and says nothing. Steam and Epic's launcher
 ## stay open or pass it on, so their end never says anything.
 func _watch_game() -> void:
+	_played.look()
 	if state != PLAYING or _process_id <= 0 or not _started.by_heroic():
 		return
 	if OS.is_process_running(_process_id):
@@ -1194,7 +1195,7 @@ func _is_late_start() -> bool:
 func _note_epic_play() -> void:
 	if _started.is_counted():
 		@warning_ignore("integer_division")
-		_epic_plays.add(_started, (Time.get_ticks_msec() - _played_from) / 1000, int(Time.get_unix_time_from_system()))
+		_epic_plays.add(_started, _played.look() / 1000, int(Time.get_unix_time_from_system()))
 	_may_follow = _started.is_counted()
 
 
