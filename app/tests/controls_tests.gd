@@ -14,6 +14,7 @@ func run() -> void:
 	removing()
 	resetting()
 	handhelds()
+	back_buttons()
 	drawings()
 	lines()
 	sentences()
@@ -104,6 +105,26 @@ func handhelds() -> void:
 		t.eq(["Windows", "Linux"].map(func(system: String) -> String: return Handheld.short(Handheld.of([], code, "", system), "left")), ["Legion L", "Left system button"], code + ": only Windows tells what is printed there")
 	t.eq(Handheld.of([], "83L3", "", "Windows").shape, HandheldShapes.LEGION_GO_S, "the drawing stays the same")
 	t.eq([Handheld.short(Handheld.of([], ""), "view"), Handheld.of([], "").shape.ways], ["View", {}], "an unknown one shows no places")
+
+
+func back_buttons() -> void:
+	for one: Array in [
+		["Lenovo Legion Go", {"LeftPaddle1": "Y1", "LeftPaddle2": "Y2", "RightPaddle1": "Y3", "RightPaddle2": "M3", "RightStickTouch": "M2", "RightPaddle3": ""}],
+		["Lenovo Legion Go 2", {"LeftPaddle1": "Y1", "RightPaddle1": "Y3", "LeftStickTouch": "M1", "Keyboard": "Desktop button", "QuickAccess2": "Page button"}],
+		["Lenovo Legion Go S", {"LeftPaddle1": "Y1", "RightPaddle1": "Y2", "LeftPaddle2": ""}],
+		["ASUS ROG Ally", {"LeftPaddle1": "M2", "RightPaddle1": "M1", "Keyboard": ""}], ["ASUS ROG Xbox Ally", {"LeftPaddle1": "M2", "RightPaddle1": "M1", "Keyboard": "Command Center button"}],
+		["Steam Deck", {"LeftPaddle1": "L4", "LeftPaddle2": "L5", "RightPaddle1": "R4", "RightPaddle2": "R5"}],
+		["MSI Claw", {"LeftPaddle1": "M2", "RightPaddle1": "M1"}], ["MSI Claw 8 EX AI+ CG3EM", {"LeftPaddle1": "M2", "RightPaddle1": "M1"}],
+		["Zotac Zone", {"LeftPaddle1": "M2", "RightPaddle1": "M1", "QuickAccess2": "HOME Button"}], ["Acer Atlas 8", {"LeftPaddle1": "M2", "RightPaddle1": "M1"}],
+		["AYANEO Air", {"LeftTop": "LC", "RightTop": "RC"}], ["GPD Win4", {"LeftPaddle1": ""}],
+	]:
+		for button: String in one[1]:
+			t.eq(Handheld.back_name(Handheld.of([one[0]], "", ""), button), one[1][button], "%s: %s" % [one[0], button])
+	t.eq([Handheld.back_name(Handheld.ALL["Steam Deck"], "Gamepad:Button:RightPaddle2"), Handheld.back_name({}, "LeftPaddle1")], ["R5", ""], "InputPlumber's long word, and no handheld")
+	for name_: String in Handheld.ALL:
+		var named: Array = Handheld.ALL[name_].back.values()
+		t.eq(named.size(), named.reduce(func(all: Dictionary, one: String) -> Dictionary: return all.merged({one: true}), {}).size(), "no two with one name: " + name_)
+		t.eq(Handheld.ALL[name_].back.has("Guide") or Handheld.ALL[name_].back.has("QuickAccess"), false, "the two beside the screen have their own names: " + name_)
 
 
 func shapes() -> Dictionary:

@@ -85,25 +85,39 @@ const SOME := {
 	"buttons": {"left": "System button 1", "right": "System button 2"},
 }
 
+## The other extra buttons: InputPlumber's word for each, and what is printed on
+## it or what the maker calls it. Mostly on the back, M1 under the right hand.
+## On the Legion Go M2 is at the side, and comes as a touch of the right stick,
+## though InputPlumber also lists a RightPaddle3 there, which never comes.
+const BACK_GO := {"LeftPaddle1": "Y1", "LeftPaddle2": "Y2", "RightPaddle1": "Y3", "RightPaddle2": "M3", "RightStickTouch": "M2"}
+const BACK_GO_2 := {"LeftPaddle1": "Y1", "LeftPaddle2": "Y2", "RightPaddle1": "Y3", "RightPaddle2": "M3", "RightStickTouch": "M2", "LeftStickTouch": "M1", "Keyboard": "Desktop button", "QuickAccess2": "Page button"}
+const BACK_GO_S := {"LeftPaddle1": "Y1", "RightPaddle1": "Y2"}
+const BACK_DECK := {"LeftPaddle1": "L4", "LeftPaddle2": "L5", "RightPaddle1": "R4", "RightPaddle2": "R5"}
+const BACK_TWO := {"LeftPaddle1": "M2", "RightPaddle1": "M1"}
+const BACK_XBOX_ALLY := {"LeftPaddle1": "M2", "RightPaddle1": "M1", "Keyboard": "Command Center button"}
+const BACK_ZONE := {"LeftPaddle1": "M2", "RightPaddle1": "M1", "QuickAccess2": "HOME Button"}
+## On the top, beside LB and RB.
+const BACK_AIR := {"LeftTop": "LC", "RightTop": "RC"}
+
 ## By InputPlumber's name. `models`: parts of what the computer itself says it
 ## or its mainboard is, for when that name is another one. `on_windows`: what the two are called
 ## on one that runs Windows.
 const ALL := {
-	"Lenovo Legion Go": {"name": "Legion Go", "models": ["83E1"], "called": LEGION, "shape": HandheldShapes.LEGION_GO},
-	"Lenovo Legion Go 2": {"name": "Legion Go 2", "models": ["83N0", "83N1"], "called": LEGION, "shape": HandheldShapes.LEGION_GO_2},
-	"Lenovo Legion Go S": {"name": "Legion Go S", "models": ["83L3", "83N6", "83Q2", "83Q3"], "called": SYSTEM, "on_windows": LEGION, "shape": HandheldShapes.LEGION_GO_S},
-	"ASUS ROG Ally": {"name": "ROG Ally", "models": ["RC71L"], "called": ALLY, "shape": HandheldShapes.ROG_ALLY},
-	"ASUS ROG Ally X": {"name": "ROG Ally X", "models": ["RC72LA"], "called": ALLY, "shape": HandheldShapes.ROG_ALLY},
-	"ASUS ROG Xbox Ally": {"name": "ROG Xbox Ally", "models": ["RC73XA", "RC73YA"], "called": XBOX_ALLY, "shape": HandheldShapes.ROG_XBOX_ALLY},
-	"Steam Deck": {"name": "Steam Deck", "models": ["Jupiter", "Galileo"], "called": DECK, "shape": HandheldShapes.STEAM_DECK},
-	"MSI Claw": {"name": "MSI Claw", "models": ["MS-1T41"], "called": CLAW, "shape": HandheldShapes.MSI_CLAW},
-	"MSI Claw 7 AI+ A2VM": {"name": "MSI Claw 7 AI+", "models": ["MS-1T42"], "called": CLAW, "shape": HandheldShapes.MSI_CLAW},
-	"MSI Claw 8 AI+ A2VM": {"name": "MSI Claw 8 AI+", "models": ["MS-1T52"], "called": CLAW, "shape": HandheldShapes.MSI_CLAW},
-	"MSI Claw A8 BZ2EM": {"name": "MSI Claw A8", "models": ["MS-1T8K"], "called": CLAW, "shape": HandheldShapes.MSI_CLAW},
-	"MSI Claw 8 EX AI+ CG3EM": {"name": "MSI Claw 8 EX AI+", "models": ["MS-1T91"], "called": CLAW_EX, "shape": HandheldShapes.MSI_CLAW_EX},
-	"Zotac Zone": {"name": "ZOTAC ZONE", "models": ["G0A1W", "G1A1W"], "called": ZONE, "shape": HandheldShapes.ZOTAC_ZONE},
-	"Acer Atlas 8": {"name": "Predator Atlas 8", "models": ["F900_PTG"], "called": ATLAS, "shape": HandheldShapes.PREDATOR_ATLAS},
-	"AYANEO Air": {"name": "AYANEO AIR", "models": [], "called": AYA, "shape": HandheldShapes.PLAIN},
+	"Lenovo Legion Go": {"name": "Legion Go", "models": ["83E1"], "called": LEGION, "shape": HandheldShapes.LEGION_GO, "back": BACK_GO},
+	"Lenovo Legion Go 2": {"name": "Legion Go 2", "models": ["83N0", "83N1"], "called": LEGION, "shape": HandheldShapes.LEGION_GO_2, "back": BACK_GO_2},
+	"Lenovo Legion Go S": {"name": "Legion Go S", "models": ["83L3", "83N6", "83Q2", "83Q3"], "called": SYSTEM, "on_windows": LEGION, "shape": HandheldShapes.LEGION_GO_S, "back": BACK_GO_S},
+	"ASUS ROG Ally": {"name": "ROG Ally", "models": ["RC71L"], "called": ALLY, "shape": HandheldShapes.ROG_ALLY, "back": BACK_TWO},
+	"ASUS ROG Ally X": {"name": "ROG Ally X", "models": ["RC72LA"], "called": ALLY, "shape": HandheldShapes.ROG_ALLY, "back": BACK_TWO},
+	"ASUS ROG Xbox Ally": {"name": "ROG Xbox Ally", "models": ["RC73XA", "RC73YA"], "called": XBOX_ALLY, "shape": HandheldShapes.ROG_XBOX_ALLY, "back": BACK_XBOX_ALLY},
+	"Steam Deck": {"name": "Steam Deck", "models": ["Jupiter", "Galileo"], "called": DECK, "shape": HandheldShapes.STEAM_DECK, "back": BACK_DECK},
+	"MSI Claw": {"name": "MSI Claw", "models": ["MS-1T41"], "called": CLAW, "shape": HandheldShapes.MSI_CLAW, "back": BACK_TWO},
+	"MSI Claw 7 AI+ A2VM": {"name": "MSI Claw 7 AI+", "models": ["MS-1T42"], "called": CLAW, "shape": HandheldShapes.MSI_CLAW, "back": BACK_TWO},
+	"MSI Claw 8 AI+ A2VM": {"name": "MSI Claw 8 AI+", "models": ["MS-1T52"], "called": CLAW, "shape": HandheldShapes.MSI_CLAW, "back": BACK_TWO},
+	"MSI Claw A8 BZ2EM": {"name": "MSI Claw A8", "models": ["MS-1T8K"], "called": CLAW, "shape": HandheldShapes.MSI_CLAW, "back": BACK_TWO},
+	"MSI Claw 8 EX AI+ CG3EM": {"name": "MSI Claw 8 EX AI+", "models": ["MS-1T91"], "called": CLAW_EX, "shape": HandheldShapes.MSI_CLAW_EX, "back": BACK_TWO},
+	"Zotac Zone": {"name": "ZOTAC ZONE", "models": ["G0A1W", "G1A1W"], "called": ZONE, "shape": HandheldShapes.ZOTAC_ZONE, "back": BACK_ZONE},
+	"Acer Atlas 8": {"name": "Predator Atlas 8", "models": ["F900_PTG"], "called": ATLAS, "shape": HandheldShapes.PREDATOR_ATLAS, "back": BACK_TWO},
+	"AYANEO Air": {"name": "AYANEO AIR", "models": [], "called": AYA, "shape": HandheldShapes.PLAIN, "back": BACK_AIR},
 }
 ## A longer name would push the rest off the title.
 const LONGEST := 22
@@ -165,7 +179,7 @@ static func brief(button: String) -> String:
 	return button if button.contains("system") else button.trim_suffix(" button")
 
 
-## What the maker calls a back button, like "Y1". `capability`: InputPlumber's
+## What the maker calls a back button or another extra one, like "Y1". `capability`: InputPlumber's
 ## word for it, like "LeftPaddle1". "" for one nobody looked up.
 static func back_name(device: Dictionary, capability: String) -> String:
 	return device.get("back", {}).get(capability.trim_prefix("Gamepad:Button:"), "")
