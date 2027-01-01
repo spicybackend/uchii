@@ -26,7 +26,7 @@ func run() -> void:
 	full()
 	many_folders()
 	odd_cards()
-	for one: Callable in [discs, finding, kinds_of_cards, own_cards, placing, disturbed, held, reaches_the_drive, cut_short, kept_cards, units, shelf, somebody_runs]:
+	for one: Callable in [discs, finding, kinds_of_cards, own_cards, placing, disturbed, held, reaches_the_drive, another_card_since, cut_short, kept_cards, units, shelf, somebody_runs]:
 		clean(t)
 		Ps2Saves.stand_in = func() -> bool: return false
 		SafeFile.write(g.path, M.disc(M.A))
@@ -367,6 +367,24 @@ func reaches_the_drive() -> void:
 	var files := SavePlace._fresh(p.moves, p.card)
 	t.eq([files.size(), files[0], FileAccess.get_file_as_bytes(files[1]) == raw], [2, ProjectSettings.globalize_path(_card() + SavePlace.PART), true], "the new card and the copy of the old one are on the drive before the old one goes")
 	SavePlace.give_up(p)
+
+
+## The card was away, and the player started a game without it.
+func another_card_since() -> void:
+	var dir := Ps2Saves.BEFORE + "/Mcd001.ps2"
+	for since: Dictionary in [{"x": M.pack({"BEDATA-SYSTEM": {"history": "x"}})}, {M.A: M.one("on the new card")}]:
+		clean(t)
+		SafeFile.write(_card(), M.card({M.A: M.one("one"), M.B: M.other()}))
+		var p: Dictionary = SavePlace.prepare(_to({"psu": M.one("two")}, [_read().save, ""]))[1]
+		var whole := FileAccess.get_file_as_bytes(_card() + SavePlace.PART)
+		SafeFile.write(_card(), M.card(since))
+		var is_saved := since.has(M.A)
+		t.eq([Ps2Saves.finish(p.card), FileAccess.get_file_as_bytes(_card()) == whole], [not is_saved, not is_saved], "a new card with a save stays, one with only what the console notes gives way, saved: %s" % is_saved)
+		if is_saved:
+			for i in 5:
+				Ps2Saves._keep(_card(), ("card %d" % i).to_utf8_buffer())
+			var all := Array(DirAccess.get_files_at(dir)).map(func(f: String) -> bool: return FileAccess.get_file_as_bytes(dir + "/" + f) == whole)
+			t.eq([all.count(true), FileAccess.file_exists(_card() + SavePlace.PART)], [1, false], "and the one with all other games on it is kept for good")
 
 
 func cut_short() -> void:

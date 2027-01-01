@@ -177,7 +177,7 @@ func ask(g: Game, then: Callable, starts := false) -> void:
 func ask_held(g: Game, then: Callable) -> void:
 	_menu.call("%s did not start" % g.plain_title(), func() -> Array: return [
 		["again", "arrows-clockwise", "Try again", ""],
-		["without", "play", "Start without the save", "", {"below": "Uchii keeps the save, and it can come back later"}],
+		["without", "play", "Start without the save", "", {"below": "On a new memory card. Uchii keeps the old one" if g.system == "ps2" else "Uchii keeps the save for later"}],
 		["later", "clock", "Not now", ""],
 	], func(pick: String) -> void:
 		_close.call()

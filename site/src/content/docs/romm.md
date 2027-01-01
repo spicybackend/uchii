@@ -346,7 +346,7 @@ The game has to be on your server, start in RetroArch or PCSX2 with Uchii's sett
 All PlayStation 2 games share one or two memory cards. Uchii takes only the save of the game you played off the card, and when it fetches one, it puts that back and leaves the saves of your other games as they are.
 
 - **It never touches a card while PCSX2 runs**, also if you started PCSX2 yourself. The save then waits for the next time.
-- **The card from before is kept.** The last 3 of each are in `~/.local/share/uchii/earlier_cards`, or `%APPDATA%\uchii\earlier_cards` on Windows. The saves of each game are under **Earlier saves** as well.
+- **The card from before is kept.** The last 3 of each are in `~/.local/share/uchii/earlier_cards`, or `%APPDATA%\uchii\earlier_cards` on Windows. The saves of each game are under **Earlier saves** as well. If you start a game while the card is held by another program, and save on a new one, the old card stays there too, and its name begins with `was away`.
 - **If you choose another card in PCSX2**, Uchii asks which save you want before it sends or replaces anything.
 - **Games of several discs** keep their save with the first disc. Start that one first on another device, so that Uchii fetches the save.
 - Packed discs, such as `.chd`, do not tell Uchii which game they are. Your server usually knows. If not, start the game once.

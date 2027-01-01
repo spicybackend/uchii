@@ -112,7 +112,7 @@ static func _read(path: String) -> Card:
 		c.is_new = c.raw.is_empty() or (c.raw.size() == Ps2Image.NEW_SIZE and Ps2Image.is_unused(c.raw))
 		if c.raw.size() % Ps2Image.APART == 0 and not c.is_new:
 			c.image = Ps2Image.read(c.raw)
-	c.is_away = c.is_new and not path.ends_with(SavePlace.PART) and FileAccess.file_exists(path + SavePlace.PART)
+	c.is_away = _is_blank(c) and not path.ends_with(SavePlace.PART) and FileAccess.file_exists(path + SavePlace.PART)
 	return c
 
 
@@ -240,11 +240,11 @@ static func prepare(path: String, pack: PackedByteArray, was: String) -> Array:
 	if not is_right(raw, bytes, serial, pack):
 		return [ODD, {}]
 	var part := c.path + SavePlace.PART
-	# One that never got its place, while the card had gone on. It can be all
-	# that is left of a card from before PCSX2 made another.
-	var left := _read(part)
-	if left.is_unread or (left.image and not _keep(c.path, left.raw)):
-		return [UNREAD if left.is_unread else "full", {}]
+	# One that never got its place, while the card had gone on.
+	if _read(part).is_unread:
+		return [UNREAD, {}]
+	if not _put_aside(part, c):
+		return ["full", {}]
 	if not c.raw.is_empty() and not _keep(c.path, c.raw):
 		return ["full", {}]
 	var note := {"card": c.path, "old": SaveUnit.md5(c.raw) if not c.is_missing else "", "new": SaveUnit.md5(bytes)}
@@ -290,15 +290,36 @@ static func finish(note: Dictionary) -> bool:
 	# Windows takes the old one away before the new one gets its name. If that
 	# was all, no card is left, or a new one that PCSX2 made, with nothing on it.
 	# Then the changed copy is the only whole one.
-	var is_gone: bool = note.old != "" and there != note.old and (c.is_new or (c.image != null and c.image.folders.is_empty()))
+	var is_gone: bool = note.old != "" and there != note.old and _is_blank(c)
 	var new := _read(part)
 	if new.is_missing or new.is_unread:
 		return false
 	if SaveUnit.md5(new.raw) != note.new or (there != note.old and not is_gone) or not _is_free(card):
 		if not is_gone:
-			_drop(part)
+			_put_aside(part, c)
 		return false
 	return _put(part, card)
+
+
+## No card, or one with no save on it. What the console itself notes there, as
+## soon as a game starts, is none.
+static func _is_blank(c: Card) -> bool:
+	return c.is_new or (c.image != null and c.image.folders.all(func(f: Ps2Image.Folder) -> bool: return f.name.substr(2).begins_with("DATA-SYSTEM")))
+
+
+## A changed copy that is not needed any more. If it has a save that the card has
+## not, the player went on with another card while it was away. Then it is the
+## only one with those, and stays in `BEFORE` for good. False when it could not.
+static func _put_aside(part: String, c: Card) -> bool:
+	var copy := _read(part)
+	if copy.image:
+		var names := c.image.folders.map(func(f: Ps2Image.Folder) -> String: return f.name) if c.image else []
+		if copy.image.folders.any(func(f: Ps2Image.Folder) -> bool: return f.name not in names):
+			var dir := BEFORE + "/" + c.path.get_file()
+			DirAccess.make_dir_recursive_absolute(dir)
+			return DirAccess.rename_absolute(part, "%s/was away %d.ps2" % [dir, int(Time.get_unix_time_from_system())]) == OK
+	_drop(part)
+	return true
 
 
 ## Puts a card back whose changed copy is all that is left of it, also when

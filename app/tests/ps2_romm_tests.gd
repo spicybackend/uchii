@@ -685,7 +685,7 @@ func card_away_unnoted() -> void:
 	SafeFile.write(_card() + SavePlace.PART, whole)
 	SafeFile.write(_card(), M.card({M.A: M.one("new")}))
 	Ps2Saves.prepare(g.path, M.one("three"), _mark())
-	t.eq(Ps2Saves._kept(Ps2Saves.BEFORE + "/Mcd001.ps2").any(func(n: int) -> bool: return FileAccess.get_file_as_bytes("%s/Mcd001.ps2/%d.ps2" % [Ps2Saves.BEFORE, n]) == whole), true, "the copy from before is kept, not written over")
+	t.eq(Array(DirAccess.get_files_at(Ps2Saves.BEFORE + "/Mcd001.ps2")).any(func(f: String) -> bool: return FileAccess.get_file_as_bytes(Ps2Saves.BEFORE + "/Mcd001.ps2/" + f) == whole), true, "the copy from before is kept, not written over")
 	Prefs.write(RommSaves.KEEP, true)
 
 
