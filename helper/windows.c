@@ -18,6 +18,7 @@
  *                                  on the keyboard, but only for that process
  * uchii-helper front 1234          whether that process is in front
  * uchii-helper time 1700000000 F   gives the file F that time
+ * uchii-helper flush F G           waits until these files are on the drive
  * uchii-helper windows 1234        how many windows that process shows
  * uchii-helper no 1234             closes what it asks, which says no to it
  *
@@ -616,6 +617,22 @@ static int set_time(const char *when) {
 	return !good;
 }
 
+/* Waits until all of these files are on the drive. */
+static int flush(void) {
+	int n = 0, i, good = 1;
+	LPWSTR *all = CommandLineToArgvW(GetCommandLineW(), &n);
+	for (i = 2; all && i < n; i++) {
+		HANDLE f = CreateFileW(all[i], GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+		if (f == INVALID_HANDLE_VALUE) {
+			good = 0;
+			continue;
+		}
+		good = FlushFileBuffers(f) && good;
+		CloseHandle(f);
+	}
+	return !(all && good);
+}
+
 /* ---- a question of an emulator */
 
 struct shown {
@@ -685,6 +702,8 @@ int main(int count, char **said) {
 		return press_keys(strtoul(said[2], NULL, 10), count - 3, said + 3);
 	if (!strcmp(what, "time"))
 		return set_time(said[2]);
+	if (!strcmp(what, "flush"))
+		return flush();
 	if (!strcmp(what, "windows") || !strcmp(what, "no"))
 		return windows_of(strtoul(said[2], NULL, 10), *what == 'n');
 	if (!strcmp(what, "volume"))

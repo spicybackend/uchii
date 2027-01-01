@@ -26,7 +26,7 @@ func run() -> void:
 	full()
 	many_folders()
 	odd_cards()
-	for one: Callable in [discs, finding, kinds_of_cards, own_cards, placing, disturbed, held, cut_short, kept_cards, units, shelf, somebody_runs]:
+	for one: Callable in [discs, finding, kinds_of_cards, own_cards, placing, disturbed, held, reaches_the_drive, cut_short, kept_cards, units, shelf, somebody_runs]:
 		clean(t)
 		Ps2Saves.stand_in = func() -> bool: return false
 		SafeFile.write(g.path, M.disc(M.A))
@@ -358,6 +358,15 @@ func held() -> void:
 	FileAccess.set_unix_permissions(state, 0)
 	KeptState.finish("pcsx2", g, int(Time.get_unix_time_from_system()) - 60, true, true)
 	t.eq(FileAccess.file_exists(state), true, "a place that cannot be read is not thrown away")
+
+
+func reaches_the_drive() -> void:
+	SafeFile.write(_card(), M.card({M.A: M.one("one"), M.B: M.other()}))
+	var raw := FileAccess.get_file_as_bytes(_card())
+	var p: Dictionary = SavePlace.prepare(_to({"psu": M.one("two")}, [_read().save, ""]))[1]
+	var files := SavePlace._fresh(p.moves, p.card)
+	t.eq([files.size(), files[0], FileAccess.get_file_as_bytes(files[1]) == raw], [2, ProjectSettings.globalize_path(_card() + SavePlace.PART), true], "the new card and the copy of the old one are on the drive before the old one goes")
+	SavePlace.give_up(p)
 
 
 func cut_short() -> void:

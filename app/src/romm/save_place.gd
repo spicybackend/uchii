@@ -58,8 +58,22 @@ static func prepare(to: Dictionary) -> Array:
 		if not card.is_empty():
 			Ps2Saves._drop(card.card + PART)
 		return ["full", {}]
-	_reach_disk()
+	_reach_disk(_fresh(moves, card))
 	return ["ok", {"save": SaveUnit.mark(to.files), "was": _sums(moves), "new": _coming(moves), "moves": moves, "card": card, "slot": slot, "system": to.system, "path": to.path, "key": to.key, "choice": to.choice, "states": to.states, "disc": to.state.get("disc", "")}]
+
+
+## What was just written and has to be on the drive before an old one goes: all
+## that comes, and the copy of the whole card.
+static func _fresh(moves: Array, card: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for m: Array in moves:
+		if m[0] != "":
+			out.append(ProjectSettings.globalize_path(m[0]))
+	if not card.is_empty():
+		for f: String in [card.card + PART, Ps2Saves.last_kept(card.card)]:
+			if f != "":
+				out.append(ProjectSettings.globalize_path(f))
+	return out
 
 
 ## Gives up what `prepare` made.
@@ -192,7 +206,9 @@ static func is_note(p: Dictionary) -> bool:
 
 
 ## The battery can run out right after this. Not for long: a slow card may have
-## much else to write.
-static func _reach_disk() -> void:
+## much else to write. Windows has to be told which `files`.
+static func _reach_disk(files := PackedStringArray()) -> void:
+	if WindowsHelper.is_here() and not files.is_empty():
+		WindowsHelper.run(PackedStringArray(["flush"]) + files)
 	if OS.get_name() == "Linux":
 		OS.execute("timeout", ["5", "sync", "-f", ButtonMap.for_shell(ProjectSettings.globalize_path("user://"))])

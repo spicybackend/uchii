@@ -372,6 +372,13 @@ static func _keep(path: String, raw: PackedByteArray) -> bool:
 	return true
 
 
+## The newest whole card in `BEFORE`, or "".
+static func last_kept(card: String) -> String:
+	var dir := BEFORE + "/" + card.get_file()
+	var numbers := _kept(dir)
+	return "%s/%d.ps2" % [dir, numbers[-1]] if not numbers.is_empty() else ""
+
+
 static func _kept(dir: String) -> Array:
 	var out := []
 	for f in DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
