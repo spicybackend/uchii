@@ -178,9 +178,11 @@ func packs() -> void:
 	DirAccess.make_dir_recursive_absolute(home + "/p/Game.ps3")
 	_write("p/Portable/EBOOT.PBP", 100)
 	t.eq([look.call("ps3", "p/Game.ps3")[0], look.call("psp", "p/Portable/EBOOT.PBP")[0], look.call("wiiu", "p/code/game.rpx")[0]], ["folder", "folder", "folder"], "games that are folders")
-	t.eq([look.call("snes", "p/None.sfc")[0], look.call("switch", "p/One (World).sfc")[0]], ["gone", "system"], "one that is gone, and a system Uchii leaves out")
+	t.eq(look.call("snes", "p/None.sfc")[0], "gone", "one that is gone")
+	_write("p/Hop [0100ABCD12340000].nsp", 100)
+	t.eq(look.call("switch", "p/Hop [0100ABCD12340000].nsp"), ["", ["Hop [0100ABCD12340000].nsp"]], "a Switch game, though Uchii has no emulator for it")
 	t.eq([SendPack.folder_of("D:/a.sfc"), SendPack.folder_of("/a.sfc"), SendPack.folder_of("/b/a.sfc")], ["D:/", "/", "/b/"], "a game right on a drive")
-	for how: String in ["gone", "folder", "parts", "name", "system"]:
+	for how: String in ["gone", "folder", "parts", "name"]:
 		t.eq(SendPack.WHY.has(how), true, "words for " + how)
 
 

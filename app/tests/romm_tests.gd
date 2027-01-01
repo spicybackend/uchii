@@ -481,13 +481,13 @@ const LIST := "user://test-romm/games.json"
 func names_of_systems() -> void:
 	for one: Array in [["3ds", "", "n3ds"], ["ngc", "", "gc"], ["sms", "", "mastersystem"], ["genesis", "", "megadrive"], ["dc", "", "dreamcast"], ["neogeoaes", "", "neogeo"], ["neogeomvs", "", "neogeo"], ["sega32", "", "sega32x"],
 		["sfam", "", "snes"], ["new-nintendo-3ds", "", "n3ds"], ["famicom", "", "nes"], ["nintendo-dsi", "", "nds"], ["fbneo", "", "arcade"], ["mame", "", "mame"], ["psx", "", "psx"], ["segacd", "", "segacd"],
-		["something-odd", "snes", "snes"], ["something-odd", "Game Boy", "gb"], ["psvita", "psvita", ""], ["switch", "switch", ""], ["switch", "snes", ""], ["odd", "nsw", ""], ["switch-2", "switch-2", ""], ["neo-geo-cd", "neo-geo-cd", ""], ["", "", ""]]:
+		["something-odd", "snes", "snes"], ["something-odd", "Game Boy", "gb"], ["psvita", "psvita", ""], ["switch", "switch", "switch"], ["switch", "snes", "switch"], ["odd", "nsw", "switch"], ["switch-2", "switch-2", ""], ["neo-geo-cd", "neo-geo-cd", ""], ["", "", ""]]:
 		t.eq(RommSystems.of(one[0], one[1]), one[2], "RomM's name: %s in %s" % [one[0], one[1]])
-	# Every system but the hidden one has a name there.
-	var there := ["3ds", "arcade", "dc", "famicom", "gamegear", "gb", "gba", "gbc", "genesis", "mame", "n64", "nds", "neogeoaes", "ngc", "ps2", "ps3", "psp", "psx", "saturn", "sega32", "segacd", "sms", "snes", "wii", "wiiu"]
-	t.eq(RomSystems.ALL.keys().filter(func(id: String) -> bool: return not there.any(func(s: String) -> bool: return RommSystems.of(s, "") == id)), ["switch"], "all other systems are found")
+	# Every system has a name there.
+	var there := ["3ds", "arcade", "dc", "famicom", "gamegear", "gb", "gba", "gbc", "genesis", "mame", "n64", "nds", "neogeoaes", "ngc", "ps2", "ps3", "psp", "psx", "saturn", "sega32", "segacd", "sms", "snes", "switch", "wii", "wiiu"]
+	t.eq(RomSystems.ALL.keys().filter(func(id: String) -> bool: return not there.any(func(s: String) -> bool: return RommSystems.of(s, "") == id)), [], "all of them are found")
 	t.eq(RommSystems.read([{"id": 1.0, "slug": "snes", "fs_slug": "x", "rom_count": 5.0}, {"id": 2.0, "slug": "switch", "rom_count": 3.0}, {"id": 3.0, "slug": "psvita", "rom_count": 4.0}, {"id": 4.0, "slug": "xbox", "rom_count": 0.0}, "odd", {"id": "7"}]),
-		{"of": {1: "snes", 2: "", 3: "", 4: ""}, "systems": 2, "games": 7}, "what is left out is counted, unless it is empty")
+		{"of": {1: "snes", 2: "switch", 3: "", 4: ""}, "systems": 1, "games": 4}, "what is left out is counted, unless it is empty")
 	t.eq([RommSystems.read({}), RommSystems.read(null)], [null, null], "no list of systems")
 
 
@@ -620,17 +620,17 @@ func library() -> void:
 	var far := []
 	l.going.connect(func(done: int, of: int) -> void: far.append([done, of]))
 	t.eq(await _over(l), "ok", "the first look")
-	t.eq([l.count(), l.count_here(), l.left_out(), far], [288, 0, {"systems": 2, "games": 12, "names": 0}, [[250, 300]]], "all games but those of two systems")
-	t.eq(l.systems(), ["snes", "n64", "gba", "gc", "psx", "megadrive", "sega32x"], "the systems, in our order")
-	t.eq([l.of("snes").size(), l.of("snes")[0] is RommGame, l.of("switch"), l.of("nes")], [105, true, [], []], "two of theirs can be one of ours")
+	t.eq([l.count(), l.count_here(), l.left_out(), far], [294, 0, {"systems": 1, "games": 6, "names": 0}, [[250, 300]]], "all games but those of one system")
+	t.eq(l.systems(), ["snes", "n64", "gba", "gc", "switch", "psx", "megadrive", "sega32x"], "the systems, in our order")
+	t.eq([l.of("snes").size(), l.of("snes")[0] is RommGame, l.of("switch").size(), l.of("nes")], [105, true, 6, []], "two of theirs can be one of ours")
 	t.eq((await _asked_games()).size(), 2, "250 at a time")
-	t.eq(RommWords.found(l), "Uchii found 288 games on your server. 2 systems there are not in Uchii yet.", "what the player reads")
+	t.eq(RommWords.found(l), "Uchii found 294 games on your server. 1 system there is not in Uchii yet.", "what the player reads")
 	# Only what changed.
 	await _demo("forget=1&add=Brand%20New&gone=1&delete=2")
 	l.look()
 	t.eq(await _over(l), "ok", "the second look")
 	var asked := await _asked_games()
-	t.eq([asked.size(), asked[0].contains("updated_after=2026-12-01T00:0"), l.count(), far.size()], [1, true, 287, 1], "one question for what changed, and the removed ones are gone")
+	t.eq([asked.size(), asked[0].contains("updated_after=2026-12-01T00:0"), l.count(), far.size()], [1, true, 293, 1], "one question for what changed, and the removed ones are gone")
 	t.eq([l.of("snes").any(func(g: Game) -> bool: return g.title == "Brand New"), l.of("snes").any(func(g: Game) -> bool: return g.id in ["1", "2"])], [true, false], "new, lost and removed")
 	await _bad_names(l)
 	await _with_local(l)
@@ -657,7 +657,7 @@ func _bad_names(l: RommLibrary) -> void:
 	await _demo("bad=1")
 	l.look()
 	await _over(l)
-	t.eq([l.count(), l.left_out().names], [287, 8], "games with bad names are left out, and counted")
+	t.eq([l.count(), l.left_out().names], [293, 8], "games with bad names are left out, and counted")
 	t.eq(RommWords.found(l).ends_with("8 more games have a name it cannot use."), true, "and told")
 
 
@@ -676,7 +676,7 @@ func _with_local(l: RommLibrary) -> void:
 	var count := l.of("gba").size()
 	l.use_local([g] as Array[Game])
 	await _until(func() -> bool: return l.count_here() == 1, "it is found here")
-	t.eq([l.of("gba").size(), l.of("gba").any(func(o: Game) -> bool: return o.id == one.id), l.count()], [count - 1, false, 287], "a game that is here is not offered twice")
+	t.eq([l.of("gba").size(), l.of("gba").any(func(o: Game) -> bool: return o.id == one.id), l.count()], [count - 1, false, 293], "a game that is here is not offered twice")
 	t.eq(FileAccess.get_file_as_bytes(path) == bytes, true, "and not touched")
 	l.look()
 	await _over(l)
@@ -698,7 +698,7 @@ func _without_server(l: RommLibrary) -> void:
 	for one: Array in [["dead=1", "refused", "dead=0"], ["html=1", "broken", "html=0"], ["redirect=http://127.0.0.1:1", "moved", "redirect="]]:
 		await _demo(one[0])
 		l.look()
-		t.eq([await _over(l), l.state, l.count(), l._busy], [one[1], one[1], 287, false], "the list stays when the server is: " + one[1])
+		t.eq([await _over(l), l.state, l.count(), l._busy], [one[1], one[1], 293, false], "the list stays when the server is: " + one[1])
 		await _demo(one[2])
 	# Uchii starts again, and there is no server.
 	OS.set_environment("UCHII_ROMM", "http://127.0.0.1:1")
@@ -707,7 +707,7 @@ func _without_server(l: RommLibrary) -> void:
 	# The list is compared with the games here on a worker, which can take
 	# longer than nobody takes to answer.
 	await _until(func() -> bool: return not again.of("snes").is_empty(), "the list is ready")
-	t.eq([again.count(), again.of("snes").size(), again.of("snes")[0].title == l.of("snes")[0].title], [287, l.of("snes").size(), true], "the list from last time is")
+	t.eq([again.count(), again.of("snes").size(), again.of("snes")[0].title == l.of("snes")[0].title], [293, l.of("snes").size(), true], "the list from last time is")
 	again.free()
 	OS.set_environment("UCHII_ROMM", "")
 	await _demo("forget=1")
@@ -730,7 +730,7 @@ func large() -> void:
 	var l := await _library()
 	slowest = 0
 	t.eq(await _over(l), "ok", "a large library")
-	t.eq(l.count(), 5760, "all of it")
+	t.eq(l.count(), 5880, "all of it")
 	t.eq(slowest < 150, true, "no frame takes long, the longest %d ms" % slowest)
 	print("a list of 6000 games: the longest frame took %d ms" % slowest)
 	l.forget()

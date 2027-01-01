@@ -12,6 +12,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Changed
 
+- Switch games can go to your RomM server too, and those on it are in **Settings > Games and accounts > Games on your server** to download. To play them you still need an emulator you installed yourself.
 - When you send many games to RomM, the status bar shows one progress for all of them, such as "48 of 137", instead of a new one for each game, as it does for downloads. For both, open **Activity** and press **A** on that line to see which game is on its way, how far it is and what comes next, or to stop them all.
 - When you hold the quick settings button and press **RT**, **X** or **Y** to fast forward, save or load, RetroArch and Dolphin now keep that second button from the game. Let go of it first: the game gets a button that is still down after that. PlayStation 2 and DS games in PCSX2 and melonDS still react to it, and **Save state** and **Load state** in the settings say so.
 

@@ -4,9 +4,6 @@ class_name RommSystems
 
 ## Names of RomM that are no folder names of ours.
 const MORE := {"sega32": "sega32x", "sfam": "snes", "newnintendo3ds": "n3ds"}
-## Known here, but Uchii has nothing that could start them, so games on a
-## server are not offered.
-const HIDDEN: Array[String] = ["switch"]
 
 
 ## Our system, or "" when its games are left out.
@@ -14,7 +11,7 @@ static func of(slug: String, folder: String) -> String:
 	for name_: String in [slug, folder]:
 		var id: String = MORE.get(RomSystems.plain(name_), RomSystems.by_folder(name_))
 		if id != "":
-			return "" if id in HIDDEN else id
+			return id
 	return ""
 
 
