@@ -32,7 +32,8 @@ static func lost() -> String:
 	return "Sure? Unsaved progress is lost"
 
 
-## On Windows, where it can be something else than a game.
+## Where the player has to know what ends: on Windows it can be something else than
+## a game, and anywhere another one than the game in front.
 static func closes(what: String) -> String:
 	return "Sure? This closes " + what
 

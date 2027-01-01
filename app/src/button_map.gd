@@ -95,6 +95,8 @@ var _other_at := -SHORT
 ## Asked when the panel opens, by a worker: `{ steam, about }`. `steam`: a game of Steam's,
 ## so its menus have something to say about it.
 var game := func() -> Dictionary: return {"steam": true, "about": {"rows": []}}
+## The process of the emulator that runs, or 0. Asked by a worker too.
+var emulator := func() -> int: return 0
 var _again := Timer.new()
 ## Does all of this on Windows, where there is no InputPlumber.
 var windows: WindowsButtons
@@ -482,6 +484,7 @@ static func meaning(line: String) -> String:
 
 ## For the panel, just before it opens.
 func _tell_panel() -> void:
+	GameCloser.note_front(emulator.call())
 	panel_shown.emit.call_deferred(true)
 	var f := FileAccess.open(GAME, FileAccess.WRITE)
 	if f:
@@ -518,7 +521,6 @@ static func read_game() -> Dictionary:
 ## gamescope takes its window for one of the game's and shows that instead.
 func _show_panel(by_other := false) -> void:
 	var is_desktop := not can_cover_games()
-	GameCloser.note_front()
 	_tell_panel()
 	_work("game")
 	var c := panel_command(by_other, is_desktop)
