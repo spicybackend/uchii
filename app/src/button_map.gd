@@ -389,6 +389,7 @@ func _find() -> void:
 			looks_like = pretends(_target(path))
 			print("button map: %s, as %s" % [_names[path], looks_like])
 	if not _devices.is_empty():
+		UchiiButton.switched = device().get("switched", false)
 		_guard()
 
 
@@ -647,14 +648,14 @@ func _end_panel() -> void:
 ## `original` with our buttons in it. The same text when nothing is to change.
 static func remapped(original: String, mode: String, choice: String) -> String:
 	var at := original.find("\nmapping:")
-	if at < 0 or (mode == "away" and not UchiiButton.is_traded(choice)) or (mode in ["front", "game", "combo"] and not UchiiButton.is_mapped(choice)):
+	if at < 0 or (mode == "away" and not UchiiButton.is_traded(choice)) or (mode in ["front", "game", "combo"] and not UchiiButton.needs_map(choice)):
 		return original
 	var ours := targets(mode, choice)
 	# The same button a second time. With both in one mapping InputPlumber takes
 	# them for a chord: it sends the key 80 ms after the signal, and until then
 	# the emulator would let the other button through.
 	var more := ""
-	if mode == "combo":
+	if mode == "combo" and UchiiButton.is_mapped(choice):
 		var held := button_of(choice)
 		more = _mapping(held + " key", held, "keyboard: " + SpeedUp.KEY)
 	var out := ""

@@ -12,6 +12,8 @@ signal ticked
 const TALL := 88.0
 const GAP := 12.0
 const COLUMNS := 3
+## A longer name takes two lines.
+const ONE_LINE := 16
 const ANOTHER := "another"
 ## For one controller: no choice of its own.
 const SAME := "same"
@@ -54,7 +56,9 @@ static func can_listen() -> bool:
 
 
 func _ids() -> Array:
-	var out := ["right", "menu", ANOTHER, "left", "view", UchiiButton.OFF]
+	# The usual one first.
+	var first := UchiiButton.usual()
+	var out := [first, "menu", ANOTHER, "left" if first == "right" else "right", "view", UchiiButton.OFF]
 	if not _pad.is_empty():
 		out = [PanelHold.BOTH, PanelHold.GUIDE, ANOTHER, UchiiButton.OFF] + ([SAME] if _pad.id != "" else [])
 	return out.filter(func(id: String) -> bool: return id != ANOTHER or can_listen())
@@ -90,11 +94,18 @@ func _tile(id: String) -> Array:
 		}[id]
 	var device := _buttons.device()
 	match id:
-		"right", "left": return [Handheld.short(device, id), "As built", "", "circle"]
+		"right", "left": return [Handheld.short(device, id), _as_built(id), "", "circle"]
 		"menu", "view":
 			var other := Handheld.short(device, "right" if id == "menu" else "left")
 			return [Handheld.short(device, id), "Trades with " + other if other.length() < 10 else "Trades places", ButtonIcons.mark(id), ""]
 	return ["None", "All stay Steam's", "", "prohibit"]
+
+
+## Where the two are switched, neither works as on other handhelds.
+static func _as_built(id: String) -> String:
+	if not UchiiButton.switched:
+		return "As built"
+	return "As its name says" if id == UchiiButton.usual() else "The other way round"
 
 
 func _choose() -> void:
@@ -226,9 +237,14 @@ func _draw_tile(id: String, n: int) -> Control:
 	words.size_flags_horizontal = SIZE_EXPAND_FILL
 	words.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_child(words)
-	for l: Label in [Look.label(what[0], 19, 900), Look.label(what[1], 15, 700, Look.c.muted)]:
-		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		l.clip_text = true
+	var is_long: bool = what[0].length() > ONE_LINE
+	for l: Label in [Look.label(what[0], 17 if is_long else 19, 900), Look.label(what[1], 15, 700, Look.c.muted)]:
+		if is_long and l.text == what[0]:
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.add_theme_constant_override("line_spacing", -4)
+		else:
+			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			l.clip_text = true
 		words.add_child(l)
 	Layer.on_tap(p, _tapped.bind(n), _go.bind(n))
 	return p

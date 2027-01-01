@@ -18,7 +18,6 @@ const KEYS := [HANDHELD, OTHERS, PADS]
 ## In the player's file once what older versions had was carried over.
 const CARRIED := "uchii_button_carried"
 
-const USUAL := "right"
 const OFF := PanelHold.OFF
 const KEY := "key:"
 const FOUR := ["left", "menu", "view", "right"]
@@ -47,11 +46,20 @@ const ELSEWHERE_TRADED := {"left": "view", "menu": "steam_quick", "view": "steam
 
 ## The back buttons of this handheld, once they are known.
 static var backs: Array = []
+## The button for quick settings is the left one on this handheld, see
+## Handheld.ALL. Set by ButtonMap before it makes the first map.
+static var switched := false
 
 
 # ---- what was chosen
 
 
+## Of the two beside the screen, until the player chooses.
+static func usual() -> String:
+	return "left" if switched else "right"
+
+
+## Nothing is kept until the player chooses, so "" is the usual one.
 static func on_handheld() -> String:
 	return valid(Prefs.read(HANDHELD))
 
@@ -60,7 +68,7 @@ static func on_handheld() -> String:
 static func valid(choice: String) -> String:
 	if choice in FOUR or choice in [OFF, PanelHold.BOTH]:
 		return choice
-	return choice if is_back(choice) and (backs.is_empty() or choice in backs) else USUAL
+	return choice if is_back(choice) and (backs.is_empty() or choice in backs) else usual()
 
 
 static func others() -> String:
@@ -138,6 +146,12 @@ static func is_mapped(choice: String) -> bool:
 	return row(choice) != OFF
 
 
+## There is something to change in the handheld's own map. Where the two are
+## switched that is so without a Uchii button as well.
+static func needs_map(choice: String) -> bool:
+	return is_mapped(choice) or switched
+
+
 ## The pairs traded places.
 static func is_traded(choice: String) -> bool:
 	return choice in ["menu", "view"]
@@ -146,6 +160,12 @@ static func is_traded(choice: String) -> bool:
 ## `over`: Uchii can open over games here.
 static func does(choice: String, over: bool) -> Dictionary:
 	var out: Dictionary = DOES[row(choice)].duplicate(true)
+	if switched and row(choice) in ["back", OFF]:
+		var left: Array = out.left
+		out.left = out.right
+		out.right = left
+	# Our map is not there then, unless they traded: so also a switched one does
+	# what InputPlumber makes of it.
 	if not over:
 		for id: String in out:
 			out[id][1] = (ELSEWHERE_TRADED if is_traded(choice) else ELSEWHERE)[id]
@@ -166,8 +186,8 @@ static func backs_in(capabilities: String, name: String) -> Array:
 
 
 ## What six settings said before, `{ key without "controls/": value }`, as one
-## choice for the handheld and one for the others. Gives only what differs from
-## the first choices. Once, when the file is read: see Prefs.
+## choice for the handheld and one for the others. Gives only what the player
+## chose. Once, when the file is read: see Prefs.
 static func carried(old: Dictionary) -> Dictionary:
 	var out := {}
 	# A file changed by hand can hold anything, and comparing that fails.
@@ -175,6 +195,9 @@ static func carried(old: Dictionary) -> Dictionary:
 		out[HANDHELD] = "menu"
 	elif is_same(old.get("own_in_games"), false):
 		out[HANDHELD] = PanelHold.BOTH if is_same(old.get("open_own"), PanelHold.BOTH) else OFF
+	elif is_same(old.get("swap_legion"), false) or is_same(old.get("own_in_games"), true):
+		# Said outright, and then it was the right one on every handheld.
+		out[HANDHELD] = "right"
 	if old.get("open_other") in [PanelHold.GUIDE, OFF]:
 		out[OTHERS] = old.open_other
 	# With View or Menu to hold, saving and loading were off until they were

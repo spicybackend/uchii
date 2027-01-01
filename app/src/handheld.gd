@@ -101,7 +101,9 @@ const BACK_AIR := {"LeftTop": "LC", "RightTop": "RC"}
 
 ## By InputPlumber's name. `models`: parts of what the computer itself says it
 ## or its mainboard is, for when that name is another one. `on_windows`: what the two are called
-## on one that runs Windows.
+## on one that runs Windows. `switched`: the one called Quick Settings is the left
+## one there, so the two do each other's work (Jordane, 2 January 2027: a button
+## should do what its name says). See UchiiButton.switched.
 const ALL := {
 	"Lenovo Legion Go": {"name": "Legion Go", "models": ["83E1"], "called": LEGION, "shape": HandheldShapes.LEGION_GO, "back": BACK_GO},
 	"Lenovo Legion Go 2": {"name": "Legion Go 2", "models": ["83N0", "83N1"], "called": LEGION, "shape": HandheldShapes.LEGION_GO_2, "back": BACK_GO_2},
@@ -114,7 +116,7 @@ const ALL := {
 	"MSI Claw 7 AI+ A2VM": {"name": "MSI Claw 7 AI+", "models": ["MS-1T42"], "called": CLAW, "shape": HandheldShapes.MSI_CLAW, "back": BACK_TWO},
 	"MSI Claw 8 AI+ A2VM": {"name": "MSI Claw 8 AI+", "models": ["MS-1T52"], "called": CLAW, "shape": HandheldShapes.MSI_CLAW, "back": BACK_TWO},
 	"MSI Claw A8 BZ2EM": {"name": "MSI Claw A8", "models": ["MS-1T8K"], "called": CLAW, "shape": HandheldShapes.MSI_CLAW, "back": BACK_TWO},
-	"MSI Claw 8 EX AI+ CG3EM": {"name": "MSI Claw 8 EX AI+", "models": ["MS-1T91"], "called": CLAW_EX, "shape": HandheldShapes.MSI_CLAW_EX, "back": BACK_TWO},
+	"MSI Claw 8 EX AI+ CG3EM": {"name": "MSI Claw 8 EX AI+", "models": ["MS-1T91"], "called": CLAW_EX, "switched": true, "shape": HandheldShapes.MSI_CLAW_EX, "back": BACK_TWO},
 	"Zotac Zone": {"name": "ZOTAC ZONE", "models": ["G0A1W", "G1A1W"], "called": ZONE, "shape": HandheldShapes.ZOTAC_ZONE, "back": BACK_ZONE},
 	"Acer Atlas 8": {"name": "Predator Atlas 8", "models": ["F900_PTG"], "called": ATLAS, "shape": HandheldShapes.PREDATOR_ATLAS, "back": BACK_TWO},
 	"AYANEO Air": {"name": "AYANEO AIR", "models": [], "called": AYA, "shape": HandheldShapes.PLAIN, "back": BACK_AIR},

@@ -52,7 +52,8 @@ const DEFAULTS := {
 	"controls/icons_colour": false,
 	## The button that opens the quick settings: on the handheld, on controllers
 	## without a choice of their own, and on those with one. See UchiiButton.
-	"controls/uchii_button": "right",
+	## "" is the usual one of this handheld.
+	"controls/uchii_button": "",
 	"controls/uchii_button_others": "both",
 	"controls/uchii_button_pads": {},
 	## The buttons that make an emulated game run fast, see SpeedUp. The one to

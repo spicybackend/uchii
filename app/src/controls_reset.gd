@@ -14,7 +14,11 @@ static func run(keys: Array) -> void:
 
 
 static func is_needed(keys: Array) -> bool:
-	return keys.any(func(key: String) -> bool: return Prefs.read(key) != Prefs.DEFAULTS[key])
+	return keys.any(func(key: String) -> bool:
+		if key == UchiiButton.HANDHELD:
+			# Choosing the usual one again changes nothing.
+			return UchiiButton.on_handheld() != UchiiButton.usual()
+		return Prefs.read(key) != Prefs.DEFAULTS[key])
 
 
 ## What goes back, in one sentence.

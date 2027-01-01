@@ -16,6 +16,9 @@ func run() -> void:
 	choosing()
 	before()
 	before_in_the_file()
+	switched()
+	switched_maps()
+	untouched()
 
 
 func choices() -> Array:
@@ -86,7 +89,7 @@ func before() -> void:
 		[{}, {}, "nothing chosen"],
 		[{"swap_legion": true}, {H: "menu"}, "swapped"],
 		[{"swap_legion": true, "own_in_games": false}, {H: "menu"}, "swapped, whatever games had"],
-		[{"swap_legion": false, "own_in_games": true}, {}, "not swapped, ours in games"],
+		[{"swap_legion": false, "own_in_games": true}, {H: "right"}, "not swapped, ours in games, and said so"],
 		[{"own_in_games": false}, {H: "off"}, "not swapped, Steam's in games"],
 		[{"own_in_games": false, "open_own": "off"}, {H: "off"}, "the same, said outright"],
 		[{"own_in_games": false, "open_own": "both"}, {H: "both"}, "View and Menu held on the handheld"],
@@ -118,3 +121,119 @@ func before_in_the_file() -> void:
 	t.eq([UchiiButton.on_handheld(), UchiiButton.others()], ["right", "off"], "carried over once: after a reset the old ones do not come back")
 	t.eq(SafeFile.read(Prefs.FILE).contains("swap_legion=true"), true, "and they stay in the file")
 	start.call(was if was is String else "")
+
+
+# ---- where the button called Quick Settings is the left one
+
+
+const EX := "MSI Claw 8 EX AI+ CG3EM"
+const GO := "Lenovo Legion Go"
+## What the player chose, or "" for nothing.
+const CHOSEN := ["", "right", "left", "LeftPaddle1", "off", "both", "view", "menu"]
+## For each of those the left and the right one, `[in Uchii, in games]`.
+const ON_EX := {
+	"": [["quick", "quick"], ["menu", "steam"]], "right": [["menu", "steam"], ["quick", "quick"]], "left": [["quick", "quick"], ["menu", "steam"]],
+	"LeftPaddle1": [["quick", "steam_quick"], ["menu", "steam"]], "off": [["steam_quick", "steam_quick"], ["steam", "steam"]], "both": [["steam_quick", "steam_quick"], ["steam", "steam"]],
+	"view": [["quick", "view"], ["menu", "start"]], "menu": [["quick", "view"], ["menu", "start"]],
+}
+const ON_GO := {
+	"": [["menu", "steam"], ["quick", "quick"]], "right": [["menu", "steam"], ["quick", "quick"]], "left": [["quick", "quick"], ["menu", "steam"]],
+	"LeftPaddle1": [["menu", "steam"], ["quick", "steam_quick"]], "off": [["steam", "steam"], ["steam_quick", "steam_quick"]], "both": [["steam", "steam"], ["steam_quick", "steam_quick"]],
+	"view": [["quick", "view"], ["menu", "start"]], "menu": [["quick", "view"], ["menu", "start"]],
+}
+
+
+func on(name: String) -> Dictionary:
+	var device := Handheld.of([name], "", "")
+	UchiiButton.switched = device.get("switched", false)
+	return device
+
+
+func choose(what: String) -> void:
+	if what == "":
+		ControlsReset.run([UchiiButton.HANDHELD])
+	else:
+		Prefs.write(UchiiButton.HANDHELD, what)
+
+
+func switched() -> void:
+	for name: String in Handheld.ALL:
+		on(name)
+		choose("")
+		t.eq([UchiiButton.on_handheld(), UchiiButton.switched], ["left", true] if name == EX else ["right", false], "only on that one is it the left one: " + name)
+	for name: String in [EX, GO]:
+		var device := on(name)
+		var want: Dictionary = ON_EX if name == EX else ON_GO
+		for what: String in CHOSEN:
+			choose(what)
+			var does := UchiiButton.does(UchiiButton.on_handheld(), true)
+			t.eq([does.left, does.right], want[what], "%s with \"%s\"" % [name, what])
+			var games := does.values().map(func(one: Array) -> String: return one[1])
+			t.eq([games.count("view"), games.count("start")], [1, 1], "and the game has one View and one Menu")
+			# Without our map each does what it is for InputPlumber.
+			var away := UchiiButton.does(UchiiButton.on_handheld(), false)
+			t.eq([away.left[1], away.right[1]], ["view", "start"] if what in ["view", "menu"] else ["steam", "steam_quick"], "%s with \"%s\", in other games" % [name, what])
+		choose("")
+		t.eq([UchiiButton.on_handheld(), ControlsReset.is_needed(UchiiButton.KEYS)], ["left" if name == EX else "right", false], "after a reset it is the usual one again: " + name)
+		choose("right")
+		t.eq(ControlsReset.is_needed(UchiiButton.KEYS), name == EX, "only another one than that can be reset: " + name)
+		choose("")
+		var b := ButtonMap.new()
+		b._devices.append("x")
+		b._names = {"x": name}
+		var p := ButtonPicker.new(b, Callable())
+		var first := "left" if name == EX else "right"
+		t.eq([p._ids()[0], p._ids()[3], p._at], [first, "right" if name == EX else "left", 0], "the usual one comes first: " + name)
+		t.eq([p._tile("left")[1], p._tile("right")[1]], ["As its name says", "The other way round"] if name == EX else ["As built", "As built"], "true of both: " + name)
+		p.free()
+		b.free()
+		t.eq(ButtonWords.explain(UchiiButton.on_handheld(), device)[0], "The Quick Settings Button opens quick settings." if name == EX else "Legion R opens quick settings.", "said so")
+		t.eq(ExtraButtons.sentence(ExtraButtons.in_words("right", device), UchiiButton.does(UchiiButton.on_handheld(), true).right), "The MSI Button opens Uchii's menu. In games it opens Steam's menu." if name == EX else "Legion R opens quick settings, in games too.", "and of a press")
+		t.eq(UchiiButton.does(UchiiButton.OFF, true).menu, ["menu", "start"], "View and Menu are not touched")
+	on(GO)
+	choose("")
+
+
+## What InputPlumber gets, for the same.
+func switched_maps() -> void:
+	var was := "name: Default\nmapping:\n"
+	for b: String in UchiiButton.CAPABILITY.values() + ["LeftPaddle1"]:
+		was += "- name: %s\n  source_event:\n    gamepad:\n      button: %s\n  target_events:\n  - gamepad:\n      button: %s\n" % [b, b, b]
+	const SAYS := {"ui_r3": "quick", "ui_r3 KeyPause": "quick", "KeyF13": "quick", "KeyF14": "menu", "Guide": "steam", "QuickAccess": "steam_quick", "Select": "view", "Start": "start"}
+	for name: String in [EX, GO]:
+		on(name)
+		var want: Dictionary = ON_EX if name == EX else ON_GO
+		for what: String in CHOSEN:
+			choose(what)
+			var choice := UchiiButton.on_handheld()
+			var got := func(mode: String) -> Array:
+				var map := ButtonMap.remapped(was, mode, choice)
+				return ["Guide", "QuickAccess"].map(func(b: String) -> String:
+					var sent: String = t.sent(map, b)
+					return SAYS.get(b if sent == "itself" else sent, sent))
+			var about := "%s with \"%s\", the map " % [name, what]
+			# Uchii itself reads View and Menu as these.
+			t.eq(got.call("front").map(func(one: String) -> String: return {"view": "quick", "start": "menu"}.get(one, one)), want[what].map(func(one: Array) -> String: return one[0]), about + "in Uchii")
+			for mode: String in ["game", "combo"]:
+				t.eq(got.call(mode), want[what].map(func(one: Array) -> String: return one[1]), about + "in games, " + mode)
+			t.eq(got.call("away"), ["view", "start"] if what in ["view", "menu"] else ["steam", "steam_quick"], about + "in other games")
+			var combo := ButtonMap.remapped(was, "combo", choice)
+			t.eq(combo.contains(SpeedUp.KEY), UchiiButton.is_mapped(choice), about + "has the key for emulators only with a Uchii button")
+			if what in ["off", "both"]:
+				t.eq([combo == was, t.sent(combo, "Start"), t.sent(combo, "Select")], [name != EX, "Start", "Select"], about + "changes nothing else")
+				if name == EX:
+					t.eq(ButtonMap.sits_of(combo), what, about + "says for which choice it is")
+	on(GO)
+	choose("")
+
+
+## The handheld is known only once InputPlumber said so.
+func untouched() -> void:
+	choose("")
+	UchiiButton.switched = false
+	var before_: Variant = SafeFile.read(Prefs.FILE)
+	t.eq(UchiiButton.on_handheld(), "right", "until then it is the one of most")
+	on(EX)
+	t.eq([UchiiButton.on_handheld(), SafeFile.read(Prefs.FILE) == before_], ["left", true], "then the usual one follows, and nothing is written")
+	t.eq(UchiiButton.valid("nonsense"), "left", "what it does not know is the usual one too")
+	on(GO)

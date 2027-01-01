@@ -241,11 +241,14 @@ func sentences() -> void:
 	t.eq(ButtonWords.explain("LeftPaddle1", go)[0], "%s opens quick settings. Nothing had to trade places." % ExtraButtons.back_name("LeftPaddle1", go), "what a back button does")
 	t.eq(ButtonWords.explain("menu", Handheld.ALL["ASUS ROG Xbox Ally"])[0], "Menu opens quick settings, so the Library button is the game's Menu now.", "with a name that is none")
 	t.eq([ButtonWords.explain("LeftPaddle1", go)[0], ExtraButtons.back_name(UchiiButton.SIDE, go), ExtraButtons.back_name("LeftPaddle1", {})], ["Y1 opens quick settings. Nothing had to trade places.", "M2", "Back button"], "back buttons by the name on them, where somebody looked")
-	# There the button called Quick Settings is the one for the menu.
+	# There the one called Quick Settings is on the left, and opens them.
 	var ex: Dictionary = Handheld.ALL["MSI Claw 8 EX AI+ CG3EM"]
-	t.eq(ButtonWords.explain("right", ex), ["The MSI Button opens quick settings.", "View and Menu stay the game's."], "a Claw 8 EX as built")
-	t.eq(ButtonWords.explain("menu", ex), ["Menu opens quick settings, so the MSI Button is the game's Menu now.", "View and the Quick Settings Button trade places too."], "and with Menu")
-	t.eq(ExtraButtons.sentence(ExtraButtons.in_words("left", ex), ["menu", "steam"]), "The Quick Settings Button opens Uchii's menu. In games it opens Steam's menu.", "and its left one")
+	UchiiButton.switched = true
+	t.eq(ButtonWords.explain(UchiiButton.usual(), ex), ["The Quick Settings Button opens quick settings.", "View and Menu stay the game's."], "a Claw 8 EX as built")
+	t.eq(ButtonWords.explain("menu", ex), ["Menu opens quick settings, so the MSI Button is the game's Menu now.", "View and the Quick Settings Button trade places too."], "and with Menu, by place")
+	t.eq(ExtraButtons.sentence(ExtraButtons.in_words("right", ex), UchiiButton.does("left", true).right), "The MSI Button opens Uchii's menu. In games it opens Steam's menu.", "and its right one")
+	t.eq(ExtraButtons.sentence(ExtraButtons.in_words("left", ex), UchiiButton.does(UchiiButton.OFF, true).left), "The Quick Settings Button opens Steam's quick access, in games too.", "with none")
+	UchiiButton.switched = false
 	t.eq(ButtonWords.explain(UchiiButton.OFF, go)[0], "No button opens quick settings in a game.", "what none does")
 	var b := ButtonMap.new()
 	t.eq(ButtonWords.value(b), "Hold View + Menu", "in the row, without a handheld")
@@ -447,6 +450,7 @@ func page() -> void:
 	for name_: String in shapes():
 		for wide: int in [1280, 1422]:
 			p._device = Handheld.of([name_], "")
+			UchiiButton.switched = p._device.get("switched", false)
 			b._names = {"x": name_}
 			t.root.size = Vector2i(wide, 800)
 			for choice: String in UchiiButton.FOUR + ["LeftPaddle1", UchiiButton.OFF, PanelHold.BOTH]:
@@ -460,6 +464,7 @@ func page() -> void:
 					p._light(lit)
 					await t.process_frame
 					t.eq(outside(p), [], "%s at %d, %s, %s pressed: every word fits" % [name_, wide, choice, lit])
+	UchiiButton.switched = false
 	t.root.remove_child(p)
 	t.eq(b.finding, false, "the buttons are Steam's and the game's again however it closes")
 	p.free()

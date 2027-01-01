@@ -184,7 +184,7 @@ Pressing any button works on Linux. On Windows the page has the other choices.
 | ZOTAC ZONE | **ZONE Button**, **MORE Button** |
 | Acer Predator Atlas 8 | **Home Button**, **PredatorSense Button** |
 
-The first one is on the left and does what Legion L does on a Legion Go. The second is on the right and does what Legion R does.
+The first one is on the left and does what Legion L does on a Legion Go. The second is on the right and does what Legion R does. Only on the **MSI Claw 8 EX AI+** it is the other way round, so that the button called Quick Settings opens quick settings: until you choose another one, **Quick Settings Button** is the Uchii button, and **MSI Button** opens Uchii's menu, and Steam's in games. With **None** or a button on the back, Quick Settings Button opens Steam's quick access in games and MSI Button Steam's menu. In games you did not start from Uchii, each does what it does without Uchii.
 
 - A **Legion Go S** is sold with two kinds of buttons: **Legion L** and **Legion R**, or a **Steam Key** and a **Quick Access Key**. On Linux Uchii cannot tell which one you have, so it says left and right.
 - On a **Steam Deck** the drawing only shows if InputPlumber looks after its buttons, which it does not do by itself.
