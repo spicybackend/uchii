@@ -300,11 +300,6 @@ func _work(mode: String) -> Dictionary:
 			if original == "":
 				went = {"ok": false, "swapped": is_swapped(now)}
 				continue
-		else:
-			var f := FileAccess.open(file, FileAccess.WRITE)
-			if f:
-				f.store_string(now)
-				f.close()
 		var next := original
 		if mode != "off":
 			var ours := mode
@@ -314,7 +309,9 @@ func _work(mode: String) -> Dictionary:
 		if name_of(next) != name_of(now):
 			# With another map nobody may tell us that it was let go.
 			_is_down = false
-			if _call(d, ["LoadProfileFromYaml", "s", next]):
+			# The watcher outside Uchii reads this note too. Without it nobody
+			# could put the player's map back, so then ours is not loaded.
+			if (is_ours(now) or SafeFile.write_text(file, now)) and _call(d, ["LoadProfileFromYaml", "s", next]):
 				now = next
 			else:
 				went.ok = false

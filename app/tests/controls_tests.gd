@@ -19,6 +19,7 @@ func run() -> void:
 	sentences()
 	what_was_pressed()
 	setting_them()
+	no_note()
 	await page()
 	await menu_rows()
 	over()
@@ -241,6 +242,38 @@ func setting_them() -> void:
 	t.eq(Pad.word("menu"), "Menu", "refused: the hints name what still works")
 	ExtraButtons.failed = false
 	ControlsReset.run(CHOICES)
+
+
+class Map extends ButtonMap:
+	var loaded := FileAccess.get_file_as_string("res://tests/legion_go_map.yaml")
+
+	func _profile(_device: String) -> String:
+		return loaded
+
+	func _call(_device: String, what: Array) -> bool:
+		loaded = what[2]
+		return true
+
+
+## The player's map can only come back from the note.
+func no_note() -> void:
+	var m := Map.new()
+	m._look = false
+	m._devices.append("x")
+	var was := m.loaded
+	var note := ProjectSettings.globalize_path(m._saved("x"))
+	# Something in the way, as if the drive were full.
+	DirAccess.make_dir_absolute(note)
+	t.eq([m._work("front"), m.loaded == was], [{"ok": false, "swapped": false}, true], "without a note of it the player's map stays")
+	DirAccess.remove_absolute(note)
+	t.eq([m._work("front"), ButtonMap.is_ours(m.loaded), FileAccess.get_file_as_string(note) == was], [{"ok": true, "swapped": false}, true, true], "with one ours is loaded")
+	m._work("game")
+	t.eq(FileAccess.get_file_as_string(note) == was, true, "ours is never noted as the player's")
+	m._over = true
+	m._work("off")
+	t.eq(m.loaded == was, true, "and theirs comes back at the end")
+	DirAccess.remove_absolute(note)
+	m.free()
 
 
 # ---- the page

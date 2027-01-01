@@ -56,7 +56,7 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Steam is read by our own code. Heronite's crates (GPL-3.0) are not used.
 
 ## How the newer parts work
-- Legion buttons: `button_map.gd` loads a changed copy of InputPlumber's current profile over D-Bus (no admin rights). They send F14 and F13 while Uchii shows. A small watcher outside Uchii's process tree puts the original back if Uchii dies.
+- Legion buttons: `button_map.gd` loads a changed copy of InputPlumber's current profile over D-Bus (no admin rights). They send F14 and F13 while Uchii shows. A small watcher outside Uchii's process tree puts the original back if Uchii dies. Both read it from a note, so without room for that note our map is not loaded.
 - The page with these buttons: `buttons_page.gd`, drawn by `handheld_picture.gd` from the table in `handheld.gd`, which also names the makers' guides it follows. A new handheld is one more entry there; tests check that its lines meet the buttons and cross nothing. If nobody looked at a guide it gets the plain drawing, which shows no places. The drawings are ours; nothing of a maker's picture is used.
   - A PC without the buttons has no row for the page: View and Menu alone cannot be changed, and the hints name them already.
   - The page sets `ButtonMap.learning`, so all four reach Uchii, each with its own sign, and `Layer.keeps` stops them from opening anything. It is let go when the page leaves the tree, however that happens.
