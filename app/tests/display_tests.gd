@@ -244,6 +244,12 @@ func written() -> void:
 
 
 func borders() -> void:
+	# The note cannot be written, as on a full drive.
+	var stuck := base + "/retroarch-stuck"
+	t.put(stuck + DisplayFiles.FILES.retroarch, "aspect_ratio_index = \"21\"\n")
+	DirAccess.make_dir_recursive_absolute(stuck + DisplayFiles.NOTE + SafeFile.PART)
+	EmulatorSetup.arguments("retroarch", a_start("retroarch", {"shape": "0"}, "-stuck"))
+	t.eq(EmulatorFiles.values(stuck + "/game.cfg", ["aspect_ratio_index", "state_slot"]).keys(), ["state_slot"], "RetroArch gets no shape that it would keep for good")
 	var dir := base + "/retroarch"
 	var cfg: String = dir + DisplayFiles.FILES.retroarch
 	var border := dir + "/borders/x" + Borders.MARK

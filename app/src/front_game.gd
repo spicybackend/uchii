@@ -66,12 +66,13 @@ static func _hand(id: int, turn: int, answer: int) -> void:
 # ---- one look, for a worker
 
 
-## Whether the emulator with this process is in front now.
-static func now(pid: int) -> int:
+## Whether the emulator with this process is in front now. `its_window`: on Windows
+## whether it has that one instead, as another can come to the front meanwhile.
+static func now(pid: int, its_window := "") -> int:
 	if pid <= 0:
 		return NO
 	if WindowsHelper.is_here():
-		return from_helper(WindowsHelper.run(["front", str(pid)]))
+		return from_helper(WindowsHelper.run(["front", str(pid)] + ([its_window] if its_window != "" else [])))
 	return compare(window(), pid)
 
 

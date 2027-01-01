@@ -16,7 +16,7 @@
  * uchii-helper close 5678          ends the game with that window
  * uchii-helper keys 1234 42 59     presses these keys together, by their place
  *                                  on the keyboard, but only for that process
- * uchii-helper front 1234          whether that process is in front
+ * uchii-helper front 1234 [5678]   whether that process is in front, or has window 5678
  * uchii-helper time 1700000000 F   gives the file F that time
  * uchii-helper flush F G           waits until these files are on the drive
  * uchii-helper windows 1234        how many windows that process shows
@@ -548,10 +548,14 @@ static int is_part_of(DWORD one, DWORD id) {
 	return found;
 }
 
+static int has_window(DWORD id, HWND w) {
+	DWORD its = 0;
+	GetWindowThreadProcessId(w, &its);
+	return its && is_part_of(its, id);
+}
+
 static int is_in_front(DWORD id) {
-	DWORD front = 0;
-	GetWindowThreadProcessId(GetForegroundWindow(), &front);
-	return front && is_part_of(front, id);
+	return has_window(id, GetForegroundWindow());
 }
 
 static BOOL CALLBACK bring(HWND w, LPARAM id) {
@@ -697,7 +701,8 @@ int main(int count, char **said) {
 	if (!strcmp(what, "close"))
 		return close_game((HWND)(UINT_PTR)strtoull(said[2], NULL, 10));
 	if (!strcmp(what, "front")) {
-		printf(is_in_front(strtoul(said[2], NULL, 10)) ? "yes\n" : "no\n");
+		DWORD id = strtoul(said[2], NULL, 10);
+		printf((count > 3 ? has_window(id, (HWND)(UINT_PTR)strtoull(said[3], NULL, 10)) : is_in_front(id)) ? "yes\n" : "no\n");
 		return 0;
 	}
 	if (!strcmp(what, "keys") && count > 3)

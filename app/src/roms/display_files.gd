@@ -177,12 +177,13 @@ static func give_back(id: String, dir: String, wants: Dictionary) -> void:
 	_write_note(dir, note)
 
 
-static func put_in(dir: String, wants: Dictionary) -> void:
+## True when what was there before is noted for all of them.
+static func put_in(dir: String, wants: Dictionary) -> bool:
 	if wants.is_empty():
-		return
+		return true
 	var note: Variant = SafeFile.json_or_null(dir + NOTE)
 	if note == null:
-		return
+		return false
 	var before: Dictionary = note.duplicate(true)
 	var files := []
 	for file: String in wants:
@@ -195,7 +196,7 @@ static func put_in(dir: String, wants: Dictionary) -> void:
 				_note(note, _value_in(all, file, section, key), file, section, key, wants[file][section][key], true)
 	# First, so that nothing of ours is ever there without a note.
 	if note != before and not _write_note(dir, note):
-		return
+		return false
 	before = note.duplicate(true)
 	for file: String in files:
 		if not _put(dir + file, wants[file]):
@@ -206,6 +207,7 @@ static func put_in(dir: String, wants: Dictionary) -> void:
 				note[file][section][key][1] = [wants[file][section][key]]
 	if note != before:
 		_write_note(dir, note)
+	return files.size() == wants.size()
 
 
 ## Those emulators keep what a key changed. So it counts as ours as well.
@@ -283,8 +285,9 @@ static func after(id: String, s: EmulatorSetup.Start, args: PackedStringArray, w
 				back[key] = v
 		if not back.is_empty():
 			EmulatorFiles.ini(s.dir + FILES.retroarch, {}, {"": back})
-		put_in(s.dir, wants)
-		EmulatorFiles.ini(now, {}, {"": its})
+		# RetroArch keeps what it is given, so only with a note of the player's.
+		if put_in(s.dir, wants):
+			EmulatorFiles.ini(now, {}, {"": its})
 	else:
 		put_in(s.dir, wants)
 	match id:

@@ -120,7 +120,8 @@ static var closes := {"pid": 0, "choice": ""}
 ## Before our panel is there. `pid`: the emulator that runs, or 0.
 static func note_front(pid := 0) -> void:
 	if WindowsHelper.is_here():
-		emulator = FrontGame.now(pid)
+		# The same window that Close game would end.
+		emulator = FrontGame.now(pid, window)
 		return
 	_front = FrontGame.window()
 	emulator = FrontGame.compare(_front, pid)

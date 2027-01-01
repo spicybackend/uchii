@@ -43,6 +43,7 @@ func run() -> void:
 	await another_card()
 	await still_open()
 	await deleted_here()
+	await deleted_and_taken()
 	await not_deleted()
 	await begun_anew_here()
 	await up_to_date()
@@ -564,6 +565,51 @@ func deleted_here() -> void:
 	t.eq(_mark(), "", "and stays away as well")
 
 
+## Another game gets its save into the place on the card that says so.
+func deleted_and_taken() -> void:
+	# In the same look.
+	await _anew()
+	SafeFile.write(_card(), M.card({M.B: M.other()}))
+	await _look()
+	_delete(M.B)
+	await _sends(M.one("new on the other device"))
+	for i in 2:
+		await _look()
+		t.eq([_mark() != "", _mark(second)], [true, ""], "a deleted save stays away when another one comes in its place")
+	# When the player goes back to an earlier one.
+	await _has_sent("one")
+	await _sends(M.one("two"))
+	await _look()
+	SafeFile.write(_card(), M.card({M.B: M.other()}))
+	_delete(M.B)
+	told.clear()
+	s.bring_back(g, s.earlier(g)[0], func(how: String) -> void: told.append([how]))
+	await _until(func() -> bool: return told.has(["ok"]) and not s._busy, "an earlier one is back")
+	await _look()
+	t.eq([_mark() != "", _mark(second)], [true, ""], "also when that is an earlier one")
+	# While saves are not kept there, the game is begun anew.
+	await _has_sent("fifty hours")
+	var id: int = (await _current()).id
+	_delete()
+	Prefs.write(RommSaves.KEEP, false)
+	await _begin()
+	_play("first minute")
+	s.closed(g)
+	await _until(func() -> bool: return not s._busy, "it has ended")
+	Prefs.write(RommSaves.KEEP, true)
+	await _look()
+	t.eq([int((await _current()).id) == id, s.choices().size()], [true, 1], "a game begun anew while saves were not kept there is a question too")
+	# PCSX2, started alone, deletes it and makes it again.
+	await _has_sent("one")
+	_delete()
+	emulator_runs = true
+	await _look()
+	_play("two")
+	emulator_runs = false
+	await _look()
+	t.eq([s.choices().size(), (await _current()).id == s.notes.of(SaveNotes.id_of(g)).id, _mark() == Ps2Pack.mark(M.one("two"))], [0, true, true], "what PCSX2 does while it runs is not taken for the player")
+
+
 ## A save can go in other ways, and then it comes back.
 func not_deleted() -> void:
 	for how: String in ["new card", "empty card", "older copy", "other card", "card made during a game"]:
@@ -619,9 +665,36 @@ func up_to_date() -> void:
 	t.eq(await now.call(), ["bad", "2 saves are not up to date", SavesFeed.IN_USE], "while PCSX2 is open nothing went, and the player hears what to do")
 	t.eq([a.look().text, Activity.word(a.earlier[0])], ["2 saves are not up to date", "Try again"], "in the pill too")
 	emulator_runs = false
-	t.eq(await now.call(), ["good", "Your saves are up to date", "2 sent"], "after that they are")
+	s.send_waiting()
+	await _until(func() -> bool: return s.waiting() == 0 and not s._busy, "they are sent by themselves")
+	t.eq(a.earlier.any(func(one: Activity.Past) -> bool: return one.how == "bad"), false, "then nothing says any more that they are not")
+	t.eq(await now.call(), ["good", "Your saves are up to date", ""], "and they are")
+	# A newer one there is not fetched by itself.
+	await _sends(M.one("two"))
+	emulator_runs = true
+	await now.call()
+	emulator_runs = false
+	s.send_waiting()
+	await _until(func() -> bool: return s.waiting() == 0 and not s._busy, "nothing waits to be sent")
+	t.eq([a.earlier.any(func(one: Activity.Past) -> bool: return one.how == "bad"), _mark() == Ps2Pack.mark(M.one("one"))], [true, true], "so the player can still try again")
+	t.eq([(await now.call())[0], _mark() == Ps2Pack.mark(M.one("two"))], ["good", true], "and that fetches it")
 	_delete()
 	t.eq(await now.call(), ["good", "Your saves are up to date", "1 that you deleted here stays on your server"], "a deleted one is named")
+	# Cards of its own, and no save of it anywhere.
+	s.free()
+	Cards.clean(t)
+	await _demo("wipe=1&forget=1")
+	s = _new_saves()
+	feed = SavesFeed.new(a, Trouble.new(a), s, SavesMenus.new(s, Callable(), Callable(), Callable()))
+	var ini := Pcsx2State._data() + "/gamesettings/SLES-00001_0123ABCD.ini"
+	t.put(ini, "[MemoryCards]\nSlot1_Filename = Own.ps2\n")
+	await _begin()
+	t.eq([s.notes.of(SaveNotes.id_of(g)).why, (await now.call())[0], told], ["own_card", "good", [["ended", "ok"]]], "a game without any save is not behind")
+	await _sends(M.one("from another device"))
+	t.eq((await now.call())[0], "bad", "but when the server has one it is")
+	SafeFile.write(Pcsx2State.cards() + "/Own.ps2", M.card({M.A: M.one("one")}))
+	t.eq((await now.call())[0], "bad", "and with one on a card of its own")
+	DirAccess.remove_absolute(ini)
 	# A full card, also from the second time on.
 	s.free()
 	Cards.clean(t)

@@ -7,6 +7,8 @@ extends RefCounted
 const LONGEST := 42
 const IN_USE := "The memory card is in use. Close PCSX2 if it is open, then try again."
 
+## What was said to be not up to date gets there without the player.
+var _is_passing := false
 var _activity: Activity
 var _trouble: Trouble
 var _saves: RommSaves
@@ -70,6 +72,13 @@ func _ended(how: String, count: Dictionary, asked: bool) -> void:
 			_activity.forget("saves/waits")
 			_told.erase("waits")
 		var left: Array = count.get("left", [])
+		if asked and how == "ok":
+			_is_passing = not left.is_empty() and left.all(func(one: Array) -> bool: return one[1] not in RommSaves.LASTS)
+		elif how == "ok" and _is_passing and _saves.waiting() == 0:
+			_is_passing = false
+			# What is newer there only comes when the player asks, or plays.
+			if count.get("newer", 0) == 0:
+				_activity.forget("saves/now")
 		if count.get("ask", 0) > 0:
 			_activity.say("ask/saves", "bad", "Two saves to choose from" if count.ask == 1 else "%d games have two saves" % count.ask)
 		if asked and how == "ok" and not left.is_empty():
