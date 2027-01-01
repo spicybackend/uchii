@@ -5,6 +5,29 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Fixed
+
+- Going back to the oldest of your earlier saves works now, and no longer deletes it.
+- If you turn on **Save states too** later, Uchii asks before your save takes the place of one with a state from another device.
+- A save from another device is no longer skipped after the drive was full.
+- Your last place in a game is kept when the clock is set back while you play.
+- Earlier saves keep your last place in the game too when **Save states too** is off.
+- Games with characters such as `$` in their name go on at the state from your other device, and a file name can no longer run a command.
+- A full drive no longer wipes the settings of your emulators.
+- On a full drive the buttons beside the screen no longer stay Uchii's after you close it.
+- A large download that goes on no longer stops and starts over when the drive has room for the rest.
+- A download that goes on after Uchii was closed shows its progress again.
+- A download no longer starts over when your server restarts in the middle of it.
+- Pulling out the card during a download no longer freezes Uchii on Windows. Once the card is back, choose the game again and it goes on where it was.
+- Going back while Uchii fetches what a game needs no longer freezes it when the connection is stuck.
+- Shortcuts for saving, loading and fast forward keep working after you look at Uchii and go back to the game.
+- Every tap counts in settings and on the pages of systems, also when your finger moves a little.
+- On Windows, your settings, keys and play times no longer get lost when Uchii ends, or a virus scanner steps in, while they are being saved.
+- On Windows, the time your device sleeps no longer counts as play time.
+- On Windows, **Close game** now says which window it closes before you confirm.
+- An update on a full drive now says that it did not work, and your old Uchii stays as it was.
+- The **Licences** page now also shows the licences of everything inside FFmpeg and Godot.
+
 ## 0.8.0 - 2027-01-01
 
 ### Added
