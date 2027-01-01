@@ -165,6 +165,7 @@ func _ready() -> void:
 	_buttons.game = _game_under_panel
 	_buttons.found.connect(_buttons_changed)
 	_buttons.changed.connect(_buttons_changed)
+	_buttons.quick_wanted.connect(func() -> void: _pad.pressed.emit("quick"))
 	if _buttons.windows:
 		_buttons.windows.pressed.connect(func(action: String) -> void: _pad.pressed.emit(action))
 	add_child(_system)
@@ -292,7 +293,7 @@ func _ready() -> void:
 	_buttons.want("front")
 
 
-## The right button works together with others in the game that runs now.
+## The Uchii button works together with others in the game that runs now.
 func _is_combo() -> bool:
 	return _over_rom and _player.is_ours() and _player.keys.get("with") == "right"
 
@@ -321,7 +322,7 @@ func _game_under_panel() -> Dictionary:
 	var closes := {"pid": 0, "choice": ""}
 	if over == FrontGame.YES:
 		about = _player.about()
-		about.hint = Shortcuts.reminder(_player.keys, _settings.controls.in_games.hold_names(), _player.fast_alone()) if _player.is_running() else ""
+		about.hint = Shortcuts.reminder(_player.keys, ExtraButtons.names(), _player.fast_alone()) if _player.is_running() else ""
 		closes = {"pid": _player.process_id(), "choice": KeptState.DROP if _player.promise() != "no" else ""}
 	elif GameCloser.title != "":
 		# See _close_game: then what is in front ends, whatever it is.
@@ -1595,12 +1596,12 @@ func _all_reset() -> void:
 ## The extra buttons were found, or InputPlumber did or did not do what it was
 ## asked. The hints name the buttons that really work.
 func _buttons_changed() -> void:
-	var was := ExtraButtons.is_swapped()
+	var was := ExtraButtons.choice()
 	ExtraButtons.device = _buttons.device()
 	ExtraButtons.looks_like = _buttons.looks_like
 	ExtraButtons.failed = _buttons.how == "failed"
-	ExtraButtons.sits_swapped = _buttons.sits_swapped
-	if ExtraButtons.is_swapped() != was:
+	ExtraButtons.sits = _buttons.sits
+	if ExtraButtons.choice() != was:
 		_build()
 	else:
 		_refresh_menu()

@@ -50,25 +50,14 @@ const DEFAULTS := {
 	## Whose names and signs the buttons have, see ButtonIcons.
 	"controls/icons": "auto",
 	"controls/icons_colour": false,
-	## The two buttons that open Steam's menus open ours while Uchii shows.
-	"controls/own_menus": true,
-	## In a game the right one opens our quick settings instead of Steam's.
-	"controls/own_in_games": true,
-	## What opens them when it is held, on the handheld itself and on other
-	## controllers, see PanelHold.
-	"controls/open_own": "off",
-	"controls/open_other": "both",
-	## Those two trade places with View and Menu, in games too.
-	"controls/swap_legion": false,
 	## The button that opens the quick settings: on the handheld, on controllers
 	## without a choice of their own, and on those with one. See UchiiButton.
 	"controls/uchii_button": "right",
 	"controls/uchii_button_others": "both",
 	"controls/uchii_button_pads": {},
 	## The buttons that make an emulated game run fast, see SpeedUp. The one to
-	## hold is that of all shortcuts.
+	## hold is the Uchii button.
 	"controls/fast_how": "hold",
-	"controls/fast_with": "right",
 	"controls/fast_button": "rt",
 	## The ones for saving and loading a state go with the same button, see
 	## Shortcuts. One of SpeedUp.BUTTONS, "off", or "usual".

@@ -111,6 +111,16 @@ static func wants(is_own: bool, id: String, in_game: bool) -> bool:
 	return of_pad(id) != OFF if in_game else key_of(of_pad(id)) >= 0
 
 
+## A controller has a button that Uchii hears only by itself.
+static func has_keys() -> bool:
+	return Prefs.read(PADS).keys().any(func(id: Variant) -> bool: return key_of(of_pad(str(id))) >= 0)
+
+
+## Something can open over a game without the handheld's own button.
+static func is_any(has_handheld: bool) -> bool:
+	return others() != OFF or (has_handheld and on_handheld() == PanelHold.BOTH) or Prefs.read(PADS).keys().any(func(id: Variant) -> bool: return of_pad(str(id)) != OFF)
+
+
 # ---- what follows on the handheld
 
 

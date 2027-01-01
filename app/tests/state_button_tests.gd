@@ -34,7 +34,6 @@ func run() -> void:
 	at_first()
 	from_before()
 	on_and_off()
-	holding_another()
 	page()
 	only_what_it_can()
 	settings_files()
@@ -63,8 +62,6 @@ func three(right := true) -> Array:
 func at_first() -> void:
 	t.eq(three(), ["right", "rt", "x", "y"], "with the handheld's own button all three are on")
 	t.eq(three(false), ["view", "rt", "", ""], "where the game sees the button too, states wait until they are wanted")
-	Prefs.write("controls/fast_with", "menu")
-	t.eq(three(), ["menu", "rt", "", ""], "also on a handheld")
 	_reset()
 
 
@@ -93,7 +90,7 @@ func on_and_off() -> void:
 	t.eq([three(), ControlsReset.is_needed(ControlsReset.SHORTCUTS)], [["right", "rt", "x", "y"], false], "on again as at first")
 	# Its button is given away while it is off.
 	Prefs.write("controls/fast_how", "off")
-	Shortcuts.choose("save", "right", "rt", true)
+	Shortcuts.choose("save", "rt")
 	Shortcuts.next_fast(true)
 	t.eq(three(), ["right", "rb", "rt", "y"], "coming back it takes a free one")
 	_reset()
@@ -113,17 +110,6 @@ func on_and_off() -> void:
 	_reset()
 
 
-func holding_another() -> void:
-	Shortcuts.hold("view", true)
-	t.eq(three(), ["view", "rt", "x", "y"], "what was on stays on with another button to hold")
-	Shortcuts.hold("right", true)
-	t.eq(three(), ["right", "rt", "x", "y"], "and back")
-	Shortcuts.turn_off("load")
-	Shortcuts.choose("fast", "menu", "b", true)
-	t.eq(three(), ["menu", "b", "x", ""], "and what was off stays off")
-	_reset()
-
-
 func page() -> void:
 	var buttons := ButtonMap.new()
 	var opened := []
@@ -131,34 +117,34 @@ func page() -> void:
 	tools.menu = func(title: String, rows: Callable, _pick: Callable, _bright: bool, note: Variant) -> void: opened.append([title, rows.call(), note.call() if note is Callable else note])
 	tools.open = func(l: Layer) -> void: opened.append(l)
 	var p := ShortcutSettings.new(tools, buttons)
-	t.eq([p.row().value, p.rows().map(func(r: Array) -> Array: return [r[0], r[3]])], ["With View", [["hold", "View"], ["fast", "View + RT"], ["save", "Off"], ["load", "Off"]]], "one page for all three")
+	t.eq([p.row().value, p.rows().map(func(r: Array) -> Array: return [r[0], r[3]])], ["With View", [["fast", "View + RT"], ["save", "Off"], ["load", "Off"]]], "one page for all three")
 	p.open()
 	t.eq(opened[-1][2].ends_with("Save and load: RetroArch, Dolphin, melonDS and PCSX2."), true, "it says where states work")
+	Prefs.write(UchiiButton.OTHERS, PanelHold.GUIDE)
+	t.eq(p._about().begins_with("Here you hold View, whatever your Uchii button is."), true, "and that an emulator cannot know every button")
+	t.eq(p.in_short(), "RT", "for the page of the Uchii button")
+	Prefs.remove(UchiiButton.OTHERS)
 	p.picked("save")
 	t.eq(opened[-1][2].contains("reacts"), false, "nothing about the game while it is off")
 	t.eq([opened[-1][0], opened[-1][1].size()], ["Save state", 1], "off, there are no buttons to set")
 	p.state_picked("on", "save")
-	t.eq([p.rows()[2][3], p.state_rows("save").size(), p.rows()[-1][0]], ["View + X", 2, "usual"], "turned on")
+	t.eq([p.rows()[1][3], p.state_rows("save").size(), p.rows()[-1][0]], ["View + X", 2, "usual"], "turned on")
 	t.eq(p._about_state("save").ends_with("The game reacts to View too, and in PCSX2 and melonDS also to X."), true, "and a word about what the game gets")
 	t.eq(Shortcuts.also_hears("right", "y", {}), "In PCSX2 and melonDS the game reacts to Y too.", "less with the button a game never sees")
 	t.eq(Shortcuts.LETS_THROUGH.all(func(id: String) -> bool: return InGame.ALL[id].has("save")), true, "only emulators where it can happen")
 	p.state_picked("on", "save")
-	t.eq(p.rows()[2][3], "Off", "and off")
+	t.eq(p.rows()[1][3], "Off", "and off")
 	p.fast_picked("how")
 	p.fast_picked("how")
-	t.eq([p.row().value, p.rows()[1][3], p.fast_rows().size()], ["Off", "Off", 2], "all of them off")
+	t.eq([p.row().value, p.rows()[0][3], p.fast_rows().size()], ["Off", "Off", 2], "all of them off")
 	p.picked("usual")
 	p.fast_picked("how")
 	t.eq(three(false), ["view", "rt", "", ""], "the usual ones again")
-	for what: String in ["hold", "fast"]:
-		p.picked(what)
 	p.state_picked("buttons", "load")
 	var l: ShortcutLayer = opened[-1]
-	t.eq([opened[-3]._what, l._what, buttons.learning], ["", "load", true], "each is set by pressing")
-	l.chose.emit("menu", "b")
-	t.eq(three(false), ["menu", "rt", "", "b"], "and saved")
-	opened[-3].chose.emit("view", "")
-	t.eq(three(false), ["view", "rt", "", "b"], "the one to hold alone")
+	t.eq([l._what, buttons.learning], ["load", true], "each is set by pressing")
+	l.chose.emit("b")
+	t.eq(three(false), ["view", "rt", "", "b"], "and saved")
 	for one: Variant in opened:
 		if one is Layer:
 			one.free()

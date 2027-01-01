@@ -21,34 +21,24 @@ func run() -> void:
 		await under_steam()
 	map()
 	windows()
-	settings()
 	await over_the_game()
 
 
 func _reset() -> void:
-	for key: String in PanelHold.KEYS + ["controls/own_in_games", "controls/icons"]:
+	for key: String in UchiiButton.KEYS + ["controls/icons"]:
 		Prefs.remove(key)
 
 
 func choices() -> void:
-	t.eq([PanelHold.other(), PanelHold.own()], ["both", "button"], "View and Menu on other controllers, the spare button on the handheld")
-	t.eq([PanelHold.opens("both", false), PanelHold.opens("guide", false), PanelHold.opens("both", true), PanelHold.opens("guide", true)], [true, false, false, false], "and nothing else at first")
-	for one: Array in [["guide", false, true], ["either", true, true], ["off", false, false], ["both", true, false]]:
-		Prefs.write(PanelHold.OTHER, one[0])
-		t.eq([PanelHold.opens("both", false), PanelHold.opens("guide", false)], one.slice(1), "other controllers: " + one[0])
-	Prefs.write(PanelHold.OTHER, "a later choice")
-	t.eq(PanelHold.other(), "both", "one this version does not know is the usual one")
-	Prefs.write(PanelHold.OTHER, "off")
-	PanelHold.choose_own("both")
-	t.eq([PanelHold.own(), Prefs.read("controls/own_in_games"), PanelHold.opens("both", true), PanelHold.opens("both", false)], ["both", false, true, false], "the handheld's own are chosen apart")
-	t.eq([PanelHold.is_any(true), PanelHold.is_any(false)], [true, false], "without a handheld that choice counts for nothing")
-	PanelHold.choose_own("off")
-	t.eq([PanelHold.own(), PanelHold.is_any(true)], ["off", false], "all off: nobody has to listen")
-	PanelHold.choose_own("button")
-	t.eq([PanelHold.own(), Prefs.read("controls/own_in_games")], ["button", true], "the spare button is the choice of the other page")
 	for one: Array in [["xbox", "Hold View + Menu", "Hold Xbox button"], ["playstation", "Hold Create + Options", "Hold PS button"], ["nintendo", "Hold Minus + Plus", "Hold Home button"]]:
 		Prefs.write("controls/icons", one[0])
-		t.eq([PanelHold.names().both, PanelHold.names().guide], one.slice(1), "named as on " + one[0])
+		t.eq([ButtonWords.on_pad(PanelHold.BOTH), ButtonWords.on_pad(PanelHold.GUIDE)], one.slice(1), "named as on " + one[0])
+	Prefs.write(UchiiButton.OTHERS, "off")
+	t.eq([UchiiButton.is_any(true), UchiiButton.has_keys()], [false, false], "all off: nobody has to listen")
+	Prefs.write(UchiiButton.HANDHELD, PanelHold.BOTH)
+	t.eq([UchiiButton.is_any(true), UchiiButton.is_any(false)], [true, false], "without a handheld its choice counts for nothing")
+	UchiiButton.choose_for("2dc8:6012", "8BitDo", "key:306")
+	t.eq([UchiiButton.is_any(false), UchiiButton.has_keys()], [true, true], "one controller is enough to listen")
 	_reset()
 
 
@@ -68,6 +58,8 @@ func lists() -> void:
 	var own := func(list: Array) -> Array: return list.map(func(p: Dictionary) -> Array: return [p.node.get_file(), p.own])
 	t.eq(own.call(PadWatch.pads(all, true)), [["event20", false], ["event21", false], ["event22", true], ["event25", false], ["event9", true], ["event8", true]], "the handheld's own are known, others stay others, Steam's copy counts for the handheld, and a keyboard is none")
 	t.eq(own.call(PadWatch.pads(all, false)), [["event20", false], ["event21", false], ["event25", false], ["event9", false], ["event8", false]], "on a PC none is the computer's own, and Steam's copy would only say all twice")
+	var blue_one: Dictionary = PadWatch.pads(all, true)[1]
+	t.eq([blue_one.id, PadWatch.has_bit(blue_one.keys, 0x130)], ["2dc8:6012", true], "each with its maker and product, and what buttons it has")
 	t.eq([PadWatch.pads("", true), PadWatch.pads("I: Bus=\nB: KEY=\n\nrubbish", true)], [[], []], "nothing from nothing")
 	if OS.get_name() == "Linux":
 		t.eq(PadWatch.text_of("/proc/self/mountinfo").contains("/proc"), true, "a list of the kernel can be read")
@@ -80,8 +72,8 @@ func holding() -> void:
 	t.eq([PadWatch.is_held("guide", {0x13c: true}), PadWatch.is_held("guide", {0x13c: true, 0x130: true})], [true, false], "with another button it is a shortcut of Steam's")
 	var heard := []
 	var w := PadWatch.new()
-	w.held = func(what: String, is_own: bool) -> void: heard.append([what, is_own])
-	var one := {"pad": {"own": false, "copy": false}, "down": {}, "since": {}, "both_at": -PadWatch.LATER}
+	w.held = func(what: String, is_own: bool, _id: String) -> void: heard.append([what, is_own])
+	var one := {"pad": {"own": false, "copy": false, "id": "2dc8:6012"}, "down": {}, "since": {}, "both_at": -PadWatch.LATER}
 	w.hear(one, PadWatch.GUIDE, true)
 	OS.delay_msec(150)
 	w.hear(one, PadWatch.GUIDE, false)
@@ -110,10 +102,31 @@ func holding() -> void:
 	t.eq(heard, [["guide", false]], "other work does not hold it up")
 	for id: int in slow:
 		WorkerThreadPool.wait_for_task_completion(id)
+	# A back button that only this controller has.
+	heard.clear()
+	w.hear(one, PadWatch.GUIDE, false)
+	UchiiButton.choose_for("2dc8:6012", "8BitDo", "key:306")
+	w.hear(one, 307, true)
+	w.hear(one, 307, false)
+	t.eq(heard, [], "another button is nothing")
+	w.hear(one, 306, true)
+	t.eq(heard, [["key:306", false]], "it counts at once")
+	w.hear(one, 306, false)
+	t.eq(heard.size(), 1, "and letting go is nothing")
+	w.hear({"pad": {"own": false, "copy": false, "id": "045e:028e"}, "down": {}, "since": {}, "both_at": 0}, 306, true)
+	t.eq(heard.size(), 1, "nor the same one of another controller")
+	var told := []
+	w.heard = func(pad: Dictionary, button: int, down: bool) -> void: told.append([pad.id, button, down])
+	w.tells = true
+	w.hear(one, 306, true)
+	w.hear(one, 306, false)
+	t.eq([heard.size(), told], [1, [["2dc8:6012", 306, true], ["2dc8:6012", 306, false]]], "while the player looks for one it is told, and opens nothing")
+	w.tells = false
+	_reset()
 	# A Legion Go: its own controls come through Steam, and so do all others.
 	heard.clear()
 	w.hear(one, PadWatch.GUIDE, false)
-	var copy := {"pad": {"own": true, "copy": true}, "down": {}, "since": {}, "both_at": -PadWatch.LATER}
+	var copy := {"pad": {"own": true, "copy": true, "id": "28de:11ff"}, "down": {}, "since": {}, "both_at": -PadWatch.LATER}
 	w._open = {"a": one, "b": copy}
 	OS.delay_msec(PadWatch.LATER)
 	for pad: Dictionary in [one, copy]:
@@ -139,34 +152,12 @@ func map() -> void:
 
 
 func windows() -> void:
-	t.eq(WindowsButtons.hold("held guide other 1234"), ["guide", false, "1234"], "what the helper says")
-	t.eq(WindowsButtons.hold("held both own 7"), ["both", true, "7"], "on the handheld itself")
-	t.eq([WindowsButtons.hold("held guide other"), WindowsButtons.hold("shortcut 12"), WindowsButtons.hold("held x own 7"), WindowsButtons.read("held guide other 1234")], [[], [], [], []], "and nothing else")
+	t.eq(WindowsButtons.hold("held guide other 1234 2dc8:3106"), ["guide", false, "1234", "2dc8:3106"], "what the helper says")
+	t.eq(WindowsButtons.hold("held both own 7 17ef:6182"), ["both", true, "7", "17ef:6182"], "on the handheld itself")
+	t.eq([WindowsButtons.hold("held guide other"), WindowsButtons.hold("shortcut 12"), WindowsButtons.hold("held x own 7 a:b"), WindowsButtons.read("held guide other 1234 a:b")], [[], [], [], []], "and nothing else")
 	var source := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../helper/windows.c"))
 	if source != "":
 		t.eq(source.contains("#define LONG_ENOUGH %d " % PanelHold.LONG), true, "as long on Windows")
-
-
-func settings() -> void:
-	var b := ButtonMap.new()
-	var c := ControlSettings.new(SettingsTools.new(), b)
-	var has := func() -> Array: return c._over_rows().map(func(r: Array) -> Array: return [r[0], r[3]])
-	t.eq(has.call(), [["other", "Hold View + Menu"]], "a PC has one row")
-	c._over_picked("other")
-	t.eq([has.call(), c._about_over().contains("may pause")], [[["other", "Hold Xbox button"]], false], "the next choice")
-	c._over_picked("other")
-	t.eq(c._about_over().contains("may pause") and c._about_over().contains("short press"), true, "both are explained")
-	c._over_picked("other")
-	c._over_picked("other")
-	t.eq(PanelHold.other(), "both", "round again")
-	b._devices.append("x")
-	b._names["x"] = "Lenovo Legion Go"
-	t.eq(has.call()[0], ["own", "Right Legion button"], "a handheld has its own row")
-	c._over_picked("own")
-	t.eq([has.call()[0][1], PanelHold.own()], ["Hold View + Menu", "both"], "and its own choice")
-	b._devices.clear()
-	b.free()
-	_reset()
 
 
 func over_the_game() -> void:
@@ -215,8 +206,8 @@ func under_steam() -> void:
 	OS.set_environment("LD_PRELOAD", "/nowhere/overlay.so")
 	var heard := []
 	var w := PadWatch.new()
-	w.held = func(what: String, is_own: bool) -> void: heard.append([what, is_own])
-	w._listen_to({"node": file, "name": "test", "own": true, "copy": false, "number": 1})
+	w.held = func(what: String, is_own: bool, _id: String) -> void: heard.append([what, is_own])
+	w._listen_to({"node": file, "name": "test", "own": true, "copy": false, "number": 1, "id": ""})
 	await t.create_timer((PanelHold.LONG + 900) / 1000.0).timeout
 	t.eq(heard, [["both", true]], "buttons are heard under Steam too")
 	if was == "":

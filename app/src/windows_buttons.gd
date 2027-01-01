@@ -73,15 +73,16 @@ func _listen() -> void:
 
 
 ## A controller's buttons were held: `[PanelHold.BOTH or GUIDE, whether it is the
-## handheld's own, the window in front]`, or nothing.
+## handheld's own, the window in front, maker and product]`, or nothing.
 static func hold(line: String) -> Array:
 	var p := line.split(" ")
-	return [p[1], p[2] == "own", p[3]] if p.size() == 4 and p[0] == "held" and p[1] in [PanelHold.BOTH, PanelHold.GUIDE] and p[3].is_valid_int() else []
+	return [p[1], p[2] == "own", p[3], p[4]] if p.size() == 5 and p[0] == "held" and p[1] in [PanelHold.BOTH, PanelHold.GUIDE] and p[3].is_valid_int() else []
 
 
-## As ButtonMap does it on Linux.
+## As ButtonMap does it on Linux. Nobody gives the handheld's own controls other
+## work here, so they count as one more controller.
 func _on_held(said: Array) -> void:
-	if mode not in ButtonMap.IN_GAME or not PanelHold.opens(said[0], said[1]):
+	if mode not in ButtonMap.IN_GAME or not UchiiButton.opens(said[0], false, said[3]):
 		return
 	if _panel > 0:
 		if said[0] == PanelHold.GUIDE:

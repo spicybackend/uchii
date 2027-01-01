@@ -371,7 +371,7 @@ static DWORD(WINAPI *pad_now)(DWORD, struct pad_state *);
 static DWORD(WINAPI *pad_is)(DWORD, DWORD, DWORD, struct pad_about *);
 static struct {
 	int there, own, told;
-	WORD down;
+	WORD down, vendor, product;
 	ULONGLONG since;
 } pads[4];
 
@@ -398,6 +398,8 @@ static void look_for_pads(HWND window) {
 			int known = pad_is && pad_is(1, (DWORD)i, 0, &a) == ERROR_SUCCESS;
 			pads[i].own = known && (a.vendor == ASUS || a.vendor == LENOVO || a.vendor == QIHENG);
 			pads[i].down = 0;
+			pads[i].vendor = a.vendor;
+			pads[i].product = a.product;
 			printf("controller %d %04x:%04x\n", i, a.vendor, a.product);
 		}
 		pads[i].there = there;
@@ -440,7 +442,7 @@ static void read_pads(void) {
 		if ((s.buttons == VIEW_AND_MENU || s.buttons == GUIDE) && !pads[i].told && GetTickCount64() - pads[i].since >= LONG_ENOUGH) {
 			pads[i].told = 1;
 			may_take_front();
-			printf("held %s %s %llu\n", s.buttons == GUIDE ? "guide" : "both", pads[i].own ? "own" : "other", in_front());
+			printf("held %s %s %llu %04x:%04x\n", s.buttons == GUIDE ? "guide" : "both", pads[i].own ? "own" : "other", in_front(), pads[i].vendor, pads[i].product);
 		}
 	}
 }

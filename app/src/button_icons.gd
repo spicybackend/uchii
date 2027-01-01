@@ -61,10 +61,10 @@ static func chosen() -> String:
 
 ## Another controller is used. True when the buttons look different now.
 static func notice(name: String, info: Dictionary) -> bool:
-	var was := [now(), ExtraButtons.is_swapped()]
+	var was := [now(), ExtraButtons.choice()]
 	_seen = kind_of(name, info, model())
 	_maker = maker_of(name, info)
-	return [now(), ExtraButtons.is_swapped()] != was
+	return [now(), ExtraButtons.choice()] != was
 
 
 ## The controls of the handheld itself are used, or nothing yet. InputPlumber

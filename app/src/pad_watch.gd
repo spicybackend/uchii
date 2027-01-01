@@ -1,7 +1,8 @@
 class_name PadWatch
 extends Node
-## On Linux: hears held buttons of every controller while a game is in front,
-## see PanelHold. Steam hides the real controllers from the programs it starts
+## On Linux: hears the buttons of controllers that open the quick settings while
+## a game is in front, see UchiiButton, and every button while the player looks
+## for one: what is heard then is heard in a game too. Steam hides the real controllers from the programs it starts
 ## and hands them one of its own, without the button in the middle. So this
 ## reads what the kernel has to say about the real ones. It is a copy: Steam
 ## and the game get every press as before.
@@ -37,19 +38,15 @@ kill $c
 
 ## Set by ButtonMap: a handheld with known controls.
 var has_own := func() -> bool: return false
-## Called with BOTH or GUIDE and whether it is the handheld's own, by a worker.
-var held := func(_what: String, _is_own: bool) -> void: pass
-var listens := false:
-	set(on):
-		if on == listens:
-			return
-		listens = on
-		if on:
-			_look()
-			_timer.start()
-		else:
-			_timer.stop()
-			_stop_all()
+## Called with BOTH, GUIDE or a button of its own, as UchiiButton has them,
+## whether it is the handheld's own, and the `id` of the controller. By a worker.
+var held := func(_what: String, _is_own: bool, _id: String) -> void: pass
+## Called with the controller, the number of a button, and whether it went down,
+## while `tells`. By a worker.
+var heard := func(_pad: Dictionary, _button: int, _down: bool) -> void: pass
+var tells := false
+## Which controllers to listen to.
+var wants := func(_pad: Dictionary) -> bool: return true
 ## `node: { pid, thread, pad, since, down, both_at }`, those that are read now,
 ## or could not be. `both_at`: when View and Menu were last seen down together.
 var _open := {}
@@ -72,8 +69,22 @@ func _exit_tree() -> void:
 	_ending.clear()
 
 
+func listen(on: bool) -> void:
+	if on:
+		_look()
+		_timer.start()
+	else:
+		_timer.stop()
+		_stop_all()
+
+
+## All that are there now, without those that are the handheld itself.
+static func connected(with_own: bool) -> Array:
+	return pads(text_of(LIST), with_own).filter(func(p: Dictionary) -> bool: return not p.own and not p.copy)
+
+
 ## The controllers in `text`, which is what LIST says: `[{ node, name, own,
-## copy }]`. On a Legion Go nobody may read the real controls, and InputPlumber
+## copy, id, keys }]`. `id`: maker and product. `keys`: see `has_bit`. On a Legion Go nobody may read the real controls, and InputPlumber
 ## passes them on in a way only Steam understands. So there Steam's copies count
 ## for the handheld, see `_wait`. Elsewhere they are left out.
 static func pads(text: String, with_own: bool) -> Array:
@@ -94,7 +105,7 @@ static func pads(text: String, with_own: bool) -> Array:
 
 
 static func _pad(block: String) -> Dictionary:
-	var p := {"node": "", "name": "", "bus": 0, "vendor": 0, "made": false, "number": 0, "own": false, "copy": false}
+	var p := {"node": "", "name": "", "bus": 0, "vendor": 0, "made": false, "number": 0, "own": false, "copy": false, "id": "", "keys": ""}
 	var product := 0
 	var is_pad := false
 	for line in block.split("\n"):
@@ -117,9 +128,11 @@ static func _pad(block: String) -> Dictionary:
 						p.node = "/dev/input/" + part
 			"B: ":
 				if rest.begins_with("KEY="):
-					is_pad = has_bit(rest.trim_prefix("KEY="), SOUTH)
+					p.keys = rest.trim_prefix("KEY=")
+					is_pad = has_bit(p.keys, SOUTH)
 	# One on Bluetooth can look made up as well, but is real.
 	p.made = p.made and p.bus != BLUETOOTH
+	p.id = "%04x:%04x" % [p.vendor, product]
 	p.copy = p.vendor == STEAM and product == STEAM_MADE
 	return p if is_pad and p.node != "" else {}
 
@@ -149,7 +162,7 @@ func _look() -> void:
 			return true
 		t.wait_to_finish()
 		return false)
-	var all := pads(text_of(LIST), has_own.call())
+	var all := pads(text_of(LIST), has_own.call()).filter(wants)
 	# One that may not be read ends at once. It is tried again only when it was
 	# away, or a new one got its place.
 	for node: String in _open.keys():
@@ -200,8 +213,13 @@ func _read(io: Dictionary, one: Dictionary) -> void:
 
 
 ## A button went down or up. What is held now is looked at again once it has
-## been long enough, as nothing comes in meanwhile.
+## been long enough, as nothing comes in meanwhile. One of the controller's own
+## counts at once, as nothing else has use for it.
 func hear(one: Dictionary, button: int, down: bool) -> void:
+	if tells:
+		heard.call(one.pad, button, down)
+	elif down and not one.pad.own and UchiiButton.key_of(UchiiButton.of_pad(one.pad.id)) == button:
+		held.call(UchiiButton.KEY + str(button), false, one.pad.id)
 	_lock.lock()
 	if down:
 		one.down[button] = true
@@ -239,4 +257,4 @@ func _wait(one: Dictionary, what: String, at: int) -> void:
 		still = false
 	_lock.unlock()
 	if still:
-		held.call(what, one.pad.own)
+		held.call(what, one.pad.own, one.pad.id)

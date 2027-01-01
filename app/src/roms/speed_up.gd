@@ -9,10 +9,10 @@ const HOW := {"hold": "While held", "toggle": "On and off", "off": "Off"}
 ## an Xbox controller: they are saved, and in the tables below.
 const BUTTONS := {"rt": "rt", "rb": "rb", "lb": "lb", "a": "bottom", "b": "right", "x": "left", "y": "top"}
 const JOY := {"rb": JOY_BUTTON_RIGHT_SHOULDER, "lb": JOY_BUTTON_LEFT_SHOULDER, "a": JOY_BUTTON_A, "b": JOY_BUTTON_B, "x": JOY_BUTTON_X, "y": JOY_BUTTON_Y}
-## The button beside the screen that opens our quick settings in games cannot
-## be seen by a game. ButtonMap lets it hold down a key that nothing else uses.
+## A game cannot see the Uchii button of a handheld. ButtonMap lets it hold down
+## a key that nothing else uses. In the tables it is "right", whichever button
+## the player chose.
 const KEY := "KeyPause"
-const WITH := ["view", "menu", "right"]
 const KNOWN_BY := ["retroarch", "pcsx2", "dolphin", "ppsspp", "melonds"]
 
 const RETROARCH := {"view": "6", "menu": "7", "lb": "4", "rb": "5", "a": "0", "b": "1", "x": "2", "y": "3"}
@@ -42,15 +42,13 @@ const PCSX2_FIRST := {
 }
 
 
-## `{ how, with, button }`, or empty when it is off. `right`: the button beside
-## the screen can be used now; without it that choice, which is the first one,
-## means View.
+## `{ how, with, button }`, or empty when it is off. `right`: the handheld has a
+## Uchii button that works in games; without one View is held.
 static func chosen(right: bool) -> Dictionary:
 	var how: String = Prefs.read("controls/fast_how")
 	if how == "off":
 		return {}
-	var with: String = Prefs.read("controls/fast_with")
-	return {"how": how, "with": "view" if with == "right" and not right else with, "button": Prefs.read("controls/fast_button")}
+	return {"how": how, "with": "right" if right else "view", "button": Prefs.read("controls/fast_button")}
 
 
 static func is_pressed(e: InputEvent, button: String) -> bool:
@@ -67,9 +65,9 @@ static func pressed_by(e: InputEvent) -> String:
 	return ""
 
 
-## The one of WITH that `e` presses or lets go, by what it counts as in a game.
-## The map for Uchii's own screen has keys in the places of the two that go to
-## us and to Steam there, see ButtonMap. "steam": a game never gets that one.
+## What `e` presses or lets go counts as in a game: "view", "menu", "right" for
+## the Uchii button, "steam" for one a game never gets. For that ButtonMap is
+## `learning`.
 static func held_by(e: InputEvent) -> String:
 	if e is InputEventJoypadButton:
 		return {JOY_BUTTON_BACK: "view", JOY_BUTTON_START: "menu"}.get(e.button_index, "")
@@ -81,19 +79,6 @@ static func held_by(e: InputEvent) -> String:
 static func all_buttons() -> String:
 	var all := BUTTONS.keys().map(button_name)
 	return ", ".join(all.slice(0, -1)) + " or " + all[-1]
-
-
-## What to call the buttons to hold. `beside`: the names of the two extra ones,
-## as in ExtraButtons.names, or none. `swapped`: they trade places with View
-## and Menu, so the name is that of the button the player has to press.
-static func names(beside: Array, swapped: bool) -> Dictionary:
-	var view := ButtonIcons.word("view")
-	var menu := ButtonIcons.word("menu")
-	if beside.is_empty():
-		return {"view": view, "menu": menu, "right": "Quick settings button"}
-	if swapped:
-		return {"view": beside[0], "menu": beside[1], "right": menu}
-	return {"view": view, "menu": menu, "right": beside[1]}
 
 
 static func button_name(button: String) -> String:

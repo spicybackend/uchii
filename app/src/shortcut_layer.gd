@@ -1,33 +1,29 @@
 class_name ShortcutLayer
 extends Layer
-## Sets the two buttons of a shortcut by pressing them: hold one, press the
-## other. Or only the one to hold, which all shortcuts share. While it is open every button belongs to it, so it reads the
-## controller itself and not what Pad makes of it.
+## Sets the button of a shortcut by pressing it while the one that is held for
+## all of them is down. While it is open every button belongs to it, so it reads
+## the controller itself and not what Pad makes of it.
 
-## `button` is "" when only the one to hold was asked for.
-signal chose(with: String, button: String)
+signal chose(button: String)
 
 ## How long the new pair stays to be seen.
 const SEEN := 0.9
 
-## See SpeedUp.names.
+## See ExtraButtons.names.
 var _called: Dictionary
-## The button that opens our quick settings in games can be one of them.
-var _right: bool
 ## All shortcuts as they are, see Shortcuts.chosen, and the one to set.
 var _now: Dictionary
 var _what: String
-var _with := ""
+var _is_held := false
 var _done := false
 var _first: PanelContainer
 var _second: PanelContainer
 var _words: Label
 
 
-func _init(called: Dictionary, right: bool, now: Dictionary, what: String) -> void:
+func _init(called: Dictionary, now: Dictionary, what: String) -> void:
 	super()
 	_called = called
-	_right = right
 	_now = now
 	_what = what
 	_dim(0.6)
@@ -43,7 +39,7 @@ func _init(called: Dictionary, right: bool, now: Dictionary, what: String) -> vo
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 22)
 	card.add_child(list)
-	var title := Look.label("Press the buttons you want" if what != "" else "Press the button to hold", 28, 900)
+	var title := Look.label("Press the buttons you want", 28, 900)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	list.add_child(title)
 	var both := HBoxContainer.new()
@@ -51,15 +47,15 @@ func _init(called: Dictionary, right: bool, now: Dictionary, what: String) -> vo
 	both.add_theme_constant_override("separation", 16)
 	list.add_child(both)
 	_first = _place(both, 250)
-	if what != "":
-		both.add_child(Look.label("+", 30, 900, Look.c.muted))
-		_second = _place(both, 120)
+	_fill(_first, _held(), false)
+	both.add_child(Look.label("+", 30, 900, Look.c.muted))
+	_second = _place(both, 120)
 	_words = Look.label("", 18, 700, Look.c.muted)
 	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_words.custom_minimum_size = Vector2(560, 54)
 	list.add_child(_words)
-	_say("It is %s now.\n%s %s." % [Shortcuts.words(what, now, _called) if what != "" else _name(now.with), "Hold" if what != "" else "Press", _choices()])
+	_say("It is %s now.\nHold %s and press another button." % [Shortcuts.words(what, now, _called), _held()])
 
 
 func hints() -> Array:
@@ -75,15 +71,9 @@ func press(_action: String) -> void:
 	pass
 
 
-## The buttons that can be held, in words.
-func _choices() -> String:
-	var all := SpeedUp.WITH.filter(func(id: String) -> bool: return _right or id != "right").map(_name)
-	return ", ".join(all.slice(0, -1)) + " or " + all[-1]
-
-
-## Short: "Left Legion", not "Left Legion button".
-func _name(id: String) -> String:
-	return Handheld.brief(_called[id])
+## The button to hold.
+func _held() -> String:
+	return _called[_now.with]
 
 
 func _place(to: Container, wide: float) -> PanelContainer:
@@ -115,42 +105,35 @@ func _say(text: String) -> void:
 func _input(e: InputEvent) -> void:
 	var first := SpeedUp.held_by(e)
 	if _done:
-		if first == _with and not e.is_pressed():
-			_with = ""
+		if first == _now.with and not e.is_pressed():
+			_is_held = false
 		return
 	if first != "":
 		_hold(first, e.is_pressed())
 		return
-	var second := SpeedUp.pressed_by(e) if _what != "" else ""
-	if second != "" and _with != "":
+	var second := SpeedUp.pressed_by(e)
+	if second != "" and _is_held:
 		_try(second)
 	elif _is_back(e):
 		closed.emit()
-	elif _with != "" and _is_other(e):
+	elif _is_held and _is_other(e):
 		_say("That one cannot be used here.\nPress %s." % SpeedUp.all_buttons())
 	elif second != "" and not e is InputEventKey:
-		_say("First hold %s.\nThen press %s." % [_choices(), SpeedUp.button_name(second)])
+		_say("First hold %s.\nThen press %s." % [_held(), SpeedUp.button_name(second)])
 
 
 func _hold(first: String, down: bool) -> void:
-	if not down:
-		if first == _with:
-			_with = ""
-			_fill(_first, "", false)
-			_say("Keep the first one down while you press the second.")
+	if first != _now.with:
+		if down:
+			_say("That is not the button to hold.\nHold %s and press another button." % _held())
 		return
-	if first == "steam":
-		_say("That one opens Steam's menu in games.\nHold %s." % _choices())
-	elif first == "right" and not _right:
-		_say("That one opens Steam's quick access in games.\nHold %s." % _choices())
-	else:
-		_with = first
-		_fill(_first, _name(first), true)
-		if _what == "":
-			_choose("")
-			return
+	_is_held = down
+	_fill(_first, _held(), down)
+	if down:
 		_say("Now press %s." % SpeedUp.all_buttons())
 		ticked.emit()
+	else:
+		_say("Keep %s down while you press the other one." % _held())
 
 
 ## One button cannot do two things.
@@ -159,19 +142,14 @@ func _try(second: String) -> void:
 	if other not in ["", _what]:
 		_say("%s is %s already.\nPress another one." % [SpeedUp.button_name(second), Shortcuts.FOR[other]])
 		return
-	_choose(second)
-
-
-func _choose(second: String) -> void:
 	_done = true
-	if second != "":
-		_fill(_second, SpeedUp.button_name(second), true)
-	_say("Done. It works the next time you start a game." + ("\nAll shortcuts use %s now." % _name(_with) if _with != _now.with else ""))
-	chose.emit(_with, second)
+	_fill(_second, SpeedUp.button_name(second), true)
+	_say("Done. It works the next time you start a game.")
+	chose.emit(second)
 	ticked.emit()
 	await get_tree().create_timer(SEEN).timeout
 	# Not under a finger: the button would do something in the menu below.
-	while _with != "" and is_inside_tree():
+	while _is_held and is_inside_tree():
 		await get_tree().process_frame
 	closed.emit()
 

@@ -1,7 +1,7 @@
 extends RefCounted
 ## The controls: the page with the buttons of the handheld, and starting again.
 
-const CHOICES := ["controls/own_menus", "controls/own_in_games", "controls/swap_legion"]
+const CHOICES := UchiiButton.KEYS
 
 var t: SceneTree
 
@@ -29,7 +29,8 @@ func over() -> void:
 	ControlsReset.run(ControlsReset.ALL)
 	ExtraButtons.device = {}
 	ExtraButtons.failed = false
-	ExtraButtons.sits_swapped = false
+	ExtraButtons.sits = UchiiButton.OFF
+	UchiiButton.backs = []
 	ExtraButtons.looks_like = ExtraButtons.UNKNOWN
 	ButtonIcons._maker = ""
 	ButtonIcons._seen = ""
@@ -54,18 +55,18 @@ func resetting() -> void:
 	all.sort()
 	covered.sort()
 	t.eq(covered, all, "every choice about the controls goes back")
-	var other := {"controls/icons": "nintendo", "controls/icons_colour": true, "controls/swap_confirm": true, "controls/own_menus": false, "controls/own_in_games": false, "controls/swap_legion": true, "controls/fast_how": "toggle", "controls/fast_with": "menu", "controls/fast_button": "a", "controls/save_button": "b", "controls/load_button": "off", "controls/fast_speed": 2.0, "wii/controller": "classic"}
+	var other := {"controls/icons": "nintendo", "controls/icons_colour": true, "controls/swap_confirm": true, "controls/uchii_button": "menu", "controls/uchii_button_others": "guide", "controls/uchii_button_pads": {"2dc8:6012": {"name": "8BitDo", "use": "off"}}, "controls/fast_how": "toggle", "controls/fast_button": "a", "controls/save_button": "b", "controls/load_button": "off", "controls/fast_speed": 2.0, "wii/controller": "classic"}
 	for key: String in other:
 		Prefs.write(key, other[key])
 	Prefs.write("sound/on", false)
 	t.eq(ControlsReset.is_needed(ControlsReset.BUTTONS), true, "something differs")
 	ControlsReset.run(ControlsReset.BUTTONS)
-	t.eq([ControlsReset.is_needed(ControlsReset.BUTTONS), Prefs.read("controls/swap_confirm"), Prefs.read("controls/fast_with")], [false, true, "menu"], "only the three of these buttons")
+	t.eq([ControlsReset.is_needed(ControlsReset.BUTTONS), Prefs.read("controls/swap_confirm"), Prefs.read("controls/fast_button")], [false, true, "a"], "only the Uchii button, on every controller")
 	ControlsReset.run(ControlsReset.ALL)
 	t.eq([ControlsReset.is_needed(ControlsReset.ALL), Prefs.read("sound/on")], [false, false], "all of the controls, and nothing else")
 	Prefs.remove("sound/on")
-	t.eq(ControlsReset.words(Handheld.ALL["Lenovo Legion Go"], true), "These go back to how they were at first: the buttons on your Legion Go, the button that confirms, the button icons and their colours, the shortcuts in emulated games, what opens the quick settings over a game, and the controllers for Wii games.", "said before")
-	t.eq(ControlsReset.words({}, false), "These go back to how they were at first: the button that confirms, the button icons and their colours, what opens the quick settings over a game, and the controllers for Wii games.", "only what is there")
+	t.eq(ControlsReset.words(true), "These go back to how they were at first: the Uchii button, on every controller, the button that confirms, the button icons and their colours, the shortcuts in emulated games, and the controllers for Wii games.", "said before")
+	t.eq(ControlsReset.words(false).contains("shortcuts"), false, "only what is there")
 
 
 # ---- the handhelds
@@ -133,6 +134,9 @@ func lines() -> void:
 			for side in 2:
 				for i in s.cards[side].size():
 					page_[s.cards[side][i]] = Rect2(Vector2(ButtonsPage.EDGE if side == 0 else wide - ButtonsPage.EDGE - ButtonsPage.CARD.x, ButtonsPage.TOP + i * (ButtonsPage.CARD.y + 10)) - Vector2(left, ButtonsPage.DRAWING), ButtonsPage.CARD)
+			# And the one of a back button, in its place at the right.
+			page_["back"] = Rect2(Vector2(wide - ButtonsPage.EDGE - ButtonsPage.CARD.x - left, ButtonsPage.TOP + ButtonsPage.BACK_ROW * ButtonsPage.STEP - ButtonsPage.DRAWING), ButtonsPage.CARD)
+			t.eq([s.cards[1].size() <= ButtonsPage.BACK_ROW, ButtonsPage.TOP + 3 * ButtonsPage.STEP - 10 <= ButtonsPage.LOWER], [true, true], "room for a back button: " + name_)
 			var drawn := {}
 			for id: String in s.ways:
 				var points := HandheldPicture.line(s.ways[id], page_[id])
@@ -167,29 +171,41 @@ func cross(a: PackedVector2Array, b: PackedVector2Array) -> bool:
 
 func sentences() -> void:
 	for one: Array in [
-		[["menu", "steam"], "Left Legion opens Uchii's menu. In games it opens Steam's menu."],
-		[["quick", "quick"], "Left Legion opens Uchii's quick settings, in games too."],
-		[["quick", "view"], "Left Legion opens Uchii's quick settings. In games it is the game's View."],
-		[["menu", "start"], "Left Legion opens Uchii's menu. In games it is the game's Menu."],
+		[["menu", "steam"], "L opens Uchii's menu. In games it opens Steam's menu."],
+		[["quick", "quick"], "L opens quick settings, in games too."],
+		[["quick", "view"], "L opens quick settings. In games it is the game's View."],
+		[["menu", "start"], "L opens Uchii's menu. In games it is the game's Menu."],
 	]:
-		t.eq(ExtraButtons.sentence("Left Legion", one[0]), one[1], "said of a press")
+		t.eq(ExtraButtons.sentence("L", one[0]), one[1], "said of a press")
 	t.eq(ExtraButtons.WORDS.values().has("Menu"), false, "never only Menu")
-	t.eq(ButtonsPage.layout_words("swapped", "the Legion buttons", true), ["In games, View and Menu open Steam and Uchii.", "The Legion buttons are the game's View and Menu."], "swapped")
-	t.eq(ButtonsPage.layout_words("built", "the Legion buttons", false), ["In games, the Legion buttons open Steam's menus.", "View and Menu are the game's."], "as built, on the desktop")
-	for one: Array in [["set", "As built"], ["setting", "Setting them"], ["failed", "Could not be set"]]:
-		t.eq(ButtonsPage.value(one[0]), one[1], "in the row when it is " + one[0])
+	var go: Dictionary = Handheld.ALL["Lenovo Legion Go"]
+	var l := ButtonWords.inside(Handheld.in_words(go, "left"))
+	var r := ButtonWords.inside(Handheld.in_words(go, "right"))
+	t.eq(ButtonWords.explain("menu", go), ["Menu opens quick settings, so %s is the game's Menu now." % r, "View and %s trade places too." % l], "what Menu does")
+	t.eq(ButtonWords.explain("view", go), ["View opens quick settings, so %s is the game's View now." % l, "Menu and %s trade places too." % r], "what View does")
+	t.eq(ButtonWords.explain("LeftPaddle1", go)[0], "%s opens quick settings. Nothing had to trade places." % ExtraButtons.back_name("LeftPaddle1", go), "what a back button does")
+	t.eq(ButtonWords.explain("menu", Handheld.ALL["ASUS ROG Xbox Ally"])[0], "Menu opens quick settings, so the Library button is the game's Menu now.", "with a name that is none")
+	t.eq(ButtonWords.explain(UchiiButton.OFF, go)[0], "No button opens quick settings in a game.", "what none does")
+	var b := ButtonMap.new()
+	t.eq(ButtonWords.value(b), "Hold View + Menu", "in the row, without a handheld")
+	b._devices.append("x")
+	b._names = {"x": "Lenovo Legion Go"}
+	for one: Array in [["set", Handheld.short(go, "right")], ["setting", "Setting it"], ["failed", "Could not be set"]]:
+		b.how = one[0]
+		t.eq(ButtonWords.value(b), one[1], "in the row when it is " + one[0])
+	b.free()
 
 
 ## The event each button sends while the page is open, by the map itself.
 func what_was_pressed() -> void:
-	const PLACES := {"view": "Select", "menu": "Start", "left": "Guide", "right": "QuickAccess"}
 	var was := FileAccess.get_file_as_string("res://tests/legion_go_map.yaml")
-	for swap: bool in [false, true]:
-		var front := ButtonMap.remapped(was, "front", swap)
-		for id: String in PLACES:
-			var e: InputEvent = {"KeyF13": key(KEY_F13), "KeyF14": key(KEY_F14), "Select": pad(JOY_BUTTON_BACK), "Start": pad(JOY_BUTTON_START), "itself": pad(JOY_BUTTON_BACK if id == "view" else JOY_BUTTON_START)}[t.sent(front, PLACES[id])]
-			t.eq(ExtraButtons.pressed_by(e, swap), id, "%s lights up, swapped: %s" % [id, swap])
-	t.eq([ExtraButtons.pressed_by(pad(JOY_BUTTON_A), true), ExtraButtons.pressed_by(key(KEY_TAB), false)], ["", ""], "no other button does")
+	UchiiButton.backs = ["LeftPaddle1", "RightPaddle2"]
+	var find := ButtonMap.remapped(was, "find", "menu")
+	var events := {"KeyF13": key(KEY_F13), "KeyF14": key(KEY_F14), "KeyF17": key(KEY_F17), "KeyF18": key(KEY_F18), "Select": pad(JOY_BUTTON_BACK), "Start": pad(JOY_BUTTON_START)}
+	for id: String in UchiiButton.FOUR + UchiiButton.backs:
+		t.eq(ExtraButtons.pressed_by(events[t.sent(find, UchiiButton.CAPABILITY.get(id, id))]), id, id + " is known")
+	t.eq([ExtraButtons.pressed_by(pad(JOY_BUTTON_A)), ExtraButtons.pressed_by(key(KEY_TAB)), ExtraButtons.pressed_by(key(KEY_F19))], ["", "", ""], "no other button is")
+	UchiiButton.backs = []
 
 
 func pad(index: JoyButton, down := true) -> InputEventJoypadButton:
@@ -214,19 +230,19 @@ func key(code: Key, down := true) -> InputEventKey:
 func setting_them() -> void:
 	var b := ButtonMap.new()
 	var said := []
-	b.changed.connect(func() -> void: said.append([b.how, b.sits_swapped]))
+	b.changed.connect(func() -> void: said.append([b.how, b.sits]))
 	b._devices.append("x")
 	b._names = {"x": "Lenovo Legion Go"}
 	b.apply()
 	t.eq([b.how, said], ["setting", []], "nothing is claimed before InputPlumber answered")
-	b._note({"ok": true, "swapped": true})
-	b._note({"ok": true, "swapped": true})
-	b._note({"ok": false, "swapped": true})
-	t.eq(said, [["set", true], ["failed", true]], "each change is told once")
-	t.eq([ButtonMap.is_swapped("name: Uchii menus swapped\n"), ButtonMap.is_swapped("name: Uchii menus\n"), ButtonMap.is_swapped("name: Mine swapped\n")], [true, false, false], "how a map sits is in its name")
+	b._note({"ok": true, "sits": "menu"})
+	b._note({"ok": true, "sits": "find"})
+	b._note({"ok": false, "sits": "menu"})
+	b._note({"ok": false, "sits": "menu"})
+	t.eq(said, [["set", "menu"], ["failed", "menu"]], "each change is told once")
 	t.eq(b.device().name, "Legion Go", "the handheld by its name")
 	b._over = true
-	t.eq([b._work("front"), b._look], [{"ok": true, "swapped": false}, true], "a worker that comes after the end does nothing")
+	t.eq([b._work("front"), b._look], [{"ok": true, "sits": "off"}, true], "a worker that comes after the end does nothing")
 	b.free()
 	var none := ButtonMap.new()
 	none._look = false
@@ -236,8 +252,8 @@ func setting_them() -> void:
 	t.eq(none.how, "", "without the buttons there is nothing to set")
 	none.free()
 	ExtraButtons.device = Handheld.ALL["Lenovo Legion Go"]
-	Prefs.write("controls/swap_legion", true)
-	t.eq(Pad.word("menu"), "View", "swapped")
+	Prefs.write(UchiiButton.HANDHELD, "menu")
+	t.eq(Pad.word("menu"), "View", "with Menu chosen")
 	ExtraButtons.failed = true
 	t.eq(Pad.word("menu"), "Menu", "refused: the hints name what still works")
 	ExtraButtons.failed = false
@@ -264,9 +280,9 @@ func no_note() -> void:
 	var note := ProjectSettings.globalize_path(m._saved("x"))
 	# Something in the way, as if the drive were full.
 	DirAccess.make_dir_absolute(note)
-	t.eq([m._work("front"), m.loaded == was], [{"ok": false, "swapped": false}, true], "without a note of it the player's map stays")
+	t.eq([m._work("front"), m.loaded == was], [{"ok": false, "sits": "off"}, true], "without a note of it the player's map stays")
 	DirAccess.remove_absolute(note)
-	t.eq([m._work("front"), ButtonMap.is_ours(m.loaded), FileAccess.get_file_as_string(note) == was], [{"ok": true, "swapped": false}, true, true], "with one ours is loaded")
+	t.eq([m._work("front"), ButtonMap.is_ours(m.loaded), FileAccess.get_file_as_string(note) == was], [{"ok": true, "sits": "right"}, true, true], "with one ours is loaded")
 	m._work("game")
 	t.eq(FileAccess.get_file_as_string(note) == was, true, "ours is never noted as the player's")
 	m._over = true
@@ -288,74 +304,118 @@ func page() -> void:
 	b._devices.append("x")
 	b._names = {"x": "Lenovo Legion Go"}
 	b.how = "set"
-	Prefs.write("controls/swap_legion", true)
-	b.sits_swapped = true
-	var p := ButtonsPage.new(b)
+	Prefs.write(UchiiButton.HANDHELD, "menu")
+	UchiiButton.backs = ["LeftPaddle1", "RightPaddle1"]
+	var opened := []
+	var p := ButtonsPage.new(b, func(l: Layer) -> void: opened.append(l), Callable(), func() -> void: opened.append("shortcuts"), func() -> String: return "RT, X, Y")
 	var chosen := [0]
 	var ended := [0]
 	p.chose.connect(func() -> void: chosen[0] += 1)
 	p.closed.connect(func() -> void: ended[0] += 1)
 	t.root.add_child(p)
 	await t.process_frame
-	t.eq([b.learning, p._at, p._notice(), p.hints()], [true, "swapped", [], [["back", "Back"]]], "it opens on the one in use")
+	t.eq([b.finding, p._picker._ids()[p._picker._at], p._notice(), p.hints()], [true, "menu", [], [["back", "Back"]]], "it opens on the one in use")
 	t.eq(p.keeps("menu") and p.keeps("quick") and not p.keeps("back"), true, "the four open nothing meanwhile")
-	p.move(Vector2i.UP)
-	t.eq([p._shown(), p._notice(), p.hints()[1], Prefs.read("controls/swap_legion")], ["built", ["Preview: as built", "Swapped is still in use"], ["accept", "Use this"], true], "the other one is only shown")
-	t.eq(p._does().right, ["quick", "quick"], "on the cards too")
-	p.move(Vector2i.RIGHT)
-	t.eq([p._at, p._shown()], ["menus", "swapped"], "away from it the cards are true again")
+	t.eq(p.is_at_top(), true, "up from here is the status pill")
 	p.move(Vector2i.LEFT)
-	p._input(key(KEY_F13))
-	t.eq([p._lit, p._tip().begins_with("Menu opens Uchii's menu.")], ["menu", true], "a press is told as the cards show it")
-	p.press("back")
-	t.eq([ended[0], chosen[0], Prefs.read("controls/swap_legion")], [1, 0, true], "leaving changes nothing")
-	p.move(Vector2i.DOWN)
-	for one: Array in [["view", key(KEY_F14)], ["menu", key(KEY_F13)], ["left", pad(JOY_BUTTON_BACK)], ["right", pad(JOY_BUTTON_START)]]:
+	t.eq([p.hints()[1], UchiiButton.on_handheld(), p._does().menu], [["accept", "Use this"], "menu", ["quick", "quick"]], "being on another one changes nothing")
+	p.press("accept")
+	t.eq([UchiiButton.on_handheld(), chosen[0], p._tip()[1]], ["right", 1, "View and Menu stay the game's."], "confirming does, and the page says what it means")
+	p.press("accept")
+	t.eq(chosen[0], 1, "what is in use already is not chosen again")
+	for one: Array in [["left", key(KEY_F14)], ["right", key(KEY_F13)], ["view", pad(JOY_BUTTON_BACK)], ["menu", pad(JOY_BUTTON_START)], ["RightPaddle1", key(KEY_F18)]]:
 		p._input(one[1])
-		t.eq([p._lit, p._tip().contains("is for shortcuts")], [one[0], one[0] == "menu"], "lights up: " + one[0])
+		t.eq(p._lit, one[0], "lights up: " + one[0])
+	t.eq(p._tip()[0].ends_with("does nothing for Uchii."), true, "a back button that was not chosen")
+	p._input(key(KEY_F14))
+	t.eq(p._tip(), [Handheld.short(p._device, "left") + " opens Uchii's menu.", "In games it opens Steam's menu."], "a press is told as the cards show it")
 	t.root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	await t.process_frame
 	t.eq(p._lit, "", "nothing stays down when another window comes")
 	ExtraButtons.looks_like = "playstation"
 	p._input(pad(JOY_BUTTON_START))
-	t.eq(p._lit, "right", "a controller without a name counts as the handheld's")
+	t.eq(p._lit, "menu", "a controller without a name counts as the handheld's")
 	ExtraButtons.looks_like = ExtraButtons.UNKNOWN
-	p._tapped("built")
-	t.eq([p._at, chosen[0]], ["built", 0], "a tap looks first")
-	p._tapped("built")
-	t.eq([chosen[0], Prefs.read("controls/swap_legion"), p._is_preview()], [1, false, false], "the second one uses it")
+	p._light("")
+	# Any other button.
+	p.move(Vector2i.RIGHT)
+	p.move(Vector2i.RIGHT)
+	t.eq(p.hints()[1], ["accept", "Press a button"], "the one that listens")
 	p.press("accept")
-	t.eq(chosen[0], 1, "what is in use already is not chosen again")
-	p._tapped("menus")
-	p._tapped("games")
-	t.eq([Prefs.read("controls/own_menus"), Prefs.read("controls/own_in_games"), chosen[0]], [false, false, 3], "a row changes at once")
-	t.eq([p._does().left, p._does().right], [["steam", "steam"], ["steam_quick", "steam_quick"]], "and the cards follow")
-	p._tapped("reset")
-	t.eq([ControlsReset.is_needed(CHOICES), chosen[0]], [false, 4], "all three go back")
-	p._tapped("reset")
-	t.eq(chosen[0], 4, "once is enough")
-	b._note({"ok": false, "swapped": false})
-	t.eq([p._notice()[0], p.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == "In use")], [ButtonsPage.FAILED, false], "a refusal is said, and nothing is in use")
+	t.eq(opened[-1] is ButtonFinder, true, "asks for a press")
+	opened[-1].found.emit(ButtonAnswer.on_handheld("LeftPaddle1", p._device))
+	t.eq([UchiiButton.on_handheld(), chosen[0], p._picker._used()], ["LeftPaddle1", 2, ButtonPicker.ANOTHER], "what was found is used")
+	opened[-1].found.emit(ButtonAnswer.on_pad({"id": "2dc8:6012", "name": "8BitDo Ultimate 2", "own": false, "copy": false, "keys": ""}, [306]))
+	t.eq([UchiiButton.on_handheld(), UchiiButton.of_pad("2dc8:6012")], ["LeftPaddle1", "key:306"], "on another controller it is for that one")
+	p._look_for_pads()
+	t.eq(p._rows().map(func(row: Array) -> Array: return [row[2], row[4]]), [["8BitDo Ultimate 2", "Extra button 1"], ["Any other", "Hold View + Menu"], ["Shortcuts", "RT, X, Y"]], "and has a row")
+	p.move(Vector2i.RIGHT)
+	t.eq([p._row, p._picker.active], [0, false], "to the right are the others")
+	p.press("accept")
+	var l: PadButtonLayer = opened[-1]
+	t.root.add_child(l)
+	await t.process_frame
+	t.eq(l._picker._ids().size(), 5, "a controller can also do as all others")
+	l._picker._at = 4
+	l.press("accept")
+	t.eq([UchiiButton.has_own("2dc8:6012"), chosen[0]], [false, 4], "and then has no choice of its own")
+	l._picker._at = 1
+	l.press("accept")
+	t.eq([UchiiButton.of_pad("2dc8:6012"), UchiiButton.others()], ["guide", "both"], "only this one")
+	l.free()
+	p.move(Vector2i.DOWN)
+	p.move(Vector2i.DOWN)
+	p.press("accept")
+	t.eq(opened[-1], "shortcuts", "the shortcuts are one press away")
+	p.move(Vector2i.LEFT)
+	t.eq([p._row, p._picker.active], [-1, true], "and back")
+	p._picker._tapped(5)
+	t.eq([p._picker._at, UchiiButton.on_handheld()], [5, "LeftPaddle1"], "a tap looks first")
+	p._picker._tapped(5)
+	t.eq(UchiiButton.on_handheld(), UchiiButton.OFF, "the second one uses it")
+	p.press("back")
+	t.eq(ended[0], 1, "back closes it")
+	b._note({"ok": false, "sits": "menu"})
+	t.eq(p._notice()[0], ButtonsPage.FAILED, "a refusal is said")
+	b._note({"ok": true, "sits": "right"})
 	OS.unset_environment("GAMESCOPE_WAYLAND_DISPLAY")
-	t.eq([p._rows(), p._does().right], [["menus", "reset"], ["quick", "steam_quick"]], "on the desktop games have Steam's")
+	Prefs.write(UchiiButton.HANDHELD, "right")
+	t.eq(p._does().right, ["quick", "steam_quick"], "on the desktop games have Steam's")
 	OS.set_environment("GAMESCOPE_WAYLAND_DISPLAY", "x")
 	for name_: String in shapes():
 		for wide: int in [1280, 1422]:
 			p._device = Handheld.of([name_], "")
+			b._names = {"x": name_}
 			t.root.size = Vector2i(wide, 800)
-			for n in 8:
-				for i in 3:
-					Prefs.write(CHOICES[i], bool(n >> i & 1))
-				for id: String in ["left", "right", "view", "menu"]:
-					p._light(id)
+			for choice: String in UchiiButton.FOUR + ["LeftPaddle1", UchiiButton.OFF, PanelHold.BOTH]:
+				Prefs.write(UchiiButton.HANDHELD, choice)
+				for lit: String in ["", "left", "right", "view", "menu", "RightPaddle1"]:
+					p._light(lit)
 					await t.process_frame
-					t.eq(outside(p), [], "%s at %d, %s: every word fits" % [name_, wide, id])
+					t.eq(outside(p), [], "%s at %d, %s, %s pressed: every word fits" % [name_, wide, choice, lit])
+	t.root.remove_child(p)
+	t.eq(b.finding, false, "the buttons are Steam's and the game's again however it closes")
+	p.free()
+	b._devices.clear()
+	# A PC: only the controllers.
+	p = ButtonsPage.new(b, func(layer: Layer) -> void: opened.append(layer))
+	t.root.add_child(p)
+	for wide: int in [1280, 1422]:
+		t.root.size = Vector2i(wide, 800)
+		for use: String in [PanelHold.BOTH, PanelHold.GUIDE, UchiiButton.OFF]:
+			Prefs.write(UchiiButton.OTHERS, use)
+			p.refresh()
+			await t.process_frame
+			t.eq(outside(p), [], "a PC at %d, %s: every word fits" % [wide, use])
+	t.eq([p._picker._ids()[0], p._rows()[0][4]], [PanelHold.BOTH, "Hold Xbox button"], "every controller, and the one with a choice of its own")
+	p.free()
 	ControlsReset.run(CHOICES)
+	UchiiButton.backs = []
 	OS.unset_environment("GAMESCOPE_WAYLAND_DISPLAY")
 	OS.unset_environment("SteamGamepadUI")
-	t.root.remove_child(p)
-	t.eq(b.learning, false, "the buttons are Steam's and the game's again however it closes")
-	p.free()
+	for one: Variant in opened:
+		if is_instance_valid(one) and one is Layer:
+			one.free()
 	b.free()
 	t.root.size = Vector2i(1280, 800)
 
@@ -364,7 +424,7 @@ func page() -> void:
 func outside(p: Control) -> Array:
 	var out := []
 	for one: Node in p.get_children():
-		if not one is Control:
+		if not one is Control or not one.visible:
 			continue
 		if one.size.x > 0 and (one.get_combined_minimum_size().x > one.size.x + 0.5 or one.get_combined_minimum_size().y > one.size.y + 0.5):
 			out.append([one, one.size])

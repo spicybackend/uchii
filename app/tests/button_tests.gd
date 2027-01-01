@@ -1,7 +1,7 @@
 extends RefCounted
 ## Checks for the names and signs on the buttons. The controllers are made up.
 
-const LEGION := ["Left Legion button", "Right Legion button"]
+const LEGION := Handheld.ALL["Lenovo Legion Go"]
 
 var t: SceneTree
 
@@ -68,8 +68,8 @@ func words() -> void:
 		use(one[0])
 		var first := {"how": "hold", "with": "view", "button": "rt"}
 		var right := {"how": "hold", "with": "right", "button": "x"}
-		t.eq([Pad.word("accept"), Pad.word("options"), _words(first, SpeedUp.names([], false)), _words(right, SpeedUp.names(LEGION, true))], one.slice(1), "in words on " + one[0])
-		t.eq([_words(first, SpeedUp.names(LEGION, true)), SpeedUp.names(LEGION, false).right], ["Left Legion + " + ButtonIcons.word("rt"), "Right Legion button"], "the buttons beside the screen keep their names")
+		t.eq([Pad.word("accept"), Pad.word("options"), _words(first, ExtraButtons.in_games(UchiiButton.OFF, {})), _words(right, ExtraButtons.in_games("menu", LEGION))], one.slice(1), "in words on " + one[0])
+		t.eq([_words(first, ExtraButtons.in_games("menu", LEGION)), ExtraButtons.in_games("right", LEGION).right], [Handheld.short(LEGION, "left") + " + " + ButtonIcons.word("rt"), Handheld.short(LEGION, "right")], "the buttons beside the screen keep their names")
 		t.eq([SpeedUp.retroarch(right, right.with).input_hold_fast_forward_btn, SpeedUp.pcsx2(first).HoldTurbo], ["2", "SDL-0/Back & SDL-0/+RightTrigger"], "the emulators keep their numbers")
 	use("nintendo", true)
 	t.eq([Pad.word("accept"), Pad.word("back")], ["A", "B"], "on Nintendo's the right button is A")

@@ -1,15 +1,13 @@
 class_name ExtraButtons
-## What the two extra buttons of a handheld, and View and Menu, are for. The
-## player can swap them, see ButtonMap; then the names on screen have to be
-## those of the buttons that really do it. That is so only for the handheld's
-## own controls: another controller keeps its buttons.
+## What the buttons of this handheld are for, in words. The names on screen have
+## to be those of the buttons that really do it, see UchiiButton and ButtonMap.
+## That is so only for the handheld's own controls: another controller keeps its
+## buttons.
 
 const UNKNOWN := "?"
-## The buttons that trade places.
-const PARTNER := {"view": "left", "menu": "right", "left": "view", "right": "menu"}
 ## What a button can do, in words. Never only "Menu": that is a button too.
 const WORDS := {
-	"menu": "Uchii's menu", "quick": "Uchii's quick settings", "steam": "Steam's menu", "steam_quick": "Steam's quick access",
+	"menu": "Uchii's menu", "quick": "Quick settings", "steam": "Steam's menu", "steam_quick": "Steam's quick access",
 	"view": "The game's View", "start": "The game's Menu", "own": "The game's or Steam's",
 }
 
@@ -18,66 +16,84 @@ static var device := {}
 ## The maker the handheld's controls seem to be from, see ButtonMap.pretends.
 static var looks_like := UNKNOWN
 ## InputPlumber did not take the last change. Then what counts is how the
-## buttons still are, not what the player chose.
+## buttons still are, see ButtonMap.sits, not what the player chose.
 static var failed := false
-static var sits_swapped := false
+static var sits := UchiiButton.OFF
 
 
-static func is_swapped() -> bool:
-	return not device.is_empty() and ButtonIcons.is_own() and (sits_swapped if failed else Prefs.read("controls/swap_legion"))
-
-
-## The two by name, for SpeedUp.names.
-static func names() -> Array:
-	return device.called.buttons.values() if not device.is_empty() else []
+## The choice that counts for the controller in use: "off" for any that is not
+## the handheld's own.
+static func choice() -> String:
+	if device.is_empty() or not ButtonIcons.is_own():
+		return UchiiButton.OFF
+	return UchiiButton.valid(sits) if failed else UchiiButton.on_handheld()
 
 
 ## The button to press for "menu" or "quick" in Uchii, in words.
 static func word(action: String) -> String:
-	if not is_swapped():
-		return ButtonIcons.word(Pad.PLACES[action])
-	if Prefs.read("controls/own_menus"):
-		return ButtonIcons.word({"menu": "view", "quick": "menu"}[action])
-	# View and Menu are Steam's now.
-	return device.called.buttons[{"menu": "right", "quick": "left"}[action]]
+	var id := _button_for(action)
+	return ButtonIcons.word(id) if id in ["view", "menu"] else name_of(id, device)
 
 
 ## The same for Look.glyph.
 static func mark(action: String) -> String:
-	if not is_swapped():
-		return ButtonIcons.mark(Pad.PLACES[action])
-	if Prefs.read("controls/own_menus"):
-		return ButtonIcons.mark({"menu": "view", "quick": "menu"}[action])
-	return Handheld.brief(word(action))
+	var id := _button_for(action)
+	return ButtonIcons.mark(id) if id in ["view", "menu"] else name_of(id, device)
 
 
-## What each of the four does, `[in Uchii, in games]`, as in WORDS. `ours`: the
-## two extra ones open Uchii's menus while it shows. `over`: Uchii's quick
-## settings open over games. Only about games that Uchii started.
-static func does(ours: bool, over: bool, swapped: bool) -> Dictionary:
-	var built := {
-		"view": ["quick", "view"], "menu": ["menu", "start"],
-		"left": ["menu" if ours else "steam", "steam"],
-		"right": ["quick" if ours else "steam_quick", "quick" if over else "steam_quick"],
+static func _button_for(action: String) -> String:
+	var now := choice()
+	if action == "quick":
+		return now if UchiiButton.is_mapped(now) else "view"
+	return "view" if now == "menu" else "menu"
+
+
+## The short name of a button on `of`: one of the four, or a back button.
+static func name_of(id: String, of: Dictionary) -> String:
+	return back_name(id, of) if UchiiButton.is_back(id) else ButtonIcons.word(id) if id in ["view", "menu"] else Handheld.short(of, id)
+
+
+## Handheld knows what makers print there.
+static func back_name(_capability: String, _of: Dictionary) -> String:
+	return "Back button"
+
+
+## The game's View and Menu, by the name of the button that is each of them now,
+## and "right", the Uchii button.
+static func in_games(now: String, of: Dictionary) -> Dictionary:
+	var is_traded := UchiiButton.is_traded(now)
+	return {
+		"view": name_of("left" if is_traded else "view", of), "menu": name_of("right" if is_traded else "menu", of),
+		"right": name_of(now, of) if UchiiButton.is_mapped(now) else "Uchii button",
 	}
-	var out := {}
-	for id: String in built:
-		out[id] = built[PARTNER[id] if swapped else id]
-	return out
+
+
+## The same for the controller in use.
+static func names() -> Dictionary:
+	return in_games(choice(), device)
 
 
 ## One of the four in a sentence, for when it is pressed.
 static func sentence(name_: String, what: Array) -> String:
-	var here: String = WORDS[what[0]]
+	var here := _inside(what[0])
 	if what[0] == what[1]:
 		return "%s opens %s, in games too." % [name_, here]
-	if what[1] in ["view", "start"]:
+	if what[1] in ["view", "start", "own"]:
 		return "%s opens %s. In games it is %s." % [name_, here, WORDS[what[1]].replace("The", "the")]
-	return "%s opens %s. In games it opens %s." % [name_, here, WORDS[what[1]]]
+	return "%s opens %s. In games it opens %s." % [name_, here, _inside(what[1])]
 
 
-## The one of the four that sent `e`, or "". `swapped`: how the buttons are now.
-## While they are being looked at, ButtonMap gives each a sign of its own.
-static func pressed_by(e: InputEvent, swapped: bool) -> String:
-	var id: String = {"steam": "left"}.get(SpeedUp.held_by(e), SpeedUp.held_by(e))
-	return PARTNER[id] if swapped and id != "" else id
+static func _inside(what: String) -> String:
+	return "quick settings" if what == "quick" else WORDS[what]
+
+
+## The button of the handheld that sent `e`, or "". Only while ButtonMap.finding.
+static func pressed_by(e: InputEvent) -> String:
+	if e is InputEventJoypadButton:
+		return {JOY_BUTTON_BACK: "view", JOY_BUTTON_START: "menu"}.get(e.button_index, "")
+	if e is InputEventKey and not e.echo:
+		var at := ButtonMap.FIND_BACKS.find(e.physical_keycode)
+		if at >= 0 and at < UchiiButton.backs.size():
+			return UchiiButton.backs[at]
+		return {KEY_F14: "left", KEY_F13: "right"}.get(e.physical_keycode, "")
+	return ""

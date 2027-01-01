@@ -84,5 +84,4 @@ func _is_down(pad: int) -> bool:
 	match _player.keys.get("with", ""):
 		"right": return _buttons.down_at() >= 0
 		"view": return Input.is_joy_button_pressed(pad, JOY_BUTTON_BACK)
-		"menu": return Input.is_joy_button_pressed(pad, JOY_BUTTON_START)
 	return false

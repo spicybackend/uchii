@@ -38,20 +38,21 @@ func trigger(axis: JoyAxis, to := 1.0) -> InputEventJoypadMotion:
 	return e
 
 
-## The same button of the handheld in Uchii's map and in the one for a game.
+## What a button counts as in the map for learning is what it is in a game.
 func what_counts() -> void:
 	var map := "name: Default\nmapping:\n"
-	for b: String in ["Select", "Start", "Guide", "QuickAccess"]:
+	var all: Array = UchiiButton.CAPABILITY.values() + ["LeftPaddle1"]
+	for b: String in all:
 		map += "- name: %s\n  source_event:\n    gamepad:\n      button: %s\n  target_events:\n  - gamepad:\n      button: %s\n" % [b, b, b]
 	var events := {"KeyF13": key(KEY_F13), "KeyF14": key(KEY_F14), "button: Select": pad(JOY_BUTTON_BACK), "button: Start": pad(JOY_BUTTON_START)}
-	var in_game := {"button: Select": "view", "button: Start": "menu", "button: Guide": "steam", SpeedUp.KEY: "right"}
-	for swap: bool in [false, true]:
-		var front := ButtonMap.remapped(map, "front", swap)
-		var game := ButtonMap.remapped(map, "combo", swap)
-		for b: String in ["Select", "Start", "Guide", "QuickAccess"]:
-			var here: String = events.keys().filter(func(k: String) -> bool: return target(front, b).contains(k))[0]
+	var in_game := {"button: Select": "view", "button: Start": "menu", "button: Guide": "steam", "button: QuickAccess": "steam", SpeedUp.KEY: "right"}
+	for choice: String in UchiiButton.FOUR + ["LeftPaddle1"]:
+		var learn := ButtonMap.remapped(map, "learn", choice)
+		var game := ButtonMap.remapped(map, "combo", choice)
+		for b: String in all if UchiiButton.is_back(choice) else UchiiButton.CAPABILITY.values():
+			var here: String = events.keys().filter(func(k: String) -> bool: return target(learn, b).contains(k))[0]
 			var there: String = in_game.keys().filter(func(k: String) -> bool: return target(game, b).contains(k))[0]
-			t.eq(SpeedUp.held_by(events[here]), in_game[there], "%s is the same button in a game, swapped: %s" % [b, swap])
+			t.eq(SpeedUp.held_by(events[here]), in_game[there], "%s is the same button in a game, with %s" % [b, choice])
 
 
 func target(map: String, button: String) -> String:
@@ -65,8 +66,8 @@ func target(map: String, button: String) -> String:
 func layer(right := true, what := "fast") -> ShortcutLayer:
 	chosen = []
 	ended = 0
-	var l := ShortcutLayer.new(SpeedUp.names(["Left Legion button", "Right Legion button"], true), right, Shortcuts.chosen(right), what)
-	l.chose.connect(func(with: String, button: String) -> void: chosen = [with, button])
+	var l := ShortcutLayer.new(ExtraButtons.in_games("menu", Handheld.ALL["Lenovo Legion Go"]), Shortcuts.chosen(right), what)
+	l.chose.connect(func(button: String) -> void: chosen = [button])
 	l.closed.connect(func() -> void: ended += 1)
 	t.root.add_child(l)
 	return l
@@ -76,23 +77,24 @@ func pressing() -> void:
 	# Nothing is in the tree before the first frame.
 	await t.process_frame
 	var l := layer()
-	t.eq(l._words.text, "It is Menu + RT now.\nHold Left Legion, Right Legion or Menu.", "what can be held, by its name")
+	t.eq(l._words.text, "It is Menu + RT now.\nHold Menu and press another button.", "what to hold, by its name")
 	l._input(pad(JOY_BUTTON_X))
-	t.eq([chosen, l._words.text.begins_with("First hold")], [[], true], "one button is not enough")
-	l._input(key(KEY_F14))
-	t.eq([l._with, l._words.text.contains("Steam's menu")], ["", true], "not the one that is Steam's in games")
+	t.eq([chosen, l._words.text.begins_with("First hold Menu.")], [[], true], "one button is not enough")
+	for e: InputEvent in [key(KEY_F14), pad(JOY_BUTTON_BACK), pad(JOY_BUTTON_START)]:
+		l._input(e)
+		t.eq([l._is_held, l._words.text.begins_with("That is not the button")], [false, true], "no other one can be held")
 	l._input(key(KEY_F13))
 	l._input(trigger(JOY_AXIS_TRIGGER_LEFT))
-	t.eq([l._with, chosen, l._words.text.begins_with("That one cannot")], ["right", [], true], "nor one the emulators have for something else")
+	t.eq([l._is_held, chosen, l._words.text.begins_with("That one cannot")], [true, [], true], "nor pressed, if the emulators have it for something else")
 	l._input(key(KEY_F13, false))
 	l._input(trigger(JOY_AXIS_TRIGGER_RIGHT))
-	t.eq([l._with, chosen], ["", []], "the first has to stay down")
-	l._input(pad(JOY_BUTTON_BACK))
+	t.eq([l._is_held, chosen], [false, []], "the first has to stay down")
+	l._input(key(KEY_F13))
 	l._input(pad(JOY_BUTTON_B))
-	t.eq([chosen, ended], [["view", "b"], 0], "B together with another is chosen, and does not go back")
+	t.eq([chosen, ended], [["b"], 0], "B together with it is chosen, and does not go back")
 	await t.create_timer(ShortcutLayer.SEEN + 0.2).timeout
 	t.eq(ended, 0, "it waits until the button is let go")
-	l._input(pad(JOY_BUTTON_BACK, false))
+	l._input(key(KEY_F13, false))
 	await t.process_frame
 	await t.process_frame
 	t.eq(ended, 1, "and closes then")
@@ -106,11 +108,15 @@ func pressing() -> void:
 	Prefs.write("controls/swap_confirm", false)
 	l = layer(false)
 	l._input(key(KEY_F13))
-	t.eq([l._with, l._words.text.contains("quick access"), l._choices()], ["", true, "Left Legion or Right Legion"], "without our quick settings in games that button is Steam's")
+	t.eq(l._is_held, false, "where View is held, no other button counts")
+	l._input(pad(JOY_BUTTON_BACK))
+	l._input(pad(JOY_BUTTON_X))
+	t.eq(chosen, ["x"], "and View does")
+	l.queue_free()
+	l = layer()
 	l._input(key(KEY_ESCAPE))
 	t.eq(ended, 1, "the keyboard can go back")
 	l.queue_free()
-	Prefs.write("controls/fast_with", "right")
 	l = layer(true, "save")
 	t.eq(l._words.text.begins_with("It is Menu + X now."), true, "the page of another shortcut says its own")
 	l._input(key(KEY_F13))
@@ -119,21 +125,8 @@ func pressing() -> void:
 	l._input(trigger(JOY_AXIS_TRIGGER_RIGHT))
 	t.eq([chosen, l._words.text.begins_with("RT is for fast forward already.")], [[], true], "not that of fast forward either")
 	l._input(pad(JOY_BUTTON_X))
-	t.eq([chosen, l._words.text.contains("All shortcuts")], [["right", "x"], false], "its own is fine")
+	t.eq(chosen, ["x"], "its own is fine")
 	l.queue_free()
-	l = layer(true, "save")
-	l._input(pad(JOY_BUTTON_BACK))
-	l._input(pad(JOY_BUTTON_A))
-	t.eq([chosen, l._words.text.ends_with("All shortcuts use Left Legion now.")], [["view", "a"], true], "another one to hold counts for all, and it says so")
-	l.queue_free()
-	l = layer(true, "")
-	t.eq(l._words.text, "It is Menu now.\nPress Left Legion, Right Legion or Menu.", "only the one to hold")
-	l._input(pad(JOY_BUTTON_X))
-	t.eq([chosen, ended], [[], 0], "nothing else counts there")
-	l._input(pad(JOY_BUTTON_START))
-	t.eq([chosen, l._done], [["menu", ""], true], "one press is enough")
-	l.queue_free()
-	Prefs.remove("controls/fast_with")
 
 
 func tables() -> void:

@@ -111,7 +111,7 @@ func sticks() -> void:
 func sticks_over_a_game() -> void:
 	var was := FileAccess.get_file_as_string("res://tests/legion_go_map.yaml")
 	for swap: bool in [false, true]:
-		var panel := ButtonMap.remapped(was, "panel", swap)
+		var panel := ButtonMap.remapped(was, "panel", "menu" if swap else "right")
 		var there := ButtonMap.panel_command(swap, false)
 		var desk := ButtonMap.panel_command(swap, true)
 		t.eq([there.has("systemd-run"), there.has(PanelWindow.OVER_GAME), there.has(PanelWindow.PADS)], [true, true, swap], "in Game Mode the panel is told that it goes over the game")
@@ -120,7 +120,7 @@ func sticks_over_a_game() -> void:
 			for one: Array in [["up", "KeyUp"], ["down", "KeyDown"], ["left", "KeyLeft"], ["right", "KeyRight"]]:
 				t.eq(sent_by(panel, stick, one[0]), [one[1]], "%s %s with the panel open" % [stick, one[0]])
 		for mode: String in ["game", "combo", "front", "away"]:
-			var map := ButtonMap.remapped(was, mode, swap)
+			var map := ButtonMap.remapped(was, mode, "menu" if swap else "right")
 			t.eq([map.count("name: RightStick"), map.count("name: LeftStick")], [was.count("name: RightStick"), was.count("name: LeftStick")], "the sticks are the game's own: " + mode)
 
 
@@ -264,7 +264,7 @@ func pages_about_buttons() -> void:
 	m.free()
 	var c := {"with": "view", "fast": {"how": "hold", "with": "view", "button": "rt"}, "save": "x", "load": ""}
 	KeyHints.on = true
-	t.eq(Shortcuts.reminder(c, SpeedUp.names([], false), false), "Hold View: RT fast forward, X save.", "so do the shortcuts in emulated games")
+	t.eq(Shortcuts.reminder(c, ExtraButtons.in_games(UchiiButton.OFF, {}), false), "Hold View: RT fast forward, X save.", "so do the shortcuts in emulated games")
 	var no_games: Array[Game] = []
 	var art := Art.new()
 	var s := SearchLayer.new(no_games, art)

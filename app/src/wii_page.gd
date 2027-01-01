@@ -109,15 +109,11 @@ func _ids() -> Array:
 # ---- the player's own buttons
 
 
-## The names of View and Menu, which another button can be in games.
-static func _beside() -> Dictionary:
-	return SpeedUp.names(ExtraButtons.names() if ButtonIcons.is_own() else [], ExtraButtons.is_swapped())
-
-
 ## What is on the button at this place, for Look.glyph, or "" for a stick.
 static func mark(place: String) -> String:
-	if place in ["view", "menu"] and ExtraButtons.is_swapped():
-		return Handheld.brief(_beside()[place])
+	# Another button can be the game's View or Menu.
+	if place in ["view", "menu"] and UchiiButton.is_traded(ExtraButtons.choice()):
+		return ExtraButtons.names()[place]
 	return ButtonIcons.mark(place)
 
 
@@ -130,7 +126,7 @@ static func word(place: String) -> String:
 		"dpad_ls": return "D-pad, left stick"
 		"l3": return "Press left stick"
 		"r3": return "Press right stick"
-	return Handheld.brief(_beside()[place]) if place in ["view", "menu"] else ButtonIcons.word(place)
+	return ExtraButtons.names()[place] if place in ["view", "menu"] else ButtonIcons.word(place)
 
 
 # ---- the controller

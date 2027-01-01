@@ -1,13 +1,13 @@
 class_name ButtonMap
 extends Node
-## The two extra buttons beside the screen (Legion L and R, and the like).
+## Gives the buttons of a handheld their work, by what UchiiButton says.
 ##
-## InputPlumber, which Bazzite and SteamOS run, turns them into Steam's own
-## menu buttons. While Uchii shows, this loads a copy of the current map in
-## which they send F14 and F13 instead. In a game the left one is Steam's again.
-## The right one sends a D-Bus signal, which the game never sees, and we show
-## our quick settings over it; the controller sends keys to that panel until it
-## closes. No admin rights are needed.
+## InputPlumber, which Bazzite and SteamOS run, turns the two beside the screen
+## into Steam's own menu buttons. This loads a copy of its map in which they, or
+## View and Menu, do something else. While Uchii shows, a button for our menus
+## sends F13 or F14. In a game the Uchii button sends a D-Bus signal, which the
+## game never sees, and we show our quick settings over it; the controller sends
+## keys to that panel until it closes. No admin rights are needed.
 
 ## The player wants the game under our panel to end.
 signal close_wanted
@@ -23,21 +23,32 @@ signal game_wanted(what: String, slot: int)
 signal found
 ## `how` or the way the buttons sit is another one now.
 signal changed
+## A connected controller's own button for the quick settings was pressed while
+## Uchii shows.
+signal quick_wanted
+## While `finding`: this button of a connected controller went down or up. See
+## PadWatch for `pad`.
+signal heard(pad: Dictionary, button: int, down: bool)
 
 const BUS := "org.shadowblip.InputPlumber"
 const DEVICE := "/org/shadowblip/InputPlumber/CompositeDevice"
 const FACE := "org.shadowblip.Input.CompositeDevice"
 const MARK := "Uchii "
-const SWAPPED := " swapped"
+## How a map for `finding` begins.
+const FINDS := MARK + "find "
 ## One that Bazzite's own overlay, OpenGamepadUI, has no use for.
 const SIGNAL := "ui_r3"
 ## What the panel needs from the controller. The rest goes to a key nobody
 ## uses, so the game sees none of it.
 const PANEL_KEYS := {
 	"DPadUp": "KeyUp", "DPadDown": "KeyDown", "DPadLeft": "KeyLeft", "DPadRight": "KeyRight",
-	"South": "KeyF15", "East": "KeyF16", "QuickAccess": "KeyF13",
+	"South": "KeyF15", "East": "KeyF16",
 }
-const PANEL_REST: Array[String] = ["North", "West", "Guide", "Select", "Start", "LeftBumper", "RightBumper", "LeftStick", "RightStick", "LeftPaddle1", "LeftPaddle2", "RightPaddle1", "RightPaddle2", "RightPaddle3"]
+const PANEL_REST: Array[String] = ["North", "West", "Guide", "Select", "Start", "LeftBumper", "RightBumper", "LeftStick", "RightStick", "QuickAccess", "LeftPaddle1", "LeftPaddle2", "LeftPaddle3", "RightPaddle1", "RightPaddle2", "RightPaddle3"]
+## What the buttons of a handheld send while the player looks for one: each
+## something of its own, whatever it does otherwise.
+const FIND_FOUR := {"left": "keyboard: KeyF14", "right": "keyboard: KeyF13", "view": "gamepad:\n      button: Select", "menu": "gamepad:\n      button: Start"}
+const FIND_BACKS := [KEY_F17, KEY_F18, KEY_F19, KEY_F20, KEY_F21, KEY_F22, KEY_F23]
 const NOBODY := "KeyF24"
 const UNIT := "uchii-panel"
 const IN_GAME: Array[String] = ["game", "combo"]
@@ -64,8 +75,9 @@ kill $g
 ## How it went with the map the player asked for: "" before the first try, then
 ## "setting", "set" or "failed".
 var how := ""
-## View and Menu have traded places with the two, in the map that is loaded.
-var sits_swapped := false
+## For which choice the map is that is loaded, "off" for the player's own, and
+## "find" for the one of `finding`.
+var sits := UchiiButton.OFF
 ## Found once: the paths of the handheld's own controllers.
 var _devices: Array[String] = []
 ## What InputPlumber calls each of them, like "Lenovo Legion Go".
@@ -89,7 +101,7 @@ var _panel_open := false
 var _panel_id := 0
 ## See ExtraButtons.looks_like.
 var looks_like := ExtraButtons.UNKNOWN
-## When the right button went down, and when the one that goes with it did.
+## When the Uchii button went down, and when the one that goes with it did.
 var _down_at := -SHORT
 var _other_at := -SHORT
 ## Asked when the panel opens, by a worker: `{ steam, about }`. `steam`: a game of Steam's,
@@ -104,16 +116,21 @@ var windows: WindowsButtons
 var _pads: PadWatch
 ## When the panel was last seen open, for `may_open`.
 var _closed_at := -PanelHold.REST
-## ShortcutLayer or ButtonsPage is open: it needs the buttons also where they are Steam's.
+## ShortcutLayer or WiiPressLayer is open: each button has to say what it is in
+## a game, also where it is Steam's.
 var learning := false:
 	set(on):
 		learning = on
 		check()
-## The buttons that go together with the right one, see Shortcuts.
+## The player looks for the Uchii button, see ButtonFinder and ButtonsPage: each
+## button has to say which one it is. Set by `look_for`.
+var finding := false
+var _lookers := {}
+## The buttons that go together with the Uchii button, see Shortcuts.
 var goes_with: Array = []
 ## Uchii listens to the controller behind the game, see StateButtons.
 var hears := false
-## The right button is down now.
+## The Uchii button is down now.
 var _is_down := false
 var _up_at := -1
 
@@ -126,6 +143,7 @@ func _ready() -> void:
 		_pads = PadWatch.new()
 		_pads.has_own = is_here
 		_pads.held = _on_held
+		_pads.heard = func(pad: Dictionary, button: int, down: bool) -> void: heard.emit.call_deferred(pad, button, down)
 		add_child(_pads)
 	_again.one_shot = true
 	_again.wait_time = 0.3
@@ -160,7 +178,7 @@ func device() -> Dictionary:
 
 
 ## "front" while Uchii shows, "game" in a game it started, "away" elsewhere.
-## "combo" is a game in which the right button also goes together with others,
+## "combo" is a game in which the Uchii button also goes together with others,
 ## see SpeedUp: then a short press opens our quick settings.
 func want(mode: String) -> void:
 	_want = mode
@@ -168,23 +186,50 @@ func want(mode: String) -> void:
 		windows.mode = mode
 	# Otherwise Uchii does not see the controller while a game is in front.
 	Input.ignore_joypad_on_unfocused_application = mode != "combo" and not (mode == "game" and hears)
-	if _pads:
-		_pads.listens = mode in IN_GAME and PanelHold.is_any(is_here())
+	_hear_pads()
 	if mode not in IN_GAME and _panel_open:
 		_end_panel()
 	_go()
 
 
-## Buttons were held on a controller. The Xbox button also closes the panel; of
-## View and Menu the first does that by itself. This is a worker.
-func _on_held(what: String, is_own: bool) -> void:
-	if not PanelHold.opens(what, is_own) or _want not in IN_GAME:
+## `who` needs every button to say which one it is, or no longer.
+func look_for(who: Object, on: bool) -> void:
+	if on:
+		_lookers[who.get_instance_id()] = true
+	else:
+		_lookers.erase(who.get_instance_id())
+	if finding == _lookers.is_empty():
+		finding = not _lookers.is_empty()
+		_hear_pads()
+		check()
+
+
+## To those controllers that can open something now, and to all of them while
+## the player looks for a button.
+func _hear_pads() -> void:
+	if _pads == null:
+		return
+	var in_game := _want in IN_GAME
+	_pads.tells = finding
+	_pads.wants = func(pad: Dictionary) -> bool: return finding or UchiiButton.wants(pad.own, pad.id, in_game)
+	_pads.listen(finding or (in_game and UchiiButton.is_any(is_here())) or (_want == "front" and UchiiButton.has_keys()))
+
+
+## A button of a controller, or two that were held. The Xbox button and one of
+## its own also close the panel; of View and Menu the first does that by itself.
+## This is a worker.
+func _on_held(what: String, is_own: bool, id := "") -> void:
+	if finding or not UchiiButton.opens(what, is_own, id):
+		return
+	if _want == "front" and UchiiButton.key_of(what) >= 0 and not learning:
+		quick_wanted.emit.call_deferred()
+	if _want not in IN_GAME:
 		return
 	if _panel_open:
-		if what == PanelHold.GUIDE:
+		if what != PanelHold.BOTH:
 			_end_panel()
 	elif may_open(what, Time.get_ticks_msec() - _closed_at):
-		print("button map: %s held" % what)
+		print("button map: %s on a controller" % what)
 		_open_panel(not is_own)
 
 
@@ -193,7 +238,7 @@ static func may_open(what: String, ago: int) -> bool:
 	return what != PanelHold.BOTH or ago >= PanelHold.REST
 
 
-## When the right button went down in a game, -1 if it is up. It still counts
+## When the Uchii button went down in a game, -1 if it is up. It still counts
 ## when it was let go only after `since`.
 func down_at(since := -1) -> int:
 	return _down_at if _is_down or (since >= 0 and _up_at >= since) else -1
@@ -216,6 +261,7 @@ func check() -> void:
 func apply() -> void:
 	if is_here():
 		how = "setting"
+	_hear_pads()
 	check()
 
 
@@ -272,16 +318,18 @@ func _worked(mode: String, went: Dictionary) -> void:
 
 func _note(went: Dictionary) -> void:
 	var now := "set" if went.ok else "failed"
-	if [now, went.swapped] != [how, sits_swapped]:
-		how = now
-		sits_swapped = went.swapped
+	# How it sits is only news when it is not what the player chose.
+	var is_news: bool = now != how or (now == "failed" and went.sits != sits)
+	how = now
+	sits = went.sits
+	if is_news:
 		changed.emit()
 
 
 ## Loads the map for `mode`. `ok`: InputPlumber did what it was asked.
-## `swapped`: how the buttons are now, also when it did not.
+## `sits`: how the buttons are now, also when it did not.
 func _work(mode: String) -> Dictionary:
-	var went := {"ok": true, "swapped": false}
+	var went := {"ok": true, "sits": UchiiButton.OFF}
 	_lock.lock()
 	if _over and mode != "off":
 		_lock.unlock()
@@ -301,14 +349,16 @@ func _work(mode: String) -> Dictionary:
 		if is_ours(now):
 			original = FileAccess.get_file_as_string(file) if FileAccess.file_exists(file) else ""
 			if original == "":
-				went = {"ok": false, "swapped": is_swapped(now)}
+				went = {"ok": false, "sits": sits_of(now)}
 				continue
 		var next := original
 		if mode != "off":
 			var ours := mode
-			if (mode == "front" and not Prefs.read("controls/own_menus") and not learning) or (mode in IN_GAME and not (Prefs.read("controls/own_in_games") and can_cover_games())):
+			if mode == "front":
+				ours = "find" if finding else "learn" if learning else mode
+			elif mode in IN_GAME and not can_cover_games():
 				ours = "away"
-			next = remapped(original, ours, Prefs.read("controls/swap_legion"))
+			next = remapped(original, ours, UchiiButton.on_handheld())
 		if name_of(next) != name_of(now):
 			# With another map nobody may tell us that it was let go.
 			_is_down = false
@@ -318,7 +368,7 @@ func _work(mode: String) -> Dictionary:
 				now = next
 			else:
 				went.ok = false
-		went.swapped = is_swapped(now)
+		went.sits = sits_of(now)
 	_lock.unlock()
 	return went
 
@@ -333,6 +383,7 @@ func _find() -> void:
 			if OS.execute("busctl", ["--system", "--json=short", "get-property", BUS, path, FACE, "Name"], model) == 0:
 				j = JSON.parse_string(model[0])
 			_names[path] = str(j.get("data", "")) if j is Dictionary else ""
+			UchiiButton.backs = UchiiButton.backs_in(out[0], _names[path])
 			_devices.append(path)
 			looks_like = pretends(_target(path))
 			print("button map: %s, as %s" % [_names[path], looks_like])
@@ -411,8 +462,15 @@ static func is_ours(profile: String) -> bool:
 	return name_of(profile).begins_with(MARK)
 
 
-static func is_swapped(profile: String) -> bool:
-	return is_ours(profile) and name_of(profile).ends_with(SWAPPED)
+## The choice a map is for. Its name ends with that. "swapped" is from a version
+## before there was one.
+static func sits_of(profile: String) -> String:
+	if not is_ours(profile):
+		return UchiiButton.OFF
+	if name_of(profile).begins_with(FINDS):
+		return "find"
+	var last := name_of(profile).get_slice(" ", name_of(profile).get_slice_count(" ") - 1)
+	return "menu" if last == "swapped" else UchiiButton.valid(last)
 
 
 ## Asks LISTEN_SCRIPT to end, so that it takes along what it started. OS.kill
@@ -586,35 +644,21 @@ func _end_panel() -> void:
 
 
 ## `original` with our buttons in it. The same text when nothing is to change.
-static func remapped(original: String, mode: String, swap: bool) -> String:
+static func remapped(original: String, mode: String, choice: String) -> String:
 	var at := original.find("\nmapping:")
-	if at < 0 or (mode == "away" and not swap):
+	if at < 0 or (mode == "away" and not UchiiButton.is_traded(choice)) or (mode in ["front", "game", "combo"] and not UchiiButton.is_mapped(choice)):
 		return original
-	var ours := {}
+	var ours := targets(mode, choice)
 	# The same button a second time. With both in one mapping InputPlumber takes
 	# them for a chord: it sends the key 80 ms after the signal, and until then
 	# the emulator would let the other button through.
 	var more := ""
-	if mode == "panel":
-		for b: String in PANEL_REST:
-			ours[b] = "keyboard: " + NOBODY
-		for b: String in PANEL_KEYS:
-			ours[b] = "keyboard: " + PANEL_KEYS[b]
-		if swap:
-			ours["Start"] = "keyboard: KeyF13"
-	else:
-		var left := "Select" if swap else "Guide"
-		var right := "Start" if swap else "QuickAccess"
-		ours[left] = "keyboard: KeyF14" if mode == "front" else _button("Guide")
-		ours[right] = {"front": "keyboard: KeyF13", "game": "dbus: " + SIGNAL, "combo": "dbus: " + SIGNAL}.get(mode, _button("QuickAccess"))
-		if mode == "combo":
-			more = _mapping(right + " key", right, "keyboard: " + SpeedUp.KEY)
-		if swap:
-			ours["Guide"] = _button("Select")
-			ours["QuickAccess"] = _button("Start")
+	if mode == "combo":
+		var held := button_of(choice)
+		more = _mapping(held + " key", held, "keyboard: " + SpeedUp.KEY)
 	var out := ""
 	for line in original.left(at).split("\n"):
-		out += ("name: %s%s%s" % [MARK, {"front": "menus", "away": "steam"}.get(mode, mode), SWAPPED if swap else ""] if line.begins_with("name: ") else line) + "\n"
+		out += ("name: %s%s %s" % [MARK, {"front": "menus", "away": "steam"}.get(mode, mode), choice] if line.begins_with("name: ") else line) + "\n"
 	out += "mapping:\n"
 	var body := original.substr(original.find("\n", at + 1) + 1) if original.find("\n", at + 1) > 0 else ""
 	for block in ("\n" + body).split("\n- ", false):
@@ -638,6 +682,52 @@ static func remapped(original: String, mode: String, swap: bool) -> String:
 		for trigger: String in ["LeftTrigger", "RightTrigger"]:
 			out += "- name: %s\n  source_event:\n    gamepad:\n      trigger:\n        name: %s\n        deadzone: 0.3\n  target_events:\n  - keyboard: %s\n" % [trigger, trigger, NOBODY]
 	return out
+
+
+## `{ button: what it sends }`, both by InputPlumber's words. View and Menu are
+## not in it where they are the game's own.
+static func targets(mode: String, choice: String) -> Dictionary:
+	var out := {}
+	if mode == "panel":
+		for b: String in PANEL_REST:
+			out[b] = "keyboard: " + NOBODY
+		for b: String in PANEL_KEYS:
+			out[b] = "keyboard: " + PANEL_KEYS[b]
+		out[button_of(choice)] = "keyboard: KeyF13"
+		return out
+	if mode == "find":
+		for id: String in FIND_FOUR:
+			out[UchiiButton.CAPABILITY[id]] = FIND_FOUR[id]
+		for i in UchiiButton.backs.size():
+			out[UchiiButton.backs[i]] = "keyboard: Key" + OS.get_keycode_string(FIND_BACKS[i])
+		return out
+	var does := UchiiButton.does(choice, mode != "away")
+	for id: String in does:
+		var what: String = does[id][1]
+		if what == {"view": "view", "menu": "start"}.get(id, "own"):
+			continue
+		if mode == "front" and what not in ["view", "start"]:
+			what = does[id][0]
+		out[UchiiButton.capability(id, choice)] = _sends(what, mode)
+	return out
+
+
+static func _sends(what: String, mode: String) -> String:
+	match what:
+		"view": return _button("Select")
+		"start": return _button("Start")
+		"quick": return "dbus: " + SIGNAL if mode in IN_GAME else "keyboard: KeyF13"
+		"menu": return "keyboard: KeyF14"
+	# One of Steam's. While the player learns the buttons it has to say so.
+	if mode == "learn":
+		return "keyboard: KeyF14"
+	return _button("Guide" if what == "steam" else "QuickAccess")
+
+
+## InputPlumber's word for the Uchii button. Where there is none, the one that
+## closes the panel all the same.
+static func button_of(choice: String) -> String:
+	return choice if UchiiButton.is_back(choice) else UchiiButton.CAPABILITY.get(choice, "QuickAccess")
 
 
 static func _mapping(name_: String, button: String, to: String) -> String:

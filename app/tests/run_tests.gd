@@ -31,6 +31,7 @@ func _init() -> void:
 	widgets()
 	play_log()
 	button_map()
+	every_button_map()
 	search()
 	accounts()
 	artwork()
@@ -72,6 +73,7 @@ func _init() -> void:
 	await load("res://tests/state_button_tests.gd").new(self).run()
 	await load("res://tests/controls_tests.gd").new(self).run()
 	load("res://tests/uchii_button_tests.gd").new(self).run()
+	await load("res://tests/button_finder_tests.gd").new(self).run()
 	await load("res://tests/panel_hold_tests.gd").new(self).run()
 	await load("res://tests/hover_tests.gd").new(self).run()
 	await load("res://tests/home_tests.gd").new(self).run()
@@ -622,29 +624,29 @@ func play_log() -> void:
 func button_map() -> void:
 	var was := FileAccess.get_file_as_string("res://tests/legion_go_map.yaml")
 	eq(ButtonMap.name_of(was), "OpenGamepadUI Default", "the name of a map")
-	eq(ButtonMap.remapped(was, "away", false), was, "nothing asked, nothing changed")
-	var ours := ButtonMap.remapped(was, "front", false)
-	eq([ButtonMap.name_of(ours), ButtonMap.is_ours(ours), ButtonMap.is_ours(was)], ["Uchii menus", true, false], "ours is marked")
+	eq(ButtonMap.remapped(was, "away", "right"), was, "nothing asked, nothing changed")
+	var ours := ButtonMap.remapped(was, "front", "right")
+	eq([ButtonMap.name_of(ours), ButtonMap.is_ours(ours), ButtonMap.is_ours(was)], ["Uchii menus right", true, false], "ours is marked, and says for which button")
 	eq(sent(ours, "Guide"), "KeyF14", "the left button opens our menu")
 	eq(sent(ours, "QuickAccess"), "KeyF13", "the right one our quick settings")
 	eq(sent(ours, "RightTop"), "Guide East", "the others are kept")
 	eq(ours.count("- name:"), was.count("- name:") + 2, "nothing is lost")
-	var both := ButtonMap.remapped(was, "front", true)
+	var both := ButtonMap.remapped(was, "front", "menu")
 	eq([sent(both, "Select"), sent(both, "Start"), sent(both, "Guide"), sent(both, "QuickAccess")], ["KeyF14", "KeyF13", "Select", "Start"], "swapped, with our menus")
-	var game := ButtonMap.remapped(was, "away", true)
+	var game := ButtonMap.remapped(was, "away", "menu")
 	eq([sent(game, "Select"), sent(game, "Start"), sent(game, "Guide"), sent(game, "QuickAccess")], ["Guide", "QuickAccess", "Select", "Start"], "swapped, in a game")
-	var again := ButtonMap.remapped(both, "front", true)
+	var again := ButtonMap.remapped(both, "front", "menu")
 	eq(again.count("button: Start\n  target"), 1, "a button is mapped once")
-	eq(ButtonMap.remapped("garbage", "front", true), "garbage", "a map that makes no sense is left alone")
-	var play := ButtonMap.remapped(was, "game", false)
+	eq(ButtonMap.remapped("garbage", "front", "menu"), "garbage", "a map that makes no sense is left alone")
+	var play := ButtonMap.remapped(was, "game", "right")
 	eq([sent(play, "Guide"), sent(play, "QuickAccess"), sent(play, "Start")], ["Guide", "ui_r3", "itself"], "in a game")
-	play = ButtonMap.remapped(was, "game", true)
+	play = ButtonMap.remapped(was, "game", "menu")
 	eq([sent(play, "Guide"), sent(play, "QuickAccess"), sent(play, "Select"), sent(play, "Start")], ["Select", "Start", "Guide", "ui_r3"], "in a game, swapped")
-	var combo := ButtonMap.remapped(was, "combo", false)
-	eq([sent(combo, "Guide"), sent(combo, "QuickAccess"), ButtonMap.name_of(combo)], ["Guide", "ui_r3 KeyPause", "Uchii combo"], "with a key that emulators see")
+	var combo := ButtonMap.remapped(was, "combo", "right")
+	eq([sent(combo, "Guide"), sent(combo, "QuickAccess"), ButtonMap.name_of(combo)], ["Guide", "ui_r3 KeyPause", "Uchii combo right"], "with a key that emulators see")
 	eq(Array(combo.split("\n- name:")).any(func(m: String) -> bool: return m.contains("ui_r3") and m.contains("KeyPause")), false, "each in a mapping of its own, or the key comes later")
-	var panel := ButtonMap.remapped(was, "panel", true)
-	eq([sent(panel, "South"), sent(panel, "DPadUp"), sent(panel, "QuickAccess"), sent(panel, "Start"), sent(panel, "West")], ["KeyF15", "KeyUp", "KeyF13", "KeyF13", "KeyF24"], "with the panel open")
+	var panel := ButtonMap.remapped(was, "panel", "menu")
+	eq([sent(panel, "South"), sent(panel, "DPadUp"), sent(panel, "QuickAccess"), sent(panel, "Start"), sent(panel, "West")], ["KeyF15", "KeyUp", "KeyF24", "KeyF13", "KeyF24"], "with the panel open")
 	eq(panel.count("axis:") - was.count("axis:"), 8, "the sticks too")
 	eq(ButtonMap.meaning("/x/dbus0: org.shadowblip.Input.DBusDevice.InputEvent ('ui_r3', 1.0)"), "panel", "the signal")
 	eq(ButtonMap.meaning("/x/dbus0: org.shadowblip.Input.DBusDevice.InputEvent ('ui_r3', 0.0)"), "let go", "and its end")
@@ -655,6 +657,46 @@ func button_map() -> void:
 	if OS.get_name() == "Linux":
 		OS.execute("printf", ["%s", ButtonMap.for_shell(odd)], out)
 		eq(out[0], odd, "arguments arrive as they were")
+
+
+## Each choice as InputPlumber gets it, against the table in UchiiButton.
+func every_button_map() -> void:
+	var was := FileAccess.get_file_as_string("res://tests/legion_go_map.yaml")
+	var said := func(map: String, button: String) -> String:
+		var it: String = {"Select": "Select", "Start": "Start"}.get(button, "itself") if sent(map, button) == "itself" else sent(map, button)
+		return {"ui_r3": "quick", "ui_r3 KeyPause": "quick+", "KeyF13": "quick", "KeyF14": "menu", "Guide": "steam", "QuickAccess": "steam_quick", "Select": "view", "Start": "start"}.get(it, it)
+	for choice: String in UchiiButton.FOUR + ["LeftPaddle1", "RightPaddle3", UchiiButton.SIDE]:
+		var does := UchiiButton.does(choice, true)
+		for id: String in does:
+			var button := UchiiButton.capability(id, choice)
+			var about := "%s with %s, " % [button, choice]
+			var front: String = said.call(ButtonMap.remapped(was, "front", choice), button)
+			eq({"view": "quick", "start": "menu"}.get(front, front), does[id][0], about + "in Uchii")
+			eq(said.call(ButtonMap.remapped(was, "game", choice), button), does[id][1], about + "in games")
+			eq(said.call(ButtonMap.remapped(was, "combo", choice), button), "quick+" if does[id][1] == "quick" else does[id][1], about + "with a key for the emulators")
+			var away: String = UchiiButton.does(choice, false)[id][1]
+			var there: String = said.call(ButtonMap.remapped(was, "away", choice), button)
+			eq(there, away if UchiiButton.is_traded(choice) or id in ["view", "menu"] else "itself", about + "in other games")
+		var key := ButtonMap.button_of(choice)
+		eq(sent(ButtonMap.remapped(was, "panel", choice), key), "KeyF13", choice + " closes the panel again")
+		eq(ButtonMap.sits_of(ButtonMap.remapped(was, "game", choice)), choice, choice + " can be read from the map")
+		eq(ButtonMap.remapped(ButtonMap.remapped(was, "game", choice), "game", choice).count("button: %s\n  target" % key), 1, choice + " is mapped once")
+	for choice: String in [UchiiButton.OFF, PanelHold.BOTH]:
+		for mode: String in ["front", "game", "combo", "away"]:
+			eq(ButtonMap.remapped(was, mode, choice), was, "%s: the player's own map stays, %s" % [choice, mode])
+		eq(sent(ButtonMap.remapped(was, "panel", choice), "South"), "KeyF15", "but the panel has the controller")
+	eq([ButtonMap.sits_of(was), ButtonMap.sits_of("name: Uchii menus swapped\n"), ButtonMap.sits_of("name: Uchii combo\n")], ["off", "menu", "right"], "maps of an older version too")
+	# While the player looks for one, each says which it is, whatever it does.
+	UchiiButton.backs = ["LeftPaddle1", "RightPaddle1", UchiiButton.SIDE]
+	for choice: String in ["right", "menu", "LeftPaddle1", UchiiButton.OFF]:
+		var find := ButtonMap.remapped(was, "find", choice)
+		eq(["Guide", "QuickAccess", "Select", "Start", "LeftPaddle1", "RightPaddle1", UchiiButton.SIDE, "South"].map(func(x: String) -> String: return sent(find, x)), ["KeyF14", "KeyF13", "Select", "Start", "KeyF17", "KeyF18", "KeyF19", "itself"], "each has a sign of its own, with " + choice)
+		eq(ButtonMap.sits_of(find), "find", "and the map says what it is for")
+	UchiiButton.backs = []
+	eq(ButtonMap.FIND_BACKS.size() > UchiiButton.BACKS.size(), true, "there is a key for every back button")
+	# In a game the one that is Steam's must not look like the one to hold.
+	var learn := ButtonMap.remapped(was, "learn", "LeftPaddle1")
+	eq([sent(learn, "LeftPaddle1"), sent(learn, "QuickAccess"), sent(learn, "Guide")], ["KeyF13", "KeyF14", "KeyF14"], "only the one that is held counts for shortcuts")
 
 
 ## What a map sends for a button.

@@ -62,45 +62,41 @@ func named_as_they_work() -> void:
 	# What Uchii does with View and Menu themselves.
 	const IN_UCHII := {"view": "quick", "start": "menu"}
 	var map := "name: Default\nmapping:\n"
-	for b: String in PLACES.values():
+	for b: String in PLACES.values() + ["LeftPaddle1"]:
 		map += "- name: %s\n  source_event:\n    gamepad:\n      button: %s\n  target_events:\n  - gamepad:\n      button: %s\n" % [b, b, b]
 	ExtraButtons.device = Handheld.ALL["Lenovo Legion Go"]
 	Prefs.write("controls/icons", "xbox")
-	var called := {"view": "View", "menu": "Menu", "left": "Left Legion button", "right": "Right Legion button"}
-	for game_mode: bool in [true, false]:
-		for swap: bool in [false, true]:
-			for ours: bool in [true, false]:
-				for wanted: bool in [true, false]:
-					Prefs.write("controls/swap_legion", swap)
-					Prefs.write("controls/own_menus", ours)
-					# As ButtonMap._work and ButtonsPage decide it.
-					var over := wanted and game_mode
-					var front := ButtonMap.remapped(map, "front" if ours else "away", swap)
-					var about := "game mode %s, swap %s, ours %s, over games %s: " % [game_mode, swap, ours, wanted]
-					var said := ExtraButtons.does(ours, over, swap)
-					for mode: String in ["game", "combo"]:
-						var game := ButtonMap.remapped(map, mode if over else "away", swap)
-						for id: String in PLACES:
-							var here := does(becomes(front, PLACES[id]))
-							t.eq(said[id], [IN_UCHII.get(here, here), does(becomes(game, PLACES[id]))], about + mode + " " + called[id])
-					# What the hints name has to do it.
-					for action: String in ["menu", "quick"]:
-						var physical: String = called.find_key(Pad.word(action))
-						t.eq(said[physical][0], action, about + "the hint for " + action)
-	Prefs.write("controls/swap_legion", true)
-	Prefs.write("controls/own_menus", true)
-	t.eq([Pad.glyph("menu"), Pad.glyph("quick")], ["icon:copy", "icon:list"], "the hints change places too")
-	Prefs.write("controls/own_menus", false)
-	t.eq([Pad.glyph("menu"), Pad.glyph("quick")], ["Right Legion", "Left Legion"], "short on the hints")
-	Prefs.write("controls/own_menus", true)
+	for choice: String in UchiiButton.FOUR + ["LeftPaddle1", UchiiButton.OFF, PanelHold.BOTH]:
+		Prefs.write(UchiiButton.HANDHELD, choice)
+		var front := ButtonMap.remapped(map, "front", choice)
+		for over: bool in [true, false]:
+			var said := UchiiButton.does(choice, over)
+			for mode: String in ["game", "combo"]:
+				# As ButtonMap._work decides it.
+				var game := ButtonMap.remapped(map, mode if over else "away", choice)
+				for id: String in said:
+					var button := UchiiButton.capability(id, choice)
+					var here := does(becomes(front, button))
+					var there := does(becomes(game, button))
+					if id == "back" and not over:
+						there = "own"
+					t.eq(said[id], [IN_UCHII.get(here, here), there], "%s, over games %s, %s: %s" % [choice, over, mode, id])
+		# What the hints name has to do it.
+		for action: String in ["menu", "quick"]:
+			var physical: Array = UchiiButton.DOES[UchiiButton.row(choice)].keys().filter(func(id: String) -> bool: return ExtraButtons.name_of(choice if id == "back" else id, ExtraButtons.device) == Pad.word(action))
+			t.eq([physical.size(), UchiiButton.does(choice, true)[physical[0]][0]], [1, action], "%s: the hint for %s" % [choice, action])
+		t.eq(Pad.word("quick") == ButtonWords.name_of(choice, ExtraButtons.device), UchiiButton.is_mapped(choice), "%s: the hint names the chosen one" % choice)
+	Prefs.write(UchiiButton.HANDHELD, "menu")
+	t.eq([Pad.glyph("menu"), Pad.glyph("quick")], ["icon:copy", "icon:list"], "the signs change places too")
+	var first := Handheld.short(ExtraButtons.device, "left")
 	var hold := {"how": "hold", "with": "view", "button": "rt"}
-	var names := SpeedUp.names(ExtraButtons.names(), true)
+	var names := ExtraButtons.names()
 	var all := {"with": "view", "fast": hold, "save": "x", "load": "y"}
 	var one := {"with": "view", "fast": hold, "save": "", "load": ""}
-	t.eq([Shortcuts.reminder(all, names, false), Shortcuts.reminder(all, names, true)], ["Hold Left Legion: RT fast forward, X save, Y load.", "RT alone: fast forward. Hold Left Legion: X save, Y load."], "and over a game")
-	t.eq([Shortcuts.reminder(one, names, false), Shortcuts.reminder(one, names, true)], ["Hold Left Legion: RT fast forward.", "RT alone: fast forward."], "only what is on")
+	t.eq([Shortcuts.reminder(all, names, false), Shortcuts.reminder(all, names, true)], ["Hold %s: RT fast forward, X save, Y load." % first, "RT alone: fast forward. Hold %s: X save, Y load." % first], "and over a game")
+	t.eq([Shortcuts.reminder(one, names, false), Shortcuts.reminder(one, names, true)], ["Hold %s: RT fast forward." % first, "RT alone: fast forward."], "only what is on")
 	hold.how = "toggle"
-	t.eq([Shortcuts.reminder(one, names, false), Shortcuts.reminder(one, names, true)], ["Hold Left Legion: RT fast forward on/off.", "RT alone: fast forward on/off."], "on and off")
+	t.eq([Shortcuts.reminder(one, names, false), Shortcuts.reminder(one, names, true)], ["Hold %s: RT fast forward on/off." % first, "RT alone: fast forward on/off."], "on and off")
 	t.eq(Shortcuts.reminder({"with": "", "fast": {}, "save": "", "load": ""}, names, false), "", "nothing when all are off")
 
 
@@ -109,20 +105,20 @@ func other_controllers() -> void:
 	Prefs.write("controls/icons", "auto")
 	ExtraButtons.looks_like = ""
 	t.eq(ButtonIcons.notice("DualSense Wireless Controller", {"vendor_id": 0x054c}), true, "another controller")
-	t.eq([ExtraButtons.is_swapped(), Pad.word("menu")], [false, "Options"], "keeps its own buttons")
+	t.eq([ExtraButtons.choice(), Pad.word("menu")], ["off", "Options"], "keeps its own buttons")
 	t.eq(ButtonIcons.notice("#SettingsController_SteamController", {}), true, "back to the handheld")
-	t.eq([ExtraButtons.is_swapped(), Pad.word("menu")], [true, "View"], "where they are swapped")
+	t.eq([ExtraButtons.choice(), Pad.word("menu")], ["menu", "View"], "where they are swapped")
 	# InputPlumber can make the handheld's own look like any of these.
 	t.eq(["deck-uhid", "xbox-elite", "xb360", "ds5-edge", "hori-steam", ""].map(ButtonMap.pretends), ["", "xbox", "xbox", "playstation", "", "?"], "what the handheld pretends to be")
 	var xbox := ["Microsoft X-Box One Elite pad", {"vendor_id": 0x045e}]
 	for one: Array in [["?", true], ["xbox", true], ["", false], ["playstation", false]]:
 		ExtraButtons.looks_like = one[0]
 		ButtonIcons.notice(xbox[0], xbox[1])
-		t.eq(ExtraButtons.is_swapped(), one[1], "an Xbox controller where the handheld is '%s'" % one[0])
+		t.eq(ExtraButtons.choice() == "menu", one[1], "an Xbox controller where the handheld is '%s'" % one[0])
 	ExtraButtons.looks_like = ExtraButtons.UNKNOWN
 	ExtraButtons.device = {}
-	t.eq([ExtraButtons.is_swapped(), Pad.word("menu")], [false, "Menu"], "nothing to swap on a computer")
-	for key: String in ["controls/icons", "controls/swap_legion", "controls/own_menus"]:
+	t.eq([ExtraButtons.choice(), Pad.word("menu")], ["off", "Menu"], "nothing to swap on a computer")
+	for key: String in ["controls/icons", UchiiButton.HANDHELD]:
 		Prefs.write(key, Prefs.DEFAULTS[key])
 	ButtonIcons._seen = ""
 	ButtonIcons._maker = ""

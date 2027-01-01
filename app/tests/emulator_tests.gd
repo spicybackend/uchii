@@ -588,16 +588,18 @@ func resuming(g: Game) -> void:
 
 
 func speed_up() -> void:
-	t.eq([SpeedUp.chosen(true).with, _words(SpeedUp.chosen(true), SpeedUp.names(["Left Legion button", "Right Legion button"], true)), _words(SpeedUp.chosen(true), SpeedUp.names(["Left Legion button", "Right Legion button"], false))], ["right", "Menu + RT", "Right Legion + RT"], "at first with the button for our quick settings")
+	var go: Dictionary = Handheld.ALL["Lenovo Legion Go"]
+	var as_built := ExtraButtons.in_games("right", go)
+	var swapped := ExtraButtons.in_games("menu", go)
+	var legion := [Handheld.short(go, "left"), Handheld.short(go, "right")]
+	t.eq([SpeedUp.chosen(true).with, _words(SpeedUp.chosen(true), swapped), _words(SpeedUp.chosen(true), as_built)], ["right", "Menu + RT", legion[1] + " + RT"], "with the Uchii button, whichever that is")
 	var view := SpeedUp.chosen(false)
-	t.eq([view, _words(view, SpeedUp.names([], false))], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first, where there is none")
-	Prefs.write("controls/fast_with", "right")
+	t.eq([view, _words(view, ExtraButtons.in_games(UchiiButton.OFF, {}))], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "and with View where there is none")
 	Prefs.write("controls/fast_how", "toggle")
 	Prefs.write("controls/fast_button", "x")
 	var right := SpeedUp.chosen(true)
-	t.eq([right.with, SpeedUp.chosen(false).with, _words(right, SpeedUp.names(["Left Legion button", "Right Legion button"], false))], ["right", "view", "Right Legion + X"], "without that button it is View")
-	var swapped := SpeedUp.names(["Left Legion button", "Right Legion button"], true)
-	t.eq([_words(view, swapped), _words(right, swapped), swapped.menu], ["Left Legion + RT", "Menu + X", "Right Legion button"], "swapped, it says which button to press")
+	t.eq([right.with, SpeedUp.chosen(false).with, _words(right, as_built)], ["right", "view", legion[1] + " + X"], "without that button it is View")
+	t.eq([_words(view, swapped), _words(right, swapped), swapped.menu], [legion[0] + " + RT", "Menu + X", legion[1]], "swapped, it says which button to press")
 	var ra := SpeedUp.retroarch(view, "view")
 	t.eq([ra.input_enable_hotkey_btn, ra.input_hold_fast_forward_axis, ra.input_toggle_fast_forward_axis], ["7" if WindowsEmulators.is_here() else "6", "+5", "nul"], "RetroArch")
 	ra = SpeedUp.retroarch(right, "right")
@@ -651,7 +653,7 @@ func speed_up() -> void:
 	press.axis = JOY_AXIS_TRIGGER_RIGHT
 	press.axis_value = 1.0
 	t.eq([SpeedUp.is_pressed(press, "rt"), SpeedUp.is_pressed(press, "x")], [true, false], "only the button that was chosen")
-	for id: String in ["with", "how", "button"]:
+	for id: String in ["how", "button"]:
 		Prefs.write("controls/fast_" + id, Prefs.DEFAULTS["controls/fast_" + id])
 
 

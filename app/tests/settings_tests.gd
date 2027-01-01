@@ -288,9 +288,8 @@ func groups() -> void:
 	library.unclear = {"/x/one": ["a"], "/x/two": ["b"]}
 	t.eq([emulated.needs(), emulated.rows()[0].id, emulated.rows()[0].needs], [2, "ask", 2], "folders nobody knows come first")
 	library.free()
-	# A PC has no row about the buttons of a handheld.
 	var controls := ControlSettings.new(tools, ButtonMap.new())
-	t.eq([_find(controls.rows(), "own"), controls.rows()[0].id, controls.rows()[-1].id], [null, "swap_confirm", "reset"], "the controls of a PC")
+	t.eq([controls.rows()[0].id, controls.rows()[0].value, controls.rows()[-1].id], ["button", "Hold View + Menu", "reset"], "the controls of a PC")
 	_find(controls.rows(), "swap_confirm").turn(-1)
 	t.eq([Prefs.read("controls/swap_confirm"), _find(controls.rows(), "swap_confirm").at], [true, 1], "a value changes at once")
 	ControlsReset.run(ControlsReset.ALL)

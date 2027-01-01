@@ -324,23 +324,23 @@ func buttons() -> void:
 	b._devices.append("x")
 	b._names = {"x": "Lenovo Legion Go"}
 	b.how = "set"
-	var p := ButtonsPage.new(b)
+	var p := ButtonsPage.new(b, func(_l: Layer) -> void: pass)
 	var chosen := [0]
 	p.chose.connect(func() -> void: chosen[0] += 1)
 	await show(p)
-	var other := Vector2(300, ButtonsPage.LOWER + 138 + 60)
+	# The second of the tiles, which is Menu.
+	var other := Vector2(ButtonsPage.EDGE + ButtonsPage.PAD + 340, ButtonsPage.LOWER + 52 + 40)
 	await glide(other)
-	t.eq([p._at, p._is_preview(), chosen[0]], ["swapped", true, 0], "a layout is shown while the mouse is on it")
+	t.eq([p._picker._at, chosen[0]], [1, 0], "the ring goes to the tile under the mouse")
 	await click()
-	t.eq([Prefs.read("controls/swap_legion"), chosen[0]], [true, 1], "one click uses it")
-	Prefs.remove("controls/swap_legion")
-	p._go("menus")
-	p._go("built")
+	t.eq([UchiiButton.on_handheld(), chosen[0]], ["menu", 1], "one click uses it")
+	Prefs.remove(UchiiButton.HANDHELD)
+	p._picker._go(0)
 	await tap(other + Vector2(30, 30))
-	t.eq([p._at, chosen[0]], ["swapped", 1], "a finger looks first")
+	t.eq([p._picker._at, chosen[0]], [1, 1], "a finger looks first")
 	await tap(at)
-	t.eq([Prefs.read("controls/swap_legion"), chosen[0]], [true, 2], "and uses it with the second tap")
-	Prefs.remove("controls/swap_legion")
+	t.eq([UchiiButton.on_handheld(), chosen[0]], ["menu", 2], "and uses it with the second tap")
+	Prefs.remove(UchiiButton.HANDHELD)
 	done()
 	b.free()
 

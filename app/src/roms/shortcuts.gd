@@ -1,10 +1,10 @@
 class_name Shortcuts
-## Buttons that do something in an emulated game without our quick settings: one
-## to hold, and one more for each of the three. The emulators watch for fast
+## Buttons that do something in an emulated game without our quick settings: the
+## Uchii button to hold, or View where there is none the emulators can know, and
+## one more for each of the three. The emulators watch for fast
 ## forward themselves, see SpeedUp. A state is saved and loaded by Uchii, see
 ## StateButtons, so it is always in the slot the quick settings show.
 
-const HOLD := "controls/fast_with"
 const KEYS := {"fast": "controls/fast_button", "save": "controls/save_button", "load": "controls/load_button"}
 ## The buttons for these at first.
 const STATES := {"save": "x", "load": "y"}
@@ -23,8 +23,7 @@ const FOR := {"fast": "for fast forward", "save": "for saving", "load": "for loa
 ## `{ with, fast, save, load }`: the button to hold, what SpeedUp.chosen gives,
 ## and the buttons for states, "" for off. `right`: see there.
 static func chosen(right: bool) -> Dictionary:
-	var with: String = Prefs.read(HOLD)
-	var out := {"with": "view" if with == "right" and not right else with, "fast": SpeedUp.chosen(right), "save": "", "load": ""}
+	var out := {"with": "right" if right else "view", "fast": SpeedUp.chosen(right), "save": "", "load": ""}
 	for what: String in STATES:
 		out[what] = _state_button(what, out)
 	return out
@@ -82,18 +81,7 @@ static func state_of(e: InputEvent, c: Dictionary) -> String:
 # ---- choosing
 
 
-## One button to hold for all three. What was on with the old one stays on.
-static func hold(with: String, right: bool) -> void:
-	var before := chosen(right)
-	Prefs.write(HOLD, with)
-	var now := chosen(right)
-	for what: String in STATES:
-		if before[what] != "" and now[what] == "":
-			Prefs.write(KEYS[what], before[what])
-
-
-static func choose(what: String, with: String, button: String, right: bool) -> void:
-	hold(with, right)
+static func choose(what: String, button: String) -> void:
 	Prefs.write(KEYS[what], button)
 
 
@@ -138,18 +126,18 @@ static func where() -> String:
 
 
 ## What a game still gets when `button` is pressed for a state. It never sees the
-## button beside the screen, but View and Menu are its own too.
+## Uchii button, but View is its own too.
 static func also_hears(with: String, button: String, called: Dictionary) -> String:
 	var names := " and ".join(LETS_THROUGH.map(func(id: String) -> String: return Emulators.ALL[id].name))
 	if with == "right":
 		return "In %s the game reacts to %s too." % [names, SpeedUp.button_name(button)]
-	return "The game reacts to %s too, and in %s also to %s." % [Handheld.brief(called[with]), names, SpeedUp.button_name(button)]
+	return "The game reacts to %s too, and in %s also to %s." % [called[with], names, SpeedUp.button_name(button)]
 
 
-## `called`: see SpeedUp.names.
+## `called`: see ExtraButtons.names.
 static func words(what: String, c: Dictionary, called: Dictionary) -> String:
 	var button: String = c.fast.get("button", "") if what == "fast" else c[what]
-	return "Off" if button == "" else "%s + %s" % [Handheld.brief(called[c.with]), SpeedUp.button_name(button)]
+	return "Off" if button == "" else "%s + %s" % [called[c.with], SpeedUp.button_name(button)]
 
 
 ## For the quick settings over a game, short enough for one line there. `alone`:
@@ -166,4 +154,4 @@ static func reminder(c: Dictionary, called: Dictionary, alone: bool) -> String:
 	for what: String in STATES:
 		if c[what] != "":
 			parts.append("%s %s" % [SpeedUp.button_name(c[what]), what])
-	return first.strip_edges() if parts.is_empty() else first + "Hold %s: %s." % [Handheld.brief(called[c.with]), ", ".join(parts)]
+	return first.strip_edges() if parts.is_empty() else first + "Hold %s: %s." % [called[c.with], ", ".join(parts)]
