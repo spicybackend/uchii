@@ -220,8 +220,10 @@ func problem_with_all(games: Array[Game]) -> String:
 		var its: String = job.dir if job and job.dir != "" else folders[g.system]
 		var at := RommPlaces.part_folder(its, g)
 		if not parts.has(its):
-			parts[its] = DirAccess.get_directories_at(at.get_base_dir()) if DirAccess.dir_exists_absolute(at.get_base_dir()) else PackedStringArray()
-		bytes += _left_of(g, its) if at.get_file() in parts[its] else g.size
+			var d := DirAccess.open(at.get_base_dir()) if DirAccess.dir_exists_absolute(at.get_base_dir()) else null
+			# Null: there, but it does not tell what is in it.
+			parts[its] = d.get_directories() if d else null if DirAccess.dir_exists_absolute(at.get_base_dir()) else PackedStringArray()
+		bytes += _left_of(g, its) if parts[its] == null or at.get_file() in parts[its] else g.size
 	return _room_for(bytes, dir)
 
 

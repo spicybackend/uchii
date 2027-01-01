@@ -398,6 +398,14 @@ func begun_anew() -> void:
 	var dir := Ps2Saves.BEFORE + "/Mcd001.ps2"
 	var kept := Array(DirAccess.get_files_at(dir)).filter(func(f: String) -> bool: return f.begins_with("was away") and FileAccess.get_file_as_bytes(dir + "/" + f) == whole)
 	t.eq([got[0], kept.size(), _read(second).save], ["ok", 1, Ps2Pack.mark(M.other("first minute"))], "a copy with another save in the same folder is kept for good")
+	# Others were put aside in the same second.
+	var now := int(Time.get_unix_time_from_system())
+	for i in 30:
+		t.put("%s/was away %d.ps2" % [dir, now + i], "another %d" % i)
+	SafeFile.write(_card() + SavePlace.PART, whole)
+	Ps2Saves._put_aside(_card() + SavePlace.PART, Ps2Saves._read(_card()))
+	var others := range(30).filter(func(i: int) -> bool: return FileAccess.get_file_as_string("%s/was away %d.ps2" % [dir, now + i]) == "another %d" % i)
+	t.eq([others.size(), FileAccess.file_exists(_card() + SavePlace.PART), FileAccess.file_exists("%s/was away %d.ps2" % [dir, now + 30])], [30, false, true], "and takes the place of no other one")
 	if WindowsEmulators.is_here():
 		return
 	SafeFile.write(_card() + SavePlace.PART, whole)

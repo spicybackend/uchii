@@ -493,6 +493,15 @@ func another_card() -> void:
 		_play_on("Old.ps2", "gone on", "old too")
 		await _ended()
 		t.eq([told, s.choices().size()], [[["sent", ""], ["ended", "ok"]], 0], "from then on that card is the usual one")
+	# A note of 0.8.0 does not say which card it was. Any other game tells.
+	await _anew()
+	_play("one")
+	await _close()
+	s.notes.keep(SaveNotes.id_of(g), s.notes.of(SaveNotes.id_of(g)).merged({"card": ""}, true))
+	told.clear()
+	s.closed(second)
+	await _until(func() -> bool: return told.has(["ended", "ok"]) and not s._busy, "another game was played with the usual card")
+	t.eq(s.notes.of(SaveNotes.id_of(g)).card, "Mcd001.ps2", "the card of an old note is known after that")
 	# The same save on a card with another name is no question.
 	await _anew()
 	_play("one")

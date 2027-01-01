@@ -322,7 +322,11 @@ static func _put_aside(part: String, c: Card) -> bool:
 		if copy.image.folders.any(func(f: Ps2Image.Folder) -> bool: return there.get(f.name) != copy.image.place_of(f)):
 			var dir := BEFORE + "/" + c.path.get_file()
 			DirAccess.make_dir_recursive_absolute(dir)
-			return DirAccess.rename_absolute(part, "%s/was away %d.ps2" % [dir, int(Time.get_unix_time_from_system())]) == OK
+			var n := int(Time.get_unix_time_from_system())
+			# Two can come in one second, and none may take the place of another.
+			while FileAccess.file_exists("%s/was away %d.ps2" % [dir, n]):
+				n += 1
+			return DirAccess.rename_absolute(part, "%s/was away %d.ps2" % [dir, n]) == OK
 	_drop(part)
 	return true
 

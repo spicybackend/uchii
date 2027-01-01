@@ -372,7 +372,7 @@ func _look_at_others(g: Game) -> void:
 		var cards := Ps2Saves.open()
 		return some.filter(func(one: Array) -> bool:
 			var now := SaveUnit.read("ps2", one[1], "", "", false, cards)
-			if now.why == "" and one[2].card == "" and now.save == one[2].was[0]:
+			if now.why == "" and now.card_file != "" and one[2].card == "" and now.save == one[2].was[0]:
 				on[one[0]] = now.card_file
 			return now.why == "" and now.save != "" and now.save != one[2].was[0] and not SaveTrip.is_other_card(one[2], now.card_file)))
 	for id: String in on:

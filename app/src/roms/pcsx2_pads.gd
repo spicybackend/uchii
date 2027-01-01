@@ -28,8 +28,13 @@ static func spread(file: String) -> void:
 
 
 static func _has_second(file: String) -> bool:
-	for n in range(2, 9):
-		if EmulatorFiles.read(file, "Pad%d" % n, "Type") not in [null, "", "None"]:
+	# Read once: a file that somebody holds takes half a second each time.
+	var all: Variant = EmulatorFiles.text(file)
+	var at := ""
+	for line: String in all.split("\n") if all != null else PackedStringArray():
+		if line.begins_with("["):
+			at = line.strip_edges()
+		elif at.begins_with("[Pad") and at != "[Pad1]" and line.get_slice("=", 0).strip_edges() == "Type" and line.get_slice("=", 1).strip_edges() not in ["", "None"]:
 			return true
 	return false
 
