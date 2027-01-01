@@ -59,7 +59,7 @@ static func prepare(to: Dictionary) -> Array:
 			Ps2Saves._drop(card.card + PART)
 		return ["full", {}]
 	_reach_disk()
-	return ["ok", {"save": SaveUnit.mark(to.files), "moves": moves, "card": card, "slot": slot, "system": to.system, "path": to.path, "key": to.key, "choice": to.choice, "states": to.states, "disc": to.state.get("disc", "")}]
+	return ["ok", {"save": SaveUnit.mark(to.files), "was": _sums(moves), "new": _coming(moves), "moves": moves, "card": card, "slot": slot, "system": to.system, "path": to.path, "key": to.key, "choice": to.choice, "states": to.states, "disc": to.state.get("disc", "")}]
 
 
 ## Gives up what `prepare` made.
@@ -81,24 +81,27 @@ static func state_of(now: SaveUnit.Here, choice: String) -> Dictionary:
 
 ## The last step, as noted by `prepare`. It can run twice. Gives `[save,
 ## state]` of what is here then, or nothing when it did not work. If it has to be
-## finished later, `p` has `then` after that: what is in each place now.
+## finished later, `p` has `then` after that.
 static func finish(p: Dictionary) -> Array:
 	if not is_note(p):
 		return []
 	# The card first: if somebody is at it, nothing else changes either.
-	var then: Variant = p.get("then")
 	p.erase("then")
 	if p.get("card") is Dictionary and not p.card.is_empty() and not Ps2Saves.finish(p.card):
 		# It leaves the new card only when that may be the only whole one.
 		if FileAccess.file_exists(p.card.card + PART):
-			p.then = _sums(p.moves)
+			p.then = true
 		else:
 			drop(p.moves)
 		return []
-	if then is Dictionary and then != _sums(p.moves):
-		# The player has gone on since, and that counts for more.
-		drop(p.moves)
-		return []
+	match _is_untouched(p):
+		UNKNOWN:
+			p.then = true
+			return []
+		NO:
+			# The player has gone on since, and that counts for more.
+			drop(p.moves)
+			return []
 	for m: Array in p.moves:
 		if m[0] == "":
 			if FileAccess.file_exists(m[1]):
@@ -107,16 +110,12 @@ static func finish(p: Dictionary) -> Array:
 			if not SafeFile.move(m[0], m[1]):
 				# On Windows the old one can be gone by now. Nor may half of
 				# them be new.
-				if SafeFile.in_two_steps and (SafeFile.is_lost(FileAccess.file_exists(m[1]), true) or p.moves.any(func(o: Array) -> bool: return o[0] != "" and not FileAccess.file_exists(o[0]))):
-					p.then = _sums(p.moves)
+				if SafeFile.in_two_steps and not DirAccess.dir_exists_absolute(m[1]) and (SafeFile.is_lost(FileAccess.file_exists(m[1]), true) or p.moves.any(func(o: Array) -> bool: return o[0] != "" and not FileAccess.file_exists(o[0]))):
+					p.then = true
 					return []
 				# The save comes first, so there is no state without it.
 				drop(p.moves)
 				return []
-	# If this note could not be taken back after the last time, the player has
-	# gone on since. That is neither what came nor what its state belongs to.
-	if p.get("save") is String and SaveUnit.read(p.system, p.path, p.key, p.choice, false).save != p.save:
-		return []
 	if int(p.slot) >= 0:
 		var g := SaveUnit._game(p.system, p.path, p.key)
 		SaveState.took(p.choice, g, int(p.slot), StoreFiles.text(p, "disc"))
@@ -125,12 +124,62 @@ static func finish(p: Dictionary) -> Array:
 	return [now.save, now.state] if now.why != SaveUnit.UNREAD else []
 
 
+enum { NO, YES, UNKNOWN }
+
+
+## Whether nobody has saved there since the note was made. A note can outlive
+## its work: on a full drive it cannot be taken back.
+static func _is_untouched(p: Dictionary) -> int:
+	if p.system == "ps2" and p.get("save") is String:
+		# Its save is on the card, which is not among the moves.
+		var now := SaveUnit.read(p.system, p.path, p.key, p.choice, false)
+		if now.why == SaveUnit.UNREAD:
+			return UNKNOWN
+		if now.save != p.save:
+			return NO
+	if not (p.get("was") is Dictionary and p.get("new") is Dictionary):
+		# From before version 0.8.1, which did not say. With nothing left to put
+		# in place it was done, and its deletes must not run again.
+		return YES if p.moves.is_empty() or p.moves.any(func(m: Array) -> bool: return m[0] != "" and FileAccess.file_exists(m[0])) else NO
+	var now := _sums(p.moves)
+	for m: Array in p.moves:
+		var at: String = now[m[1]]
+		if at == HELD:
+			return UNKNOWN
+		if at == p.new.get(m[1]):
+			continue
+		# Windows takes the old one away first, so a gap is ours too. But without
+		# the new one there is nothing to put there.
+		if at not in ([p.was.get(m[1]), ""] if m[0] != "" else [p.was.get(m[1])]) or (m[0] != "" and not FileAccess.file_exists(m[0])):
+			return NO
+	return YES
+
+
+## What `_sums` says about a file that cannot be read now.
+const HELD := "?"
+
+
 ## `{ path: MD5, or "" when there is none }` of the places themselves.
 static func _sums(moves: Array) -> Dictionary:
 	var out := {}
 	for m: Array in moves:
-		out[m[1]] = FileAccess.get_md5(m[1]) if FileAccess.file_exists(m[1]) else ""
+		out[m[1]] = _sum(m[1])
 	return out
+
+
+## The same of what is to come there.
+static func _coming(moves: Array) -> Dictionary:
+	var out := {}
+	for m: Array in moves:
+		out[m[1]] = _sum(m[0]) if m[0] != "" else ""
+	return out
+
+
+static func _sum(path: String) -> String:
+	if not FileAccess.file_exists(path):
+		return ""
+	var out := SafeFile.sum(path)
+	return out if out != "" else HELD
 
 
 static func is_note(p: Dictionary) -> bool:
