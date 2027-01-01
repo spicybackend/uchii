@@ -6,18 +6,17 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 APP=$HOME/.local/lib/uchii
 ENTRY=$HOME/.local/share/applications/uchii.desktop
 
-mkdir -p "$APP" "$(dirname "$ENTRY")"
-# Written beside and renamed, so updating a running copy is safe.
-for lib in "$HERE"/*.so*; do
-  install -m 644 "$lib" "$APP/lib.new" && mv -f "$APP/lib.new" "$APP/$(basename "$lib")"
-done
-# Versions up to 0.2.0 came with this one.
-rm -f "$APP/libgdffmpeg.linux.template_release.x86_64.so"
-install -m 755 "$HERE/uchii" "$APP/uchii.new" && mv -f "$APP/uchii.new" "$APP/uchii"
-install -m 644 "$HERE/icon.svg" "$HERE/icon.png" "$APP/"
-install -m 755 "$HERE/uninstall.sh" "$APP/uninstall.sh"
-cp -r "$HERE/licences" "$APP/"
-cat > "$ENTRY" <<EOF
+# All of it is copied beside what is there, and only then renamed. So updating a
+# running copy is safe, and on a full drive the old one stays as it was.
+NEW=$APP/new
+rm -rf "$NEW" "$APP/lib.new" "$APP/uchii.new"
+trap 'rm -rf "$NEW"' EXIT
+trap 'echo "Uchii was not installed. Is the drive full?" >&2' ERR
+mkdir -p "$NEW" "$(dirname "$ENTRY")"
+install -m 644 "$HERE"/*.so* "$HERE/icon.svg" "$HERE/icon.png" "$NEW/"
+install -m 755 "$HERE/uchii" "$HERE/uninstall.sh" "$NEW/"
+cp -r "$HERE/licences" "$NEW/"
+cat > "$NEW/uchii.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Uchii
@@ -27,7 +26,13 @@ Icon=$APP/icon.png
 Categories=Game;
 Terminal=false
 EOF
-chmod +x "$ENTRY"
+chmod +x "$NEW/uchii.desktop"
+mv -f "$NEW/uchii.desktop" "$ENTRY"
+rm -rf "$APP/licences"
+mv -f "$NEW"/* "$APP/"
+# Versions up to 0.2.0 came with this one.
+rm -f "$APP/libgdffmpeg.linux.template_release.x86_64.so"
+trap - ERR
 echo "Installed in $APP"
 
 [[ ${1:-} == --no-steam ]] && exit 0

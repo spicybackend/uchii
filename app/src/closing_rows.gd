@@ -32,6 +32,11 @@ static func lost() -> String:
 	return "Sure? Unsaved progress is lost"
 
 
+## On Windows, where it can be something else than a game.
+static func closes(what: String) -> String:
+	return "Sure? This closes " + what
+
+
 ## It was never tried with this game.
 static func maybe() -> String:
 	return "Sure? It saves first, if it can"

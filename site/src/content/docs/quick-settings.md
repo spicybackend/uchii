@@ -90,7 +90,7 @@ More in [Playing emulated games](/docs/emulated-play/).
 Over a game, the panel has a **Close game** row. It works for any game, from Steam, Epic, an emulator or elsewhere.
 
 1. Choose **Close game**.
-2. The row asks once more. In an emulator that cannot save your place it says what helps, such as **Sure? Use Save state first**. Choose it again to go on, or move away to keep playing.
+2. The row asks once more. In an emulator that cannot save your place it says what helps, such as **Sure? Use Save state first**. Choose it again to go on, or move away to keep playing. On Windows it names the window that closes, such as **Sure? This closes Notepad**, because anything can be in front there.
 3. Uchii asks the game to close, as if you had closed its window, so it can save first if it can.
 4. If the game is still there after six seconds, Uchii ends it.
 

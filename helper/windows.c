@@ -11,7 +11,8 @@
  * uchii-helper listen 1234         one line for each press of our shortcut or
  *                                  of a handheld's extra buttons, and when the
  *                                  Xbox button or View and Menu are held, until
- *                                  the process with that number ends
+ *                                  the process with that number ends. Before it
+ *                                  a line with the title of what is in front
  * uchii-helper close 5678          ends the game with that window
  * uchii-helper keys 1234 42 59     presses these keys together, by their place
  *                                  on the keyboard, but only for that process
@@ -282,11 +283,39 @@ static void look_for_buttons(HWND window) {
 	}
 }
 
-/* With the window that is in front, so that it can be closed later. */
+/* The window in front, so that it can be closed later. First its title, or
+ * the name of its program, so that the player can be asked about it. */
+static unsigned long long in_front(void) {
+	HWND w = GetForegroundWindow();
+	WCHAR title[128] = L"", path[MAX_PATH * 2] = L"", *name = title, *c;
+	char out[sizeof title / sizeof title[0] * 3];
+	if (!GetWindowTextW(w, title, sizeof title / sizeof title[0])) {
+		DWORD id = 0, size = sizeof path / sizeof path[0];
+		HANDLE p;
+		GetWindowThreadProcessId(w, &id);
+		p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, id);
+		if (p) {
+			if (QueryFullProcessImageNameW(p, 0, path, &size)) {
+				name = wcsrchr(path, L'\\') ? wcsrchr(path, L'\\') + 1 : path;
+				if ((c = wcsrchr(name, L'.')))
+					*c = 0;
+			}
+			CloseHandle(p);
+		}
+	}
+	for (c = name; *c; c++)
+		if (*c < L' ')
+			*c = L' ';
+	if (!WideCharToMultiByte(CP_UTF8, 0, name, -1, out, sizeof out, NULL, NULL))
+		*out = 0;
+	printf("title %s\n", out);
+	return (unsigned long long)(UINT_PTR)w;
+}
+
 static void pressed(const char *which) {
 	/* Or Windows does not let our panel come to the front. */
 	AllowSetForegroundWindow(ASFW_ANY);
-	printf("%s %llu\n", which, (unsigned long long)(UINT_PTR)GetForegroundWindow());
+	printf("%s %llu\n", which, in_front());
 }
 
 static void read_buttons(HRAWINPUT from) {
@@ -410,7 +439,7 @@ static void read_pads(void) {
 		if ((s.buttons == VIEW_AND_MENU || s.buttons == GUIDE) && !pads[i].told && GetTickCount64() - pads[i].since >= LONG_ENOUGH) {
 			pads[i].told = 1;
 			may_take_front();
-			printf("held %s %s %llu\n", s.buttons == GUIDE ? "guide" : "both", pads[i].own ? "own" : "other", (unsigned long long)(UINT_PTR)GetForegroundWindow());
+			printf("held %s %s %llu\n", s.buttons == GUIDE ? "guide" : "both", pads[i].own ? "own" : "other", in_front());
 		}
 	}
 }

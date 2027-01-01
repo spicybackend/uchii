@@ -95,6 +95,9 @@ static func _above(pid: int, all: Dictionary) -> Array[int]:
 
 ## On Windows: the window that was in front when our panel opened.
 static var window := ""
+## What that window is called, for the question, or "". Nothing checks there that
+## it is a game, so the player has to know what would end.
+static var title := ""
 ## The same on a Linux desktop: the process it belongs to, 0 for unknown.
 static var _desktop := 0
 

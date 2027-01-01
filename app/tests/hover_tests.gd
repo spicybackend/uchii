@@ -17,6 +17,14 @@ class Deaf:
 		pass
 
 
+## Nor may this computer say which rows there are.
+class Still:
+	extends SystemControl
+
+	func read() -> void:
+		pass
+
+
 var _pointer: Pointer
 var _page: Layer
 var _web := Deaf.new()
@@ -120,7 +128,7 @@ func menu() -> void:
 
 
 func quick() -> void:
-	var system := SystemControl.new()
+	var system := Still.new()
 	system.volume = 0.5
 	var panel := QuickPanel.new(system, [80, false], false, true, null, {"rows": ["slot", "save", "load", "restart"], "slot": 1, "slots": [0, 9], "saved": range(1, 11), "fast": false, "menu": "x"})
 	var picked := []
@@ -433,6 +441,16 @@ func system_page() -> void:
 	await wait(0.3)
 	await tap(place.call(p._cols * 2))
 	t.eq(chosen.size(), 2, "and plays with the second tap")
+	for i in 3:
+		# A finger is never quite still.
+		await wait(0.35)
+		move(place.call(p._cols * 2))
+		press(true)
+		await t.process_frame
+		move(at + Vector2(0, 6), true)
+		press(false)
+		await t.process_frame
+	t.eq(chosen.size(), 5, "each tap counts, also after one that moved a little")
 	done()
 	art.free()
 	library.free()

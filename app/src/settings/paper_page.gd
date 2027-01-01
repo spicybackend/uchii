@@ -9,13 +9,19 @@ const BELOW := 78.0
 const ASIDE := 372.0
 const PAD := 26.0
 const STEP := 96.0
+## So many lines are one label. A licence can have thousands: what is out of
+## sight is not drawn then, and the rest follows after the page is there.
+const PIECE := 30
 
 var _title: String
 var _text: String
 ## `steps`: what to do, as text. `link`: for the code. `below`: what it leads to.
 var _side: Dictionary
 var _list := DragList.new()
-var _paper: Label
+var _pieces: Array[Label] = []
+## The lines that are not there yet, and how far down the others go.
+var _rest: PackedStringArray = []
+var _tall := 0.0
 
 
 ## Without `side` the text has the whole page.
@@ -27,6 +33,7 @@ func _init(title: String, text: String, side := {}) -> void:
 	_side = side
 	add_child(_list)
 	resized.connect(refresh)
+	set_process(false)
 
 
 func _ready() -> void:
@@ -71,16 +78,37 @@ func refresh() -> void:
 	_list.position = card.position + Vector2(PAD, PAD)
 	_list.size = card.size - Vector2(PAD, PAD) * 2
 	_list.recolour()
-	if _paper:
-		_paper.queue_free()
-	_paper = Look.label(_text, 19, 700)
-	_paper.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_paper.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_paper.size = Vector2(_list.size.x, 0)
-	_list.strip.add_child(_paper)
-	_list.set_tall(_paper.get_minimum_size().y)
+	for l in _pieces:
+		l.queue_free()
+	_pieces.clear()
+	_rest = _text.split("\n")
+	_tall = 0.0
+	while not _rest.is_empty() and _tall < _list.scroll + _list.size.y * 2:
+		_add_piece()
+	_list.set_tall(_tall)
+	set_process(not _rest.is_empty())
 	if not _side.is_empty():
 		_draw_side(card.position.x + card.size.x + 24, card.size.y)
+
+
+func _process(_delta: float) -> void:
+	_add_piece()
+	_list.set_tall(_tall)
+	set_process(not _rest.is_empty())
+
+
+func _add_piece() -> void:
+	var l := Look.label("\n".join(_rest.slice(0, PIECE)), 19, 700)
+	_rest = _rest.slice(PIECE)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size = Vector2(_list.size.x, 0)
+	_list.strip.add_child(l)
+	if not _pieces.is_empty():
+		_tall += l.get_theme_constant("line_spacing")
+	l.position.y = _tall
+	_pieces.append(l)
+	_tall += l.get_minimum_size().y
 
 
 func _draw_side(left: float, tall: float) -> void:

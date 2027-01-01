@@ -41,6 +41,8 @@ func run() -> void:
 		await menu_under_a_mouse()
 		await pill()
 		await calendar()
+		back_in_the_game()
+		slept()
 	main.free()
 	Mouse.stop()
 	KeyHints.on = false
@@ -331,3 +333,63 @@ func pill() -> void:
 	t.eq(main._layers.size() == 1 and main._layers[0] is ActivityPanel, true, "one click opens Activity")
 	main._drop_all()
 	await t.process_frame
+
+
+## The player looks at Uchii while an emulated game runs, and goes back to it.
+func back_in_the_game() -> void:
+	var g := Game.new()
+	g.store = "rom"
+	g.system = "snes"
+	g.id = "made-up"
+	g.title = "Made up"
+	var p: RomPlayer = main._player
+	p.game = g
+	p._choice = "ra:snes9x"
+	p.keys = {"with": "view", "save": "x", "load": "y", "fast": {}}
+	# Something that runs.
+	p._pid = OS.get_process_id()
+	main._started = null
+	var now := func() -> Array: return [main.state, main._activity.quiet, main._buttons._want, main._state_buttons.listens, main._pad.keys_only]
+	main._go_home()
+	p._stopping = true
+	main._notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	t.eq(now.call(), [main.HOME, false, "away", false, false], "a game that is closing is not played again")
+	p._stopping = false
+	for i in 2:
+		main._notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		t.eq([now.call(), main._started], [[main.PLAYING, true, "game", true, true], g], "back in the game its shortcuts work, time %d" % (i + 1))
+		main._notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_IN)
+		t.eq(now.call(), [main.HOME, false, "front", false, false], "and Uchii answers at once when it is in front again")
+	GameCloser.title = "Notepad"
+	t.eq(main._game_under_panel().about.has("closes"), false, "an emulated game ends by its own process, whatever is in front")
+	p._pid = 0
+	t.eq(main._game_under_panel().about.get("closes"), "Notepad", "else the panel names what is")
+	GameCloser.title = ""
+	t.eq(main._game_under_panel().about.has("closes"), false, "if anybody knows, which is only on Windows")
+	main._notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	t.eq(now.call(), [main.HOME, false, "away", false, false], "without a game it is only away")
+	main._notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_IN)
+	p.game = null
+	main._started = null
+
+
+## Half an hour of an Xbox game, then eight hours of sleep, as Windows counts.
+func slept() -> void:
+	var g := Game.new()
+	g.store = "xbox"
+	g.id = "made-up"
+	main._started = g
+	var now := [5000]
+	main._played.clock = func() -> int: return now[0]
+	main._played.counts_sleep = true
+	main._hand_over()
+	for i in 1800:
+		now[0] += 1000
+		main._watch_game()
+	now[0] += 8 * 3600 * 1000
+	main._note_epic_play()
+	main._epic_plays.dress([g] as Array[Game])
+	t.eq(g.minutes, 30, "sleep is not play time")
+	main._go_home()
+	main._started = null
+	main._may_follow = false
