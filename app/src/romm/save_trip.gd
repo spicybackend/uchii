@@ -393,6 +393,9 @@ func put(job: Job, files: Dictionary, state_: Dictionary, from: Dictionary, spar
 		else:
 			SavePlace.give_up(how[1])
 			job.note.placing = {}
+			# `keep` remembers it also when it cannot write. The next note that
+			# fits would say that this one is still getting its place.
+			notes.keep(job.id, job.note)
 			how[0] = "full"
 	is_placing = false
 	return "fetched" if how[0] == "ok" else how[0]

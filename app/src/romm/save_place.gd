@@ -57,7 +57,7 @@ static func prepare(to: Dictionary) -> Array:
 			Ps2Saves._drop(card.card + PART)
 		return ["full", {}]
 	_reach_disk()
-	return ["ok", {"moves": moves, "card": card, "slot": slot, "system": to.system, "path": to.path, "key": to.key, "choice": to.choice, "states": to.states, "disc": to.state.get("disc", "")}]
+	return ["ok", {"save": SaveUnit.mark(to.files), "moves": moves, "card": card, "slot": slot, "system": to.system, "path": to.path, "key": to.key, "choice": to.choice, "states": to.states, "disc": to.state.get("disc", "")}]
 
 
 ## Gives up what `prepare` made.
@@ -95,6 +95,10 @@ static func finish(p: Dictionary) -> Array:
 				# The save comes first, so there is no state without it.
 				drop(p.moves)
 				return []
+	# If this note could not be taken back after the last time, the player has
+	# gone on since. That is neither what came nor what its state belongs to.
+	if p.get("save") is String and SaveUnit.read(p.system, p.path, p.key, p.choice, false).save != p.save:
+		return []
 	if int(p.slot) >= 0:
 		var g := SaveUnit._game(p.system, p.path, p.key)
 		SaveState.took(p.choice, g, int(p.slot), StoreFiles.text(p, "disc"))
