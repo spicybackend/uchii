@@ -67,30 +67,47 @@ static func settings(id: String, dir: String, speed: float) -> Dictionary:
 
 ## Sets `values` in `file` and notes what was there. What is not among them any
 ## more gets that back, unless the player changed it in the emulator meanwhile.
+##
+## The note, `{ section: { key: [before, ours, ...] } }`, is all that knows what
+## the player had. So it goes first, and only when the file really has the values.
+## On a full drive, or while somebody holds the file, all stays for the next start.
 static func keep(note: String, file: String, values: Dictionary) -> void:
-	var was := StoreFiles.json(note)
 	if values.is_empty() and not FileAccess.file_exists(note):
+		return
+	var was: Variant = SafeFile.json_or_null(note)
+	var all: Variant = EmulatorFiles.text(file)
+	if was == null or all == null:
 		return
 	var now := {}
 	var put := {}
+	# Until the file is written it can have either of ours.
+	var both: Dictionary = was.duplicate(true)
 	for section: String in was:
 		put[section] = {}
 		for key: String in was[section]:
-			if not values.get(section, {}).has(key) and _same(EmulatorFiles.read(file, section, key), was[section][key][1]):
+			if not values.get(section, {}).has(key) and _is_ours(EmulatorFiles.read_in(all, section, key), was[section][key]):
 				put[section][key] = was[section][key][0]
 	for section: String in values:
 		now[section] = {}
 		put.get_or_add(section, {}).merge(values[section], true)
 		for key: String in values[section]:
-			var here: Variant = EmulatorFiles.read(file, section, key)
+			var here: Variant = EmulatorFiles.read_in(all, section, key)
 			var old: Variant = was.get(section, {}).get(key)
-			now[section][key] = [old[0] if old != null and _same(here, old[1]) else here, values[section][key]]
-	if FileAccess.file_exists(file) or not values.is_empty():
-		EmulatorFiles.ini(file, {}, put)
+			var is_ours: bool = old != null and _is_ours(here, old)
+			now[section][key] = [old[0] if is_ours else here, values[section][key]]
+			both.get_or_add(section, {})[key] = now[section][key] + (old.slice(1) if is_ours else [])
+	if not now.is_empty() and not EmulatorFiles.write(note, JSON.stringify(both)):
+		return
+	if (FileAccess.file_exists(file) or not values.is_empty()) and not EmulatorFiles.ini(file, {}, put):
+		return
 	if now.is_empty():
 		DirAccess.remove_absolute(note)
-	else:
+	elif now != both:
 		EmulatorFiles.write(note, JSON.stringify(now))
+
+
+static func _is_ours(here: Variant, noted: Array) -> bool:
+	return noted.slice(1).any(func(v: Variant) -> bool: return _same(here, v))
 
 
 ## Emulators write a number in their own way: 2, 2.0 or "2.000000".

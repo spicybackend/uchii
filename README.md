@@ -80,7 +80,9 @@ Paste the lines from step 2 above. Uchii appears in your applications menu. It n
 
 Run the same lines again to update, or replace the folder on Windows. Your settings stay. **Settings > Help and about** tells you when there is a new version, if you ask it to.
 
-To remove it on Linux, run `~/.local/lib/uchii/uninstall.sh`. Add `--all` to remove your settings too. The saves of your ROM games stay unless you also add `--saves`.
+To remove it on Linux, run `~/.local/lib/uchii/uninstall.sh`. Add `--all` to remove your settings too. The saves of your ROM games, and older copies of them, stay unless you also add `--saves`.
+
+On Windows, delete the folder you unpacked. Your settings are in `%APPDATA%\uchii`, and **so are the saves of your ROM games**: keep `saves`, `earlier` and `earlier_cards` in there. [More about removing it](https://uchii.spicybackend.dev/docs/update-remove/#remove).
 
 ## Add it to Steam
 
@@ -164,7 +166,7 @@ Uchii has no account, no ads and no tracking.
 - It asks GitHub for the newest version of Uchii only when you choose that, or now and then if you turn on **Check by itself**. It never installs one by itself.
 - It **sends** a report when something breaks only if you say so: one at a time, or always, in **Settings > Help and about > Problems and reports**. A report has the version, your device, the controllers and what went wrong. It leaves out names of games, files and people. Reports go to [Sentry](https://sentry.io), which is told not to keep your IP address or look up where you are.
 - Your **keys** stay on your computer, readable only by you, and go only to the service they are for.
-- Settings, art and logs are in `~/.local/share/uchii`, or `%APPDATA%\uchii` on Windows.
+- Settings, art, logs and the saves of ROM games are in `~/.local/share/uchii`, or `%APPDATA%\uchii` on Windows.
 
 ## Help build it
 

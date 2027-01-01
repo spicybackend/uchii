@@ -42,6 +42,10 @@ func run() -> void:
 	await closed()
 	await watched_again()
 	await pulled_out()
+	await card_out()
+	await never_chosen()
+	await many_fail()
+	await keys_held()
 	await not_found()
 	await each_file_again()
 	await renamed()
@@ -537,17 +541,182 @@ func pulled_out() -> void:
 	DirAccess.rename_absolute(card, home + "/out")
 	free = 0
 	await _until(func() -> bool: return not told.is_empty(), "it ends")
-	t.eq([told, RommRecord._data.parts.get(RommPlaces.part_folder(card + "/snes", g), 0) > Time.get_unix_time_from_system()], [[["Pulled", RommDownload.NO_FOLDER]], true], "a card that was pulled out is not called full, and its parts are remembered")
+	t.eq([told, d.has(g), d.why_stuck()], [[["waits", "folder"]], true, "folder"], "a card that was pulled out is not called full, and the game waits for it")
 	free = 1 << 40
+	# Uchii is closed meanwhile.
 	d.free()
+	RommRecord._data = {}
 	d = _new_download()
+	d._card.wait_time = 0.05
+	told.clear()
+	d.resume()
+	t.eq([told, _needs()], [[["waits", "folder"]], ["1 download waits", RommDownload.ALL_WAIT]], "at the next start too, and it says so")
 	DirAccess.rename_absolute(home + "/out", card)
 	var was := _part()
 	await _demo("pace=0&forget=1")
-	t.eq([await _fetch(g), _is_right(g, card + "/snes"), await _ranges(), was > 30000], [["here", "Pulled"], true, ["bytes=%d-" % was], true], "once it is back the game goes on where it was")
+	told.clear()
+	await _until(func() -> bool: return not told.is_empty(), "the card is back")
+	t.eq([told, _is_right(g, card + "/snes"), await _ranges(), was > 30000, _needs()], [[["here", "Pulled"]], true, ["bytes=%d-" % was], true, []], "the game goes on where it was, by itself")
 	Prefs.write("roms/folders", [])
 	Prefs.write(RommPlaces.PREF, "")
 	t.wipe(card)
+
+
+func _needs() -> Array:
+	var all := Needs.list(RomLibrary.new(), d, l.state, {"downloads": Callable()})
+	return [all[0].title, all[0].detail] if not all.is_empty() else []
+
+
+## A chosen folder that Uchii found by itself is not even on the list while its
+## card is out. Nothing may land on another drive then.
+func card_out() -> void:
+	var card := home + "/stick"
+	OS.set_environment("UCHII_ROM_BASES", home + (";" if WindowsEmulators.is_here() else ":") + card)
+	DirAccess.make_dir_recursive_absolute(card + "/ROMs/snes")
+	DirAccess.make_dir_recursive_absolute(home + "/ROMs/snes")
+	Prefs.write(RommPlaces.PREF, card + "/ROMs")
+	var games: Array[Game] = []
+	for n: String in ["Out one", "Out two", "Out three"]:
+		games.append(await _new(n, 2))
+	d._card.wait_time = 0.05
+	DirAccess.rename_absolute(card, home + "/out")
+	t.eq([RommPlaces.folder(), RommPlaces.is_out(), d.problem_with(games[0])], [card + "/ROMs", true, RommDownload.NO_FOLDER], "the choice stays while the card is out")
+	told.clear()
+	d.add_all(games)
+	l.look()
+	await _over(l)
+	await t.create_timer(0.3).timeout
+	t.eq([told, d.waiting_games().size(), d._file], [[["waits", "folder"]], 3, null], "all of them wait, and that is said once")
+	t.eq(_all_there().filter(func(f: String) -> bool: return f.contains("Out ")), [], "nothing went to another drive")
+	DirAccess.rename_absolute(home + "/out", card)
+	await _until(func() -> bool: return told.size() == 4, "the card is back")
+	t.eq(told.slice(1), [["here", "Out one"], ["here", "Out two"], ["here", "Out three"]], "then they come")
+	t.eq(games.all(func(g: RommGame) -> bool: return _is_right(g, card + "/ROMs/snes")), true, "to the card")
+	# The player chooses another folder instead of waiting.
+	var late := await _new("Out four", 2)
+	DirAccess.rename_absolute(card, home + "/out")
+	told.clear()
+	d.add(late)
+	Prefs.write(RommPlaces.PREF, home + "/ROMs")
+	await _until(func() -> bool: return told.size() == 2, "another folder is chosen")
+	t.eq([told, _is_right(late)], [[["waits", "folder"], ["here", "Out four"]], true], "or to the one that is chosen instead")
+	# Taken off the list while it is out.
+	Prefs.write("roms/folders", [card + "/ROMs"])
+	Prefs.write(RommPlaces.PREF, card + "/ROMs")
+	RomPlaces.remove("roms", card + "/ROMs")
+	t.eq([RommPlaces.folder(), RommPlaces.is_out()], [home + "/ROMs", false], "a folder the player took off the list is not waited for")
+	Prefs.write(RommPlaces.PREF, "")
+	OS.set_environment("UCHII_ROM_BASES", home)
+	t.wipe(home + "/out")
+
+
+## Without a choice it goes to the first folder there is, as it always did.
+func never_chosen() -> void:
+	if WindowsEmulators.is_here():
+		return
+	var card := home + "/stick"
+	DirAccess.make_dir_recursive_absolute(card)
+	Prefs.write("roms/folders", [card])
+	var g := await _begun("Unchosen")
+	var next := await _new("Unchosen too", 2)
+	d.add(next)
+	DirAccess.rename_absolute(card, home + "/out")
+	free = 0
+	await _until(func() -> bool: return not told.is_empty(), "it ends")
+	free = 1 << 40
+	Prefs.write("roms/folders", [])
+	await _demo("pace=0")
+	await _until(func() -> bool: return told.size() == 2, "the next one comes")
+	t.eq([told, _is_right(next)], [[["Unchosen", RommDownload.NO_FOLDER], ["here", "Unchosen too"]], true], "never chosen: the one on the card is told, the next goes elsewhere")
+	t.eq(RommRecord._data.parts.get(RommPlaces.part_folder(card + "/snes", g), 0) > Time.get_unix_time_from_system(), true, "and its parts are remembered")
+	t.wipe(home + "/out")
+
+
+## None of a long queue has room. Each is told, counted and can be tried again.
+func many_fail() -> void:
+	var was: RommList = l._list
+	l._list = RommList.new()
+	var many: Array[Game] = []
+	for i in 800:
+		l._list.games[i + 1] = {"id": i + 1, "title": "Heap %d" % i, "system": "snes", "name": "Heap %d.sfc" % i, "folder": false, "files": [[i + 1, "Heap %d.sfc" % i, 5000, ""]], "cover": ""}
+		many.append(l.numbered(i + 1))
+	var a := Activity.new()
+	var says := ActivityFeed.new(a, RomLibrary.new())
+	says.follow_romm(l, RommCovers.new(l.api), d, RommMenus.new(l, d, Callable(), Callable(), Callable(), func() -> void: pass))
+	told.clear()
+	free = 0
+	# One that starts the next from within itself ends with a full stack.
+	var deep := [0]
+	var count := func(_g: RommGame, _why: String) -> void: deep[0] = maxi(deep[0], get_stack().size())
+	d.failed.connect(count)
+	says._start_batch(many)
+	await _until(func() -> bool: return d.is_empty() and told.size() >= 800, "all of them end")
+	d.failed.disconnect(count)
+	t.eq([told.size(), RommRecord.queue().size(), deep[0] < 20], [800, 0, true], "each of 800 that fail in a row is told, one after the other")
+	t.eq([a.earlier.size(), a.earlier[0].title, a.earlier[0].detail.ends_with(" Not here: Heap 0, Heap 1 and 798 more.")], [1, "800 games did not arrive", true], "and all are counted")
+	d.paused = true
+	a.again(a.earlier[0])
+	t.eq([d.waiting_games().size(), says.batch.of], [800, 800], "and can be tried again")
+	# Some had failed when the player stops the rest.
+	for i in 2:
+		var job := d._queue[0]
+		d._fail(job, RommDownload.GONE)
+	d._waits = ""
+	d.changed.emit()
+	t.eq([a.running[0].many.title, a.running[0].many.next], ["Heap 2", "Heap 3, then 796 more"], "the line names the next one")
+	a.stop(a.running[0])
+	t.eq(a.earlier.map(func(p: Activity.Past) -> String: return p.title), ["2 games did not arrive", "Downloading 800 games"], "stopping the rest does not hide them")
+	a.again(a.earlier[1])
+	t.eq(d.waiting_games().size(), 798, "the rest goes on")
+	a.again(a.earlier[0])
+	t.eq(d.waiting_games().size(), 800, "and so do those")
+	d.clear()
+	_no_longer(says, [d.changed, d.arrived, d.failed, d.stopped, d.waits_for_server, l.going, l.ended])
+	d.paused = false
+	free = 1 << 40
+	l._list = was
+	a.free()
+
+
+## Another program holds the keys while Uchii starts.
+func keys_held() -> void:
+	if OS.get_name() != "Linux":
+		return
+	var g := await _begun("Locked")
+	var more := await _new("Locked too", 2)
+	d.add(more)
+	await _until(func() -> bool: return d.got() > 30000, "it began")
+	d.free()
+	l.free()
+	RommRecord._data = {}
+	Accounts._file = null
+	FileAccess.set_unix_permissions(Accounts.FILE, 0)
+	l = _start_library()
+	d = _new_download()
+	t.eq([Accounts.has("romm"), Accounts.is_unread(), d.waiting_games().size(), FileAccess.file_exists(LIST)], [false, true, 2, true], "the queue and the list of the server stay")
+	d.resume()
+	t.eq([d._file, _part() > 30000], [null, true], "nothing is fetched, and the part stays")
+	d.free()
+	l.free()
+	FileAccess.set_unix_permissions(Accounts.FILE, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+	RommRecord._data = {}
+	Accounts._file = null
+	await _demo("pace=0&forget=1")
+	told.clear()
+	var was := _part()
+	l = _start_library()
+	d = _new_download()
+	await _until(func() -> bool: return told.size() == 2, "the next start")
+	t.eq([told, _is_right(g), (await _ranges())[0]], [[["here", "Locked"], ["here", "Locked too"]], true, "bytes=%d-" % was], "both come then, from where they were")
+	# Without an account, and not only without its file, the queue goes.
+	RommRecord.keep_queue([{"game": g.record(), "dir": "", "placing": false}])
+	d.free()
+	var kept := FileAccess.get_file_as_string(Accounts.FILE)
+	Accounts.forget("romm")
+	d = _new_download()
+	t.eq([d.is_empty(), RommRecord.queue()], [true, []], "without an account nothing waits")
+	t.put(ProjectSettings.globalize_path(Accounts.FILE), kept)
+	Accounts._file = null
 
 
 ## Twice in one download, as a server can start again more than once.
@@ -646,7 +815,8 @@ func gone() -> void:
 	g = await _new("Card")
 	Prefs.write("roms/folders", [home + "/card"])
 	Prefs.write(RommPlaces.PREF, home + "/card")
-	t.eq([d.problem_with(g), (await _fetch(g))[1], DirAccess.dir_exists_absolute(home + "/card")], [RommDownload.NO_FOLDER, RommDownload.NO_FOLDER, false], "a card that is not here is not made up")
+	t.eq([d.problem_with(g), (await _fetch(g))[1], DirAccess.dir_exists_absolute(home + "/card")], [RommDownload.NO_FOLDER, "folder", false], "a card that is not here is not made up")
+	d.clear()
 	Prefs.write("roms/folders", [])
 	Prefs.write(RommPlaces.PREF, "")
 

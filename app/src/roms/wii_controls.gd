@@ -173,11 +173,6 @@ static func give(kind: String, id: String, place: String) -> String:
 	return other if other != null and other != id else ""
 
 
-## Uchii's buttons count from now on, whatever is in Dolphin's file.
-static func take(kind: String) -> void:
-	_keep(kind, places(kind))
-
-
 static func _keep(kind: String, now: Dictionary) -> void:
 	var all: Dictionary = Prefs.read(BUTTONS).duplicate()
 	all[kind] = now

@@ -65,6 +65,12 @@ static func title(g: Game) -> String:
 	return out if out.length() <= 28 else out.left(27).strip_edges() + "…"
 
 
+## "A, B and 798 more." Short, as the reason stands before it.
+static func names(some: Array) -> String:
+	var first := some.slice(0, 2).map(func(n: String) -> String: return n if n.length() <= 20 else n.left(19).strip_edges() + "…")
+	return ", ".join(first) + (" and %d more." % (some.size() - 2) if some.size() > 2 else ".")
+
+
 ## 0.4 MB is "400 KB", as shops and drives count.
 static func size(bytes: int) -> String:
 	if bytes < 1000000:

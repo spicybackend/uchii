@@ -122,7 +122,7 @@ func _keys() -> Array[String]:
 
 
 func _arranged(at: Dictionary, flow: Array[int]) -> HomeLayout:
-	return HomeLayout.arrange(_keys(), widgets, rows, _fit, at, flow, held if held is HomeWidget else null, hidden_keys)
+	return HomeLayout.arrange(_keys(), widgets, rows, _fit, at, flow, held if held is HomeWidget else null, hidden_keys + places.expected(rows))
 
 
 ## The cell of every game as it is now.

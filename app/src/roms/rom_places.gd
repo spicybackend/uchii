@@ -130,6 +130,9 @@ static func remove(kind: String, path: String) -> void:
 	Prefs.write(kind + "/folders", Prefs.read(kind + "/folders").filter(func(p: Variant) -> bool: return real(str(p)) != real(path)))
 	if find(GAMES if kind == "roms" else BIOS).any(func(p: String) -> bool: return real(p) == real(path)):
 		Prefs.write(kind + "/left_out", Prefs.read(kind + "/left_out") + [path])
+	elif kind == "roms" and real(Prefs.read(RommPlaces.PREF)) == real(path):
+		# Nothing waits for a folder that is not on the list.
+		Prefs.write(RommPlaces.PREF, "")
 
 
 ## A path to show: from the home folder or the card on, not from the root. Of

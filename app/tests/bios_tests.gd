@@ -48,7 +48,6 @@ func run() -> void:
 	t.eq(look.call().size(), 3, "a result is remembered while the file is the same")
 	t.eq([Bios.status("ps2", known, found), Bios.status("ps2", known, {}), Bios.status("snes", known, {})], [["ready", "BIOS found"], ["missing", "Needs a BIOS file"], null], "ready or missing")
 	t.eq(Bios.status("segacd", known, found), ["some", "No BIOS yet for games from America and Europe"], "by region")
-	t.eq([Bios.can_start("ps2", known, {}), Bios.can_start("psx", known, {}), Bios.can_start("ps2", known, found)], [false, true, true], "what can start")
 	var to := base + "/for emulator"
 	t.eq(Bios.link(["dreamcast", "ps2"], known, found, to), 3, "links under the names it looks for")
 	t.eq([FileAccess.get_file_as_string(to + "/dc/boot.bin"), FileAccess.get_file_as_string(to + "/one.bin"), FileAccess.file_exists(to + "/bios_CD_J.bin")], ["dream", "made up one", false], "they work, and only for its systems")

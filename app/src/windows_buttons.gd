@@ -8,7 +8,6 @@ extends Node
 ## Windows gives a copy of each press to all that listen. So the maker's own
 ## software may open too, and the game still sees the controller.
 
-const SHORTCUT := "Ctrl + Alt + F1"
 ## How a line with a title begins. It comes right before the press.
 const TITLE := "title "
 

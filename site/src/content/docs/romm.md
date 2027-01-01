@@ -214,7 +214,7 @@ New games on the server show up after a while. To see them at once, choose RomM 
 
 Into the folder for that system, in the first ROM folder Uchii finds. If you have none, it makes `ROMs` in your home folder. If the system already has a folder there, such as `sfc` or `Super Nintendo`, Uchii uses that one.
 
-To choose another place, such as a card, open **Settings > Emulated games > Downloads go to**, or **Where it goes** on the game itself.
+To choose another place, such as a card, open **Settings > Emulated games > Downloads go to**, or **Where it goes** on the game itself. While that card is out, all downloads wait for it and go on by themselves once it is back. They never go to another drive instead.
 
 Uchii never replaces a file that is there already. If one with the same name is in the way, it says so and leaves it alone.
 
@@ -232,7 +232,7 @@ Turn off **Games on your RomM server** in **Settings > Emulated games**. Uchii s
 
 | Uchii says | What to do |
 |---|---|
-| **Your downloads wait** | The server does not answer. They go on when it does, or choose **Try again** on the game |
+| **Your downloads wait** | The server does not answer, or the card you chose for them is out. **Activity** says which. They go on when it is back, or choose **Try again** there |
 | **There is not enough room** | Remove something, or choose another folder under **Downloads go to** |
 | **Another file with its name is there** | Move or rename that file, then download again |
 | **The file on your server is not the one RomM knows** | Run **Scan** in RomM, then download again |

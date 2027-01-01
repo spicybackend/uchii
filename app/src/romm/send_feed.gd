@@ -11,12 +11,8 @@ var _send: RommSend
 var _roms: RomLibrary
 ## Titles of those that are there, and of those that did not work.
 var _came: Array[String] = []
-var _lost: Array[Game] = []
+var _lost: Array[SendJob] = []
 var _why := ""
-## `{ key: its files }` of those that did not work, for the next try.
-var _packs := {}
-## How many did not work and are not on this device any more.
-var _gone := 0
 ## Bytes of those that are there.
 var _bytes := 0
 ## How many there are in this round.
@@ -36,14 +32,8 @@ func _init(activity: Activity, trouble: Trouble, send: RommSend, roms: RomLibrar
 	send.landed.connect(func(j: SendJob) -> void:
 		_activity.add("upload/landed", Activity.past("good", "%s was sent" % _short(j.title), "RomM shows it after its next scan. You can start one there.")))
 	send.failed.connect(func(j: SendJob, why: String) -> void:
-		var g := _find(j.key)
-		if g:
-			_lost.append(g)
-			_packs[j.key] = j.files
+		_lost.append(j)
 		_why = why if _why == "" else _why
-		if g == null:
-			_gone += 1
-			_activity.add("upload/lost", Activity.past("bad", "%s was not sent" % _short(j.title), why))
 		_moved())
 	send.stopped.connect(func(_j: SendJob) -> void:
 		_of = maxi(0, _of - 1)
@@ -54,20 +44,15 @@ func _init(activity: Activity, trouble: Trouble, send: RommSend, roms: RomLibrar
 			_activity.say("upload/", "bad", "Your games wait to be sent"))
 
 
-func _find(key: String) -> Game:
-	for g in _roms.roms:
-		if g.key() == key:
-			return g
-	return null
-
-
 static func _short(title: String) -> String:
 	return title if title.length() <= 30 else title.left(29).strip_edges() + "…"
 
 
 func _moved() -> void:
+	if _send.is_judging():
+		return
 	var left := _send.games().size()
-	_of = maxi(_of, left + _came.size() + _lost.size() + _gone)
+	_of = maxi(_of, left + _came.size() + _lost.size())
 	if left > 0 and _send.is_going():
 		_show(left)
 	else:
@@ -95,11 +80,33 @@ func _show_many(j: SendJob) -> void:
 	# Those that were sent stay in the queue until RomM shows them, and it is only
 	# asked to look once all were sent.
 	var sent := _came.size()
+	var got := _send.got(j) if j else 0
+	var all := _bytes
+	var there := _bytes
+	var next := ""
+	var more := 0
+	# Plain steps, as this goes through thousands several times a second.
 	for o in _send.games():
-		sent += 1 if o.is_sent() else 0
+		var size := 0
+		var is_whole := true
+		for f: Array in o.files:
+			size += f[2]
+			is_whole = is_whole and o.sent.has(f[0])
+		all += size
+		sent += 1 if is_whole else 0
+		if o == j:
+			there += got
+			continue
+		if is_whole:
+			there += size
+		elif not o.sent.is_empty() or o.next > 0:
+			there += o.done()
+		if not o.is_landed:
+			next = o.title if more == 0 else next
+			more += 1
 	var about := "%d of %d sent" % [sent, _of]
-	if not _lost.is_empty() or _gone > 0:
-		about += ", %d not sent" % (_lost.size() + _gone)
+	if not _lost.is_empty():
+		about += ", %d not sent" % _lost.size()
 	var many := Activity.Many.new()
 	many.stop_title = "Stop sending"
 	many.stop_detail = "What was sent stays on your server"
@@ -107,19 +114,10 @@ func _show_many(j: SendJob) -> void:
 		many.pill = "Waiting for RomM"
 		_activity.go(ID, "Waiting for RomM to find them", about, "", -1.0, _stop, Callable(), true, many)
 		return
-	var got := _send.got(j)
-	var all := _bytes
-	var there := _bytes
-	var names := []
-	for o in _send.games():
-		all += o.size()
-		there += got if o == j else o.done()
-		if o != j and not o.is_landed:
-			names.append(o.title)
 	many.title = j.title
 	many.value = got / maxf(1.0, j.size())
 	many.detail = "%s, %s of %s" % [RomSystems.name_of(j.system), RommWords.size(got), RommWords.size(j.size())]
-	many.then(names)
+	many.then(next, more)
 	_activity.go(ID, "Sending %d games" % _of, "%s, %s of %s" % [about, RommWords.size(there), RommWords.size(all)], "%d of %d" % [sent, _of], there / maxf(1.0, all), _stop, Callable(), true, many)
 
 
@@ -133,14 +131,20 @@ func _tell() -> void:
 		var p := Activity.past("good", _short(_came[0]) + " is on your server" if _came.size() == 1 else "%d games are on your server" % _came.size(), "Sent from this device")
 		_activity.add("upload/sent", p)
 	if not _lost.is_empty():
-		var some: Array[Game] = _lost.duplicate()
-		var p := Activity.past("bad", _short(some[0].plain_title()) + " was not sent" if some.size() == 1 else "%d games were not sent" % some.size(), _why)
-		p.again = _send.add_all.bind(some, _packs.duplicate())
+		var p := Activity.past("bad", _short(_lost[0].title) + " was not sent", _why)
+		if _lost.size() > 1:
+			p.title = "%d games were not sent" % _lost.size()
+			p.detail += " Not sent: " + RommWords.names(_lost.map(func(j: SendJob) -> String: return j.title))
+		# One that is not on this device any more cannot be tried again.
+		var files := {}
+		for j in _lost:
+			files[j.key] = j.files
+		var some: Array[Game] = _roms.roms.filter(func(g: Game) -> bool: return files.has(g.key()))
+		if not some.is_empty():
+			p.again = _send.add_all.bind(some, files)
 		_activity.add("upload/lost", p)
 	_came.clear()
 	_lost.clear()
 	_why = ""
-	_packs.clear()
-	_gone = 0
 	_bytes = 0
 	_of = 0

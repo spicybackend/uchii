@@ -53,7 +53,7 @@ func game(g: RommGame) -> void:
 func _answered(how: String, _version: Variant, turn: int) -> void:
 	if turn != _turn:
 		return
-	if how == "ok" and _download.is_stuck() and not _download.is_empty():
+	if how == "ok" and _download.is_stuck() and _download.why_stuck() != "folder" and not _download.is_empty():
 		# It is back.
 		_download.resume()
 		_again.call()
@@ -82,7 +82,7 @@ func note(g: RommGame) -> String:
 	if _how != "":
 		return about + RommWords.long(_how)
 	if _download.has(g) and _download.is_stuck():
-		return about + "It waits for your server."
+		return about + (RommDownload.NO_FOLDER if _download.why_stuck() == "folder" else "It waits for your server.")
 	if _download.has(g):
 		return about + ("It is on its way." if _download.current().name_there == g.name_there else "It waits for its turn.")
 	return about + RommWords.AWAY
