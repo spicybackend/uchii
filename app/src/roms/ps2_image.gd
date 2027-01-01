@@ -339,9 +339,13 @@ func replace(serial: String, pack: PackedByteArray) -> bool:
 			e.encode_u16(0, e.decode_u16(0) & ~Ps2Card.IS_THERE)
 			_put_entry(_top, f.slot, e)
 			free_slots[f.name] = f.slot
-	for one: Dictionary in news:
-		if not _add(one, free_slots.get(Ps2Card._name(one.entry), -1)):
-			return false
+	# First those that go back to where one of that name was. Otherwise a new one
+	# could take such a place, and the other would go on top of it.
+	for has_place: bool in [true, false]:
+		for one: Dictionary in news:
+			var name_ := Ps2Card._name(one.entry)
+			if free_slots.has(name_) == has_place and not _add(one, free_slots.get(name_, -1)):
+				return false
 	_put_table()
 	# PCSX2 must not take this for the card that a state was made with. Or a game
 	# that goes on there believes what it knew of the card, and writes over it.

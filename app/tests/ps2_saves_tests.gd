@@ -22,6 +22,7 @@ func run() -> void:
 	parity()
 	words()
 	replacing()
+	several_folders()
 	full()
 	many_folders()
 	odd_cards()
@@ -117,6 +118,19 @@ func replacing() -> void:
 	i = Ps2Image.read(after)
 	i.replace(M.A, PackedByteArray())
 	t.eq([Ps2Image.read(i.bytes()).has(M.A), Ps2Image.read(i.bytes()).take(M.B) == before.take(M.B)], [false, true], "a game's folders can go, and only those")
+
+
+## A game can have a folder for each of its slots, and the other device others.
+func several_folders() -> void:
+	var of := func(names: Array) -> PackedByteArray:
+		var out := {}
+		for n: String in names:
+			out["BESLES-00001" + n] = {"d": n.repeat(700)}
+		return M.pack(out)
+	for pair: Array in [[["2"], ["1", "2"]], [["2", "3"], ["1", "2"]], [["3", "1"], ["1", "2", "3"]], [["1", "2"], ["2"]], [["1"], ["4", "5"]]]:
+		var raw := M.card({M.B: M.other(), M.A: of.call(pair[0])})
+		var i := Ps2Image.read(raw)
+		t.eq([i.replace(M.A, of.call(pair[1])), Ps2Saves.is_right(raw, i.bytes(), M.A, of.call(pair[1]))], [true, true], "folders %s in the place of %s" % [pair[1], pair[0]])
 
 
 func full() -> void:
