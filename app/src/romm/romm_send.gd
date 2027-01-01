@@ -544,11 +544,13 @@ func _count(went: int) -> bool:
 func _give_up() -> bool:
 	var asked := {}
 	var late: Array[SendJob] = []
+	var helps := true
 	for j: SendJob in _queue.duplicate():
 		if not j.is_landed or j.waited <= long or not _has_job(j):
 			continue
 		if not _scanned.get(j.system, true):
-			return false
+			helps = false
+			break
 		if not asked.has(j.system):
 			# A look through a large library takes longer than we wait. While it is
 			# on, RomM starts no other.
@@ -566,7 +568,7 @@ func _give_up() -> bool:
 		_fail(j, WHY.unseen)
 	if is_first:
 		_judged()
-	return true
+	return helps
 
 
 func _ask_for_scan() -> void:

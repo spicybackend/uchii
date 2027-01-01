@@ -58,6 +58,7 @@ func run() -> void:
 	counted()
 	await all_fail()
 	await shown_at_once()
+	await never_shown()
 	keys_held()
 	await nobody_may_scan()
 	await key_refused()
@@ -692,6 +693,29 @@ func shown_at_once() -> void:
 	q.free()
 	says.free()
 	tells = null
+	_forget_jobs()
+
+
+## RomM did not find them in all that time. They are told together, also when
+## another system waits for a scan that Uchii may not start.
+func never_shown() -> void:
+	var q := RommSend.new(l)
+	q._waits = ""
+	t.root.add_child(q)
+	var says := Activity.new()
+	var tells := SendFeed.new(says, Trouble.new(says), q, roms)
+	for name_: String in ["snes/Lost 1.sfc", "snes/Lost 2.sfc", "snes/Lost 3.sfc", "gba/Waits.gba"]:
+		var j := SendJob.of(_own(name_, 50, name_.get_base_dir()))
+		j.is_landed = true
+		j.waited = q.long + 1
+		q._queue.append(j)
+		q._jobs[j.key] = j
+	q._scanned = {"snes": true, "gba": false}
+	t.eq([await q._give_up(), q.games().map(func(j: SendJob) -> String: return j.title), q.is_judging()], [false, ["Waits"], false], "only those RomM looked for are given up")
+	t.eq(says.earlier.map(func(p: Activity.Past) -> String: return p.title), ["3 games were not sent"], "and counted together")
+	_no_longer(tells, [q.changed, q.failed])
+	q.free()
+	says.free()
 	_forget_jobs()
 
 
