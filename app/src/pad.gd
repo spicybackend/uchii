@@ -81,6 +81,8 @@ var keys_only := false:
 		if keys_only and not on:
 			_keys_from = Time.get_ticks_msec() + int(APART_FROM_GAME * 1000)
 		keys_only = on
+## Says whether to listen to what comes from a controller, when it is set.
+var may_hear := Callable()
 ## From then on a key is one of a keyboard, in milliseconds.
 var _keys_from := 0
 ## The controller used last.
@@ -165,7 +167,7 @@ func _input(e: InputEvent) -> void:
 		if not e is InputEventMouseMotion:
 			meant.emit()
 		return
-	if keys_only and (e is InputEventJoypadButton or e is InputEventJoypadMotion):
+	if (e is InputEventJoypadButton or e is InputEventJoypadMotion) and (keys_only or (may_hear.is_valid() and not may_hear.call(e))):
 		return
 	# A stick at rest is never quite still, so only a real push counts.
 	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) >= ON):

@@ -12,6 +12,9 @@ extends Control
 ## something like the volume. Of two, gamescope takes the more opaque one, so
 ## Steam's gives way by a shade nobody can see while the panel is open.
 const NEARLY_OPAQUE := "4294967294"
+## Said at the start when a controller that InputPlumber does not turn into
+## keys opened the panel, so that we listen to it as it is.
+const PADS := "--pads"
 
 var _others: PackedStringArray = []
 var _system := SystemControl.new()
@@ -22,6 +25,8 @@ var _page: DisplayPage
 var _about := {}
 var _foot := HBoxContainer.new()
 var _closing := false
+## Controllers on which the press that opened the panel is over.
+var _let_go := {}
 
 
 func _init() -> void:
@@ -34,7 +39,10 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0, 0, 0, 0))
 	Themes.apply(Themes.wants_dark())
 	# On Windows the controller still comes to us as it is.
-	_pad.keys_only = OS.get_name() != "Windows"
+	_pad.keys_only = OS.get_name() != "Windows" and PADS not in OS.get_cmdline_user_args()
+	_pad.may_hear = _may_hear
+	# A game can keep the focus to itself. We are only there while it is open.
+	Input.ignore_joypad_on_unfocused_application = false
 	add_child(_pad)
 	add_child(_system)
 	add_child(Pointer.new())
@@ -61,6 +69,21 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_pad.release()
+
+
+## What is held when the panel opens is the press that opened it: it must not
+## close it again. And Steam's copy of a controller would press all twice.
+func _may_hear(e: InputEvent) -> bool:
+	var about := Input.get_joy_info(e.device)
+	if int(about.get("vendor_id", 0)) == PadWatch.STEAM and int(about.get("product_id", 0)) == PadWatch.STEAM_MADE:
+		return false
+	if _let_go.get(e.device, false):
+		return true
+	if [JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_GUIDE].any(func(b: JoyButton) -> bool: return Input.is_joy_button_pressed(e.device, b)):
+		return false
+	# The event that lets go of the last one is not for us either.
+	_let_go[e.device] = true
+	return not (e is InputEventJoypadButton and not e.pressed)
 
 
 func _top() -> Layer:
@@ -106,7 +129,7 @@ func _tell(is_only_open: bool) -> void:
 
 
 func _show_over_game() -> void:
-	if OS.get_name() == "Windows":
+	if OS.get_name() == "Windows" or not ButtonMap.can_cover_games():
 		get_window().always_on_top = true
 		get_window().grab_focus()
 		print("panel: shown after %d ms, in front: %s" % [Time.get_ticks_msec(), get_window().has_focus()])
