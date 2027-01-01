@@ -137,24 +137,40 @@ static func place(game: Game) -> String:
 
 ## For one from another device, which lies with its save in its place now.
 static func about_fetched(state: String, disc_: String) -> Dictionary:
-	return {"disc": disc_, "fits": "yes", "cards": Ps2Card.marks(cards()), "in": _slots_in_use(), "sum": FileAccess.get_md5(state)}
+	return {"disc": disc_, "fits": "yes", "cards": Ps2Card.marks(cards()), "in": _slots_in_use(), "sum": SafeFile.sum(state)}
 
 
 # ---- what it wrote
 
 
 ## The one from a time that began at `since` and was over at `until`, if that is
-## known, or "". PCSX2 names it after the disc, so only the time tells which
-## game of ours it was.
-static func fresh(since: int, until := 0) -> String:
+## known, or "". PCSX2 names it after the disc, which the player can change, so
+## that alone does not tell which game of ours it was. `had`: what `left_there`
+## said as the game began. Then a file that is new or another one now is from
+## this time, whatever the clock says: it can be set back at any moment. `serial`:
+## the number of the game's disc, which wins if there are several.
+static func fresh(since: int, until := 0, had: Variant = null, serial := "") -> String:
 	var best := ""
-	# One from before the clock was set back can seem to be from later than now.
+	var best_is := []
 	var now := Time.get_unix_time_from_system()
-	for f in _files():
+	var there := left_there()
+	for f: String in there:
 		var at := FileAccess.get_modified_time(folder() + "/" + f)
-		if f.ends_with(END) and at >= since and at <= now and (until == 0 or at < until) and (best == "" or at > FileAccess.get_modified_time(best)):
+		var is_new: bool = had.get(f) != there[f] if had is Dictionary else at >= since and at <= now
+		var this := [serial != "" and f.begins_with(serial + " "), at]
+		if is_new and (until == 0 or at < until) and (best == "" or this > best_is):
 			best = folder() + "/" + f
+			best_is = this
 	return best
+
+
+## `{ file: its time and size }` of such states that nobody has taken in.
+static func left_there() -> Dictionary:
+	var out := {}
+	for f in _files():
+		if f.ends_with(END):
+			out[f] = "%d %d" % [FileAccess.get_modified_time(folder() + "/" + f), FileAccess.get_size(folder() + "/" + f)]
+	return out
 
 
 static func _files() -> PackedStringArray:
@@ -238,15 +254,44 @@ static func disc(since: int) -> String:
 ## what was on the cards before.
 static func about(state: String, since: int, now: Dictionary, late := false) -> Dictionary:
 	var name_ := state.get_file().trim_suffix(END)
-	return {"disc": name_, "fits": "yes" if disc(since) == name_ and not late else "no", "cards": now, "in": _slots_in_use(), "sum": FileAccess.get_md5(state)}
+	return {"disc": name_, "fits": "yes" if disc(since) == name_ and not late else "no", "cards": now, "in": _slots_in_use(), "sum": SafeFile.sum(state)}
 
 
-static func _slots_in_use() -> String:
+## `own`: a file with settings for one game, which count first.
+static func _slots_in_use(own := "") -> String:
 	var out := []
 	for n: int in [1, 2]:
-		var name_ := _ini("MemoryCards", "Slot%d_Filename" % n)
-		out.append("" if _ini("MemoryCards", "Slot%d_Enable" % n) == "false" else name_ if name_ != "" else "Mcd%03d.ps2" % n)
+		var said := ["Slot%d_Enable" % n, "Slot%d_Filename" % n].map(func(key: String) -> Variant:
+			var v: Variant = EmulatorFiles.read(own, "MemoryCards", key) if own != "" else null
+			return v if v != null else EmulatorFiles.read(_data() + "/inis/PCSX2.ini", "MemoryCards", key))
+		# A name that is there but empty is a card that was taken out.
+		out.append("" if said[0] == "false" else said[1] if said[1] != null else "Mcd%03d.ps2" % n)
 	return "|".join(out)
+
+
+static func can_read_slots() -> bool:
+	var dir := _data() + "/gamesettings"
+	var files := [_data() + "/inis/PCSX2.ini"] + Array(DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray()).map(func(f: String) -> String: return dir + "/" + f)
+	return files.all(func(f: String) -> bool: return not FileAccess.file_exists(f) or SafeFile.whole(f) != null)
+
+
+## `{ number of the disc: its slots }` of the games that the player gave other
+## cards than the rest, in PCSX2's settings for one game. Those are in
+## "SLES-12345_0123ABCD.ini".
+static func own_slots() -> Dictionary:
+	var out := {}
+	var dir := _data() + "/gamesettings"
+	var cards_of := func(slots: String) -> Array:
+		var names := Array(slots.split("|", false))
+		names.sort()
+		return names
+	for f in DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
+		var serial := Ps2Disc.clean(f.get_slice("_", 0)) if f.get_extension() == "ini" else ""
+		var slots := _slots_in_use(dir + "/" + f) if serial != "" else ""
+		# The same two the other way round are no others.
+		if serial != "" and cards_of.call(slots) != cards_of.call(_slots_in_use()):
+			out[serial] = slots
+	return out
 
 
 ## Folders on the cards that this game has written, as far as Uchii saw. Some
@@ -293,7 +338,7 @@ static func _newest(game: Game) -> String:
 
 ## PCSX2 loads a damaged state without a word, and the game is broken then.
 static func _is_sound(n: Dictionary, path: String) -> bool:
-	return is_whole(path) and FileAccess.get_md5(path) == n.get("sum")
+	return is_whole(path) and SafeFile.sum(path) == n.get("sum")
 
 
 static func _slot_at(disc_: String) -> int:

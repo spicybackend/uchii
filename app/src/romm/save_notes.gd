@@ -12,10 +12,12 @@ const FORMAT := 1
 ## and state here then. `tried` is what we sent without knowing yet whether it
 ## arrived. `branch` is `[number, save, state]` of ours that stands beside
 ## another. `waits`: something may have to be sent. `ask` is what the player
-## has to choose about, `{ id, by, at, now, here }`. `pins` are snapshots that
+## has to choose about, `{ id, by, ago, asked, here, why }`. `pins` are snapshots that
 ## have to be kept there. `placing`: see SavePlace. `states`: they were looked
-## at too when `was` was noted.
-const EMPTY := {"name": "", "key": "", "choice": "", "channel": "", "id": 0, "was": [], "tried": [], "branch": [], "waits": false, "ask": {}, "pins": [], "placing": {}, "states": false}
+## at too when `was` was noted. `card`: the file of the memory card `was` was on, for
+## a PlayStation 2; "" before version 0.8.1.
+## `why`: what kept it here the last time, see SaveUnit.Here.
+const EMPTY := {"name": "", "key": "", "choice": "", "channel": "", "id": 0, "was": [], "tried": [], "branch": [], "waits": false, "ask": {}, "pins": [], "placing": {}, "states": false, "card": "", "why": ""}
 
 ## The server all this is about.
 var server := ""
@@ -27,8 +29,7 @@ var _games := {}
 
 func _init(file := FILE) -> void:
 	_file = file
-	SafeFile.mend(file)
-	var j := StoreFiles.json(file)
+	var j := StoreFiles.json(SafeFile.find(file))
 	if j.get("format") != float(FORMAT) or not j.get("games") is Dictionary:
 		return
 	server = StoreFiles.text(j, "server")

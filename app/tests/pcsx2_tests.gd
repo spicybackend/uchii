@@ -284,6 +284,13 @@ func clock_set_back() -> void:
 		_put(Pcsx2State.folder() + "/" + DISC + Pcsx2State.END, state(one[0]))
 		var how: String = KeptState.finish(WITH, g, _now() + 13 * 3600 - one[1], true, true).how
 		t.eq([how, _is(KeptState.file(g), one[3]), KeptStart.to_start(WITH, g) == KeptState.file(g)], [one[2], true, true], "the clock was set back during the game: " + one[0])
+	# Set back after PCSX2 wrote it, before Uchii looked.
+	KeptState.begin(WITH, g, true)
+	_log()
+	var new := Pcsx2State.folder() + "/" + DISC + Pcsx2State.END
+	_put(new, state("just before"))
+	_time(new, _now() + 7200)
+	t.eq([KeptState.finish(WITH, g, _now() - 60, true, true).how, _is(KeptState.file(g), "just before")], ["kept", true], "a state from before the clock was set back is the newest all the same")
 	t.eq(_is(other, "another game"), true, "and the state of another game stays where it is")
 
 

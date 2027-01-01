@@ -77,7 +77,7 @@ static func of_file(path: String) -> Variant:
 
 
 func _read(path: String) -> Variant:
-	_file = FileAccess.open(path, FileAccess.READ)
+	_file = SafeFile.opened(path)
 	if _file == null or _file.get_length() < PAGE:
 		return null
 	var head := _file.get_buffer(PAGE)

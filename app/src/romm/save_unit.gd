@@ -17,6 +17,8 @@ const ENDS := {
 const PACK := "psu"
 const CARD := "ps2"
 const CLOCK := "rtc"
+## Why it has to wait: it is there, but cannot be read now.
+const UNREAD := "unread"
 ## Their cores write the same save in different ways.
 const PICKY: Array[String] = ["mastersystem", "megadrive", "sega32x", "gamegear"]
 ## More than any of them has.
@@ -48,6 +50,8 @@ class Here:
 	var at := 0
 	## The slot of the memory card it is on, for a PlayStation 2.
 	var card := 0
+	## The name of that card's file.
+	var card_file := ""
 	## "" or why it has to stay out of this: "card" when a memory card has the
 	## saves of other games too, "large", or what Ps2Saves says.
 	var why := ""
@@ -91,7 +95,12 @@ static func read(system: String, path: String, key: String, choice: String, with
 		if FileAccess.get_size(file) > MOST:
 			out.why = "large"
 			continue
-		var bytes := FileAccess.get_file_as_bytes(file)
+		var read_: Variant = SafeFile.whole(file)
+		if read_ == null:
+			# Never as if there was none: another one would take its place.
+			out.why = UNREAD
+			continue
+		var bytes: PackedByteArray = read_
 		if end != CLOCK and is_blank(system, bytes):
 			continue
 		if system == "psx" and makers(bytes).size() > 1:
@@ -108,7 +117,10 @@ static func read(system: String, path: String, key: String, choice: String, with
 		var one := SaveState.find(choice, g)
 		var file: String = one.get("file", "")
 		if file != "" and FileAccess.file_exists(file) and FileAccess.get_size(file) <= MOST_STATE:
-			out.state_md5 = FileAccess.get_md5(file)
+			out.state_md5 = SafeFile.sum(file)
+			if out.state_md5 == "":
+				out.why = UNREAD
+				return out
 			out.state = SaveState.word(choice, file, out.state_md5)
 			if out.state == "":
 				return out
@@ -126,6 +138,7 @@ static func _read_cards(out: Here, found: Ps2Saves.Found) -> void:
 		return
 	out.files[PACK] = found.pack
 	out.card = found.slot
+	out.card_file = found.card.get_file()
 	# A clock that was set wrong in the console must not say "in two years".
 	var at_ := Ps2Pack.at(found.pack)
 	out.at = at_ if at_ > 0 and at_ <= Time.get_unix_time_from_system() else FileAccess.get_modified_time(found.card)

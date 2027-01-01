@@ -20,17 +20,28 @@ const WHY := {
 	"twice": "Another game here is the same disc, and both use one save on the memory card. So it stays on this device.",
 	"two_cards": "It has a save on both memory cards, and Uchii cannot tell which one counts. So they stay on this device.",
 	"odd_card": "Uchii does not know this kind of memory card well enough, so it leaves the card alone.",
+	"own_card": "You gave this game memory card settings of its own in PCSX2. So its save stays on this device.",
 	"card_full": "The save from your server does not fit on the memory card. Delete something on the card, then start the game again.",
 	"other_card": "What your server has for it is not a save of this disc, so the one here was left alone.",
+	"card_away": "Another program holds the PlayStation 2 memory card, so Uchii could not put it back yet. Nothing is lost. Close PCSX2 if it is open, then try again. If that does not help, restart this device.",
+	"held": "Another program holds the save of this game, so Uchii could not put it in its place yet. Nothing is lost. Try again in a moment. If that does not help, restart this device.",
+	"unread": "Its save could not be read just now, as another program may be using it. Nothing was changed, and Uchii tries again later.",
 	"left": "You chose to keep the save of this game on this device only.",
 	"card": "Its memory card has saves of other games too, so it stays on this device.",
 	"large": "Its save is larger than your server takes, so it stays on this device.",
 	"large_state": "Its save state is larger than your server takes, so that stays here. The save of the game itself was sent.",
-	"other_form": "The place where you closed it is from a newer or much older PCSX2 than the one here, which cannot go on there. Update PCSX2 on both devices.",
+	"other_form": "The place where you closed it last is from a newer or much older PCSX2 than the one here, which cannot go on there. It stays on your server. Update PCSX2 on both devices.",
 	"damaged": "What your server has for it does not arrive whole, so the save here was left alone.",
 	"denied": "Your server did not take its save. Uchii tries again later.",
 	"full": "There is no room for a copy of the save here, so it was left alone. Make some room on this device.",
 	"hardcore": "Your server has a save from RetroAchievements hardcore mode for it. Uchii does not put another one in its place.",
+}
+
+## Why there are two saves, see SaveTrip._ask_about.
+const TWO := {
+	"": "You played on both.",
+	"card": "PCSX2 uses another memory card than before, with another save of this game.",
+	"form": "You played on both. The place on your server is from another version of PCSX2, so only its save can be used here.",
 }
 
 var _saves: RommSaves
@@ -140,7 +151,7 @@ func needs() -> Array[Activity.Need]:
 		out.append(Needs._need("saves/right", "bad", "Connect your RomM server again", "Its key may not keep saves yet", "Connect", connect_again))
 	for one: Array in _saves.choices():
 		var g: Game = one[1]
-		out.append(Needs._need("saves/" + one[0], "question", "Which save of %s?" % g.plain_title(), "You played on this device and on %s" % one[2].get("by", "another device") if one[2].get("by") != "this device" else "The one here and the one on your server are different", "Choose", ask.bind(g, _saves.choose)))
+		out.append(Needs._need("saves/" + one[0], "question", "Which save of %s?" % g.plain_title(), "PCSX2 uses another memory card than before" if one[2].get("why") == "card" else "You played on this device and on %s" % one[2].get("by", "another device") if one[2].get("by") != "this device" else "The one here and the one on your server are different", "Choose", ask.bind(g, _saves.choose)))
 	return out
 
 
@@ -158,7 +169,25 @@ func ask(g: Game, then: Callable, starts := false) -> void:
 	_menu.call("Which save of %s?" % g.plain_title(), func() -> Array: return choices(about, starts), func(pick: String) -> void:
 		_close.call()
 		then.call(id, pick)
-	, false, "You played on both. The save you do not choose is kept too: here under Earlier saves, and on your server.")
+	, false, two(about) + " The save you do not choose is kept too: here under Earlier saves, and on your server.")
+
+
+## The game did not start, as its save could not get its place. `then` gets
+## whether it starts without that now. Not called when the player leaves it.
+func ask_held(g: Game, then: Callable) -> void:
+	_menu.call("%s did not start" % g.plain_title(), func() -> Array: return [
+		["again", "arrows-clockwise", "Try again", ""],
+		["without", "play", "Start without the save", "", {"below": "On a new memory card. Uchii keeps the old one" if g.system == "ps2" else "Uchii keeps the save for later"}],
+		["later", "clock", "Not now", ""],
+	], func(pick: String) -> void:
+		_close.call()
+		if pick != "later":
+			then.call(pick == "without")
+	, false, WHY["card_away" if g.system == "ps2" else "held"])
+
+
+static func two(about: Dictionary) -> String:
+	return TWO.get(about.get("why", ""), TWO[""])
 
 
 static func choices(about: Dictionary, starts := false) -> Array:
@@ -182,7 +211,7 @@ func row(g: Game) -> Array:
 		return []
 	var value := ""
 	if _saves.is_on():
-		value = "Choose one" if not _saves.notes.of(SaveNotes.id_of(g)).ask.is_empty() else "On RomM" if _saves.why_not(g) == "" and _saves.notes.of(SaveNotes.id_of(g)).id > 0 else ""
+		value = "Choose one" if not _saves.notes.of(SaveNotes.id_of(g)).ask.is_empty() else "On RomM" if _saves.why_not(g) == "" and _saves.notes.of(SaveNotes.id_of(g)).id > 0 and _saves.notes.of(SaveNotes.id_of(g)).why == "" else ""
 	return ["saves", "floppy-disk", "Saves", value]
 
 
@@ -209,6 +238,8 @@ func note(g: Game) -> String:
 	if why != "":
 		return WHY[why]
 	var n := _saves.notes.of(SaveNotes.id_of(g))
+	if WHY.has(n.why):
+		return WHY[n.why]
 	if n.waits:
 		return "It goes to your server when that can be reached."
 	return "Your server has it." if n.id > 0 else "It goes to your server after you play."

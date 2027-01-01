@@ -22,10 +22,11 @@ func run() -> void:
 	parity()
 	words()
 	replacing()
+	several_folders()
 	full()
 	many_folders()
 	odd_cards()
-	for one: Callable in [discs, finding, kinds_of_cards, placing, disturbed, cut_short, kept_cards, units, shelf, somebody_runs]:
+	for one: Callable in [discs, finding, kinds_of_cards, own_cards, placing, disturbed, held, reaches_the_drive, another_card_since, cut_short, kept_cards, units, shelf, somebody_runs]:
 		clean(t)
 		Ps2Saves.stand_in = func() -> bool: return false
 		SafeFile.write(g.path, M.disc(M.A))
@@ -117,6 +118,19 @@ func replacing() -> void:
 	i = Ps2Image.read(after)
 	i.replace(M.A, PackedByteArray())
 	t.eq([Ps2Image.read(i.bytes()).has(M.A), Ps2Image.read(i.bytes()).take(M.B) == before.take(M.B)], [false, true], "a game's folders can go, and only those")
+
+
+## A game can have a folder for each of its slots, and the other device others.
+func several_folders() -> void:
+	var of := func(names: Array) -> PackedByteArray:
+		var out := {}
+		for n: String in names:
+			out["BESLES-00001" + n] = {"d": n.repeat(700)}
+		return M.pack(out)
+	for pair: Array in [[["2"], ["1", "2"]], [["2", "3"], ["1", "2"]], [["3", "1"], ["1", "2", "3"]], [["1", "2"], ["2"]], [["1"], ["4", "5"]]]:
+		var raw := M.card({M.B: M.other(), M.A: of.call(pair[0])})
+		var i := Ps2Image.read(raw)
+		t.eq([i.replace(M.A, of.call(pair[1])), Ps2Saves.is_right(raw, i.bytes(), M.A, of.call(pair[1]))], [true, true], "folders %s in the place of %s" % [pair[1], pair[0]])
 
 
 func full() -> void:
@@ -228,6 +242,12 @@ func kinds_of_cards() -> void:
 	t.eq(_read().why, "odd_card", "and one that is kept as a folder")
 	t.eq([_read(second).why, Ps2Saves.prepare(second.path, M.other(), "")[0]], ["", "odd_card"], "where nothing is put in either")
 	t.wipe(_card())
+	# More files than any game makes. Put on with the writer itself.
+	var most := Ps2Image.read(Ps2Image.fresh())
+	most._add({"entry": M.entry(M.FOLDER_A, 0x8427, 0), "self": M.entry(".", 0x8427, 0), "parent": M.entry("..", 0x8427, 0), "files": range(999).map(func(n: int) -> Array: return [M.entry("f%d" % n, 0x8497, 1), "x".to_utf8_buffer()])}, -1)
+	most._put_table()
+	SafeFile.write(_card(), most.bytes())
+	t.eq(_read().why, "odd_card", "a save of 999 files is not taken for none")
 	# One bit that fell over in the save.
 	var bad := good.duplicate()
 	var i := Ps2Image.read(good)
@@ -238,6 +258,27 @@ func kinds_of_cards() -> void:
 	t.eq(Ps2Saves.in_use(), ["", Pcsx2State.cards() + "/Mine.ps2"], "the cards are those PCSX2 uses")
 	t.put(Pcsx2State._data() + "/inis/PCSX2.ini", "[MemoryCards]\nSlot1_Filename = ../../x.ps2\nSlot2_Filename = C:\\x.ps2\n")
 	t.eq(Ps2Saves.in_use(), ["", ""], "and never one somewhere else")
+
+
+## PCSX2 has settings for one game, which can name other cards.
+func own_cards() -> void:
+	SafeFile.write(_card(), M.card({M.A: M.one("before"), M.B: M.other()}))
+	SafeFile.write(_card(2), M.card({}))
+	SafeFile.write(Pcsx2State.cards() + "/Moon.ps2", M.card({M.A: M.one("its own")}))
+	var file := Pcsx2State._data() + "/gamesettings/SLES-00001_0123ABCD.ini"
+	for plain: String in ["[EmuCore/GS]\nupscale_multiplier = 2\n", "[MemoryCards]\nSlot1_Filename = Mcd001.ps2\nSlot2_Enable = true\n", "[MemoryCards]\nSlot1_Filename = Mcd002.ps2\nSlot2_Filename = Mcd001.ps2\n"]:
+		t.put(file, plain)
+		t.eq([_read().why, _read().save], ["", Ps2Pack.mark(M.one("before"))], "settings of one game that name no other card change nothing")
+	t.put(file, "[MemoryCards]\nSlot1_Filename = Moon.ps2\n")
+	t.eq([_read().why, _read().save, _read(second).why], ["own_card", Ps2Pack.mark(M.one("its own")), ""], "a game with a card of its own stays out, and that is the save it has")
+	t.eq(SavePlace.prepare(_to({"psu": M.one("two")}, [_read().save, ""]))[0], "inuse", "nothing is put on any card for it")
+	var found := SavesHere.read([g, second])
+	t.eq(found.here[g.key()].why, "own_card", "and the list knows why")
+	for off: String in ["Slot2_Enable = false", "Slot1_Filename = "]:
+		t.put(file, "[MemoryCards]\n%s\n" % off)
+		t.eq(_read().why, "own_card", "so does one with a slot turned off: " + off)
+	t.put(Pcsx2State._data() + "/inis/PCSX2.ini", "[MemoryCards]\nSlot1_Filename = \n")
+	t.eq(Ps2Saves.in_use(), ["", _card(2)], "a card that was taken out is not in use")
 
 
 func placing() -> void:
@@ -291,6 +332,59 @@ func disturbed() -> void:
 	part[9000] ^= 1
 	SafeFile.write(_card() + SavePlace.PART, part)
 	t.eq([SavePlace.finish(got[1]), FileAccess.get_file_as_bytes(_card()) == newer], [[], true], "the copy was damaged meanwhile: the same")
+
+
+## Somebody else holds a file for a moment, as a virus scanner does.
+func held() -> void:
+	if WindowsEmulators.is_here():
+		return
+	SafeFile.write(_card(), M.card({M.A: M.one("one"), M.B: M.other()}))
+	var here := _read().save
+	var md5 := FileAccess.get_md5(_card())
+	FileAccess.set_unix_permissions(_card(), 0)
+	t.eq([_read().why, _read(second).why], ["unread", "unread"], "a card that cannot be read is not a missing one")
+	t.eq([Ps2Saves.prepare(g.path, M.one("two"), "")[0], SavePlace.prepare(_to({"psu": M.one("two")}, ["", ""]))[0]], ["unread", "unread"], "so nothing takes its place")
+	FileAccess.set_unix_permissions(_card(), 0x180)
+	t.eq([FileAccess.get_md5(_card()) == md5, FileAccess.file_exists(_card() + SavePlace.PART), _read().save == here], [true, false, true], "and later it is as it was")
+	for file: String in ["/inis/PCSX2.ini", "/gamesettings/SLES-00001_0123ABCD.ini"]:
+		t.put(Pcsx2State._data() + file, "[MemoryCards]\nSlot1_Filename = Moon.ps2\n")
+		FileAccess.set_unix_permissions(Pcsx2State._data() + file, 0)
+		t.eq(_read().why, "unread", "nobody knows which card it is: " + file)
+		DirAccess.remove_absolute(Pcsx2State._data() + file)
+	# The state it writes as it ends.
+	KeptState.begin("pcsx2", g, true)
+	var state := Pcsx2State.folder() + "/SLES-00001 (0123ABCD)" + Pcsx2State.END
+	t.put(state, "state")
+	FileAccess.set_unix_permissions(state, 0)
+	KeptState.finish("pcsx2", g, int(Time.get_unix_time_from_system()) - 60, true, true)
+	t.eq(FileAccess.file_exists(state), true, "a place that cannot be read is not thrown away")
+
+
+func reaches_the_drive() -> void:
+	SafeFile.write(_card(), M.card({M.A: M.one("one"), M.B: M.other()}))
+	var raw := FileAccess.get_file_as_bytes(_card())
+	var p: Dictionary = SavePlace.prepare(_to({"psu": M.one("two")}, [_read().save, ""]))[1]
+	var files := SavePlace._fresh(p.moves, p.card)
+	t.eq([files.size(), files[0], FileAccess.get_file_as_bytes(files[1]) == raw], [2, ProjectSettings.globalize_path(_card() + SavePlace.PART), true], "the new card and the copy of the old one are on the drive before the old one goes")
+	SavePlace.give_up(p)
+
+
+## The card was away, and the player started a game without it.
+func another_card_since() -> void:
+	var dir := Ps2Saves.BEFORE + "/Mcd001.ps2"
+	for since: Dictionary in [{"x": M.pack({"BEDATA-SYSTEM": {"history": "x"}})}, {M.A: M.one("on the new card")}]:
+		clean(t)
+		SafeFile.write(_card(), M.card({M.A: M.one("one"), M.B: M.other()}))
+		var p: Dictionary = SavePlace.prepare(_to({"psu": M.one("two")}, [_read().save, ""]))[1]
+		var whole := FileAccess.get_file_as_bytes(_card() + SavePlace.PART)
+		SafeFile.write(_card(), M.card(since))
+		var is_saved := since.has(M.A)
+		t.eq([Ps2Saves.finish(p.card), FileAccess.get_file_as_bytes(_card()) == whole], [not is_saved, not is_saved], "a new card with a save stays, one with only what the console notes gives way, saved: %s" % is_saved)
+		if is_saved:
+			for i in 5:
+				Ps2Saves._keep(_card(), ("card %d" % i).to_utf8_buffer())
+			var all := Array(DirAccess.get_files_at(dir)).map(func(f: String) -> bool: return FileAccess.get_file_as_bytes(dir + "/" + f) == whole)
+			t.eq([all.count(true), FileAccess.file_exists(_card() + SavePlace.PART)], [1, false], "and the one with all other games on it is kept for good")
 
 
 func cut_short() -> void:

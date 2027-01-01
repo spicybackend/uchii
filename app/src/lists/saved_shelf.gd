@@ -360,7 +360,7 @@ func _compare(e: Entry) -> void:
 		e.state = _states[g.key()]
 	var here := [e.here.word, e.state]
 	if is_told and e.is_marked:
-		var got := SaveStanding.live(e.note, here, e.answer.channels, g.system, e.choice.trim_prefix("ra:"), states)
+		var got := SaveStanding.live(e.note, here, e.answer.channels, g.system, e.choice.trim_prefix("ra:"), states, e.here.card_file)
 		e.snap = got[1]
 		e.is_other = got[2]
 		# No save of its own here, but a place or a slot.
@@ -478,10 +478,12 @@ func why(e: Entry) -> String:
 		SaveStanding.NOT_KEPT:
 			return SavesMenus.WHY.get(e.why, "")
 		SaveStanding.ASK:
-			return "You played on both. Nothing is replaced until you choose." if not e.note.ask.is_empty() else "You played on both. Uchii asks which one you want before the game starts."
+			return SavesMenus.two(e.note.ask) + " Nothing is replaced until you choose." if not e.note.ask.is_empty() else "You played on both. Uchii asks which one you want before the game starts."
 		SaveStanding.WAITS:
 			return "It goes to your server when that can be reached."
 		SaveStanding.NEWER_THERE:
+			if e.snap and Prefs.read(RommSaves.STATES) and e.snap.has_other_form() and SaveJudge.same(e.here.word, e.snap.save()):
+				return SavesMenus.WHY.other_form
 			return "Uchii fetches it before the game starts."
 		SaveStanding.NEWER_HERE:
 			return "It goes to your server after you play."

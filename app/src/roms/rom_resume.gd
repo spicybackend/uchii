@@ -79,7 +79,7 @@ static func save_of(game: Game) -> String:
 	for f in GameSaves.by_name(game):
 		# A clock goes on by itself.
 		if f.get_extension() != "rtc":
-			out.append(f.get_extension() + " " + FileAccess.get_md5(f))
+			out.append(f.get_extension() + " " + SafeFile.sum(f))
 	out.sort()
 	return ", ".join(out)
 

@@ -107,14 +107,17 @@ static func begin(choice: String, game: Game, keeps: bool) -> Dictionary:
 	_began[game.key()] = Time.get_ticks_msec()
 	_lock.unlock()
 	var cards := {}
+	var had := {}
 	if keeps and choice == Pcsx2State.ID:
 		Pcsx2State.tidy()
+		had = Pcsx2State.left_there()
 		cards = Ps2Card.marks(Pcsx2State.cards())
 	change(func(all: Dictionary) -> void:
 		var its := of(all, game)
 		its.open = {"with": choice, "since": now, "pid": "0"}
 		if keeps and choice == Pcsx2State.ID:
 			its.open.cards = cards
+			its.open.had = had
 			# What it writes from now on is not from a game that ran before.
 			for key: String in all.games:
 				var other: Variant = all.games[key].get("open") if all.games[key] is Dictionary else null
@@ -246,7 +249,7 @@ static func _by_this_clock(game: Game, since: int) -> int:
 
 static func _take_in(choice: String, game: Game, since: int, well: bool, open: Dictionary, cards: Dictionary) -> String:
 	KeptStart.clear(game)
-	var new := Pcsx2State.fresh(since, int(open.get("until", "0"))) if choice == Pcsx2State.ID else fresh(game)
+	var new := Pcsx2State.fresh(since, int(open.get("until", "0")), open.get("had"), Ps2Disc.of(game.path)) if choice == Pcsx2State.ID else fresh(game)
 	if not FileAccess.file_exists(new):
 		if _chosen(open, 0) == DROP:
 			_no_more(game)
@@ -262,9 +265,13 @@ static func _take_in(choice: String, game: Game, since: int, well: bool, open: D
 		_no_more(game)
 		_remove(new)
 		return ""
+	# Waits until a virus scanner has done with it.
+	SafeFile.opened(new)
 	if not (Pcsx2State.is_whole(new) if choice == Pcsx2State.ID else StateFile.is_whole(new)):
 		var how := "full" if SafeFile.is_full(new.get_base_dir(), 0) else "broken"
-		_remove(new)
+		# One that somebody else holds right now can be whole.
+		if FileAccess.open(new, FileAccess.READ) != null:
+			_remove(new)
 		return how
 	# Before the start: the clock was set back, and nobody knows how long it was.
 	if at >= since and at - since < SHORT and chosen not in [SAVE, AGAIN] and made_at(choice, game) > 0:
@@ -400,8 +407,7 @@ static func _note_cannot(choice: String, game: Game) -> String:
 
 
 static func notes() -> Dictionary:
-	SafeFile.mend(NOTES)
-	var d: Variant = StoreFiles.parse(StoreFiles.whole(NOTES))
+	var d: Variant = StoreFiles.parse(StoreFiles.whole(SafeFile.find(NOTES)))
 	var out: Dictionary = d if d is Dictionary else {}
 	for part: String in ["games", "cannot"]:
 		if not out.get(part) is Dictionary:

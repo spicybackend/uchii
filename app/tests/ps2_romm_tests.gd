@@ -7,6 +7,7 @@ const M := preload("res://tests/ps2_made.gd")
 const Cards := preload("res://tests/ps2_saves_tests.gd")
 
 var emulator_runs := false
+var two_steps := SafeFile.in_two_steps
 var second: Game
 
 
@@ -38,9 +39,15 @@ func run() -> void:
 	await in_use()
 	await second_disc()
 	await places()
+	await other_version()
+	await another_card()
+	await card_of_its_own()
 	await never_lost()
 	await card_full()
 	await card_gone()
+	await card_away()
+	await card_away_unnoted()
+	await place_finished_late()
 	s.free()
 	roms.free()
 	l.forget()
@@ -202,6 +209,18 @@ func theirs_from_another_app() -> void:
 	t.eq((await _saves()).channels.size(), 1, "of which there is one")
 	await _sends(M.other(), "Moon (Europe).ps2")
 	t.eq([await _begin(), _is_here("three"), told], [true, true, [["refused", "other_card"]]], "a card with another game on it is no save of this one")
+	# Another app can send one whole card for each game on it.
+	await _anew()
+	var whole := M.pack({M.FOLDER_A: {"save": "A"}, M.FOLDER_B: {"data": "B"}})
+	var first := g
+	for of: Game in [first, second]:
+		g = of
+		await _sends(whole, "Mcd001.ps2")
+	for of: Game in [first, second]:
+		told.clear()
+		t.eq([await s.before(of, "pcsx2"), told], [true, [["fetched", "Legion Go"]]], "the same card for two games: each gets its own save")
+	g = first
+	t.eq([_mark() != "", _mark(second) != ""], [true, true], "and both are here")
 
 
 func reasons() -> void:
@@ -330,12 +349,13 @@ func places() -> void:
 	t.eq([told, (await _current()).states.pcsx2.uchii.content_hash], [[["sent", ""], ["ended", "ok"]], _word(second_place)], "a new place alone is sent too")
 	# From the other device.
 	var slot := Pcsx2State.folder() + "/" + DISC + ".03.p2s"
-	SafeFile.write(slot, _state("my own"))
+	var own := _state("my own")
+	SafeFile.write(slot, own)
 	t.touch(slot, int(Time.get_unix_time_from_system()) - 500)
 	var theirs := _state("their place")
 	await _sends(M.one("two", 15), "", theirs, ABOUT)
 	t.eq([await _begin(), _is_here("two"), _starts_at() == theirs], [true, true, true], "both come back together, and the game goes on there")
-	t.eq(FileAccess.get_file_as_bytes(slot) == _state("my own") or FileAccess.get_size(slot) > 0, true, "the player's slots stay")
+	t.eq(FileAccess.get_file_as_bytes(slot) == own, true, "the player's slots stay")
 	t.eq(FileAccess.get_md5(KeptState.older(g)), SaveUnit.md5(second_place), "the place from before steps back")
 	t.eq(SaveShelf.all("ps2", SaveUnit.stem(g.path))[0].state, SaveUnit.md5(second_place), "and is among the earlier ones with its save")
 	await _close()
@@ -380,6 +400,152 @@ func places() -> void:
 	_plays_to("eight", "not sent")
 	await _close()
 	t.eq(SaveSnap.from(await _current()).state_for("pcsx2"), [], "without Save states too only the save goes")
+
+
+func _look() -> void:
+	told.clear()
+	s.look_at_all()
+	await _until(func() -> bool: return told.has(["ended", "ok"]) and not s._busy, "all are looked at")
+
+
+## How the list of saves would say it.
+func _stands() -> String:
+	var a := RommSavesApi.new()
+	t.root.add_child(a)
+	var c: Array = await _wait(a.channels.bind([SaveIndex.new(l).twin(g).files[0][0]]))
+	a.free()
+	var h := SaveUnit.read("ps2", g.path, g.key(), "pcsx2", true)
+	return SaveStanding.live(s.notes.of(SaveNotes.id_of(g)), [h.save, h.state], c[1], "ps2", "pcsx2", true)[0]
+
+
+## The other device has a PCSX2 whose places do not load here. It went on from
+## the same save and did not save in the game.
+func other_version() -> void:
+	const NEWER := " (pcsx2 9b000000 SLES-00001 0123ABCD)"
+	Prefs.write(RommSaves.STATES, true)
+	for pick: String in ["here", "there"]:
+		await _anew()
+		var old := _plays_to("one", "old place")
+		await _close()
+		await _look()
+		var theirs := _state("later place", 0x9b000000)
+		await _sends(M.one("one", 15), "", theirs, NEWER)
+		var id: int = (await _current()).id
+		t.eq([await _begin(), told, _starts_at() == old], [true, [["refused", "other_form"]], true], "a later place that does not load here: the player hears of it")
+		t.eq(await _begin() and told.is_empty(), true, "once")
+		await _look()
+		t.eq([told, int((await _current()).id) == id, await _stands()], [[["ended", "ok"]], true, SaveStanding.NEWER_THERE], "the old place from here never goes on top of it")
+		var on := _plays_to("", "gone on here")
+		await _ended()
+		var c := await _current()
+		t.eq([told, int(c.id) == id, s.choices().size(), s.choices()[0][2].why if s.choices() else ""], [[["ended", "ok"]], true, 1, "form"], "both went on from the same save: the player is asked")
+		var words := (await _saves()).snapshots.map(func(one: Dictionary) -> String: return one.states.get("pcsx2", {}).get("uchii", {}).get("content_hash", "")) as Array
+		t.eq([_word(theirs) in words, _word(on) in words], [true, true], "and both are safe there")
+		s.answer_with(SaveNotes.id_of(g), pick)
+		t.eq([await _begin(), s.choices().size(), (await _current()).states.pcsx2.uchii.content_hash, _starts_at() == on], [true, 0, _word(on if pick == "here" else theirs), true], "what was chosen counts there, and here nothing is lost: " + pick)
+		var kept: Array = (await _saves()).snapshots.filter(func(one: Dictionary) -> bool: return one.is_pinned or one.kind == "channel").map(func(one: Dictionary) -> String: return one.states.get("pcsx2", {}).get("uchii", {}).get("content_hash", ""))
+		t.eq([_word(theirs) in kept, _word(on) in kept], [true, true], "the other one is kept")
+	# Saved in the game after that was told: that is newer than both.
+	await _anew()
+	_says()
+	await _sends(M.one("two"), "", _state("later place", 0x9b000000), NEWER)
+	t.eq([await _begin(), told, _is_here_alone("two")], [true, [["fetched", "Legion Go"], ["refused", "other_form"]], true], "only the save comes")
+	_plays_to("three", "here")
+	await _close()
+	t.eq(told, [["sent", ""], ["ended", "ok"]], "and going on from that save is no question")
+	Prefs.write(RommSaves.STATES, false)
+
+
+func _is_here_alone(save: String) -> bool:
+	return _mark() == Ps2Pack.mark(M.one(save))
+
+
+## As `_close`, when other games are noted too: those are looked at first.
+func _ended() -> void:
+	told.clear()
+	s.closed(g)
+	await _until(func() -> bool: return told.has(["ended", "ok"]) and not s._busy, "a round ends")
+
+
+func _use_card(name_: String) -> void:
+	t.put(Pcsx2State._data() + "/inis/PCSX2.ini", "[MemoryCards]\nSlot1_Filename = %s\n" % name_)
+
+
+## The player takes an old card out of a drawer, with a save from years ago.
+func another_card() -> void:
+	for pick: String in ["here", "there"]:
+		await _anew()
+		_play("newest")
+		await _close()
+		t.eq(s.notes.of(SaveNotes.id_of(g)).card, "Mcd001.ps2", "the card is noted")
+		var id: int = (await _current()).id
+		SafeFile.write(Pcsx2State.cards() + "/Old.ps2", M.card({M.A: M.one("years ago"), M.B: M.other("old too")}))
+		_use_card("Old.ps2")
+		told.clear()
+		s.closed(second)
+		await _until(func() -> bool: return told.has(["ended", "ok"]) and not s._busy, "another game was played with the old card")
+		t.eq([int((await _current()).id) == id, s.choices().size()], [true, 0], "its old save of this game goes nowhere")
+		await _look()
+		t.eq([told, int((await _current()).id) == id, s.choices().size(), s.choices()[0][2].why if s.choices() else ""], [[["ended", "ok"]], true, 1, "card"], "and not on top of the newest when all are looked at: the player is asked")
+		t.eq(SavesMenus.two(s.choices()[0][2]).contains("another memory card"), true, "and hears why")
+		s.answer_with(SaveNotes.id_of(g), pick)
+		t.eq([await _begin(), _mark() == Ps2Pack.mark(M.one("years ago" if pick == "here" else "newest")), s.notes.of(SaveNotes.id_of(g)).card], [true, true, "Old.ps2"], "the choice is made: " + pick)
+		_play_on("Old.ps2", "gone on", "old too")
+		await _ended()
+		t.eq([told, s.choices().size()], [[["sent", ""], ["ended", "ok"]], 0], "from then on that card is the usual one")
+	# The same save on a card with another name is no question.
+	await _anew()
+	_play("one")
+	await _close()
+	DirAccess.rename_absolute(_card(), Pcsx2State.cards() + "/New name.ps2")
+	_use_card("New name.ps2")
+	t.eq([await _begin(), s.choices().size()], [true, 0], "a card with a new name")
+	_play_on("New name.ps2", "two")
+	await _close()
+	t.eq(told, [["sent", ""], ["ended", "ok"]], "goes on as before")
+	# Notes of 0.8.0 have no name of a card.
+	await _anew()
+	_play("one")
+	await _close()
+	var note := s.notes.of(SaveNotes.id_of(g))
+	note.erase("card")
+	s.notes.keep(SaveNotes.id_of(g), note)
+	await _until(func() -> bool: return not s._busy, "it is still")
+	s.free()
+	s = _new_saves()
+	_play("two")
+	await _close()
+	t.eq([told, s.choices().size(), s.notes.of(SaveNotes.id_of(g)).card], [[["sent", ""], ["ended", "ok"]], 0, "Mcd001.ps2"], "notes from before go on without a question")
+
+
+func _play_on(card: String, save: String, others := "other game") -> void:
+	SafeFile.write(Pcsx2State.cards() + "/" + card, M.card({M.B: M.other(others), M.A: M.one(save)}))
+
+
+func card_of_its_own() -> void:
+	await _anew()
+	_play("one")
+	await _close()
+	var menus := SavesMenus.new(s, Callable(), Callable(), Callable())
+	t.eq(menus.note(g), "Your server has it.", "its save is there")
+	t.put(Pcsx2State._data() + "/gamesettings/SLES-00001_0123ABCD.ini", "[MemoryCards]\nSlot1_Filename = Moon.ps2\n")
+	_play_on("Moon.ps2", "five")
+	await _close()
+	t.eq([told, s.waiting()], [[["refused", "own_card"], ["ended", "ok"]], 0], "a game that got a card of its own: the player hears that it stays here")
+	t.eq([menus.note(g), menus.row(g)[3]], [SavesMenus.WHY.own_card, ""], "and its menu does not say that the server has it")
+	await _sends(M.one("two"))
+	t.eq([await _begin(), _on_card("one")], [true, true], "nothing is put on a card it does not use")
+	told.clear()
+	SaveShelf.keep("ps2", SaveUnit.stem(g.path), {"psu": M.one("earlier")}, {}, "", 5)
+	s.bring_back(g, s.earlier(g)[0], func(how: String) -> void: told.append(how))
+	await _until(func() -> bool: return not told.is_empty(), "an earlier one is asked for")
+	t.eq(told, ["own_card"], "and the reason is the right one")
+	DirAccess.remove_absolute(Pcsx2State._data() + "/gamesettings/SLES-00001_0123ABCD.ini")
+	t.eq([await _begin(), _is_here("two"), menus.note(g)], [true, true, "Your server has it."], "without that card it goes on as before")
+
+
+func _on_card(save: String) -> bool:
+	return Ps2Image.read(FileAccess.get_file_as_bytes(_card())).take(M.A) == M.one(save)
 
 
 # ---- what must never get lost, see the checks this builds on
@@ -435,3 +601,113 @@ func card_gone() -> void:
 	emulator_runs = false
 	p = JSON.parse_string(JSON.stringify(p))
 	t.eq([SavePlace.finish(p).size(), _is_all_here("two", "place two")], [2, true], "and gets its place later, with the other game on it")
+
+
+## Windows takes the card away, and then refuses the new name. `all`: nothing
+## gets the name of the card, else only the changed copy does not.
+func _refuse(all: bool) -> void:
+	SafeFile.in_two_steps = true
+	SafeFile.stand_in = func(from: String, to: String) -> Error:
+		if to != _card() or not (all or from.ends_with(SavePlace.PART)):
+			return DirAccess.rename_absolute(from, to)
+		DirAccess.remove_absolute(to)
+		return FAILED
+
+
+func _allow() -> void:
+	SafeFile.stand_in = Callable()
+	SafeFile.in_two_steps = two_steps
+
+
+func _cards_there() -> Array:
+	return [FileAccess.file_exists(_card()), FileAccess.file_exists(_card() + SavePlace.PART)]
+
+
+func card_away() -> void:
+	Prefs.write(RommSaves.STATES, false)
+	await _anew()
+	_play("one")
+	await _close()
+	await _sends(M.one("two"))
+	_refuse(false)
+	t.eq([await _begin(), _is_here("two"), _cards_there()], [true, true, [true, false]], "the copy is held, but can be read: the whole card is back at once")
+	_allow()
+	for ends: String in ["tries again", "starts again", "PCSX2 runs"]:
+		await _anew()
+		_play("one")
+		await _close()
+		await _sends(M.one("two"))
+		_refuse(true)
+		t.eq([await _begin(), s.is_held, _cards_there()], [false, true, [false, true]], "the card is away: no game starts without it")
+		var copy := FileAccess.get_md5(_card() + SavePlace.PART)
+		told.clear()
+		t.eq([await s.before(second, "pcsx2"), s.is_held], [false, true], "nor another one that was on it")
+		s.go_without(second)
+		t.eq([await s.before(second, "pcsx2"), _cards_there()], [true, [false, true]], "unless the player wants that, and then the copy stays")
+		t.eq((await s.before(second, "pcsx2")), false, "which counts once")
+		await _look()
+		t.eq([told, FileAccess.get_md5(_card() + SavePlace.PART) == copy, _cards_there()], [[["refused", "card_away"], ["ended", "ok"]], true, [false, true]], "a look at all of them leaves the copy alone, and says it once")
+		_allow()
+		if ends != "tries again":
+			emulator_runs = ends == "PCSX2 runs"
+			s.free()
+			s = _new_saves()
+			await _until(func() -> bool: return not s._busy, "Uchii starts again")
+			t.eq(_cards_there(), [false, true] if emulator_runs else [true, false], "the next start of Uchii puts it back, if nobody is at the cards")
+			emulator_runs = false
+		t.eq([await s.before(second, "pcsx2"), _is_here("two"), _cards_there(), s.notes.of(SaveNotes.id_of(g)).placing], [true, true, [true, false], {}], "the whole card is back before any game starts: " + ends)
+
+
+## As version 0.8.0 could leave it, and with no server at all.
+func card_away_unnoted() -> void:
+	await _anew()
+	Prefs.write(RommSaves.KEEP, false)
+	var whole := M.card({M.B: M.other(), M.A: M.one("two")})
+	var unused := PackedByteArray()
+	unused.resize(Ps2Image.NEW_SIZE)
+	unused.fill(0xFF)
+	for card: PackedByteArray in [PackedByteArray(), unused]:
+		Cards.clean(t)
+		SafeFile.write(_card() + SavePlace.PART, whole)
+		if not card.is_empty():
+			SafeFile.write(_card(), card)
+		t.eq([await s.before(second, "pcsx2"), _is_here("two"), _cards_there()], [true, true, [true, false]], "a card that was forgotten comes back")
+	# The copy is damaged.
+	Cards.clean(t)
+	Ps2Saves._keep(_card(), whole)
+	SafeFile.write(_card() + SavePlace.PART, whole.slice(0, 99999))
+	t.eq([await s.before(g, "pcsx2"), _is_here("two")], [true, true], "else the last whole one from before")
+	Cards.clean(t)
+	SafeFile.write(_card() + SavePlace.PART, whole.slice(0, 99999))
+	t.eq([await s.before(g, "pcsx2"), _cards_there()], [true, [false, false]], "and if none is whole, a new one is not held up for ever")
+	# PCSX2 made another card, and a game was saved on that.
+	Cards.clean(t)
+	SafeFile.write(_card() + SavePlace.PART, whole)
+	SafeFile.write(_card(), M.card({M.A: M.one("new")}))
+	Ps2Saves.prepare(g.path, M.one("three"), _mark())
+	t.eq(Array(DirAccess.get_files_at(Ps2Saves.BEFORE + "/Mcd001.ps2")).any(func(f: String) -> bool: return FileAccess.get_file_as_bytes(Ps2Saves.BEFORE + "/Mcd001.ps2/" + f) == whole), true, "the copy from before is kept, not written over")
+	Prefs.write(RommSaves.KEEP, true)
+
+
+## Only a place came, Uchii was ended, and the player went on without it.
+func place_finished_late() -> void:
+	await _anew()
+	Prefs.write(RommSaves.STATES, true)
+	_plays_to("two", "here")
+	await _close()
+	var file := OS.get_user_data_dir() + "/test-saves/their.p2s"
+	SafeFile.write(file, _state("their place"))
+	var h := SaveUnit.read("ps2", g.path, g.key(), "pcsx2", true)
+	var got := SavePlace.prepare({"system": "ps2", "path": g.path, "key": g.key(), "choice": "pcsx2", "states": true, "here": [h.save, h.state], "files": h.files, "state": {"file": file, "md5": FileAccess.get_md5(file), "disc": DISC}})
+	var id := SaveNotes.id_of(g)
+	var note := s.notes.of(id)
+	note.placing = got[1].merged({"channel": note.channel, "id": note.id + 1})
+	s.notes.keep(id, note)
+	s.free()
+	_play("three")
+	s = _new_saves()
+	await _until(func() -> bool: return not s._busy, "Uchii starts again")
+	t.eq([got[0], _starts_at().is_empty(), s.notes.of(id).was[0] == Ps2Pack.mark(M.one("two")), s.waiting()], ["ok", true, true, 1], "a place that is finished late does not hide a newer save")
+	await _close()
+	t.eq(told.has(["sent", ""]), true, "which is sent")
+	Prefs.write(RommSaves.STATES, false)

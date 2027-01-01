@@ -294,7 +294,7 @@ If you connected your server before, Uchii asks you to do that once more, becaus
 - **After a game**, Uchii sends its save to your server and tells you when it is there. **Activity** has it too.
 - **Before a game**, it looks for a newer one for up to a few seconds. Press **B** to skip that.
 - **Without the server**, games start as always. What could not be sent waits, and goes within a minute after the server is back, while Uchii is open and no game runs. Uchii tells you that a save waits, and again when it was sent.
-- **Save states too** sends the state you saved last from the quick settings. With **Start at your last saved state** you go on right where you were. A state only fits the same core, so choose the same one on both devices under **Start with**. For PlayStation 2 it is the place where you closed the game, about 20 MB, and your own slots stay on this device. Keep PCSX2 at about the same version on both: if it does not fit, the game starts from its save.
+- **Save states too** sends the state you saved last from the quick settings. With **Start at your last saved state** you go on right where you were. A state only fits the same core, so choose the same one on both devices under **Start with**. For PlayStation 2 it is the place where you closed the game, about 20 MB, and your own slots stay on this device. Keep PCSX2 at about the same version on both: if the place does not fit, Uchii tells you, the game goes on from what is on this device, and the other place stays on your server.
 - **Send and fetch now** does all games at once. Use it before you leave home.
 
 ### See how your saves stand
@@ -337,7 +337,7 @@ The game has to be on your server, start in RetroArch or PCSX2 with Uchii's sett
 | Game Boy, Color, Advance | Neo Geo, arcade |
 | Master System, Mega Drive, 32X, Game Gear, with the same core on both | DS, 3DS, PSP, GameCube, Wii, Wii U |
 | PlayStation, if its memory card has only this game | Games in another emulator than RetroArch and PCSX2 |
-| PlayStation 2 in PCSX2, each game by itself | PlayStation 2 cards that PCSX2 keeps as a folder |
+| PlayStation 2 in PCSX2, each game by itself | PlayStation 2 cards that PCSX2 keeps as a folder, and games with a card of their own in **Game Properties** |
 
 **Saves** in a game's menu says why one stays, and lets you leave a game out.
 
@@ -346,7 +346,8 @@ The game has to be on your server, start in RetroArch or PCSX2 with Uchii's sett
 All PlayStation 2 games share one or two memory cards. Uchii takes only the save of the game you played off the card, and when it fetches one, it puts that back and leaves the saves of your other games as they are.
 
 - **It never touches a card while PCSX2 runs**, also if you started PCSX2 yourself. The save then waits for the next time.
-- **The card from before is kept.** The last 3 of each are in `~/.local/share/uchii/earlier_cards`, or `%APPDATA%\uchii\earlier_cards` on Windows. The saves of each game are under **Earlier saves** as well.
+- **The card from before is kept.** The last 3 of each are in `~/.local/share/uchii/earlier_cards`, or `%APPDATA%\uchii\earlier_cards` on Windows. The saves of each game are under **Earlier saves** as well. If you start a game while the card is held by another program, and save on a new one, the old card stays there too, and its name begins with `was away`.
+- **If you choose another card in PCSX2**, Uchii asks which save you want before it sends or replaces anything.
 - **Games of several discs** keep their save with the first disc. Start that one first on another device, so that Uchii fetches the save.
 - Packed discs, such as `.chd`, do not tell Uchii which game they are. Your server usually knows. If not, start the game once.
 

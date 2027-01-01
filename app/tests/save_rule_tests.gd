@@ -26,7 +26,10 @@ func run() -> void:
 	shelf()
 	placing()
 	no_mix()
+	held()
 	cut_short()
+	played_since()
+	held_notes()
 	odd_names()
 	clean()
 
@@ -66,6 +69,20 @@ static func starts_with(g: Game) -> String:
 
 
 # ---- the table in docs/romm-plan.md
+
+
+## Somebody else holds the save for a moment.
+func held() -> void:
+	if WindowsEmulators.is_here():
+		return
+	var g := game("/roms/snes/Held.sfc")
+	var file := SaveUnit.file_of("snes", "Held", "srm")
+	SafeFile.write(file, bytes("mine"))
+	FileAccess.set_unix_permissions(file, 0)
+	t.eq(read(g).why, "unread", "a save that cannot be read is not a missing one")
+	t.eq(SavePlace.prepare({"system": "snes", "path": g.path, "key": g.key(), "choice": "ra:snes9x", "states": false, "here": ["", ""], "files": {"srm": bytes("theirs")}, "state": {}})[0], "unread", "and no other takes its place")
+	FileAccess.set_unix_permissions(file, 0x180)
+	t.eq([read(g).save, FileAccess.file_exists(file + SavePlace.PART)], [SaveUnit.md5(bytes("mine")), false], "later it is as it was")
 
 
 func judging() -> void:
@@ -353,11 +370,18 @@ func no_mix() -> void:
 	var state := {"file": "user://romm/coming/state", "md5": SaveUnit.md5(bytes("new state"))}
 	t.eq(SavePlace.finish(SavePlace.prepare(_to(g, {}, state))[1]), ["", SaveUnit.md5(bytes("new state"))], "a state without a save does not come beside ours")
 	t.eq([SaveShelf.files_of(SaveShelf.all("snes", "Moon")[0]), FileAccess.file_exists(DIR + "/Moon.rtc")], [{"srm": bytes("new"), "rtc": bytes("clock")}, false], "which is put aside")
-	SafeFile.write(DIR + "/Moon.srm", bytes("old"))
-	var p := SavePlace.prepare(_to(g, {"srm": bytes("new")}, state))
-	DirAccess.remove_absolute(DIR + "/Moon.srm")
-	SafeFile.write(DIR + "/Moon.srm/in the way", bytes("x"))
-	t.eq([SavePlace.finish(p[1]), FileAccess.file_exists(DIR + "/Moon.srm.coming")], [[], false], "if the save cannot get its place, the state does not either")
+	# A folder in its place: that never works, so nothing waits for it.
+	var was := SafeFile.in_two_steps
+	for two: bool in [false, true]:
+		SafeFile.in_two_steps = two
+		SafeFile.write(DIR + "/Moon.srm", bytes("old"))
+		SafeFile.write("user://romm/coming/state", bytes("new state"))
+		var p := SavePlace.prepare(_to(g, {"srm": bytes("new")}, state))
+		DirAccess.remove_absolute(DIR + "/Moon.srm")
+		SafeFile.write(DIR + "/Moon.srm/in the way", bytes("x"))
+		t.eq([SavePlace.finish(p[1]), p[1].has("then"), FileAccess.file_exists(DIR + "/Moon.srm.coming"), FileAccess.file_exists(KeptState.file(g))], [[], false, false, false], "if the save cannot get its place, the state does not either, in two steps: %s" % two)
+		t.wipe(ProjectSettings.globalize_path(DIR + "/Moon.srm"))
+	SafeFile.in_two_steps = was
 	t.wipe(ProjectSettings.globalize_path(DIR + "/Moon.srm"))
 
 
@@ -376,6 +400,47 @@ func cut_short() -> void:
 			if m[0] != "" and i < note.moves.size():
 				DirAccess.rename_absolute(m[0], m[1])
 		t.eq(SavePlace.finish(note), [SaveUnit.md5(bytes("new")), SaveUnit.md5(bytes("new state"))], "ended after %d files, the next start finishes it" % after)
+
+
+## A full drive can keep a note from being taken back. The next start of Uchii
+## then does all of it again.
+func played_since() -> void:
+	for is_old: bool in [false, true]:
+		clean()
+		var g := game()
+		SafeFile.write(DIR + "/Moon.srm", bytes("old"))
+		SafeFile.write("user://romm/coming/state", bytes("new state"))
+		var note: Dictionary = SavePlace.prepare(_to(g, {}, {"file": "user://romm/coming/state", "md5": SaveUnit.md5(bytes("new state"))}))[1]
+		if is_old:
+			for k: String in ["was", "new", "save"]:
+				note.erase(k)
+		note = JSON.parse_string(JSON.stringify(note))
+		t.eq([SavePlace.finish(note.duplicate(true)).size(), FileAccess.file_exists(DIR + "/Moon.srm")], [2, false], "only a place comes back, without a save")
+		SafeFile.write(DIR + "/Moon.srm", bytes("played since"))
+		t.eq([SavePlace.finish(note), FileAccess.get_file_as_bytes(DIR + "/Moon.srm") == bytes("played since")], [[], true], "what the player saved since is not taken away, with a note of 0.8.0: %s" % is_old)
+
+
+## The notes are only there under their other name, and cannot get their own yet.
+func held_notes() -> void:
+	clean()
+	var was := [SafeFile.in_two_steps, SafeFile.stand_in, SafeFile.failed]
+	var file := "user://test-held-notes.json"
+	SafeFile.write_text(file + SafeFile.PART, JSON.stringify({"format": SaveNotes.FORMAT, "server": "here", "last": 7, "games": {}}))
+	SafeFile.write_text(KeptState.NOTES + SafeFile.PART, JSON.stringify({"games": {"a": {"x": "y"}}, "cannot": {}}))
+	SafeFile.write_text(Ps2Disc.NOTES + SafeFile.PART, JSON.stringify({"a": "b"}))
+	for f: String in [KeptState.NOTES, Ps2Disc.NOTES]:
+		DirAccess.remove_absolute(f)
+	SafeFile.failed = Callable()
+	SafeFile.in_two_steps = true
+	SafeFile.stand_in = func(_from: String, _to: String) -> Error: return FAILED
+	t.eq([SaveNotes.new(file).server, KeptState.notes().games.has("a"), Ps2Disc._notes().get("a")], ["here", true, "b"], "notes that are held are read where they are")
+	SafeFile.stand_in = was[1]
+	SafeFile.in_two_steps = was[0]
+	SafeFile.failed = was[2]
+	for f: String in [file, KeptState.NOTES, Ps2Disc.NOTES]:
+		for end: String in [SafeFile.PART, ""]:
+			DirAccess.remove_absolute(f + end)
+		SafeFile.mend(f)
 
 
 ## A shell must not read what a game is called.

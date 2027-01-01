@@ -15,8 +15,8 @@ var library: RomLibrary
 var turn := 0
 ## Something is getting its place, which is done to the end.
 var is_placing := false
-## `{ MD5 of a memory card on the server: what is on it }` of those without a
-## name of ours.
+## `{ [MD5 of a memory card on the server, game]: what that game has on it }` of
+## those without a name of ours. A whole card can be there for many games.
 var _cards := {}
 
 
@@ -41,7 +41,8 @@ class Job:
 	var here: SaveUnit.Here
 	## Its state was too large and stays here.
 	var is_cut := false
-	## The state there is from another version of PCSX2, so only the save came.
+	## The state there is from another version of PCSX2, so at most the save came.
+	## Only told once.
 	var is_other_form := false
 
 
@@ -91,6 +92,13 @@ static func main_file(g: RommGame) -> int:
 ## fetched before the next start, "ask", or what went wrong.
 func settle(job: Job, mode: String, answer: String) -> String:
 	var from := turn
+	if job.game.system == "ps2":
+		is_placing = true
+		var is_there := await finish_cards()
+		is_placing = false
+		job.note = notes.of(job.id).merged({"key": job.note.key, "name": job.note.name}, true)
+		if not is_there:
+			return Ps2Saves.AWAY
 	if not job.note.placing.is_empty():
 		# The last one could not get its place. Until it has, nobody can say
 		# what is here.
@@ -104,8 +112,10 @@ func settle(job: Job, mode: String, answer: String) -> String:
 	if job.game.system == "ps2":
 		await on_worker(Pcsx2State.look_for_form)
 	job.here = await on_worker(SaveUnit.read.bind(job.game.system, job.game.path, job.game.key(), job.choice, job.states))
-	if job.here.why != "":
-		return job.here.why
+	note.why = job.here.why
+	if note.why != "":
+		notes.keep(job.id, note)
+		return note.why
 	if job.game.system == "ps2" and await on_worker(Ps2Saves.is_running):
 		# What is on the card can change any moment.
 		note.waits = true
@@ -123,28 +133,23 @@ func settle(job: Job, mode: String, answer: String) -> String:
 		know(there, note, c.id)
 	if there and there.is_unread():
 		# Otherwise the same save would look like another one.
-		if not _cards.has(there.save_hash):
+		var key := [there.save_hash, job.id]
+		if not _cards.has(key):
 			var card := await _stage_save(job, there)
 			if card[0] != "ok":
 				return card[0]
-			_cards[there.save_hash] = SaveUnit.mark(card[1])
-		there.word = _cards[there.save_hash]
+			_cards[key] = SaveUnit.mark(card[1])
+		there.word = _cards[key]
 	var there_is := marks(there, job) if there else []
 	if there and not note.tried.is_empty() and SaveJudge.are_same(note.tried, there_is):
 		# Ours had arrived, only its answer had not.
 		_agree(job, c.id, there.id, note.tried)
 	var here := [job.here.save, job.here.state]
-	# Another channel, or states that were not looked at before: as if it was
-	# the first time.
-	var was: Array = note.was if c == null or note.channel == c.id else []
-	if job.states and not note.states and there and there_is[1] != "":
-		was = []
-	elif not was.is_empty() and not (job.states and note.states):
-		was = [was[0], ""]
-	match SaveJudge.judge(here, was, there_is, there != null and there.id != note.id):
+	match judge(note, here, job.here.card_file, c, there_is, job):
 		SaveJudge.NOTHING:
 			note.waits = false
 			note.ask = {}
+			_note_card(job)
 			notes.keep(job.id, note)
 			return "same"
 		SaveJudge.SAME:
@@ -166,6 +171,38 @@ func settle(job: Job, mode: String, answer: String) -> String:
 	return await _both(job, c, there, mode, answer)
 
 
+## What to do, by the rules of SaveJudge. `card`: the one `here` is on.
+## `there_is`: see `marks`.
+static func judge(note: Dictionary, here: Array, card: String, c: SaveChannel, there_is: Array, job: Job) -> int:
+	var there := c.now if c else null
+	# Another channel, or states that were not looked at before: as if it was
+	# the first time.
+	var was: Array = note.was if c == null or note.channel == c.id else []
+	if job.states and not note.states and there and there_is[1] != "":
+		was = []
+	elif not was.is_empty() and not (job.states and note.states):
+		was = [was[0], ""]
+	if is_other_card(note, card) and not was.is_empty() and was[0] != here[0]:
+		# The player did not go on from there. It can be one from years ago.
+		was = []
+	var has_moved: bool = there != null and there.id != note.id
+	if there and has_odd_place(there, job) and SaveJudge.same(here[0], there_is[0]):
+		# We never had that place, so one from here must not go on top of it
+		# without a question, however often we look.
+		has_moved = has_moved or was.is_empty() or was[1] != there_is[1]
+	return SaveJudge.judge(here, was, there_is, has_moved)
+
+
+## The save is not on the memory card it was on when it was noted.
+static func is_other_card(note: Dictionary, card: String) -> bool:
+	return note.card != "" and card != "" and note.card != card
+
+
+func _note_card(job: Job) -> void:
+	if job.here.card_file != "" and not job.note.was.is_empty() and job.note.was[0] == job.here.save:
+		job.note.card = job.here.card_file
+
+
 ## Both went on. Without an answer the one here goes beside the other, so that
 ## it is safe there too, and the player is asked later.
 func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: String) -> String:
@@ -184,7 +221,7 @@ func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: Stri
 		if pinned[0] != "ok":
 			return pinned[0]
 		return await _send(job, c, false, there, there.id)
-	_ask_about(note, there, job.here)
+	_ask_about(note, there, job)
 	if answer == "there":
 		if not is_there:
 			var how := await _send(job, c, false, null, before)
@@ -201,13 +238,14 @@ func _both(job: Job, c: SaveChannel, there: SaveSnap, mode: String, answer: Stri
 	return await _send(job, c, false, null, before)
 
 
-func _ask_about(note: Dictionary, there: SaveSnap, here: SaveUnit.Here) -> void:
-	note.ask = {"id": there.id, "by": _by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": here.at}
+func _ask_about(note: Dictionary, there: SaveSnap, job: Job) -> void:
+	note.ask = {"id": there.id, "by": _by(there), "ago": maxi(0, api.now_there - there.at) if api.now_there > 0 and there.at > 0 else -1, "asked": int(Time.get_unix_time_from_system()), "here": job.here.at, "why": "card" if is_other_card(note, job.here.card_file) else "form" if has_odd_place(there, job) else ""}
 
 
 ## Both sides are the same now.
 func _agree(job: Job, channel: String, id: int, was: Array) -> void:
 	job.note.merge({"channel": channel, "id": id, "was": was, "tried": [], "branch": [], "waits": false, "ask": {}, "states": job.states}, true)
+	_note_card(job)
 	notes.keep(job.id, job.note)
 
 
@@ -217,9 +255,17 @@ static func know(there: SaveSnap, note: Dictionary, channel: String) -> void:
 		there.word = note.was[0]
 
 
+## `[save, state]` of what is there. A place that cannot be used here counts too,
+## or it would look as if the server had none, and ours would go on top of it.
 static func marks(s: SaveSnap, job: Job) -> Array:
 	var state_ := s.state_for(job.core) if job.states else []
+	if has_odd_place(s, job):
+		state_ = s.states[Pcsx2State.ID][SaveSnap.SLOT]
 	return [s.save() if s.save_id > 0 else "", state_[3] if not state_.is_empty() else ""]
+
+
+static func has_odd_place(s: SaveSnap, job: Job) -> bool:
+	return job.states and job.core == Pcsx2State.ID and s.has_other_form()
 
 
 ## `expected`: the snapshot ours was built on, 0 for none. If the server has
@@ -282,7 +328,7 @@ func _send(job: Job, c: SaveChannel, is_beside: bool, on: SaveSnap, expected: in
 				return "hardcore"
 			note.merge({"tried": [], "waits": false, "branch": [got[1][1].id] + what, "pins": note.pins + [got[1][1].id]}, true)
 			if got[1][0]:
-				_ask_about(note, got[1][0], job.here)
+				_ask_about(note, got[1][0], job)
 			notes.keep(job.id, note)
 			await pin(job)
 			return "ask"
@@ -380,11 +426,16 @@ static func _how(how: String) -> String:
 
 
 func _fetch(job: Job, c: SaveChannel, there: SaveSnap) -> String:
+	if has_odd_place(there, job) and SaveJudge.same(job.here.save, there.save()):
+		# Only its place is new, and that is of no use here.
+		job.is_other_form = job.note.channel != c.id or job.note.id != there.id
+		_agree(job, c.id, there.id, [job.here.save, job.here.state])
+		return "same"
 	says.emit("Getting your save from %s" % _by(there))
 	var got := await _stage(job, there)
 	if got[0] != "ok":
 		return got[0]
-	job.is_other_form = job.states and job.choice == Pcsx2State.ID and there.has_other_form()
+	job.is_other_form = has_odd_place(there, job)
 	return await put(job, got[1], got[2], {"channel": c.id, "id": there.id, "by": _by(there)})
 
 
@@ -396,7 +447,7 @@ func put(job: Job, files: Dictionary, state_: Dictionary, from: Dictionary, spar
 	if how[0] == "ok":
 		job.note.placing = how[1].merged(from)
 		if notes.keep(job.id, job.note):
-			how[0] = "ok" if await finish(job.id) else "full" if job.game.system != "ps2" and notes.of(job.id).placing.is_empty() else "inuse"
+			how[0] = "ok" if await finish(job.id) else Ps2Saves.AWAY if job.game.system == "ps2" and not await finish_cards() else "full" if job.game.system != "ps2" and notes.of(job.id).placing.is_empty() else "inuse"
 			job.note = notes.of(job.id)
 			job.note.by = from.get("by", "")
 		else:
@@ -419,10 +470,21 @@ func finish(id: String) -> bool:
 	note.placing = p if now.is_empty() and p.has("then") else {}
 	if p.get("channel") is String and now.size() == 2:
 		note.merge({"channel": p.channel, "id": RommApi.whole(p.get("id")), "was": now, "tried": [], "branch": [], "waits": false, "ask": {}, "states": p.states}, true)
+		if p.get("card") is Dictionary and p.card.get("card") is String:
+			note.card = String(p.card.card).get_file()
 	else:
 		note.waits = true
 	notes.keep(id, note)
 	return now.size() == 2
+
+
+## All games of a PlayStation 2 share the cards. So whatever waits for its place
+## on one goes first, whichever game it came with. False while a card is away.
+func finish_cards() -> bool:
+	for id: String in notes.all().keys():
+		if id.begins_with("ps2/") and not notes.of(id).placing.is_empty():
+			await finish(id)
+	return await on_worker(Ps2Saves.mend)
 
 
 ## Asks the server to keep what must not be cleared away.
