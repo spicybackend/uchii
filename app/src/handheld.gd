@@ -10,8 +10,11 @@ class_name Handheld
 ##   and Jordane's own.
 ## - Legion Go 2: download.lenovo.com/pccbbs/pubs/legion_go_8/user_guide/en/index.html
 ## - Legion Go S: download.lenovo.com/pccbbs/pubs/legion_go_s_8arp1/user_guide/en/go_s_win.html
-##   and go_s_steam.html. The same model is sold with Legion L and R, and with
-##   Steam and Quick Access printed there, so neither name is used.
+##   and go_s_steam.html. Sold with Windows it has Legion L and R, with SteamOS
+##   a Steam Key and a Quick Access Key. The model numbers do not tell them
+##   apart: psref.lenovo.com (2 January 2027) lists both systems for 83L3 and
+##   for 83N6. 83Q2 and 83Q3 are not there. Windows on it tells, Linux does not,
+##   as a player can put it on either one.
 ## - ROG Ally: ASUS manual E25271, ROG Ally X: E25272 (dlcdnets.asus.com)
 ## - ROG Xbox Ally and Ally X: ASUS manual E27431
 ## Which button counts as what: InputPlumber's capability maps aly1 and aly2.
@@ -107,11 +110,12 @@ const PLAIN := {
 }
 
 ## By InputPlumber's name. `models`: parts of what the computer itself says it
-## is, for when that name is another one.
+## is, for when that name is another one. `on_windows`: what the two are called
+## on one that runs Windows.
 const ALL := {
 	"Lenovo Legion Go": {"name": "Legion Go", "models": ["83E1"], "called": LEGION, "shape": LEGION_GO},
 	"Lenovo Legion Go 2": {"name": "Legion Go 2", "models": ["83N0", "83N1"], "called": LEGION, "shape": LEGION_GO_2},
-	"Lenovo Legion Go S": {"name": "Legion Go S", "models": ["83L3", "83N6", "83Q2", "83Q3"], "called": SYSTEM, "shape": LEGION_GO_S},
+	"Lenovo Legion Go S": {"name": "Legion Go S", "models": ["83L3", "83N6", "83Q2", "83Q3"], "called": SYSTEM, "on_windows": LEGION, "shape": LEGION_GO_S},
 	"ASUS ROG Ally": {"name": "ROG Ally", "models": ["RC71L"], "called": ALLY, "shape": ROG_ALLY},
 	"ASUS ROG Ally X": {"name": "ROG Ally X", "models": ["RC72LA"], "called": ALLY, "shape": ROG_ALLY},
 	"ASUS ROG Xbox Ally": {"name": "ROG Xbox Ally", "models": ["RC73XA", "RC73YA"], "called": XBOX_ALLY, "shape": ROG_XBOX_ALLY},
@@ -122,15 +126,24 @@ const LONGEST := 22
 
 ## `names`: what InputPlumber calls the controllers with these buttons. `model`:
 ## what the computer calls itself. The answer has `name`, `called` and `shape`.
-static func of(names: Array, model: String) -> Dictionary:
-	for one: String in names:
-		if ALL.has(one):
-			return ALL[one]
-	for one: String in ALL:
-		if ALL[one].models.any(func(code: String) -> bool: return model.contains(code)):
-			return ALL[one]
+static func of(names: Array, model: String, system := OS.get_name()) -> Dictionary:
+	var id := _find(names, model)
+	if id != "":
+		var out: Dictionary = ALL[id]
+		return out.merged({"called": out.on_windows}, true) if system == "Windows" and out.has("on_windows") else out
 	var name_ := str(names[0]).strip_edges() if not names.is_empty() else ""
 	return {"name": name_ if name_ != "" and name_.length() <= LONGEST else "handheld", "called": SOME, "shape": PLAIN}
+
+
+## Its key in ALL, or "".
+static func _find(names: Array, model: String) -> String:
+	for one: String in names:
+		if ALL.has(one):
+			return one
+	for one: String in ALL:
+		if ALL[one].models.any(func(code: String) -> bool: return model.contains(code)):
+			return one
+	return ""
 
 
 static func title(device: Dictionary) -> String:

@@ -83,6 +83,10 @@ func handhelds() -> void:
 		var got := Handheld.of(one[0], one[1])
 		t.eq([Handheld.title(got), Handheld.short(got, "left")], ["Buttons on your " + one[2], one[3]], "%s, %s" % [one[0], one[1]])
 	t.eq(["Lenovo Legion Go", "ASUS ROG Xbox Ally", ""].map(func(name_: String) -> String: return Handheld.in_words(Handheld.of([name_], ""), "right")), ["Legion R", "The Library button", "System button 2"], "in a sentence")
+	# Lenovo sells the same model numbers with Windows and with SteamOS.
+	for code: String in ["83L3", "83N6", "83Q2", "83Q3"]:
+		t.eq(["Windows", "Linux"].map(func(system: String) -> String: return Handheld.short(Handheld.of([], code, system), "left")), ["Legion L", "Left system button"], code + ": only Windows tells what is printed there")
+	t.eq(Handheld.of([], "83L3", "Windows").shape, Handheld.LEGION_GO_S, "the drawing stays the same")
 	t.eq([Handheld.short(Handheld.of([], ""), "view"), Handheld.of([], "").shape.ways], ["View", {}], "an unknown one shows no places")
 
 
