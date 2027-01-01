@@ -19,6 +19,7 @@ var _thread: Thread
 var _listener := 0
 var _panel := 0
 var _opening := false
+var _closed_at := -PanelHold.REST
 
 
 func _init(map: ButtonMap) -> void:
@@ -49,6 +50,10 @@ func _listen() -> void:
 		var line := pipe.get_line().strip_edges()
 		if pipe.get_error() != OK:
 			break
+		var held := hold(line)
+		if not held.is_empty():
+			_on_held(held)
+			continue
 		var said := read(line)
 		if said.is_empty():
 			if line != "":
@@ -60,6 +65,25 @@ func _listen() -> void:
 			_show_or_hide()
 		elif does != "":
 			pressed.emit.call_deferred(does)
+
+
+## A controller's buttons were held: `[PanelHold.BOTH or GUIDE, whether it is the
+## handheld's own, the window in front]`, or nothing.
+static func hold(line: String) -> Array:
+	var p := line.split(" ")
+	return [p[1], p[2] == "own", p[3]] if p.size() == 4 and p[0] == "held" and p[1] in [PanelHold.BOTH, PanelHold.GUIDE] and p[3].is_valid_int() else []
+
+
+## As ButtonMap does it on Linux.
+func _on_held(said: Array) -> void:
+	if mode not in ButtonMap.IN_GAME or not PanelHold.opens(said[0], said[1]):
+		return
+	if _panel > 0:
+		if said[0] == PanelHold.GUIDE:
+			_show_or_hide()
+	elif ButtonMap.may_open(said[0], Time.get_ticks_msec() - _closed_at):
+		GameCloser.window = said[2]
+		_show_or_hide()
 
 
 ## `[which button, the window in front]`, or nothing.
@@ -105,6 +129,7 @@ func _show() -> void:
 				print(line)
 	_panel = 0
 	_opening = false
+	_closed_at = Time.get_ticks_msec()
 	_map.panel_shown.emit.call_deferred(false)
 	if pick == "close_game":
 		_map.close_wanted.emit.call_deferred()

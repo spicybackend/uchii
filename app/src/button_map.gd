@@ -84,6 +84,8 @@ var _listener: Thread
 var _listener_id := 0
 ## The second Uchii that shows the panel over a game.
 var _panel_open := false
+## Its process on a desktop, where systemd does not look after it.
+var _panel_id := 0
 ## See ExtraButtons.looks_like.
 var looks_like := ExtraButtons.UNKNOWN
 ## When the right button went down, and when the one that goes with it did.
@@ -95,6 +97,10 @@ var game := func() -> Dictionary: return {"steam": true, "about": {"rows": []}}
 var _again := Timer.new()
 ## Does all of this on Windows, where there is no InputPlumber.
 var windows: WindowsButtons
+## Hears the other controllers on Linux.
+var _pads: PadWatch
+## When the panel was last seen open, for `may_open`.
+var _closed_at := -PanelHold.REST
 ## ShortcutLayer or ButtonsPage is open: it needs the buttons also where they are Steam's.
 var learning := false:
 	set(on):
@@ -113,6 +119,11 @@ func _ready() -> void:
 	if WindowsHelper.is_here():
 		windows = WindowsButtons.new(self)
 		add_child(windows)
+	if OS.get_name() == "Linux":
+		_pads = PadWatch.new()
+		_pads.has_own = is_here
+		_pads.held = _on_held
+		add_child(_pads)
 	_again.one_shot = true
 	_again.wait_time = 0.3
 	_again.timeout.connect(check)
@@ -154,9 +165,29 @@ func want(mode: String) -> void:
 		windows.mode = mode
 	# Otherwise Uchii does not see the controller while a game is in front.
 	Input.ignore_joypad_on_unfocused_application = mode != "combo" and not (mode == "game" and hears)
+	if _pads:
+		_pads.listens = mode in IN_GAME and PanelHold.is_any(is_here())
 	if mode not in IN_GAME and _panel_open:
 		_end_panel()
 	_go()
+
+
+## Buttons were held on a controller. The Xbox button also closes the panel; of
+## View and Menu the first does that by itself. This is a worker.
+func _on_held(what: String, is_own: bool) -> void:
+	if not PanelHold.opens(what, is_own) or _want not in IN_GAME:
+		return
+	if _panel_open:
+		if what == PanelHold.GUIDE:
+			_end_panel()
+	elif may_open(what, Time.get_ticks_msec() - _closed_at):
+		print("button map: %s held" % what)
+		_open_panel(not is_own)
+
+
+## `ago`: how long the panel has been closed.
+static func may_open(what: String, ago: int) -> bool:
+	return what != PanelHold.BOTH or ago >= PanelHold.REST
 
 
 ## When the right button went down in a game, -1 if it is up. It still counts
@@ -428,10 +459,11 @@ func _let_go(down_at: int) -> void:
 		_open_panel()
 
 
-func _open_panel() -> void:
+## `by_other`: with a controller whose buttons do not become keys.
+func _open_panel(by_other := false) -> void:
 	if not _panel_open:
 		_panel_open = true
-		WorkerThreadPool.add_task(_show_panel)
+		WorkerThreadPool.add_task(_show_panel.bind(by_other))
 
 
 ## In front of a game this is all Uchii does with the controller, see main.gd.
@@ -456,8 +488,8 @@ func _tell_panel() -> void:
 	var f := FileAccess.open(GAME, FileAccess.WRITE)
 	if f:
 		var its: Dictionary = game.call()
-		if windows:
-			# Steam's menus are not in reach there.
+		if windows or not can_cover_games():
+			# Steam's menus are not in reach on a desktop.
 			its.steam = false
 		f.store_string(JSON.stringify(its))
 
@@ -486,18 +518,18 @@ static func read_game() -> Dictionary:
 
 ## Runs until the panel closes. It starts outside Steam's process tree, or
 ## gamescope takes its window for one of the game's and shows that instead.
-func _show_panel() -> void:
+func _show_panel(by_other := false) -> void:
+	var is_desktop := not can_cover_games()
+	if is_desktop:
+		GameCloser.note_front()
 	_tell_panel()
 	_work("game")
-	var c := PackedStringArray(["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "systemd-run", "--user", "--quiet", "--collect", "--pipe", "--wait", "--unit=" + UNIT, "--property=TimeoutStopSec=3", "--setenv=DISPLAY=:0"])
-	for name_: String in ["HOME", "PATH", "XDG_DATA_HOME", "UCHII_SYS_DIR"]:
-		if OS.has_environment(name_):
-			c.append("--setenv=%s=%s" % [name_, OS.get_environment(name_)])
-	c.append_array([OS.get_executable_path(), "--log-file", ProjectSettings.globalize_path("user://logs/panel.log"), "--", "--panel"])
+	var c := panel_command(by_other, is_desktop)
 	var io := OS.execute_with_pipe("env", c)
 	var pick := ""
 	var slot := -1
 	if not io.is_empty():
+		_panel_id = io.pid if is_desktop else 0
 		var pipe: FileAccess = io.stdio
 		while true:
 			var line := pipe.get_line()
@@ -510,7 +542,9 @@ func _show_panel() -> void:
 			hear(line)
 			if line.begins_with("panel: "):
 				print(line)
+	_panel_id = 0
 	_panel_open = false
+	_closed_at = Time.get_ticks_msec()
 	panel_shown.emit.call_deferred(false)
 	_work(_want)
 	if pick in ["steam", "steam_quick"]:
@@ -522,7 +556,31 @@ func _show_panel() -> void:
 		game_wanted.emit.call_deferred(pick, slot)
 
 
+## What starts the second Uchii. systemd hands on none of what says that this is
+## Game Mode, so the panel has to be told.
+static func panel_command(by_other: bool, is_desktop: bool) -> PackedStringArray:
+	var c := PackedStringArray(["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "systemd-run", "--user", "--quiet", "--collect", "--pipe", "--wait", "--unit=" + UNIT, "--property=TimeoutStopSec=3", "--setenv=DISPLAY=:0"])
+	for name_: String in ["HOME", "PATH", "XDG_DATA_HOME", "UCHII_SYS_DIR"]:
+		if OS.has_environment(name_):
+			c.append("--setenv=%s=%s" % [name_, OS.get_environment(name_)])
+	if is_desktop:
+		# A desktop puts a new window in front by itself. Steam tells the
+		# programs it starts to ignore the real controllers.
+		c = PackedStringArray(["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "-u", "SDL_GAMECONTROLLER_IGNORE_DEVICES", "-u", "SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT"])
+	c.append_array([OS.get_executable_path(), "--log-file", ProjectSettings.globalize_path("user://logs/panel.log"), "--", "--panel"])
+	if by_other or is_desktop:
+		c.append(PanelWindow.PADS)
+	if not is_desktop:
+		c.append(PanelWindow.OVER_GAME)
+	return c
+
+
 func _end_panel() -> void:
+	if _panel_id > 0:
+		OS.kill(_panel_id)
+		return
+	if not can_cover_games():
+		return
 	OS.create_process("env", ["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "systemctl", "--user", "stop", UNIT])
 
 

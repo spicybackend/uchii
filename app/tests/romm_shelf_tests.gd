@@ -91,7 +91,7 @@ func mixed(l: RommLibrary, roms: RomLibrary) -> void:
 	t.eq([shown.size(), titles], [3 + l.of("snes").size(), sorted], "among the others, by title")
 	t.eq([roms.roms.size(), roms.of("snes").size(), roms.systems()], [4, 3, ["snes", "ps2"]], "but not counted as here")
 	t.eq(roms.shown("ps2"), roms.of("ps2"), "a system that is only here stays as it was")
-	t.eq(roms.systems_shown(), ["snes", "n64", "gba", "gc", "psx", "ps2", "megadrive", "sega32x"], "and systems that are only there")
+	t.eq(roms.systems_shown(), ["snes", "n64", "gba", "gc", "switch", "psx", "ps2", "megadrive", "sega32x"], "and systems that are only there")
 	var tiles := roms.tiles()
 	var by := {}
 	for g in tiles:

@@ -177,4 +177,4 @@ Shortcuts move along: to fast forward, hold **Menu** and press **RT**, and to sa
 ## Next
 
 - [Your home screen](/docs/home/): tiles, widgets and search.
-- [Quick settings](/docs/quick-settings/): volume, brightness and more.
+- [Quick settings](/docs/quick-settings/): volume, brightness and more, and [how any controller opens them over a game](/docs/quick-settings/#with-any-other-controller).

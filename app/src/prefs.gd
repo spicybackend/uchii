@@ -54,6 +54,10 @@ const DEFAULTS := {
 	"controls/own_menus": true,
 	## In a game the right one opens our quick settings instead of Steam's.
 	"controls/own_in_games": true,
+	## What opens them when it is held, on the handheld itself and on other
+	## controllers, see PanelHold.
+	"controls/open_own": "off",
+	"controls/open_other": "both",
 	## Those two trade places with View and Menu, in games too.
 	"controls/swap_legion": false,
 	## The buttons that make an emulated game run fast, see SpeedUp. The one to

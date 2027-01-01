@@ -252,7 +252,8 @@ Put a game from your device on the server, for your other devices or as a second
 - **A game of discs or tracks**, with a `.cue`, `.gdi` or `.m3u`, goes there as one game with all its files.
 - **While you play**, sending waits. After a lost connection, sleep or a restart it goes on where it was.
 - **A system your server does not have yet** gets its folder there.
-- Not possible: games that are a whole folder, such as those for PlayStation 3, and Switch games.
+- **Switch games** go there as well. Updates and add-ons in files of their own do not: Uchii only sends the game.
+- Not possible: games that are a whole folder, such as those for PlayStation 3.
 
 ### Many at once
 

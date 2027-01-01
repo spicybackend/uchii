@@ -7,6 +7,7 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Added
 
+- Any controller can open the quick settings over a game you started from Uchii: hold **View** and **Menu** for about half a second. In **Settings > Controls > Open quick settings over a game** you can choose the Xbox button instead, or both. A short press of it still belongs to Steam or Windows. Your handheld's own buttons and connected controllers each have a choice, and it works on a Linux desktop as well.
 - An emulated game can pause while the quick settings are open over it, and goes on when you close them. Turn on **Settings > Emulated games > Pause while quick settings are open**, then start a game. It works in RetroArch, PCSX2, Dolphin, PPSSPP, melonDS and Azahar, and on Windows in the first four. A game you paused yourself stays paused, except in RetroArch on Windows.
 
 - **Keep saves on RomM** works for PlayStation 2 games in PCSX2 too. Uchii takes only the one game's save off the memory card, and puts one from another device back without changing the saves of your other games. It keeps the card from before, and never touches a card while PCSX2 runs.
@@ -15,11 +16,13 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ### Changed
 
+- Switch games can go to your RomM server too, and those on it are in **Settings > Games and accounts > Games on your server** to download. To play them you still need an emulator you installed yourself.
 - When you send many games to RomM, the status bar shows one progress for all of them, such as "48 of 137", instead of a new one for each game, as it does for downloads. For both, open **Activity** and press **A** on that line to see which game is on its way, how far it is and what comes next, or to stop them all.
 - When you hold the quick settings button and press **RT**, **X** or **Y** to fast forward, save or load, RetroArch and Dolphin now keep that second button from the game. Let go of it first: the game gets a button that is still down after that. PlayStation 2 and DS games in PCSX2 and melonDS still react to it, and **Save state** and **Load state** in the settings say so.
 
 ### Fixed
 
+- After a restart, games on a memory card show up on the home screen by themselves as soon as the card is ready. Before, emulated games could be missing until you looked for them again in the settings. A card you put in while Uchii is open is noticed too.
 - **LB** and **RB** work as L and R in PSP games on Linux, and to fast forward them.
 - The battery at the top right shows within about two seconds that you plugged the charger in or pulled it out. It could take ten seconds, and longer on Windows.
 - With the charger in and the battery full, or held at a limit such as 80%, a plug now shows beside the percentage. The **Battery** widget says **plugged in**.

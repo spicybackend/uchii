@@ -39,6 +39,22 @@ On a Linux handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumb
 
 Press the right Legion button, or the matching button on other handhelds, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
 
+### With any other controller
+
+Hold **View** and **Menu** together for about half a second, in a game you started from Uchii. That works for a controller you connect to a handheld, and on a PC with Linux or Windows. On a PlayStation controller these are **Create** and **Options**, on a Nintendo one **Minus** and **Plus**.
+
+**Settings > Controls > Open quick settings over a game** changes it:
+
+| Row | Choices |
+|---|---|
+| **On your Legion Go**, or what your handheld is called | Its own button, **Hold View + Menu**, **Off** |
+| **Connected controllers** | **Hold View + Menu**, **Hold Xbox button**, **Either of them**, **Off** |
+
+- The game gets **View** and **Menu** too, so it may pause or open its map.
+- A short press of the Xbox button still opens Steam or Game Bar. Hold it again to close the panel.
+- Some games are hidden behind the panel on a Linux desktop until you close it. They go on meanwhile.
+- If a controller does nothing on Linux, your user may not be allowed to read it. Steam's own installer sets that up for most controllers.
+
 Over a game it holds **Volume**, **Brightness**, **Sleep** and **Close game**, and Steam's two menus if the game is from Steam. While it is open, use the D-pad or either stick to move, **A** to choose and **B** to close. The game gets none of those presses.
 
 ### On Windows

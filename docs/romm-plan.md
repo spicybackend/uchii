@@ -68,7 +68,7 @@ Each can be reviewed and tested by itself. The files are in `app/src/romm/`. **1
 | 8 | README (privacy, "only reads"), the guide, changelog | |
 | 9 | Once against a real RomM 5.0 and a current one, then on a handheld | |
 
-Of Uchii's 26 systems 25 are found by RomM's names already. `sega32`, `sfam` and `new-nintendo-3ds` have entries of their own (`RommSystems.MORE`). Switch games are left out and counted, as Uchii has nothing to start them with.
+Uchii's systems are found by RomM's names already. `sega32`, `sfam` and `new-nintendo-3ds` have entries of their own (`RommSystems.MORE`). Switch and PlayStation 3 games are in the list too: Uchii has no emulator for them, but the player can add one.
 
 ## Saves
 

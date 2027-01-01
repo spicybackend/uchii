@@ -112,6 +112,10 @@ func sticks_over_a_game() -> void:
 	var was := FileAccess.get_file_as_string("res://tests/legion_go_map.yaml")
 	for swap: bool in [false, true]:
 		var panel := ButtonMap.remapped(was, "panel", swap)
+		var there := ButtonMap.panel_command(swap, false)
+		var desk := ButtonMap.panel_command(swap, true)
+		t.eq([there.has("systemd-run"), there.has(PanelWindow.OVER_GAME), there.has(PanelWindow.PADS)], [true, true, swap], "in Game Mode the panel is told that it goes over the game")
+		t.eq([desk.has("systemd-run"), desk.has(PanelWindow.OVER_GAME), desk.has(PanelWindow.PADS)], [false, false, true], "and on a desktop it is a window like others")
 		for stick: String in ["LeftStick", "RightStick"]:
 			for one: Array in [["up", "KeyUp"], ["down", "KeyDown"], ["left", "KeyLeft"], ["right", "KeyRight"]]:
 				t.eq(sent_by(panel, stick, one[0]), [one[1]], "%s %s with the panel open" % [stick, one[0]])

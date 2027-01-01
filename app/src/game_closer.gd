@@ -95,6 +95,22 @@ static func _above(pid: int, all: Dictionary) -> Array[int]:
 
 ## On Windows: the window that was in front when our panel opened.
 static var window := ""
+## The same on a Linux desktop: the process it belongs to, 0 for unknown.
+static var _desktop := 0
+
+
+## On a Linux desktop, before our panel is in front. A window that is not X11's
+## stays unknown.
+static func note_front() -> void:
+	var at := _run("xprop", ["-root", "_NET_ACTIVE_WINDOW"]).get_slice("#", 1).strip_edges().get_slice(",", 0)
+	_desktop = _run("xprop", ["-id", at, "_NET_WM_PID"]).get_slice("=", 1).strip_edges().to_int() if at.begins_with("0x") and at != "0x0" else 0
+
+
+## On a desktop anything can be in front, so only what is surely a game: one
+## that Uchii, Steam, Heroic or Epic's launcher started.
+static func is_game(pid: int, all: Dictionary, me: int, game_of: Callable) -> bool:
+	var above := _above(pid, all)
+	return game_of.call(pid) != "" or me in above or above.any(func(p: int) -> bool: return all[p].command.contains("reaper SteamLaunch AppId="))
 
 
 ## Takes seconds: not for the main thread.
@@ -102,13 +118,14 @@ static func close() -> void:
 	if WindowsHelper.is_here():
 		print("close: ", WindowsHelper.run(["close", window]).strip_edges())
 		return
-	var front := in_front(_run("xprop", ["-display", ":0", "-root"]))
 	var me := OS.get_process_id()
+	var is_desktop := not ButtonMap.can_cover_games()
+	var front := in_front(_run("xprop", ["-display", ":0", "-root"])) if not is_desktop else {"app": 0, "pid": _desktop, "display": OS.get_environment("DISPLAY")} if _desktop > 1 else {}
 	if front.is_empty() or front.app == STEAM_APP or front.pid == me:
 		print("close: no game in front")
 		return
 	var all := _processes()
-	var game := belonging(front.pid, all, me, _game_of)
+	var game := belonging(front.pid, all, me, _game_of) if not is_desktop or is_game(front.pid, all, me, _game_of) else [] as Array[int]
 	if game.is_empty():
 		print("close: process %d is not a game" % front.pid)
 		return

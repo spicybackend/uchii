@@ -151,7 +151,13 @@ func _go() -> void:
 	_works = _works or due
 	_lock.unlock()
 	if due:
-		WorkerThreadPool.add_task(_work)
+		WorkerThreadPool.add_task(_work_for.bind([self]))
+
+
+## Keeps us alive while a worker is at it, see GamePause._work_for.
+static func _work_for(one: Array) -> void:
+	one[0]._work()
+	one.clear()
 
 
 ## The next option that is not as it should be.

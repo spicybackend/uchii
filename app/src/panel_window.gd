@@ -12,6 +12,16 @@ extends Control
 ## something like the volume. Of two, gamescope takes the more opaque one, so
 ## Steam's gives way by a shade nobody can see while the panel is open.
 const NEARLY_OPAQUE := "4294967294"
+## Said at the start when a controller that InputPlumber does not turn into
+## keys opened the panel, so that we listen to it as it is.
+const PADS := "--pads"
+## Said in Game Mode, where the window becomes a layer over the game. Without
+## that gamescope never shows it, while it has the controls.
+const OVER_GAME := "--over-game"
+## Buttons that open the panel when they are held.
+const OPENERS: Array[JoyButton] = [JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_GUIDE]
+## What was held before we came is told within this time, in seconds.
+const QUIET := 0.15
 
 var _others: PackedStringArray = []
 var _system := SystemControl.new()
@@ -22,6 +32,9 @@ var _page: DisplayPage
 var _about := {}
 var _foot := HBoxContainer.new()
 var _closing := false
+## For each controller how long none of OPENERS was down, until it is QUIET.
+## Then the press that opened the panel is over.
+var _quiet := {}
 
 
 func _init() -> void:
@@ -34,7 +47,10 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0, 0, 0, 0))
 	Themes.apply(Themes.wants_dark())
 	# On Windows the controller still comes to us as it is.
-	_pad.keys_only = OS.get_name() != "Windows"
+	_pad.keys_only = OS.get_name() != "Windows" and PADS not in OS.get_cmdline_user_args()
+	_pad.may_hear = _may_hear
+	# A game can keep the focus to itself. We are only there while it is open.
+	Input.ignore_joypad_on_unfocused_application = false
 	add_child(_pad)
 	add_child(_system)
 	add_child(Pointer.new())
@@ -57,10 +73,32 @@ func _ready() -> void:
 	_show_over_game()
 
 
+func _process(delta: float) -> void:
+	for d in Input.get_connected_joypads():
+		note(_quiet, d, OPENERS.any(func(b: JoyButton) -> bool: return Input.is_joy_button_pressed(d, b)), delta)
+
+
+## Mostly the buttons are up again before the panel is there, and no event says
+## so: the next press counts then. A slow picture is not a long time.
+static func note(quiet: Dictionary, device: int, is_held: bool, delta: float) -> void:
+	var now: float = quiet.get(device, 0.0)
+	if now < QUIET:
+		quiet[device] = 0.0 if is_held else now + minf(delta, 0.05)
+
+
 ## A key let go while something else has the keyboard is never reported.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_pad.release()
+
+
+## What is held when the panel opens is the press that opened it: it must not
+## close it again. And Steam's copy of a controller would press all twice.
+func _may_hear(e: InputEvent) -> bool:
+	var about := Input.get_joy_info(e.device)
+	if int(about.get("vendor_id", 0)) == PadWatch.STEAM and int(about.get("product_id", 0)) == PadWatch.STEAM_MADE:
+		return false
+	return _quiet.get(e.device, 0.0) >= QUIET
 
 
 func _top() -> Layer:
@@ -106,7 +144,7 @@ func _tell(is_only_open: bool) -> void:
 
 
 func _show_over_game() -> void:
-	if OS.get_name() == "Windows":
+	if OVER_GAME not in OS.get_cmdline_user_args():
 		get_window().always_on_top = true
 		get_window().grab_focus()
 		print("panel: shown after %d ms, in front: %s" % [Time.get_ticks_msec(), get_window().has_focus()])

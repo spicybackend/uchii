@@ -9,8 +9,9 @@
  * uchii-helper power balanced      low-power, balanced or performance
  * uchii-helper sleep
  * uchii-helper listen 1234         one line for each press of our shortcut or
- *                                  of a handheld's extra buttons, until the
- *                                  process with that number ends
+ *                                  of a handheld's extra buttons, and when the
+ *                                  Xbox button or View and Menu are held, until
+ *                                  the process with that number ends
  * uchii-helper close 5678          ends the game with that window
  * uchii-helper keys 1234 42 59     presses these keys together, by their place
  *                                  on the keyboard, but only for that process
@@ -314,13 +315,117 @@ static void read_buttons(HRAWINPUT from) {
 	}
 }
 
+/* ---- buttons that are held on a controller */
+
+/* The Xbox button is only in a call Microsoft does not document, so it may be
+ * gone one day. Then the plain one still has View and Menu. */
+#define VIEW_AND_MENU 0x0030
+#define GUIDE 0x0400
+#define LONG_ENOUGH 600 /* as PanelHold.LONG */
+#define EVERY 50
+#define BUTTONS_TIMER 2
+
+struct pad_state {
+	DWORD packet;
+	WORD buttons;
+	BYTE rest[14]; /* 10 that are known, and some the other call adds */
+};
+
+struct pad_about {
+	BYTE known[20];
+	WORD vendor, product, version, unused;
+	DWORD unknown;
+};
+
+static DWORD(WINAPI *pad_now)(DWORD, struct pad_state *);
+static DWORD(WINAPI *pad_is)(DWORD, DWORD, DWORD, struct pad_about *);
+static struct {
+	int there, own, told;
+	WORD down;
+	ULONGLONG since;
+} pads[4];
+
+static void look_for_pads(HWND window) {
+	static int asked;
+	int i, any = 0;
+	if (!asked) {
+		HMODULE lib = LoadLibraryW(L"xinput1_4.dll");
+		asked = 1;
+		if (lib) {
+			pad_now = (DWORD(WINAPI *)(DWORD, struct pad_state *))(void *)GetProcAddress(lib, (LPCSTR)100);
+			if (!pad_now)
+				pad_now = (DWORD(WINAPI *)(DWORD, struct pad_state *))(void *)GetProcAddress(lib, "XInputGetState");
+			pad_is = (DWORD(WINAPI *)(DWORD, DWORD, DWORD, struct pad_about *))(void *)GetProcAddress(lib, (LPCSTR)108);
+		}
+	}
+	if (!pad_now)
+		return;
+	for (i = 0; i < 4; i++) {
+		struct pad_state s = {0};
+		struct pad_about a = {0};
+		int there = pad_now((DWORD)i, &s) == ERROR_SUCCESS;
+		if (there && !pads[i].there) {
+			int known = pad_is && pad_is(1, (DWORD)i, 0, &a) == ERROR_SUCCESS;
+			pads[i].own = known && (a.vendor == ASUS || a.vendor == LENOVO || a.vendor == QIHENG);
+			pads[i].down = 0;
+			printf("controller %d %04x:%04x\n", i, a.vendor, a.product);
+		}
+		pads[i].there = there;
+		any |= there;
+	}
+	/* Asking for one that is not there takes long, so only every few seconds. */
+	if (any)
+		SetTimer(window, BUTTONS_TIMER, EVERY, NULL);
+	else
+		KillTimer(window, BUTTONS_TIMER);
+}
+
+/* Windows lets a program take the front only if it had the last input. A key
+ * that nothing uses makes that us, and then Uchii may. */
+static void may_take_front(void) {
+	INPUT k[2] = {{0}, {0}};
+	k[0].type = k[1].type = INPUT_KEYBOARD;
+	k[0].ki.wVk = k[1].ki.wVk = 0xe8;
+	k[1].ki.dwFlags = KEYEVENTF_KEYUP;
+	SendInput(2, k, sizeof k[0]);
+	AllowSetForegroundWindow(ASFW_ANY);
+}
+
+static void read_pads(void) {
+	int i;
+	for (i = 0; i < 4; i++) {
+		struct pad_state s = {0};
+		if (!pads[i].there)
+			continue;
+		if (pad_now((DWORD)i, &s) != ERROR_SUCCESS) {
+			pads[i].there = 0;
+			continue;
+		}
+		if (s.buttons != pads[i].down) {
+			pads[i].down = s.buttons;
+			pads[i].since = GetTickCount64();
+			pads[i].told = 0;
+		}
+		/* Only these, as the Xbox button with another one is Steam's. */
+		if ((s.buttons == VIEW_AND_MENU || s.buttons == GUIDE) && !pads[i].told && GetTickCount64() - pads[i].since >= LONG_ENOUGH) {
+			pads[i].told = 1;
+			may_take_front();
+			printf("held %s %s %llu\n", s.buttons == GUIDE ? "guide" : "both", pads[i].own ? "own" : "other", (unsigned long long)(UINT_PTR)GetForegroundWindow());
+		}
+	}
+}
+
 static LRESULT CALLBACK hear(HWND w, UINT what, WPARAM a, LPARAM b) {
 	if (what == WM_HOTKEY)
 		pressed("shortcut");
 	else if (what == WM_INPUT)
 		read_buttons((HRAWINPUT)b);
-	else if (what == WM_TIMER)
+	else if (what == WM_TIMER && a == BUTTONS_TIMER)
+		read_pads();
+	else if (what == WM_TIMER) {
 		look_for_buttons(w);
+		look_for_pads(w);
+	}
 	return DefWindowProcW(w, what, a, b);
 }
 
@@ -339,6 +444,7 @@ static int listen_for(DWORD parent) {
 	w = CreateWindowExW(0, c.lpszClassName, L"", 0, 0, 0, 0, 0, NULL, NULL, c.hInstance, NULL);
 	printf("shortcut %s\n", RegisterHotKey(w, SHORTCUT, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_F1) ? "ready" : "taken");
 	look_for_buttons(w);
+	look_for_pads(w);
 	SetTimer(w, 1, 3000, NULL);
 	while (MsgWaitForMultipleObjects(1, &uchii, FALSE, INFINITE, QS_ALLINPUT) != WAIT_OBJECT_0)
 		while (PeekMessageW(&m, NULL, 0, 0, PM_REMOVE))

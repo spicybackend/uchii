@@ -90,7 +90,7 @@ func needs() -> Array[Activity.Need]:
 
 ## Its row there, or empty: without a server, or when the game is there.
 func row(g: Game) -> Array:
-	if g.store != "rom" or not is_possible() or g.system in RommSystems.HIDDEN:
+	if g.store != "rom" or not is_possible():
 		return []
 	var j := _send.find(g)
 	if j:
@@ -113,7 +113,7 @@ func all_there() -> Dictionary:
 
 ## Not there, and not on its way.
 func can_go(g: Game, there := all_there()) -> bool:
-	return g.system not in RommSystems.HIDDEN and not there.has(g.key()) and not _send.has(g)
+	return not there.has(g.key()) and not _send.has(g)
 
 
 func _count() -> int:

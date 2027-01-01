@@ -125,7 +125,15 @@ func _go() -> void:
 	_works = _works or due
 	_lock.unlock()
 	if due:
-		WorkerThreadPool.add_task(_work)
+		WorkerThreadPool.add_task(_work_for.bind([self]))
+
+
+## The game can end and be forgotten while a worker is at it, and a method given
+## to one does not keep its object alive. The list does, until it is empty: what
+## a worker was given is never let go of.
+static func _work_for(one: Array) -> void:
+	one[0]._work()
+	one.clear()
 
 
 func _work() -> void:
@@ -148,7 +156,7 @@ func _work() -> void:
 
 func _stop() -> void:
 	var until := Time.get_ticks_msec() + PATIENCE
-	while _is_busy.call() and Time.get_ticks_msec() < until:
+	while _is_busy.is_valid() and _is_busy.call() and Time.get_ticks_msec() < until:
 		OS.delay_msec(50)
 	if _ours:
 		# It could not be set going last time.

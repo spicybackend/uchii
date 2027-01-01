@@ -126,6 +126,12 @@ func watching() -> void:
 	var s := RomScan.scan([roms] as Array[String], {}, base + "/seen.json")
 	t.eq([s.folders.size(), LibraryWatch.fits([roms], s.folders, [roms])], [3, true], "every folder is known, and nothing changed")
 	t.eq(LibraryWatch.fits([roms], s.folders, [roms, "/run/media/card/roms"]), false, "a card was put in")
+	var later := base + "/card/mine"
+	var without := RomScan.scan([roms, later] as Array[String], {}, base + "/seen.json")
+	var fits := [LibraryWatch.fits([roms, later], without.folders, [roms, later])]
+	t.put(later + "/gba/Late.gba", "x")
+	fits.append(LibraryWatch.fits([roms, later], without.folders, [roms, later]))
+	t.eq(fits, [true, false], "the card with a folder the player added came later")
 	t.put(roms + "/snes/deep/Tide.sfc", "x")
 	_touch(roms + "/snes/deep", "2031-01-01")
 	t.eq(LibraryWatch.fits([roms], s.folders, [roms]), false, "a file was added")
@@ -171,9 +177,40 @@ func watching() -> void:
 	w._look()
 	await _until(func() -> bool: return not w._busy)
 	t.eq(log.size(), 1, "nothing new")
+	await _drive_comes(w, log, roms)
 	w.queue_free()
 	for name_: String in ["STEAM", "HEROIC", "EPIC"]:
 		OS.unset_environment("UCHII_%s_DIR" % name_)
+
+
+## As on a Legion Go: Uchii looked at 14:25:16, the card came at 14:25:35.
+func _drive_comes(w: LibraryWatch, log: Array, roms: String) -> void:
+	var list := base + "/mounts"
+	t.put(list, "22 1 0:20 / / rw - btrfs /dev/a rw\n")
+	var marks := [LibraryWatch.drives(list), LibraryWatch.drives(list)]
+	t.put(list, "22 1 0:20 / / rw - btrfs /dev/a rw\n99 22 179:1 / /run/media/me/546B-6466 rw - exfat /dev/b rw\n")
+	marks.append(LibraryWatch.drives(list))
+	t.eq([marks[0] == marks[1], marks[1] == marks[2]], [true, false], "a card was put in")
+	t.put(list, "22 1 0:20 / / rw - btrfs /dev/a rw\n23 22 0:97 / /var/lib/docker/overlay2/a/merged rw - overlay overlay rw\n24 22 0:3 / /run/user/1000/doc rw - fuse.portal portal rw\n")
+	t.eq(LibraryWatch.drives(list) == marks[0], true, "what containers and the system mount is no drive")
+	t.eq(LibraryWatch.drives() != LibraryWatch.drives(base + "/none"), true, "the real list can be read")
+	log.clear()
+	w._mounts = list
+	var ready_ := [[]]
+	w.roms_seen = func() -> Array: return ready_[0]
+	w._drives = 1
+	w._ask_drives()
+	t.eq([w._busy, w._drives], [false, 1], "before the first look is over it waits")
+	ready_[0] = [[roms], {}]
+	w.may = func() -> bool: return false
+	w._ask_drives()
+	t.eq([w._busy, w._drives], [false, 1], "and while a game runs")
+	w.may = func() -> bool: return true
+	w._ask_drives()
+	await _until(func() -> bool: return not w._busy)
+	t.eq([log, w._drives == marks[0]], [[[false, true]], true], "then the games on it are looked for, without anybody coming back")
+	w._ask_drives()
+	t.eq(w._busy, false, "once")
 
 
 func signs() -> void:

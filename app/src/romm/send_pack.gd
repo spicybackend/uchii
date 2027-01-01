@@ -9,15 +9,12 @@ const WHY := {
 	"folder": "It is a whole folder of files, and Uchii can only send games of one file or of discs.",
 	"parts": "One of its files is missing here, so it would not work there either.",
 	"name": "One of its files has a name that Uchii cannot use there. Rename it, then try again.",
-	"system": "Uchii does not send games of this system.",
 }
 
 
 ## `[why not, files]`, with `[path below its folder, whole path, bytes, time]`
 ## for each file. Reads the lists of discs, so better on a worker.
 static func look(system: String, path: String) -> Array:
-	if system in RommSystems.HIDDEN:
-		return ["system", []]
 	if DirAccess.dir_exists_absolute(path) or path.get_file().to_upper() == "EBOOT.PBP" or path.get_extension().to_lower() == "rpx":
 		return ["folder", []]
 	if not FileAccess.file_exists(path):

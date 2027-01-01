@@ -63,8 +63,8 @@ func resetting() -> void:
 	ControlsReset.run(ControlsReset.ALL)
 	t.eq([ControlsReset.is_needed(ControlsReset.ALL), Prefs.read("sound/on")], [false, false], "all of the controls, and nothing else")
 	Prefs.remove("sound/on")
-	t.eq(ControlsReset.words(Handheld.ALL["Lenovo Legion Go"], true), "These go back to how they were at first: the buttons on your Legion Go, the button that confirms, the button icons and their colours, the shortcuts in emulated games, and the controllers for Wii games.", "said before")
-	t.eq(ControlsReset.words({}, false), "These go back to how they were at first: the button that confirms, the button icons and their colours, and the controllers for Wii games.", "only what is there")
+	t.eq(ControlsReset.words(Handheld.ALL["Lenovo Legion Go"], true), "These go back to how they were at first: the buttons on your Legion Go, the button that confirms, the button icons and their colours, the shortcuts in emulated games, what opens the quick settings over a game, and the controllers for Wii games.", "said before")
+	t.eq(ControlsReset.words({}, false), "These go back to how they were at first: the button that confirms, the button icons and their colours, what opens the quick settings over a game, and the controllers for Wii games.", "only what is there")
 
 
 # ---- the handhelds
