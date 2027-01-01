@@ -669,6 +669,15 @@ func up_to_date() -> void:
 	await _until(func() -> bool: return s.waiting() == 0 and not s._busy, "they are sent by themselves")
 	t.eq(a.earlier.any(func(one: Activity.Past) -> bool: return one.how == "bad"), false, "then nothing says any more that they are not")
 	t.eq(await now.call(), ["good", "Your saves are up to date", ""], "and they are")
+	# A newer one there is not fetched by itself.
+	await _sends(M.one("two"))
+	emulator_runs = true
+	await now.call()
+	emulator_runs = false
+	s.send_waiting()
+	await _until(func() -> bool: return s.waiting() == 0 and not s._busy, "nothing waits to be sent")
+	t.eq([a.earlier.any(func(one: Activity.Past) -> bool: return one.how == "bad"), _mark() == Ps2Pack.mark(M.one("one"))], [true, true], "so the player can still try again")
+	t.eq([(await now.call())[0], _mark() == Ps2Pack.mark(M.one("two"))], ["good", true], "and that fetches it")
 	_delete()
 	t.eq(await now.call(), ["good", "Your saves are up to date", "1 that you deleted here stays on your server"], "a deleted one is named")
 	# Cards of its own, and no save of it anywhere.
@@ -680,9 +689,11 @@ func up_to_date() -> void:
 	var ini := Pcsx2State._data() + "/gamesettings/SLES-00001_0123ABCD.ini"
 	t.put(ini, "[MemoryCards]\nSlot1_Filename = Own.ps2\n")
 	await _begin()
-	t.eq([s.notes.of(SaveNotes.id_of(g)).why, (await now.call())[0]], ["own_card", "good"], "a game without any save is not behind")
+	t.eq([s.notes.of(SaveNotes.id_of(g)).why, (await now.call())[0], told], ["own_card", "good", [["ended", "ok"]]], "a game without any save is not behind")
+	await _sends(M.one("from another device"))
+	t.eq((await now.call())[0], "bad", "but when the server has one it is")
 	SafeFile.write(Pcsx2State.cards() + "/Own.ps2", M.card({M.A: M.one("one")}))
-	t.eq((await now.call())[0], "bad", "but with one on a card of its own it is")
+	t.eq((await now.call())[0], "bad", "and with one on a card of its own")
 	DirAccess.remove_absolute(ini)
 	# A full card, also from the second time on.
 	s.free()

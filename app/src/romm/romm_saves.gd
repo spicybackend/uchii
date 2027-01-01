@@ -477,9 +477,17 @@ func _worth_it(games: Array) -> Array:
 			var cards := Ps2Saves.open() if some.any(func(g: Game) -> bool: return g.system == "ps2") else null
 			return some.map(func(g: Game) -> bool: return SaveUnit.is_any(g.system, g.path, cards)))
 		for k in some.size():
-			if got[0] != "ok" or here[k] or has.has(files[k]) or notes.has(SaveNotes.id_of(some[k])):
+			if got[0] != "ok" or here[k] or has.has(files[k]) or _is_known(some[k]):
 				out.append(some[k])
 	return out
+
+
+## Whether its note is a reason to look. One that only says why its cards are left
+## alone is not: with no save here and none there, nothing is behind.
+func _is_known(g: Game) -> bool:
+	var id := SaveNotes.id_of(g)
+	var note := notes.of(id)
+	return notes.has(id) and not (note.why in [Ps2Saves.OWN, Ps2Saves.TWICE] and note.id == 0)
 
 
 func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
@@ -497,7 +505,7 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 	var turn := _trip.turn
 	api.patience = 12.0
 	api.patience_all = 300.0
-	var count := {"sent": 0, "fetched": 0, "ask": 0, SaveTrip.ONLY_THERE: 0, "left": []}
+	var count := {"sent": 0, "fetched": 0, "ask": 0, "newer": 0, SaveTrip.ONLY_THERE: 0, "left": []}
 	var how := await _check_version()
 	await _learn_discs(games)
 	if mode == "look" and how == "ok":
@@ -528,9 +536,6 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 			refused.emit(g.plain_title(), "large_state")
 		if job.is_other_form and how in ["fetched", "same"]:
 			refused.emit(g.plain_title(), "other_form")
-		if how in [Ps2Saves.OWN, Ps2Saves.TWICE] and job.here.is_empty() and job.note.id == 0:
-			# There is no save of it anywhere.
-			continue
 		if how not in SETTLED:
 			count.left.append([g, how])
 		elif count.has(how):

@@ -76,7 +76,9 @@ func _ended(how: String, count: Dictionary, asked: bool) -> void:
 			_is_passing = not left.is_empty() and left.all(func(one: Array) -> bool: return one[1] not in RommSaves.LASTS)
 		elif how == "ok" and _is_passing and _saves.waiting() == 0:
 			_is_passing = false
-			_activity.forget("saves/now")
+			# What is newer there only comes when the player asks, or plays.
+			if count.get("newer", 0) == 0:
+				_activity.forget("saves/now")
 		if count.get("ask", 0) > 0:
 			_activity.say("ask/saves", "bad", "Two saves to choose from" if count.ask == 1 else "%d games have two saves" % count.ask)
 		if asked and how == "ok" and not left.is_empty():
