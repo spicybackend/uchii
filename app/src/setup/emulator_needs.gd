@@ -39,6 +39,17 @@ static func ready(library: RomLibrary) -> Array:
 	return out
 
 
+## Systems with games that Uchii has no emulator to offer for, also when one the
+## player added is gone.
+static func own(library: RomLibrary) -> Array[String]:
+	var out: Array[String] = []
+	for system in library.systems():
+		var how: String = library.state_of(system)[0]
+		if how == "own" or (how == "emulator" and _wanted(system) == ""):
+			out.append(system)
+	return out
+
+
 ## Systems with games that miss a BIOS file they cannot do without. Also those
 ## whose emulator is missing too: it starts with Uchii's settings once it is here.
 static func bios(library: RomLibrary) -> Array[String]:

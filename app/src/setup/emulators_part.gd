@@ -96,6 +96,10 @@ func _missing(with_head := true) -> Array[SettingRow]:
 		r.below = SetupWords.BIOS_SUB
 		r.sign = "bad"
 		out.append(r)
+	for system in EmulatorNeeds.own(desk.roms):
+		var r := SettingRow.page("own/" + system, "wrench", SetupWords.OWN_NEEDED % RomSystems.name_of(system), "", desk.menus.emulators.add_own.bind(system))
+		r.below = SetupWords.OWN_NEEDED_SUB % GameSettings.count(desk.roms.of(system).size())
+		out.append(r)
 	if with_head and out.is_empty():
 		var none := SettingRow.fact("none", "check", SetupWords.ALL_HERE_SUB, "")
 		none.sign = "good"

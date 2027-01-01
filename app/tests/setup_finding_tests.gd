@@ -277,6 +277,9 @@ func needs() -> void:
 	# One the player added is enough as well, and never named when it is gone.
 	var own := OwnEmulators.add("Mine", "program", "/made/up/mine", "switch")
 	l = _library({"switch": 4}, [])
+	t.eq(EmulatorNeeds.own(l), ["switch"] as Array[String], "it is said that it needs one of the player's")
+	t.eq(SetupWords.missing_sub(5, 2, 39), "5 of your emulated games are ready. 39 more need these.", "installing alone may not be enough, so it promises no start")
+	t.eq(EmulatorNeeds.own(_library({"snes": 2}, [])), [] as Array[String], "not one that Uchii can install for")
 	t.eq([EmulatorNeeds.missing(l), EmulatorNeeds.ready(l)], [[] as Array[Dictionary], []], "no emulator for the Switch is ever named")
 	l.installed[own] = {"kind": "program", "at": "/made/up/mine"}
 	t.eq(EmulatorNeeds.ready(l), [["switch", 4]], "with the player's own it is ready")

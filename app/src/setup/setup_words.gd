@@ -30,7 +30,7 @@ const ROMM_SUB := "Its games show up here, to download"
 const AGAIN := "Look again"
 const AGAIN_SUB := "For a card you just put in"
 const LEFT_OUT := "Left out"
-const WAITS := "Its games wait for an answer"
+const WAITS := "Games that wait for an answer"
 const NOTHING := "No games yet"
 const NOTHING_SUB := "Uchii looked for stores, and for ROM folders on this device and its cards."
 const LOOKED := "Where Uchii looked"
@@ -53,6 +53,8 @@ const ALL_HERE_SUB := "Nothing is left to install."
 const USED_SUB := "You used it before. Its saves stay where they are."
 const USED_OURS := "%s uses Uchii's settings"
 const USED_OURS_SUB := "Your own settings and saves stay where they are."
+const OWN_NEEDED := "%s needs an emulator of your own"
+const OWN_NEEDED_SUB := "Uchii has none to install for %s."
 const BIOS_SUB := "From your own console. Choose the folder it is in."
 
 # ---- look
@@ -137,7 +139,7 @@ const PARTS := {
 	"accounts": ["key", "Accounts and keys", "You would have to connect them again"],
 }
 const STAYS := "Always stays"
-const STAYS_ALL := [["game-controller", "Your games"], ["floppy-disk", "Saves and save states"], ["stack", "Emulators and their settings"], ["image", "Artwork you chose"], ["chart-bar", "Play time"]]
+const STAYS_ALL := [["game-controller", "The files of your games"], ["floppy-disk", "Saves and save states"], ["stack", "Emulators and their settings"], ["image", "Artwork you chose"], ["chart-bar", "Play time"]]
 
 
 static func games_title(n: int, looking: bool) -> String:
@@ -155,11 +157,11 @@ static func missing(n: int) -> String:
 
 
 static func missing_sub(ready: int, n: int, games: int) -> String:
-	var these: String = {1: "This one starts", 2: "These two start", 3: "These three start"}.get(n, "These start")
-	var others := "1 game" if games == 1 else "%d games" % games
+	# Needed, not enough: some want a BIOS file too, which has a row of its own.
+	var need := "%s %s" % ["needs" if games == 1 else "need", "this one" if n == 1 else "these"]
 	if ready == 0:
-		return "%s %s." % [these, others]
-	return "%d of your emulated games %s ready. %s the other %d." % [ready, "is" if ready == 1 else "are", these, games]
+		return "%s %s." % ["1 game" if games == 1 else "%d games" % games, need]
+	return "%d of your emulated games %s ready. %d more %s." % [ready, "is" if ready == 1 else "are", games, need]
 
 
 static func install(n: int, go_on: bool) -> String:
