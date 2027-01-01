@@ -242,7 +242,8 @@ func _beside(from: SetupPlace, way: Vector2i) -> SetupPlace:
 			var card := Rect2(from.position, from.size)
 			ahead = r.position.y - card.end.y if way.y > 0 else card.position.y - r.end.y
 			beside = maxf(0, maxf(r.position.x - spot.end.x, spot.position.x - r.end.x))
-		if ahead < -1:
+		# To the side only what stands there, not something above or below it.
+		if ahead < -1 or (way.x != 0 and beside > 0):
 			continue
 		if ahead + beside * 2 < least:
 			least = ahead + beside * 2

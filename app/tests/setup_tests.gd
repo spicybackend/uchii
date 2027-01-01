@@ -30,6 +30,7 @@ func run() -> void:
 	await once_more()
 	await fresh()
 	await nothing_here()
+	await after_a_crash()
 	Mouse.stop()
 	KeyHints.on = false
 	_clean()
@@ -105,7 +106,9 @@ func _settled() -> void:
 	await wait(0.1)
 
 
+## Not while it still looks: that would call a page that is gone.
 func _end() -> void:
+	await _settled()
 	main.free()
 	await t.process_frame
 
@@ -329,6 +332,23 @@ func fresh() -> void:
 	await _end()
 	_clean()
 	OS.set_environment("UCHII_SETUP", "on")
+
+
+## Nothing else opens by itself until the setup is over.
+func after_a_crash() -> void:
+	OS.set_environment("UCHII_REPORTS", "https://abc123@127.0.0.1/1")
+	OS.set_environment("UCHII_SETUP", "")
+	var was := Problems.before
+	Problems.before = "crash"
+	Prefs.write("setup/step", "look")
+	_start()
+	t.eq([Reports.is_possible(), _at(), main._layers.size()], [true, "look", 1], "the question about the crash waits")
+	await _press(JOY_BUTTON_START)
+	t.eq([main._layers.size(), not main._layers.is_empty() and main._layers[-1] is UchiiMenu], [1, true], "and comes once the setup is over")
+	await _end()
+	Problems.before = was
+	OS.set_environment("UCHII_REPORTS", "off")
+	_clean()
 
 
 func nothing_here() -> void:

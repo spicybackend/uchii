@@ -5,6 +5,17 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+Uchii now helps you set it up the first time you open it. It finds your games first, then shows what is missing, and you can skip it at any point.
+
+### Added
+
+- A first setup goes with new players step by step: your games, missing emulators, the look, the buttons and your accounts. It never shows by itself if you used Uchii before.
+- **Set up Uchii again** in **Settings > Help and about** shows how everything is now. Change one part, go through all of it, or start fresh.
+- **Start fresh** puts your choices back to how they were at first. Your games, saves and emulators always stay, and your home screen, folders and accounts only go if you tick them.
+- Missing emulators can be installed together with one press, one after the other, while you go on.
+- Uchii finds the ROM and BIOS folders you chose in EmuDeck, RetroDECK or ES-DE, and RetroBat's on Windows.
+- A folder named bios beside your ROM folder is found by itself.
+
 ## 0.8.1 - 2027-01-02
 
 ### Fixed

@@ -41,7 +41,14 @@ func does() -> String:
 	return "" if item() == _now() else "Use this"
 
 
+## Like any row: a ring round one dot alone is easy to miss.
+func _draw() -> void:
+	if is_here:
+		draw_style_box(Look.row_box(true), Rect2(Vector2(-6, -3), size + Vector2(12, 6)))
+
+
 func mark() -> void:
+	queue_redraw()
 	for i in faces.size():
 		var is_own := items[i] == Themes.CUSTOM
 		var color: Color = Themes.custom() if is_own else Themes.ACCENTS[items[i]][1 if Look.c.bg.get_luminance() < 0.5 else 0]

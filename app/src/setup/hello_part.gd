@@ -13,6 +13,21 @@ func _init(from: SetupDesk) -> void:
 	super("hello", from)
 
 
+func _enter_tree() -> void:
+	Input.joy_connection_changed.connect(_connected)
+	_connected(-1, false)
+
+
+func _exit_tree() -> void:
+	Input.joy_connection_changed.disconnect(_connected)
+
+
+## Without a controller the hints are those of the keyboard from the start.
+func _connected(_device: int, _on: bool) -> void:
+	KeyHints.on = not has_pad()
+	changed.emit()
+
+
 static func has_pad() -> bool:
 	return not Input.get_connected_joypads().is_empty()
 

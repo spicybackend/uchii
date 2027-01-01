@@ -523,5 +523,18 @@ The table of what happens when, and why: [docs/romm-plan.md](docs/romm-plan.md#s
 - Quick settings over a game were tested on the Legion Go with a stand-in game and button presses sent by software: no press reached the game, Steam's menu opens from it, and buttons are restored when the game or Uchii ends or is killed.
 - Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel.
 - ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.
-- First setup: picked and being built, see [docs/setup-plan.md](docs/setup-plan.md).
+- First setup (`app/src/setup`), see [docs/setup-plan.md](docs/setup-plan.md) for why it is as it is:
+  - `SetupStart` says who is new: no settings, not under their other name either, certain that they can be read, and no note that Uchii ran before. It is asked before anything writes a setting. `setup/step` holds the step, so closing Uchii loses nothing. At the end it is empty but stays in the file.
+  - `SetupFlow` opens the pages for `main.gd`, which fills in a `SetupDesk` with what they need. `SetupWalk` goes step by step, `SetupAgain` is the one page, `SetupFresh` asks before starting fresh. All three stand on `SetupLayer`, which moves the ring between cards (`SetupPlace`).
+  - Each part (`GamesPart`, `LookPart` and so on) draws itself large as a step and small in the page. All words are in `SetupWords`.
+  - Pages are drawn again only when `_look()` differs, and the ring stays by name. So the numbers can grow while the player is there. A step is left out only when the player gets to it, never while they are on it.
+  - Places on the home screen are not kept before the setup is over (`_note_new_games`), or a store that is turned off there leaves gaps.
+  - On Hello the two face buttons are told apart by what they do at that moment, as Godot only tells places. For 300 ms after it nothing is heard, or the same press goes on to the next page.
+  - The preview on the Look step is the real home screen in a `SubViewport`.
+  - `AccountsDesk` is the work behind the accounts, for `AccountsLayer` and the setup. The page for the phone runs only while the step shows.
+  - On a controller without buttons beside the screen, Menu leaves the Buttons step only when it is let go without View.
+  - Several emulators go through `InstallQueue`. What failed is one message at the end, and "Go on" and "Try again" use the queue too, as `FlatpakInstall` drops a second request.
+  - Folders from other programs (`program_folders.gd`) are read as text, never run, and come after the usual ones because downloads go to the first. With `UCHII_ROM_BASES` their settings are looked for in its first folder only.
+  - A new key in `SettingsReset.STAYS` needs a place in `SetupReset` (`PARTS` or `KEPT`), or a test fails.
+  - Not tried on a real handheld, nor on Windows: the clock from the registry, winget in a row, and the Buttons step there.
 - Not built: music, ScreenScraper (needs a developer id for the app).

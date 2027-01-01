@@ -100,3 +100,12 @@ Read in the source of EmuDeck and RetroDECK and in the guides of ES-DE and Retro
 - **Start fresh** is `SettingsReset.ALL` plus the ticked parts, which are in `STAYS` today. Each of them needs a check that the others stay.
 - The crash question (`look_back`) waits until the setup is over.
 - The accounts page can be used as it is: one code already leads to all three.
+
+## Built differently
+
+- The Emulators step also shows when only a BIOS file is missing.
+- The covers on the Games step give way when there are more folders than fit beside them.
+- The Buttons step says so when another one was pressed.
+- The accounts share their work with the accounts page (`AccountsDesk`), but not its layout.
+- Without a controller, Hello asks for Enter.
+- The preview on the Look step is the real home screen, not a drawing.

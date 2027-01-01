@@ -283,7 +283,8 @@ func _ready() -> void:
 	add_child(_watch)
 	_set_up_setup()
 	Input.joy_connection_changed.connect(func(device: int, on: bool) -> void:
-		print("controller %d %s: %s" % [device, "on" if on else "off", Input.get_joy_name(device)]))
+		print("controller %d %s: %s" % [device, "on" if on else "off", Input.get_joy_name(device)])
+		_show_buttons.call_deferred())
 	print("Uchii %s, %s, %s" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name(), DisplayServer.get_name()])
 	_dark = Themes.wants_dark()
 	_build()
@@ -1779,7 +1780,7 @@ func _small_home() -> Array:
 	var status := StatusPill.new()
 	status.show_status(SystemStatus.clock(Time.get_datetime_dict_from_system()), _power.now[0], _power.now[1], _power.now[2])
 	banner.ready.connect(func() -> void: banner.show_game(games[0]))
-	return [banner, grid, status, _hints([["menu", "Menu"], ["options", "More"], ["accept", "Play"]])]
+	return [banner, grid, status, _hints([["menu", "Menu"], ["options", "More"], ["accept", "Open" if games[0].is_system() else "Play"]])]
 
 
 ## Now the home screen is laid out, once, and what waited may open.

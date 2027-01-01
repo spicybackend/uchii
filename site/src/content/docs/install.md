@@ -66,6 +66,25 @@ Not tried on Windows yet: brightness, battery and sleep, a real handheld, games 
 
 </div>
 
+## The first start
+
+Uchii looks for your games and goes through a few short steps with you:
+
+1. **Hello:** press the button you use to say yes. Uchii learns from it which button confirms.
+2. **Games:** what was found. Turn off a store you do not want to see, or add a folder with ROMs.
+3. **Emulators:** only if a game needs something that is not here. One press installs the emulators you ticked, while you go on.
+4. **Look:** light or dark, the colour, the size of the tiles and the clock.
+5. **Buttons:** the one that opens the quick settings. Press it to try it.
+6. **Accounts:** scan a code with your phone to add keys. All of it can wait.
+
+**Menu** skips the rest at any point, and everything works without it. If you close Uchii in the middle, it goes on there the next time.
+
+### Set it up again
+
+**Settings > Help and about > Set up Uchii again** shows how everything is now. Change one part, or choose **Go through all of it**. Nothing changes until you choose something.
+
+**Start fresh** there puts the look, controls, sounds and messages back to how they were at first, and begins the setup again. Your home screen, added folders and accounts go back only if you tick them. Your games, saves, emulators, chosen artwork and play time always stay.
+
 ## Next
 
 - [Add it to Steam](/docs/steam/), so it starts in Game Mode.

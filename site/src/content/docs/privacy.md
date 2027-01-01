@@ -45,7 +45,7 @@ Uchii goes online only for these.
 | You open **Your saves** with **Keep saves on RomM** on | Your server, and nobody else | Which saves it has, when they were made and by which device. Nothing is sent or fetched for that |
 | You start the first game of a system in RetroArch | libretro | The core that plays that system |
 | You open **Change artwork > Border** | GitHub | The borders made by the community |
-| You look at an emulator to install, and when you install it | Flathub | Its size first, then the emulator. On Windows, winget fetches it from its makers |
+| You look at an emulator to install, also in the first setup, and when you install it | Flathub | Its size first, then the emulator. On Windows, winget fetches it from its makers |
 | You choose **Look for a new version**, or turned on **Check by itself** | GitHub's public API | The number, the notes and the link of Uchii's latest release |
 
 Trailers are off until you turn them on, in **Settings > Home screen**.
