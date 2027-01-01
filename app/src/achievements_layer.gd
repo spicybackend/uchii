@@ -6,7 +6,7 @@ var _game: Game
 var _facts: Dictionary
 var _art: Art
 var _at := 0
-var _scroll: ScrollContainer
+var _scroll: TouchScroll
 var _rows: Array[PanelContainer] = []
 var _pictures := {}
 
@@ -66,10 +66,8 @@ func refresh() -> void:
 	column.add_child(PocketWidget.ShareBar.new(float(_game.unlocked) / maxi(1, _game.achievements), 12, Look.c.text))
 	if _facts.list.size() < _game.achievements:
 		column.add_child(Look.label("Steam keeps only some of them on this device: the newest and a few still to get." if not _facts.list.is_empty() else "Open this game's page in Steam once to see them here.", 16, 700, Look.c.muted))
-	_scroll = ScrollContainer.new()
+	_scroll = TouchScroll.new()
 	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	column.add_child(_scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = SIZE_EXPAND_FILL

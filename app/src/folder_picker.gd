@@ -15,7 +15,7 @@ var _folders := 0
 var _at := 0
 var _names: Array[String] = []
 var _rows: Array[PanelContainer] = []
-var _scroll: ScrollContainer
+var _scroll: TouchScroll
 ## The row to return to in each folder above.
 var _back: Array[int] = []
 
@@ -136,10 +136,8 @@ func refresh() -> void:
 	where.clip_text = true
 	where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	column.add_child(where)
-	_scroll = ScrollContainer.new()
+	_scroll = TouchScroll.new()
 	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	column.add_child(_scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = SIZE_EXPAND_FILL

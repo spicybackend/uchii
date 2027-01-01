@@ -23,7 +23,7 @@ var _note: Variant
 var _items: Array = []
 var _rows: Array[PanelContainer] = []
 var _at := 0
-var _scroll: ScrollContainer
+var _scroll: TouchScroll
 ## How far it was scrolled when it was made again under the mouse, else -1.
 var _kept := -1
 
@@ -112,9 +112,7 @@ func refresh() -> void:
 		var note := Look.label(words, 17, 700, Look.c.muted)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		list.add_child(note)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll = TouchScroll.new()
 	list.add_child(_scroll)
 	list = VBoxContainer.new()
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
