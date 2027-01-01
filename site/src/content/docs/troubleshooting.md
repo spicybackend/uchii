@@ -60,7 +60,7 @@ Check that **Settings > Emulated games > Start at your last saved state** is on.
 
 Choose your controller in **Settings > Controls > Button icons**. If only A and B do the wrong thing, change **Confirm in Uchii with** there. **Reset controls** puts everything on that page back to how it was at first.
 
-## The Legion buttons do not come back
+## Legion L and Legion R do not come back
 
 Uchii puts your own button map back when it closes, and a small helper does it if Uchii stops by accident. If Steam's buttons still do not work as before, start Uchii again and close it from the menu with **Close Uchii**. That puts your map back.
 

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Checks for the names and signs on the buttons. The controllers are made up.
 
-const LEGION := ["Left Legion button", "Right Legion button"]
+const LEGION := ["Legion L", "Legion R"]
 
 var t: SceneTree
 
@@ -69,7 +69,7 @@ func words() -> void:
 		var first := {"how": "hold", "with": "view", "button": "rt"}
 		var right := {"how": "hold", "with": "right", "button": "x"}
 		t.eq([Pad.word("accept"), Pad.word("options"), _words(first, SpeedUp.names([], false)), _words(right, SpeedUp.names(LEGION, true))], one.slice(1), "in words on " + one[0])
-		t.eq([_words(first, SpeedUp.names(LEGION, true)), SpeedUp.names(LEGION, false).right], ["Left Legion + " + ButtonIcons.word("rt"), "Right Legion button"], "the buttons beside the screen keep their names")
+		t.eq([_words(first, SpeedUp.names(LEGION, true)), SpeedUp.names(LEGION, false).right], ["Legion L + " + ButtonIcons.word("rt"), "Legion R"], "the buttons beside the screen keep their names")
 		t.eq([SpeedUp.retroarch(right, right.with).input_hold_fast_forward_btn, SpeedUp.pcsx2(first).HoldTurbo], ["2", "SDL-0/Back & SDL-0/+RightTrigger"], "the emulators keep their numbers")
 	use("nintendo", true)
 	t.eq([Pad.word("accept"), Pad.word("back")], ["A", "B"], "on Nintendo's the right button is A")

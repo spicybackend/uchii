@@ -56,7 +56,7 @@ Same small home screen in each, measured on Jordane's PC at 2560x1600:
 - Steam is read by our own code. Heronite's crates (GPL-3.0) are not used.
 
 ## How the newer parts work
-- Legion buttons: `button_map.gd` loads a changed copy of InputPlumber's current profile over D-Bus (no admin rights). They send F14 and F13 while Uchii shows. A small watcher outside Uchii's process tree puts the original back if Uchii dies. Both read it from a note, so without room for that note our map is not loaded.
+- Legion L and Legion R (and what other makers have there): `button_map.gd` loads a changed copy of InputPlumber's current profile over D-Bus (no admin rights). They send F14 and F13 while Uchii shows. A small watcher outside Uchii's process tree puts the original back if Uchii dies. Both read it from a note, so without room for that note our map is not loaded.
 - The page with these buttons: `buttons_page.gd`, drawn by `handheld_picture.gd` from the table in `handheld.gd`, which also names the makers' guides it follows. A new handheld is one more entry there; tests check that its lines meet the buttons and cross nothing. If nobody looked at a guide it gets the plain drawing, which shows no places. The drawings are ours; nothing of a maker's picture is used.
   - A PC without the buttons has no row for the page: View and Menu alone cannot be changed, and the hints name them already.
   - The page sets `ButtonMap.learning`, so all four reach Uchii, each with its own sign, and `Layer.keeps` stops them from opening anything. It is let go when the page leaves the tree, however that happens.
@@ -527,9 +527,9 @@ The table of what happens when, and why: [docs/romm-plan.md](docs/romm-plan.md#s
 
 ## State: prototype 0.1.0
 - Accounts, covers and RetroAchievements were tested against stand-in servers; the real ones only with a made-up key, which both refuse as expected.
-- On the Legion Go (29 December 2026): own menus on the Legion buttons (sent through InputPlumber, not pressed by hand), Steam's map back after a crash, trailers, the phone page through its firewall. 6% of one core at rest, 22% with a trailer, about 245 MB.
+- On the Legion Go (29 December 2026): own menus on Legion L and Legion R (sent through InputPlumber, not pressed by hand), Steam's map back after a crash, trailers, the phone page through its firewall. 6% of one core at rest, 22% with a trailer, about 245 MB.
 - Epic games through Heroic or Epic's launcher: tested with made-up folders and stand-ins for both, not with real ones.
 - Quick settings over a game were tested on the Legion Go with a stand-in game and button presses sent by software: no press reached the game, Steam's menu opens from it, and buttons are restored when the game or Uchii ends or is killed.
-- Not tested: real keys, the Legion buttons pressed by hand, a real game under the panel.
+- Not tested: real keys, Legion L and Legion R pressed by hand, a real game under the panel.
 - ROMs, not tried: real games, an emulator as AppImage, controllers other than an Xbox 360 one and Steam Input.
 - Not built: music, ScreenScraper (needs a developer id for the app).

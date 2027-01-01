@@ -125,8 +125,8 @@ Save the pictures below, then in Steam on the desktop:
 | Y | F3, or just type | Search. On the page of a system: what it still needs |
 | LT, RT | +, - | Bigger, smaller. On the page of a system: square or whole covers |
 | LB, RB | Page Up, Page Down | Skip a screenful. On the page of a system: the letter before or after. In the settings: the group before or after |
-| Menu, left Legion button | Tab | Menu and settings |
-| View, right Legion button | F1 | Quick settings |
+| Menu, Legion L | Tab | Menu and settings |
+| View, Legion R | F1 | Quick settings |
 
 Touch works too: drag to scroll, tap to choose, tap again to play, hold for a menu. With a mouse or trackpad, the ring follows the hand and one click plays. After **Move**, drag the tile or tap where it belongs. If your hands expect A and B the other way round, swap them in **Settings > Controls**.
 
@@ -136,7 +136,7 @@ The table has the names of an Xbox controller. On screen you see those of the co
 <summary><b>The two extra buttons on a Legion Go</b></summary>
 <br>
 
-While Uchii shows, they open its menu and quick settings. In a game started from Uchii the left one opens Steam's menu, and the right one opens Uchii's quick settings over the game. **Settings > Controls > Buttons on your Legion Go** shows where they are and what each opens, can give both back to Steam, and can swap them with View and Menu. Other handhelds have the same page with their own name. Your own button map returns when Uchii closes.
+They are called Legion L and Legion R. While Uchii shows, they open its menu and quick settings. In a game started from Uchii Legion L opens Steam's menu, and Legion R opens Uchii's quick settings over the game. **Settings > Controls > Buttons on your Legion Go** shows where they are and what each opens, can give both back to Steam, and can swap them with View and Menu. Other handhelds have the same page with their own name. Your own button map returns when Uchii closes.
 
 </details>
 

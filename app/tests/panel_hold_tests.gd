@@ -161,7 +161,7 @@ func settings() -> void:
 	t.eq(PanelHold.other(), "both", "round again")
 	b._devices.append("x")
 	b._names["x"] = "Lenovo Legion Go"
-	t.eq(has.call()[0], ["own", "Right Legion button"], "a handheld has its own row")
+	t.eq(has.call()[0], ["own", "Legion R"], "a handheld has its own row")
 	c._over_picked("own")
 	t.eq([has.call()[0][1], PanelHold.own()], ["Hold View + Menu", "both"], "and its own choice")
 	b._devices.clear()

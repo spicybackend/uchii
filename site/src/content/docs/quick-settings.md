@@ -4,7 +4,7 @@ description: Change volume, brightness and power from a panel at the side, on th
 order: 8
 ---
 
-Quick settings is a panel at the side of the screen for the things you change most. Open it with **View**, the right Legion button or **F1**, or choose **Quick settings** in the menu.
+Quick settings is a panel at the side of the screen for the things you change most. Open it with **View**, **Legion R** or **F1**, or choose **Quick settings** in the menu.
 
 ## What it holds
 
@@ -37,7 +37,7 @@ On a Linux handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumb
 - a game you started from Uchii
 - **Quick settings in games** set to **Uchii's**, in **Settings > Controls** on the page with the buttons of your handheld (it is at first)
 
-Press the right Legion button, or the matching button on other handhelds, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
+Press **Legion R** on a Legion Go, or the matching button on other handhelds, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
 
 ### With any other controller
 

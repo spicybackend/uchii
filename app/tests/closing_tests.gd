@@ -425,7 +425,7 @@ func panel() -> void:
 	system.can_sleep = true
 	system.volume = 0.5
 	system.brightness = 0.5
-	var all := {"rows": ["slot", "save", "load", "fast", "restart", "menu"], "fast": false, "menu": "RetroArch", "slot": 0, "slots": [0, 9], "saved": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "closed": _now(), "closing": "maybe", "hint": "Hold Right Legion button and press RT to fast forward"}
+	var all := {"rows": ["slot", "save", "load", "fast", "restart", "menu"], "fast": false, "menu": "RetroArch", "slot": 0, "slots": [0, 9], "saved": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "closed": _now(), "closing": "maybe", "hint": "Hold Legion R and press RT to fast forward"}
 	var full := QuickPanel.new(system, [80, false], false, true, null, all)
 	full.size = Vector2(1280, 800)
 	full.refresh()

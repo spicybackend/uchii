@@ -459,7 +459,7 @@ func pressing() -> void:
 	# In games the swapped buttons are where the player finds them.
 	ExtraButtons.device = Handheld.ALL["Lenovo Legion Go"]
 	Prefs.write("controls/swap_legion", true)
-	t.eq([WiiPage.word("view"), WiiPage.word("menu"), WiiPage.word("bottom")], ["Left Legion", "Right Legion", "A"], "named as the buttons that do it")
+	t.eq([WiiPage.word("view"), WiiPage.word("menu"), WiiPage.word("bottom")], ["Legion L", "Legion R", "A"], "named as the buttons that do it")
 	Prefs.remove("controls/swap_legion")
 	t.eq(WiiPage.word("view"), "View", "and not when they are not swapped")
 	ExtraButtons.device = {}

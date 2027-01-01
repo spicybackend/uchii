@@ -29,7 +29,7 @@ States are apart from the saves the game makes itself.
 
 ### With two buttons
 
-You can do the same without opening the quick settings. Hold the button that opens them over a game, on a Legion Go the right Legion button, or **Menu** when they are swapped. Then press another one. It is the button you also hold to [fast forward](#fast-forward).
+You can do the same without opening the quick settings. Hold the button that opens them over a game, on a Legion Go **Legion R**, or **Menu** when they are swapped. Then press another one. It is the button you also hold to [fast forward](#fast-forward).
 
 | Hold it and press | What happens |
 |---|---|
@@ -139,8 +139,8 @@ Hold the button that opens [quick settings over a game](/docs/quick-settings/#ov
 
 | Where you play | Hold | And press |
 |---|---|---|
-| Legion Go in Game Mode | **Right Legion button** | **RT** |
-| The same, with the Legion buttons [swapped](/docs/controls/#with-the-swap-on) | **Menu** | **RT** |
+| Legion Go in Game Mode | **Legion R** | **RT** |
+| The same, with Legion L and Legion R [swapped](/docs/controls/#with-the-swap-on) | **Menu** | **RT** |
 | Anywhere else, or with another controller | **View** | **RT** |
 
 Over a game, the quick settings say which buttons it is. To change them, open **Settings > Controls > Shortcuts in emulated games**. **Button to hold** there counts for saving and loading too, and **Fast forward** has the rest:

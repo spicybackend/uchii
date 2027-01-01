@@ -73,16 +73,16 @@ func resetting() -> void:
 
 func handhelds() -> void:
 	for one: Array in [
-		[["Lenovo Legion Go"], "83E1", "Legion Go", "Left Legion"], [["Lenovo Legion Go 2"], "", "Legion Go 2", "Left Legion"],
+		[["Lenovo Legion Go"], "83E1", "Legion Go", "Legion L"], [["Lenovo Legion Go 2"], "", "Legion Go 2", "Legion L"],
 		[["Lenovo Legion Go S"], "", "Legion Go S", "Left system button"], [["ASUS ROG Ally X"], "", "ROG Ally X", "Command Center"],
 		[["ASUS ROG Xbox Ally"], "", "ROG Xbox Ally", "Xbox"], [["Another name"], "ROG Ally RC71L_RC71L", "ROG Ally", "Command Center"],
-		[["Horipad Steam", "Lenovo Legion Go"], "", "Legion Go", "Left Legion"],
+		[["Horipad Steam", "Lenovo Legion Go"], "", "Legion Go", "Legion L"],
 		[["GPD Win4"], "G1618-04", "GPD Win4", "System button 1"], [[""], "", "handheld", "System button 1"], [[], "", "handheld", "System button 1"],
 		[["A handheld with a very long name"], "", "handheld", "System button 1"],
 	]:
 		var got := Handheld.of(one[0], one[1])
 		t.eq([Handheld.title(got), Handheld.short(got, "left")], ["Buttons on your " + one[2], one[3]], "%s, %s" % [one[0], one[1]])
-	t.eq(["Lenovo Legion Go", "ASUS ROG Xbox Ally", ""].map(func(name_: String) -> String: return Handheld.in_words(Handheld.of([name_], ""), "right")), ["The right Legion button", "The Library button", "System button 2"], "in a sentence")
+	t.eq(["Lenovo Legion Go", "ASUS ROG Xbox Ally", ""].map(func(name_: String) -> String: return Handheld.in_words(Handheld.of([name_], ""), "right")), ["Legion R", "The Library button", "System button 2"], "in a sentence")
 	t.eq([Handheld.short(Handheld.of([], ""), "view"), Handheld.of([], "").shape.ways], ["View", {}], "an unknown one shows no places")
 
 
@@ -167,15 +167,15 @@ func cross(a: PackedVector2Array, b: PackedVector2Array) -> bool:
 
 func sentences() -> void:
 	for one: Array in [
-		[["menu", "steam"], "Left Legion opens Uchii's menu. In games it opens Steam's menu."],
-		[["quick", "quick"], "Left Legion opens Uchii's quick settings, in games too."],
-		[["quick", "view"], "Left Legion opens Uchii's quick settings. In games it is the game's View."],
-		[["menu", "start"], "Left Legion opens Uchii's menu. In games it is the game's Menu."],
+		[["menu", "steam"], "Legion L opens Uchii's menu. In games it opens Steam's menu."],
+		[["quick", "quick"], "Legion L opens Uchii's quick settings, in games too."],
+		[["quick", "view"], "Legion L opens Uchii's quick settings. In games it is the game's View."],
+		[["menu", "start"], "Legion L opens Uchii's menu. In games it is the game's Menu."],
 	]:
-		t.eq(ExtraButtons.sentence("Left Legion", one[0]), one[1], "said of a press")
+		t.eq(ExtraButtons.sentence("Legion L", one[0]), one[1], "said of a press")
 	t.eq(ExtraButtons.WORDS.values().has("Menu"), false, "never only Menu")
-	t.eq(ButtonsPage.layout_words("swapped", "the Legion buttons", true), ["In games, View and Menu open Steam and Uchii.", "The Legion buttons are the game's View and Menu."], "swapped")
-	t.eq(ButtonsPage.layout_words("built", "the Legion buttons", false), ["In games, the Legion buttons open Steam's menus.", "View and Menu are the game's."], "as built, on the desktop")
+	t.eq(ButtonsPage.layout_words("swapped", "Legion L and Legion R", true), ["In games, View and Menu open Steam and Uchii.", "Legion L and Legion R are the game's View and Menu."], "swapped")
+	t.eq(ButtonsPage.layout_words("built", "Legion L and Legion R", false), ["In games, Legion L and Legion R open Steam's menus.", "View and Menu are the game's."], "as built, on the desktop")
 	for one: Array in [["set", "As built"], ["setting", "Setting them"], ["failed", "Could not be set"]]:
 		t.eq(ButtonsPage.value(one[0]), one[1], "in the row when it is " + one[0])
 

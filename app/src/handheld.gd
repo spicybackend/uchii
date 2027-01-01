@@ -19,25 +19,27 @@ class_name Handheld
 ## Everything below is in a picture of this size.
 const SIZE := Vector2(580, 270)
 
+## What they are called. `both`: the two in a sentence. `bare`: the names stand
+## without "The" in front, as in "Legion L opens".
 const LEGION := {
-	"group": "Legion buttons", "both": "the Legion buttons",
-	"buttons": {"left": "Left Legion button", "right": "Right Legion button"},
+	"both": "Legion L and Legion R", "bare": true,
+	"buttons": {"left": "Legion L", "right": "Legion R"},
 }
 const SYSTEM := {
-	"group": "System buttons", "both": "the system buttons",
+	"both": "the system buttons",
 	"buttons": {"left": "Left system button", "right": "Right system button"},
 }
 const ALLY := {
-	"group": "Command Center and Armoury Crate", "both": "Command Center and Armoury Crate",
+	"both": "Command Center and Armoury Crate",
 	"buttons": {"left": "Command Center button", "right": "Armoury Crate button"},
 }
 const XBOX_ALLY := {
-	"group": "Xbox and Library", "both": "Xbox and Library",
+	"both": "Xbox and Library",
 	"buttons": {"left": "Xbox button", "right": "Library button"},
 }
 ## Where nobody looked: no sides, as they may both be on one.
 const SOME := {
-	"group": "System buttons", "both": "the system buttons",
+	"both": "the system buttons", "bare": true,
 	"buttons": {"left": "System button 1", "right": "System button 2"},
 }
 
@@ -140,14 +142,20 @@ static func short(device: Dictionary, id: String) -> String:
 	return {"view": "View", "menu": "Menu"}[id] if id in ["view", "menu"] else brief(device.called.buttons[id])
 
 
-## The same in the middle of the page: "The left Legion button".
+## The same to begin a sentence with: "Legion L", "The Library button".
 static func in_words(device: Dictionary, id: String) -> String:
-	if id in ["view", "menu"] or device.called == SOME:
+	if id in ["view", "menu"] or device.called.get("bare", false):
 		return short(device, id)
 	var name_: String = device.called.buttons[id]
 	return "The " + (name_.left(1).to_lower() + name_.substr(1) if name_.begins_with("Left") or name_.begins_with("Right") else name_)
 
 
-## "Left Legion", not "Left Legion button". Only a name can do without that word.
+## "Library", not "Library button". Only a name can do without that word.
 static func brief(button: String) -> String:
 	return button if button.contains("system") else button.trim_suffix(" button")
+
+
+## What the maker calls a back button, like "Y1". `capability`: InputPlumber's
+## word for it, like "LeftPaddle1". "" for one nobody looked up.
+static func back_name(device: Dictionary, capability: String) -> String:
+	return device.get("back", {}).get(capability.trim_prefix("Gamepad:Button:"), "")

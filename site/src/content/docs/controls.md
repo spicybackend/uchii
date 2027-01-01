@@ -19,8 +19,8 @@ Uchii is made for the controller, but a keyboard and touch work just as well. Th
 | <kbd class="glyph">Y</kbd> | <kbd>F3</kbd><span class="key-or"><span class="visually-hidden">,</span> or just type</span> | Search. On the page of a system: what it still needs |
 | <kbd class="glyph wide">LT</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RT</kbd> | <kbd>+</kbd><span class="visually-hidden">, </span><kbd>-</kbd> | Bigger, smaller. On the page of a system: whole or square covers |
 | <kbd class="glyph wide">LB</kbd><span class="visually-hidden">, </span><kbd class="glyph wide">RB</kbd> | <kbd>Page Up</kbd><span class="visually-hidden">, </span><kbd>Page Down</kbd> | Skip a screenful. On the page of a system: the letter before or after. In the settings: the group before or after |
-| <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="list-bold"></i></kbd></span> Menu, left Legion button | <kbd>Tab</kbd> | Menu and settings |
-| <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="copy-bold"></i></kbd></span> View, right Legion button | <kbd>F1</kbd> | [Quick settings](/docs/quick-settings/) |
+| <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="list-bold"></i></kbd></span> Menu, Legion L | <kbd>Tab</kbd> | Menu and settings |
+| <span class="glyphs" aria-hidden="true"><kbd class="glyph"><i data-icon="copy-bold"></i></kbd></span> View, Legion R | <kbd>F1</kbd> | [Quick settings](/docs/quick-settings/) |
 
 Press up from the top row to reach the status bar, and **A** there to open [Activity](/docs/quick-settings/#activity).
 
@@ -83,9 +83,9 @@ Tick **In colour** there to give them the colours of the real ones. These pages 
 
 | Hold and press | On a Legion Go in Game Mode | Elsewhere |
 |---|---|---|
-| Fast forward | **Right Legion** and **RT** | **View** and **RT** |
-| Save a state | **Right Legion** and **X** | Off until you turn it on |
-| Load it | **Right Legion** and **Y** | Off until you turn it on |
+| Fast forward | **Legion R** and **RT** | **View** and **RT** |
+| Save a state | **Legion R** and **X** | Off until you turn it on |
+| Load it | **Legion R** and **Y** | Off until you turn it on |
 
 **Settings > Controls > Shortcuts in emulated games** has them all. **Button to hold** is the same for the three. Open one of the others to turn it off, or to press the buttons you want instead. How they work in each emulator: [saving and loading](/docs/emulated-play/#with-two-buttons) and [fast forward](/docs/emulated-play/#fast-forward).
 
@@ -123,10 +123,10 @@ If you set up a controller inside Dolphin, it stays until you choose one in Uchi
 
 ## The extra buttons on a Legion Go
 
-The Legion Go has two extra buttons beside the screen. Uchii uses them through InputPlumber, which Bazzite and SteamOS run, and needs no admin rights for it.
+The Legion Go has two extra buttons beside the screen, **Legion L** and **Legion R**. Uchii uses them through InputPlumber, which Bazzite and SteamOS run, and needs no admin rights for it.
 
-- **While Uchii shows**, the left one opens Uchii's menu and the right one opens its quick settings.
-- **In a game started from Uchii**, the left one opens Steam's menu, and the right one opens Uchii's quick settings over the game.
+- **While Uchii shows**, Legion L opens Uchii's menu and Legion R opens its quick settings.
+- **In a game started from Uchii**, Legion L opens Steam's menu, and Legion R opens Uchii's quick settings over the game.
 
 Your own button map comes back when Uchii closes. If Uchii stops by accident, a small helper puts it back for you.
 
@@ -152,7 +152,7 @@ If the page says that Uchii could not set the buttons, InputPlumber did not take
 
 | Handheld | The two extra buttons |
 |---|---|
-| Legion Go, Legion Go 2 | **Left Legion**, **Right Legion** |
+| Legion Go, Legion Go 2 | **Legion L**, **Legion R** |
 | Legion Go S | **Left system button**, **Right system button** |
 | ROG Ally, ROG Ally X | **Command Center**, **Armoury Crate** |
 | ROG Xbox Ally, ROG Xbox Ally X | **Xbox**, **Library** |
@@ -165,8 +165,8 @@ Others show a plain handheld without lines, and call them **System button 1** an
 |---|---|---|
 | **View** | Uchii's menu | Steam's menu |
 | **Menu** | Uchii's quick settings | Uchii's quick settings |
-| **Left Legion** | Uchii's quick settings | The game's View |
-| **Right Legion** | Uchii's menu | The game's Menu |
+| **Legion L** | Uchii's quick settings | The game's View |
+| **Legion R** | Uchii's menu | The game's Menu |
 
 Shortcuts move along: to fast forward, hold **Menu** and press **RT**, and to save, **Menu** and **X**. The hints on screen show the buttons that really do it. Another controller you connect is not swapped, so there it is **View** and **RT**.
 

@@ -65,7 +65,7 @@ func target(map: String, button: String) -> String:
 func layer(right := true, what := "fast") -> ShortcutLayer:
 	chosen = []
 	ended = 0
-	var l := ShortcutLayer.new(SpeedUp.names(["Left Legion button", "Right Legion button"], true), right, Shortcuts.chosen(right), what)
+	var l := ShortcutLayer.new(SpeedUp.names(["Legion L", "Legion R"], true), right, Shortcuts.chosen(right), what)
 	l.chose.connect(func(with: String, button: String) -> void: chosen = [with, button])
 	l.closed.connect(func() -> void: ended += 1)
 	t.root.add_child(l)
@@ -76,7 +76,7 @@ func pressing() -> void:
 	# Nothing is in the tree before the first frame.
 	await t.process_frame
 	var l := layer()
-	t.eq(l._words.text, "It is Menu + RT now.\nHold Left Legion, Right Legion or Menu.", "what can be held, by its name")
+	t.eq(l._words.text, "It is Menu + RT now.\nHold Legion L, Legion R or Menu.", "what can be held, by its name")
 	l._input(pad(JOY_BUTTON_X))
 	t.eq([chosen, l._words.text.begins_with("First hold")], [[], true], "one button is not enough")
 	l._input(key(KEY_F14))
@@ -106,7 +106,7 @@ func pressing() -> void:
 	Prefs.write("controls/swap_confirm", false)
 	l = layer(false)
 	l._input(key(KEY_F13))
-	t.eq([l._with, l._words.text.contains("quick access"), l._choices()], ["", true, "Left Legion or Right Legion"], "without our quick settings in games that button is Steam's")
+	t.eq([l._with, l._words.text.contains("quick access"), l._choices()], ["", true, "Legion L or Legion R"], "without our quick settings in games that button is Steam's")
 	l._input(key(KEY_ESCAPE))
 	t.eq(ended, 1, "the keyboard can go back")
 	l.queue_free()
@@ -124,10 +124,10 @@ func pressing() -> void:
 	l = layer(true, "save")
 	l._input(pad(JOY_BUTTON_BACK))
 	l._input(pad(JOY_BUTTON_A))
-	t.eq([chosen, l._words.text.ends_with("All shortcuts use Left Legion now.")], [["view", "a"], true], "another one to hold counts for all, and it says so")
+	t.eq([chosen, l._words.text.ends_with("All shortcuts use Legion L now.")], [["view", "a"], true], "another one to hold counts for all, and it says so")
 	l.queue_free()
 	l = layer(true, "")
-	t.eq(l._words.text, "It is Menu now.\nPress Left Legion, Right Legion or Menu.", "only the one to hold")
+	t.eq(l._words.text, "It is Menu now.\nPress Legion L, Legion R or Menu.", "only the one to hold")
 	l._input(pad(JOY_BUTTON_X))
 	t.eq([chosen, ended], [[], 0], "nothing else counts there")
 	l._input(pad(JOY_BUTTON_START))

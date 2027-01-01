@@ -588,16 +588,16 @@ func resuming(g: Game) -> void:
 
 
 func speed_up() -> void:
-	t.eq([SpeedUp.chosen(true).with, _words(SpeedUp.chosen(true), SpeedUp.names(["Left Legion button", "Right Legion button"], true)), _words(SpeedUp.chosen(true), SpeedUp.names(["Left Legion button", "Right Legion button"], false))], ["right", "Menu + RT", "Right Legion + RT"], "at first with the button for our quick settings")
+	t.eq([SpeedUp.chosen(true).with, _words(SpeedUp.chosen(true), SpeedUp.names(["Legion L", "Legion R"], true)), _words(SpeedUp.chosen(true), SpeedUp.names(["Legion L", "Legion R"], false))], ["right", "Menu + RT", "Legion R + RT"], "at first with the button for our quick settings")
 	var view := SpeedUp.chosen(false)
 	t.eq([view, _words(view, SpeedUp.names([], false))], [{"how": "hold", "with": "view", "button": "rt"}, "View + RT"], "at first, where there is none")
 	Prefs.write("controls/fast_with", "right")
 	Prefs.write("controls/fast_how", "toggle")
 	Prefs.write("controls/fast_button", "x")
 	var right := SpeedUp.chosen(true)
-	t.eq([right.with, SpeedUp.chosen(false).with, _words(right, SpeedUp.names(["Left Legion button", "Right Legion button"], false))], ["right", "view", "Right Legion + X"], "without that button it is View")
-	var swapped := SpeedUp.names(["Left Legion button", "Right Legion button"], true)
-	t.eq([_words(view, swapped), _words(right, swapped), swapped.menu], ["Left Legion + RT", "Menu + X", "Right Legion button"], "swapped, it says which button to press")
+	t.eq([right.with, SpeedUp.chosen(false).with, _words(right, SpeedUp.names(["Legion L", "Legion R"], false))], ["right", "view", "Legion R + X"], "without that button it is View")
+	var swapped := SpeedUp.names(["Legion L", "Legion R"], true)
+	t.eq([_words(view, swapped), _words(right, swapped), swapped.menu], ["Legion L + RT", "Menu + X", "Legion R"], "swapped, it says which button to press")
 	var ra := SpeedUp.retroarch(view, "view")
 	t.eq([ra.input_enable_hotkey_btn, ra.input_hold_fast_forward_axis, ra.input_toggle_fast_forward_axis], ["7" if WindowsEmulators.is_here() else "6", "+5", "nul"], "RetroArch")
 	ra = SpeedUp.retroarch(right, "right")
