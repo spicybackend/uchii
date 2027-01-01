@@ -63,7 +63,8 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 	EmulatorFiles.ini(config, {"": _quoted(FIRST)}, {"": _quoted(IN_FLATPAK if s.is_flatpak else own_folders(s.dir) if WindowsEmulators.is_here() else {})})
 	# What changes with the game goes in a second file, which counts for more.
 	var now := s.dir + "/game.cfg"
-	EmulatorFiles.write(now, "")
+	# Gone first: on a full drive the folders of the last game must not stay.
+	DirAccess.remove_absolute(now)
 	var set_now := Borders.change(config, s.dir, s.border)
 	set_now.merge({
 		"system_directory": system, "savefile_directory": saves + "/saves", "savestate_directory": saves + "/states", "libretro_directory": s.dir + "/cores",

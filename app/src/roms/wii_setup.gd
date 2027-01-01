@@ -91,7 +91,8 @@ static func _write_remote(dir: String, kind: String, pad: String) -> void:
 	if is_own and _is_own(dir, REMOTE, FIRST_REMOTE) and not _note(dir).get("is_choice", false):
 		_name_pad(dir, REMOTE, pad)
 		return
-	_take_over(dir, REMOTE, FIRST_REMOTE)
+	if not _take_over(dir, REMOTE, FIRST_REMOTE):
+		return
 	# Profiles do not say whether the Remote is there.
 	_put(dir, REMOTE, {"Source": "1"}.merged(section_in(_own_file(dir), "Profile"), true) if is_own else WiiControls.section(kind), pad)
 
@@ -100,7 +101,8 @@ static func _write_pad(dir: String, pad: String) -> void:
 	if is_pad_own(dir):
 		_name_pad(dir, PAD, pad)
 		return
-	_take_over(dir, PAD, FIRST_PAD)
+	if not _take_over(dir, PAD, FIRST_PAD):
+		return
 	_put(dir, PAD, WiiControls.section("gamecube"), pad)
 
 
@@ -172,25 +174,28 @@ static func _plain(section: Dictionary) -> Dictionary:
 	return out
 
 
-## Keeps what the player set up inside Dolphin before it is written over.
-static func _take_over(dir: String, what: Array, first: Dictionary) -> void:
+## Keeps what the player set up inside Dolphin before it is written over. False
+## when there was no room for that: then it must stay as it is.
+static func _take_over(dir: String, what: Array, first: Dictionary) -> bool:
 	if not _is_own(dir, what, first):
-		return
+		return true
 	var n := 1
 	while FileAccess.file_exists(_profile(dir, what, "Before Uchii %d" % n)):
 		n += 1
 	var name := "Before Uchii %d" % n
 	var here := section_in(_file(dir, what), what[1])
-	EmulatorFiles.write(_profile(dir, what, name), _text("Profile", here))
+	if not EmulatorFiles.write(_profile(dir, what, name), _text("Profile", here)):
+		return false
 	print("Dolphin: kept the player's own controller as \"%s\"" % name)
 	if what != REMOTE:
-		return
+		return true
 	var note := _note(dir)
 	if not note.get("is_choice", false):
 		_add_note(dir, "for_all", true)
 	elif note.get("for_all", false):
-		return
+		return true
 	_add_note(dir, "own", name)
+	return true
 
 
 # ---- files

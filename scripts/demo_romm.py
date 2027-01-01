@@ -18,6 +18,7 @@ was asked and changes how it behaves, as do the names after the options:
   slow=3            seconds before each answer
   silent=1          no answer at all
   redirect=URL      everything is somewhere else now
+  nowhere=1         404 for everything, like a proxy while the server starts
   html=1            a web page instead of an answer, like a proxy's login
   huge=1            an answer without end
   broken=1          an answer that stops half way
@@ -269,6 +270,8 @@ class Handler(BaseHTTPRequestHandler):
         time.sleep(now.get("slow", 0))
         if now.get("redirect"):
             return self.send(302, b"", more={"Location": now["redirect"] + self.path})
+        if now.get("nowhere"):
+            return self.send(404, "404 page not found", "text/plain")
         if now.get("html"):
             return self.send(200, "<!doctype html><title>Sign in</title><h1>Sign in to go on</h1>", "text/html")
         if now.get("busy"):
