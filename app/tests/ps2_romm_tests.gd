@@ -202,6 +202,18 @@ func theirs_from_another_app() -> void:
 	t.eq((await _saves()).channels.size(), 1, "of which there is one")
 	await _sends(M.other(), "Moon (Europe).ps2")
 	t.eq([await _begin(), _is_here("three"), told], [true, true, [["refused", "other_card"]]], "a card with another game on it is no save of this one")
+	# Another app can send one whole card for each game on it.
+	await _anew()
+	var whole := M.pack({M.FOLDER_A: {"save": "A"}, M.FOLDER_B: {"data": "B"}})
+	var first := g
+	for of: Game in [first, second]:
+		g = of
+		await _sends(whole, "Mcd001.ps2")
+	for of: Game in [first, second]:
+		told.clear()
+		t.eq([await s.before(of, "pcsx2"), told], [true, [["fetched", "Legion Go"]]], "the same card for two games: each gets its own save")
+	g = first
+	t.eq([_mark() != "", _mark(second) != ""], [true, true], "and both are here")
 
 
 func reasons() -> void:

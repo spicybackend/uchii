@@ -15,8 +15,8 @@ var library: RomLibrary
 var turn := 0
 ## Something is getting its place, which is done to the end.
 var is_placing := false
-## `{ MD5 of a memory card on the server: what is on it }` of those without a
-## name of ours.
+## `{ [MD5 of a memory card on the server, game]: what that game has on it }` of
+## those without a name of ours. A whole card can be there for many games.
 var _cards := {}
 
 
@@ -117,12 +117,13 @@ func settle(job: Job, mode: String, answer: String) -> String:
 		know(there, note, c.id)
 	if there and there.is_unread():
 		# Otherwise the same save would look like another one.
-		if not _cards.has(there.save_hash):
+		var key := [there.save_hash, job.id]
+		if not _cards.has(key):
 			var card := await _stage_save(job, there)
 			if card[0] != "ok":
 				return card[0]
-			_cards[there.save_hash] = SaveUnit.mark(card[1])
-		there.word = _cards[there.save_hash]
+			_cards[key] = SaveUnit.mark(card[1])
+		there.word = _cards[key]
 	var there_is := marks(there, job) if there else []
 	if there and not note.tried.is_empty() and SaveJudge.are_same(note.tried, there_is):
 		# Ours had arrived, only its answer had not.
