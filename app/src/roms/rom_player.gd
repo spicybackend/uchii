@@ -100,6 +100,11 @@ func is_running() -> bool:
 	return _pid > 0
 
 
+## Whether it was told to end, and may still save.
+func is_ending() -> bool:
+	return _stopping
+
+
 ## Whether it still gets ready. That can take minutes the first time.
 func is_preparing() -> bool:
 	return _preparing
