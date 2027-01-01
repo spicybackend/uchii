@@ -32,8 +32,11 @@ var _cover := {}
 ## `screen` is how many columns fit without scrolling. `places`: the cell of
 ## each game by its key. Games without one follow the last game, in the order
 ## of `flow`; without any places they flow round the widgets from the top down.
-## The widget `first` goes where it is told and the others make way. `taken`:
-## games that are hidden. A new game does not get their places.
+## The widget `first` goes where it is told and the others make way.
+##
+## A new game does not get the place of one that is not here now: it may be
+## hidden, on a card that comes late, or not found yet. `taken`: those that are
+## surely coming back. Of the others, one screen full is kept free at most.
 static func arrange(keys: Array[String], widgets: Array[HomeWidget], in_rows: int, screen: int, places := {}, flow: Array[int] = [], first: HomeWidget = null, taken: Array = []) -> HomeLayout:
 	var l := HomeLayout.new()
 	l.rows = in_rows
@@ -45,7 +48,7 @@ static func arrange(keys: Array[String], widgets: Array[HomeWidget], in_rows: in
 		var at := widgets[n].wanted(in_rows)
 		at = Vector2i(maxi(0, at.x), clampi(at.y, 0, in_rows - size.y))
 		l._put(WIDGET, n, Rect2i(l._nearest(at, size, screen), size))
-	l._put_games(keys, places, flow, taken)
+	l._put_games(keys, places, flow, taken, screen * in_rows)
 	l.cols = maxi(l.cols, screen)
 	for x in l.cols:
 		for y in in_rows:
@@ -54,8 +57,11 @@ static func arrange(keys: Array[String], widgets: Array[HomeWidget], in_rows: in
 	return l
 
 
-func _put_games(keys: Array[String], places: Dictionary, flow: Array[int], taken: Array) -> void:
+func _put_games(keys: Array[String], places: Dictionary, flow: Array[int], taken: Array, most: int) -> void:
+	# `{ cell: whether its game is surely coming back }`
 	var held := {}
+	for key: String in places:
+		held[places[key]] = false
 	for key: String in taken:
 		if places.has(key):
 			held[places[key]] = true
@@ -83,9 +89,23 @@ func _put_games(keys: Array[String], places: Dictionary, flow: Array[int], taken
 	for n: int in flow if not flow.is_empty() else range(keys.size()):
 		if places.has(keys[n]):
 			continue
-		while _cover.has(cell) or held.has(cell):
-			cell = _after(cell)
+		cell = _free_from(cell, held, most)
 		_put(GAME, n, Rect2i(cell, Vector2i.ONE))
+
+
+## The first cell from `cell` on that is nobody's. If more than `most` of those
+## it passes belong to games that are gone for long, it is the first of these.
+func _free_from(cell: Vector2i, held: Dictionary, most: int) -> Vector2i:
+	var first := cell
+	var passed := 0
+	while _cover.has(cell) or held.has(cell):
+		if not _cover.has(cell) and not held[cell]:
+			first = cell if passed == 0 else first
+			passed += 1
+			if passed > most:
+				return first
+		cell = _after(cell)
+	return cell
 
 
 ## Whether `a` comes before `b`: down each column, then on to the next.
