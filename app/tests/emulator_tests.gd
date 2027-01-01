@@ -13,6 +13,7 @@ func _init(runner: SceneTree) -> void:
 func run() -> void:
 	t.wipe(base)
 	files()
+	full_drive()
 	folders()
 	setups()
 	commands()
@@ -33,6 +34,55 @@ func files() -> void:
 	t.put(f, "top = x\n[UI]\na = 9\n\n[Paths]\np = /old\nq = 3\n")
 	EmulatorFiles.ini(f, {"UI": {"a": 1}}, {"Paths": {"p": "/s"}, "UI": {"c": 4}})
 	t.eq(FileAccess.get_file_as_string(f), "top = x\n[UI]\na = 9\nc = 4\n\n[Paths]\np = /s\nq = 3\n", "what the player changed stays, only ours is set")
+
+
+## What a full drive did to settings, and must not do any more.
+func full_drive() -> void:
+	const OWN := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER
+	const OLD := "[UI]\na = 9\n"
+	var f := base + "/full/x.ini"
+	t.put(f, OLD)
+	if not WindowsEmulators.is_here():
+		FileAccess.set_unix_permissions(f, OWN)
+		# Who has the old one open still sees all of it if it was never emptied.
+		var old := FileAccess.open(f, FileAccess.READ)
+		EmulatorFiles.ini(f, {}, {"UI": {"b": 2}})
+		t.eq([old.get_as_text(), FileAccess.get_file_as_string(f)], [OLD, "[UI]\na = 9\nb = 2\n"], "settings are not emptied before the new ones are there")
+		t.eq(FileAccess.get_unix_permissions(f), OWN, "what an emulator closed to others stays closed")
+		old.close()
+		FileAccess.set_unix_permissions(f, OWN | FileAccess.UNIX_READ_GROUP | FileAccess.UNIX_READ_OTHER)
+		EmulatorFiles.ini(f, {}, {"UI": {"b": 3}})
+		t.eq(FileAccess.get_unix_permissions(f) & FileAccess.UNIX_READ_OTHER != 0, true, "and no other one is closed")
+		t.put(f, OLD)
+	# Something in the way, so that the new one cannot be written.
+	DirAccess.make_dir_absolute(f + SafeFile.PART)
+	EmulatorFiles.ini(f, {}, {"UI": {"b": 2}})
+	t.eq(FileAccess.get_file_as_string(f), OLD, "without room the old settings stay")
+	DirAccess.remove_absolute(f + SafeFile.PART)
+	# Left behind by an older Uchii.
+	t.put(f, "")
+	EmulatorFiles.ini(f, {"UI": {"first": 1}}, {"UI": {"b": 2}})
+	t.eq(FileAccess.get_file_as_string(f), "[UI]\nfirst = 1\nb = 2\n", "an empty file counts as new")
+	var cemu := start_of("wiiu", "cemu")
+	t.put(cemu.dir + "/config/Cemu/settings.xml", "")
+	EmulatorSetup.arguments("cemu", cemu)
+	t.eq(FileAccess.get_file_as_string(cemu.dir + "/config/Cemu/settings.xml").contains("<fullscreen>true"), true, "Cemu's too")
+	var dolphin := start_of("gc", "dolphin")
+	dolphin.fast = {"with": "right", "button": "rt", "how": "hold"}
+	var keys := dolphin.dir + "/user/Config/Hotkeys.ini"
+	EmulatorSetup.arguments("dolphin", dolphin)
+	var whole := FileAccess.get_file_as_string(keys)
+	t.put(keys, "")
+	EmulatorSetup.arguments("dolphin", dolphin)
+	t.eq([whole.contains("Undo Load State"), whole.length() > 200, FileAccess.get_file_as_string(keys)], [true, true, whole], "Dolphin's keys are all there again")
+	# The player's own Remote, and no room to keep it.
+	var remote := dolphin.dir + "/user/Config/" + WiiSetup.REMOTE[0]
+	var mine := "[%s]\nButtons/A = `Mine`\n" % WiiSetup.REMOTE[1]
+	t.put(remote, mine)
+	t.put(dolphin.dir + "/user/Config/Profiles", "in the way")
+	WiiSetup._write_remote(dolphin.dir, "classic", "Made-up pad")
+	t.eq(FileAccess.get_file_as_string(remote), mine, "what could not be kept is not written over")
+	t.wipe(base + "/emulators")
 
 
 func folders() -> void:

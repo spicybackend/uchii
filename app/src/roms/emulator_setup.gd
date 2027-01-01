@@ -182,7 +182,7 @@ static func _dolphin(s: Start) -> PackedStringArray:
 		EmulatorFiles.ini(user + "/Config/GFX.ini", {}, {"Settings": {"BorderlessFullscreen": "True"}})
 	var controller := WiiSetup.write(s.dir, s.game.system, s.game.key(), s.pad)
 	var hotkeys := user + "/Config/Hotkeys.ini"
-	if FileAccess.file_exists(hotkeys) and EmulatorFiles.read(hotkeys, "Hotkeys", SpeedUp.DOLPHIN_UNDO) == null:
+	if SafeFile.is_there(hotkeys) and EmulatorFiles.read(hotkeys, "Hotkeys", SpeedUp.DOLPHIN_UNDO) == null:
 		# From before Uchii used it.
 		EmulatorFiles.ini(hotkeys, {}, {"Hotkeys": {SpeedUp.DOLPHIN_UNDO: "F12"}})
 	if WindowsEmulators.is_here() and FileAccess.file_exists(hotkeys) and EmulatorFiles.read(hotkeys, "Hotkeys", "Device") == SpeedUp.DOLPHIN_LINUX:
@@ -235,7 +235,7 @@ static func _cemu(s: Start) -> PackedStringArray:
 	var mlc := s.saves + "/wiiu/mlc01"
 	DirAccess.make_dir_recursive_absolute(mlc)
 	var config := s.dir + "/config/Cemu"
-	if not FileAccess.file_exists(config + "/settings.xml"):
+	if not SafeFile.is_there(config + "/settings.xml"):
 		EmulatorFiles.write(config + "/settings.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<content>\n    <check_update>false</check_update>\n    <fullscreen>true</fullscreen>\n    <use_discord_presence>false</use_discord_presence>\n    <Graphic>\n        <api>1</api>\n    </Graphic>\n</content>\n")
 	if s.pad_guid != "":
 		# Cemu's own numbers: its buttons on the left, SDL's on the right.

@@ -10,7 +10,8 @@ class_name EmulatorFiles
 ## value of null takes the line out.
 static func ini(path: String, first: Dictionary, always: Dictionary, between := " = ") -> void:
 	var lines: Array[String] = []
-	var is_new := not FileAccess.file_exists(path)
+	# One that is empty is from a drive that was full.
+	var is_new := not SafeFile.is_there(path)
 	if not is_new:
 		# PPSSPP starts its files with a mark that is no text.
 		var text := FileAccess.get_file_as_string(path).trim_prefix("\uFEFF")
@@ -108,11 +109,12 @@ static func values(path: String, keys: Array) -> Dictionary:
 	return out
 
 
-static func write(path: String, text: String) -> void:
-	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f:
-		f.store_string(text)
+## On a full drive the old file stays. One the emulator closed to other users,
+## as a key can be in it, stays closed.
+static func write(path: String, text: String) -> bool:
+	const OTHERS := FileAccess.UNIX_READ_GROUP | FileAccess.UNIX_READ_OTHER
+	var is_private := OS.get_name() != "Windows" and FileAccess.file_exists(path) and FileAccess.get_unix_permissions(path) & OTHERS == 0
+	return SafeFile.write_text(path, text, is_private)
 
 
 ## Makes `at`, inside an emulator's settings, lead to `to`, a folder with
