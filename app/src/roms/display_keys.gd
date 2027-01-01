@@ -164,4 +164,4 @@ static func _section(file: String, section: String) -> Dictionary:
 static func _make_pipe(at: String) -> bool:
 	DirAccess.make_dir_recursive_absolute(at.get_base_dir())
 	DirAccess.remove_absolute(at)
-	return OS.execute("mkfifo", ["-m", "600", at]) == 0
+	return OS.execute("mkfifo", ["-m", "600", ButtonMap.for_shell(at)]) == 0

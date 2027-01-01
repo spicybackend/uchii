@@ -114,4 +114,4 @@ static func is_note(p: Dictionary) -> bool:
 ## much else to write.
 static func _reach_disk() -> void:
 	if OS.get_name() == "Linux":
-		OS.execute("timeout", ["5", "sync", "-f", ProjectSettings.globalize_path("user://")])
+		OS.execute("timeout", ["5", "sync", "-f", ButtonMap.for_shell(ProjectSettings.globalize_path("user://"))])

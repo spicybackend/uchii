@@ -27,6 +27,7 @@ func run() -> void:
 	placing()
 	no_mix()
 	cut_short()
+	odd_names()
 	clean()
 
 
@@ -375,3 +376,33 @@ func cut_short() -> void:
 			if m[0] != "" and i < note.moves.size():
 				DirAccess.rename_absolute(m[0], m[1])
 		t.eq(SavePlace.finish(note), [SaveUnit.md5(bytes("new")), SaveUnit.md5(bytes("new state"))], "ended after %d files, the next start finishes it" % after)
+
+
+## A shell must not read what a game is called.
+func odd_names() -> void:
+	if OS.get_name() != "Linux":
+		return
+	clean()
+	for name_: String in ["Plain", "Ca$h Race", "Moon $(echo ran) `echo ran`", "A \\ \"B\""]:
+		var g := game("/roms/snes/%s.sfc" % name_)
+		SafeFile.write(KeptState.file(g), bytes("fetched"))
+		SafeFile.write(InGame.state_file("retroarch", g, 1), bytes("from the future"))
+		t.touch(InGame.state_file("retroarch", g, 1).replace("\\", "\\\\").replace("$", "\\$").replace("`", "\\`").replace("\"", "\\\""), int(Time.get_unix_time_from_datetime_string("2030-01-01")))
+		SaveState.took("ra:snes9x", g, InGame.CLOSED)
+		t.eq(FileAccess.get_modified_time(KeptState.file(g)) > FileAccess.get_modified_time(InGame.state_file("retroarch", g, 1)), true, "the state of \"%s\" gets its time" % name_)
+		g.system = "ps2"
+		var slot := Pcsx2State.folder() + "/SLES-00001 (0123ABCD).01.p2s"
+		SafeFile.write(KeptState.file(g), bytes("fetched"))
+		SafeFile.write(slot, bytes("from the future"))
+		t.touch(slot, int(Time.get_unix_time_from_datetime_string("2030-01-01")))
+		SaveState.took("pcsx2", g, InGame.CLOSED, "SLES-00001 (0123ABCD)")
+		t.eq(FileAccess.get_modified_time(KeptState.file(g)) > FileAccess.get_modified_time(slot), true, "on a PlayStation 2 as well: \"%s\"" % name_)
+	t.eq(DirAccess.get_files_at("user://saves/snes/closed").size(), 4, "and no other file appears")
+	t.wipe(ProjectSettings.globalize_path("user://saves/ps2"))
+	DirAccess.remove_absolute(KeptState.NOTES)
+	var dir := OS.get_user_data_dir() + "/test-pipes $(echo ran)"
+	DirAccess.make_dir_recursive_absolute(dir)
+	t.eq([InGame.door(dir) != "", DisplayKeys._make_pipe(dir + "/keys"), DirAccess.get_files_at(dir).size()], [true, true, 2], "nor what a folder of the player is called")
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + "/" + f)
+	DirAccess.remove_absolute(dir)
