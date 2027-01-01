@@ -407,8 +407,7 @@ static func _note_cannot(choice: String, game: Game) -> String:
 
 
 static func notes() -> Dictionary:
-	SafeFile.mend(NOTES)
-	var d: Variant = StoreFiles.parse(StoreFiles.whole(NOTES))
+	var d: Variant = StoreFiles.parse(StoreFiles.whole(SafeFile.find(NOTES)))
 	var out: Dictionary = d if d is Dictionary else {}
 	for part: String in ["games", "cannot"]:
 		if not out.get(part) is Dictionary:

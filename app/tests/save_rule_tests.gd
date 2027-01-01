@@ -29,6 +29,7 @@ func run() -> void:
 	held()
 	cut_short()
 	played_since()
+	held_notes()
 	odd_names()
 	clean()
 
@@ -417,6 +418,29 @@ func played_since() -> void:
 		t.eq([SavePlace.finish(note.duplicate(true)).size(), FileAccess.file_exists(DIR + "/Moon.srm")], [2, false], "only a place comes back, without a save")
 		SafeFile.write(DIR + "/Moon.srm", bytes("played since"))
 		t.eq([SavePlace.finish(note), FileAccess.get_file_as_bytes(DIR + "/Moon.srm") == bytes("played since")], [[], true], "what the player saved since is not taken away, with a note of 0.8.0: %s" % is_old)
+
+
+## The notes are only there under their other name, and cannot get their own yet.
+func held_notes() -> void:
+	clean()
+	var was := [SafeFile.in_two_steps, SafeFile.stand_in, SafeFile.failed]
+	var file := "user://test-held-notes.json"
+	SafeFile.write_text(file + SafeFile.PART, JSON.stringify({"format": SaveNotes.FORMAT, "server": "here", "last": 7, "games": {}}))
+	SafeFile.write_text(KeptState.NOTES + SafeFile.PART, JSON.stringify({"games": {"a": {"x": "y"}}, "cannot": {}}))
+	SafeFile.write_text(Ps2Disc.NOTES + SafeFile.PART, JSON.stringify({"a": "b"}))
+	for f: String in [KeptState.NOTES, Ps2Disc.NOTES]:
+		DirAccess.remove_absolute(f)
+	SafeFile.failed = Callable()
+	SafeFile.in_two_steps = true
+	SafeFile.stand_in = func(_from: String, _to: String) -> Error: return FAILED
+	t.eq([SaveNotes.new(file).server, KeptState.notes().games.has("a"), Ps2Disc._notes().get("a")], ["here", true, "b"], "notes that are held are read where they are")
+	SafeFile.stand_in = was[1]
+	SafeFile.in_two_steps = was[0]
+	SafeFile.failed = was[2]
+	for f: String in [file, KeptState.NOTES, Ps2Disc.NOTES]:
+		for end: String in [SafeFile.PART, ""]:
+			DirAccess.remove_absolute(f + end)
+		SafeFile.mend(f)
 
 
 ## A shell must not read what a game is called.
