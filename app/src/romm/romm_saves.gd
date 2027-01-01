@@ -259,7 +259,7 @@ func before(g: Game, choice: String) -> bool:
 		while _busy:
 			await get_tree().process_frame
 		_busy = true
-		is_held = not await _trip.finish_cards() or not await SaveTrip.on_worker(Ps2Saves.can_play)
+		is_held = not await _trip.finish_cards() or not await SaveTrip.on_worker(Ps2Saves.can_play.bind(g.path))
 		_busy = false
 		if is_held:
 			return false

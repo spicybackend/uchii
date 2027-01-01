@@ -56,7 +56,7 @@ func held_settings() -> void:
 	}
 	var writes := {
 		d + "/a.ini": func() -> void: EmulatorFiles.ini(d + "/a.ini", {"UI": {"first": 1}}, {"Folders": {"b": 2}}),
-		d + "/pads.ini": func() -> void: Pcsx2Pads._change(d + "/pads.ini", func(lines: Array) -> Array: return lines + ["x = 1"]),
+		d + "/pads.ini": func() -> void: Pcsx2Pads._change(d + "/pads.ini", func(lines: Array, _all: PackedStringArray) -> Array: return lines + ["x = 1"]),
 		remote: func() -> void: WiiSetup._write_remote(d, "classic", "Made-up pad"),
 		d + "/settings.xml": func() -> void: DisplayFiles._put(d + "/settings.xml", {"Graphic": {"b": "2"}}),
 	}

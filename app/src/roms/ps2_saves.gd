@@ -205,11 +205,16 @@ static func _is_free(path: String) -> bool:
 	return not is_running() and (not FileAccess.file_exists(path) or FileAccess.open(path, FileAccess.READ_WRITE) != null)
 
 
-## PCSX2 can open the cards it uses. If somebody else holds one it starts without
+## PCSX2 can open the cards it uses for the game at `rom`. If somebody else holds one it starts without
 ## it, and the player would play on with no saves. For a worker, as it waits a
 ## moment for who lets go.
-static func can_play() -> bool:
-	for path: String in in_use():
+static func can_play(rom: String) -> bool:
+	# First, as each of the other looks would wait for such a file again.
+	if not Pcsx2State.can_read_slots():
+		return false
+	var own := Pcsx2State.own_slots()
+	var serial := Ps2Disc.of(rom) if not own.is_empty() else ""
+	for path: String in _files(own[serial]) if own.has(serial) else in_use():
 		for i in SafeFile.TRIES if SafeFile.in_two_steps else 1:
 			if path == "" or not FileAccess.file_exists(path) or FileAccess.open(path, FileAccess.READ_WRITE) != null:
 				break

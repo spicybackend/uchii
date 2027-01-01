@@ -272,6 +272,11 @@ func own_cards() -> void:
 	t.put(file, "[MemoryCards]\nSlot1_Filename = Moon.ps2\n")
 	t.eq([_read().why, _read().save, _read(second).why], ["own_card", Ps2Pack.mark(M.one("its own")), ""], "a game with a card of its own stays out, and that is the save it has")
 	t.eq(SavePlace.prepare(_to({"psu": M.one("two")}, [_read().save, ""]))[0], "inuse", "nothing is put on any card for it")
+	if not WindowsEmulators.is_here():
+		for held_one: String in [_card(), Pcsx2State.cards() + "/Moon.ps2"]:
+			FileAccess.set_unix_permissions(held_one, 0)
+			t.eq([Ps2Saves.can_play(g.path), Ps2Saves.can_play(second.path)], [held_one == _card(), held_one != _card()], "only who uses a card waits for it: " + held_one.get_file())
+			FileAccess.set_unix_permissions(held_one, 0x180)
 	var found := SavesHere.read([g, second])
 	t.eq(found.here[g.key()].why, "own_card", "and the list knows why")
 	for off: String in ["Slot2_Enable = false", "Slot1_Filename = "]:

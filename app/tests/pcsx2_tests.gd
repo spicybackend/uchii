@@ -367,6 +367,10 @@ func pads() -> void:
 				out.append(line)
 		return out
 	var one := "[Pad1]\nType = DualShock2\nCross = SDL-0/FaceSouth\nUp = Keyboard/Up\n\n[Hotkeys]\nHoldTurbo = SDL-0/Back & SDL-0/+RightTrigger\n\n[Folders]\nBios = /SDL-0/x\n"
+	# PCSX2 has eight pads, and anything after that is no pad.
+	t.put(file, one + "[Pad9]\nType = DualShock2\n")
+	Pcsx2Pads.spread(file)
+	t.eq(lines.call("[Pad1]").size(), 6, "only a pad that PCSX2 has counts as a second one")
 	t.put(file, one)
 	Pcsx2Pads.spread(file)
 	t.eq(lines.call("[Pad1]"), ["Type = DualShock2", "Cross = SDL-0/FaceSouth", "Cross = SDL-1/FaceSouth", "Cross = SDL-2/FaceSouth", "Cross = SDL-3/FaceSouth", "Up = Keyboard/Up"], "a button counts from whichever number the controller has")

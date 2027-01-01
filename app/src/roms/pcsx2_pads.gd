@@ -13,37 +13,35 @@ const PARTS := ["[Pad1]", "[Hotkeys]"]
 ## Back to one line for each button, so that the rest of Uchii can read and
 ## change them as usual.
 static func fold(file: String) -> void:
-	_change(file, func(lines: Array) -> Array:
+	_change(file, func(lines: Array, all: PackedStringArray) -> Array:
 		var numbers := _numbers(lines)
-		var keep := _first_free(file)
+		var keep := _first_free(all)
 		# Settings that name one number are the player's, or from before this.
-		if numbers.size() < 2 and _has_second(file):
+		if numbers.size() < 2 and _has_second(all):
 			return lines
 		return _each(lines, [keep]))
 
 
 static func spread(file: String) -> void:
-	if not _has_second(file):
-		_change(file, func(lines: Array) -> Array: return _each(lines, NUMBERS))
+	_change(file, func(lines: Array, all: PackedStringArray) -> Array: return lines if _has_second(all) else _each(lines, NUMBERS))
 
 
-static func _has_second(file: String) -> bool:
-	# Read once: a file that somebody holds takes half a second each time.
-	var all: Variant = EmulatorFiles.text(file)
+static func _has_second(all: PackedStringArray) -> bool:
+	var others := range(2, 9).map(func(n: int) -> String: return "[Pad%d]" % n)
 	var at := ""
-	for line: String in all.split("\n") if all != null else PackedStringArray():
+	for line in all:
 		if line.begins_with("["):
 			at = line.strip_edges()
-		elif at.begins_with("[Pad") and at != "[Pad1]" and line.get_slice("=", 0).strip_edges() == "Type" and line.get_slice("=", 1).strip_edges() not in ["", "None"]:
+		elif at in others and line.get_slice("=", 0).strip_edges() == "Type" and line.get_slice("=", 1).strip_edges() not in ["", "None"]:
 			return true
 	return false
 
 
 ## The lowest number no other pad listens to.
-static func _first_free(file: String) -> int:
+static func _first_free(all: PackedStringArray) -> int:
 	var taken := {}
 	var at := ""
-	for line in FileAccess.get_file_as_string(file).split("\n") if FileAccess.file_exists(file) else PackedStringArray():
+	for line in all:
 		if line.begins_with("["):
 			at = line.strip_edges()
 		elif at.begins_with("[Pad") and at != "[Pad1]":
@@ -83,21 +81,25 @@ static func _each(lines: Array, numbers: Array) -> Array:
 	return out
 
 
+## `how` gets the lines of one part and those of the whole file. Read only once:
+## with a second look, somebody who holds the file in between could make the
+## player's second pad look like none.
 static func _change(file: String, how: Callable) -> void:
 	var all: Variant = EmulatorFiles.text(file)
 	if all == null or all == "":
 		return
 	var text: String = all.replace("\r\n", "\n")
+	var lines := text.split("\n")
 	var out := []
 	var part := []
 	var at := ""
-	for line in text.split("\n"):
+	for line in lines:
 		if line.begins_with("["):
-			out.append_array(how.call(part) if at in PARTS else part)
+			out.append_array(how.call(part, lines) if at in PARTS else part)
 			part = []
 			at = line.strip_edges()
 		part.append(line)
-	out.append_array(how.call(part) if at in PARTS else part)
+	out.append_array(how.call(part, lines) if at in PARTS else part)
 	var now := "\n".join(PackedStringArray(out))
 	if now != text:
 		EmulatorFiles.write(file, now)
