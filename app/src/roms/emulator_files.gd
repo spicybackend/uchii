@@ -20,12 +20,12 @@ static func text(path: String) -> Variant:
 ## most emulators use. `first`: only when the file is new, so what the player
 ## changed in the emulator stays. `always`: at every start. Both are
 ## `{ section: { key: value } }`, "" being the part before any section. A
-## value of null takes the line out.
-static func ini(path: String, first: Dictionary, always: Dictionary, between := " = ") -> void:
+## value of null takes the line out. True when all of it is in the file now.
+static func ini(path: String, first: Dictionary, always: Dictionary, between := " = ") -> bool:
 	var lines: Array[String] = []
 	var all: Variant = text(path)
 	if all == null:
-		return
+		return false
 	# One that is empty is from a drive that was full.
 	var is_new: bool = all == ""
 	if not is_new:
@@ -38,8 +38,7 @@ static func ini(path: String, first: Dictionary, always: Dictionary, between := 
 		for section: String in values:
 			for key: String in values[section]:
 				_put(lines, section, key, "" if values[section][key] == null else key + between + str(values[section][key]))
-	if is_new or lines != before:
-		write(path, "\n".join(lines) + "\n")
+	return write(path, "\n".join(lines) + "\n") if is_new or lines != before else true
 
 
 ## Uchii 0.4.0 did not know the ends of lines on Windows, and wrote a section
@@ -96,11 +95,16 @@ static func _put(lines: Array[String], section: String, key: String, line: Strin
 ## The value of one key as it stands there, or null. Of a section that is there
 ## twice the last one counts, as in `_join`.
 static func read(path: String, section: String, key: String) -> Variant:
+	var all: Variant = text(path)
+	return read_in(all, section, key) if all != null else null
+
+
+## The same in a text that was read already.
+static func read_in(all: String, section: String, key: String) -> Variant:
 	var at := ""
 	var found: Variant = null
 	var is_new := true
-	var all: Variant = text(path)
-	for line: String in all.split("\n") if all != null else PackedStringArray():
+	for line: String in all.split("\n"):
 		if line.begins_with("["):
 			at = line.strip_edges().trim_prefix("[").trim_suffix("]")
 			is_new = true
