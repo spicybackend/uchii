@@ -154,7 +154,8 @@ func _rows() -> Array:
 		out.append(["pads", "game-controller", "Your controllers", "", str(_pads.size())])
 	else:
 		for pad: Dictionary in _pads:
-			out.append([pad.id, "game-controller", pad.name, "Connected now" if pad.is_here else "Not connected", ButtonWords.on_pad(UchiiButton.of_pad(pad.id))])
+			# Below its name, as names of controllers are long.
+			out.append([pad.id, "game-controller", pad.name, ButtonWords.on_pad(UchiiButton.of_pad(pad.id)) + ("" if pad.is_here else ", not connected"), ""])
 	if _buttons.is_here():
 		out.append(["any", "game-controller", "Any other", "", ButtonWords.on_pad(UchiiButton.others())])
 	if _shortcuts.is_valid():
@@ -348,7 +349,8 @@ func _card(id: String, button: String) -> Control:
 	list.add_child(head)
 	if SIGNS.has(id):
 		head.add_child(Look.glyph(SIGNS[id], Look.c.text, Look.c.bg, "xbox"))
-	var title := Look.label(ExtraButtons.name_of(button, _device) + (", extra" if id == "back" else ""), 19, 900)
+	var name_ := ExtraButtons.name_of(button, _device) + (", extra" if id == "back" else "")
+	var title := Look.label(name_, 16 if name_.length() > ButtonPicker.ONE_LINE else 19, 900)
 	title.size_flags_horizontal = SIZE_EXPAND_FILL
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.clip_text = true

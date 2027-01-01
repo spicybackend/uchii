@@ -412,7 +412,7 @@ func page() -> void:
 	opened[-1].found.emit(ButtonAnswer.on_pad({"id": "2dc8:6012", "name": "8BitDo Ultimate 2", "own": false, "copy": false, "keys": ""}, [306]))
 	t.eq([UchiiButton.on_handheld(), UchiiButton.of_pad("2dc8:6012")], ["LeftPaddle1", "key:306"], "on another controller it is for that one")
 	p._look_for_pads()
-	t.eq(p._rows().map(func(row: Array) -> Array: return [row[2], row[4]]), [["8BitDo Ultimate 2", "Extra button 1"], ["Any other", "Hold View + Menu"], ["Shortcuts", "RT, X, Y"]], "and has a row")
+	t.eq(p._rows().map(func(row: Array) -> Array: return [row[2], row[3], row[4]]), [["8BitDo Ultimate 2", "Extra button 1, not connected", ""], ["Any other", "", "Hold View + Menu"], ["Shortcuts", "Emulated games", "RT, X, Y"]], "and has a row")
 	p.move(Vector2i.RIGHT)
 	t.eq([p._row, p._picker.active], [0, false], "to the right are the others")
 	p.press("accept")
@@ -464,6 +464,7 @@ func page() -> void:
 					p._light(lit)
 					await t.process_frame
 					t.eq(outside(p), [], "%s at %d, %s, %s pressed: every word fits" % [name_, wide, choice, lit])
+				t.eq(cut(p), [], "%s at %d, %s: no name is cut short" % [name_, wide, choice])
 	UchiiButton.switched = false
 	t.root.remove_child(p)
 	t.eq(b.finding, false, "the buttons are Steam's and the game's again however it closes")
@@ -479,7 +480,8 @@ func page() -> void:
 			p.refresh()
 			await t.process_frame
 			t.eq(outside(p), [], "a PC at %d, %s: every word fits" % [wide, use])
-	t.eq([p._picker._ids()[0], p._rows()[0][4]], [PanelHold.BOTH, "Hold Xbox button"], "every controller, and the one with a choice of its own")
+			t.eq(cut(p), [], "a PC at %d, %s: no name is cut short" % [wide, use])
+	t.eq([p._picker._ids()[0], p._rows()[0][3]], [PanelHold.BOTH, "Hold Xbox button, not connected"], "every controller, and the one with a choice of its own")
 	p.free()
 	ControlsReset.run(CHOICES)
 	UchiiButton.backs = []
@@ -490,6 +492,16 @@ func page() -> void:
 			one.free()
 	b.free()
 	t.root.size = Vector2i(1280, 800)
+
+
+## Words that end in dots, as there is no room for them.
+func cut(p: Node) -> Array:
+	var out := []
+	for one: Node in p.find_children("*", "Label", true, false):
+		var l: Label = one
+		if l.clip_text and l.is_visible_in_tree() and l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > l.size.x + 0.5:
+			out.append(l.text)
+	return out
 
 
 ## Labels that are larger than the card or the space they are in.
