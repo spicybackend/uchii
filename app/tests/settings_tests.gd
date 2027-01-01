@@ -431,6 +431,14 @@ func touch() -> void:
 	_press(l, at, true)
 	_press(l, at, false)
 	t.eq([did, l.at], [[2], 2], "a tap uses its row")
+	for i in 3:
+		# A finger is never quite still.
+		_press(l, at, true)
+		OS.delay_msec(4)
+		_drag(l, at, at + Vector2(0, 6))
+		_press(l, at + Vector2(0, 6), false)
+	t.eq(did, [2, 2, 2, 2], "each tap counts, also after one that moved a little")
+	did.assign([2])
 	_press(l, at, true)
 	_drag(l, at, at - Vector2(0, 80))
 	_press(l, at - Vector2(0, 80), false)

@@ -128,6 +128,9 @@ func _gui_input(e: InputEvent) -> void:
 			_dragged = _glide.catch_at(e.position.y)
 		else:
 			var rolls := _glide.let_go() and _dragged
+			if not rolls:
+				# Or the next tap would only seem to stop it.
+				_glide.speed = 0.0
 			if _down and not _dragged:
 				tapped.emit(e.position + Vector2(0, scroll))
 			_down = false

@@ -441,6 +441,16 @@ func system_page() -> void:
 	await wait(0.3)
 	await tap(place.call(p._cols * 2))
 	t.eq(chosen.size(), 2, "and plays with the second tap")
+	for i in 3:
+		# A finger is never quite still.
+		await wait(0.35)
+		move(place.call(p._cols * 2))
+		press(true)
+		await t.process_frame
+		move(at + Vector2(0, 6), true)
+		press(false)
+		await t.process_frame
+	t.eq(chosen.size(), 5, "each tap counts, also after one that moved a little")
 	done()
 	art.free()
 	library.free()
