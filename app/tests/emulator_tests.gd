@@ -209,7 +209,7 @@ func commands() -> void:
 			var w := Array(EmulatorRun.command("cemu", {"cemu": {"kind": kind, "at": "the.cemu"}}, large))
 			var scale := "--env=GDK_DPI_SCALE=2.00" if kind == "flatpak" and how == "own" else "GDK_DPI_SCALE=2.00"
 			t.eq([scale in w, (w.find(scale) < w.find("the.cemu")) == (kind == "program" or how == "own")], [true, true], "Cemu's menu is large enough to touch: %s, %s" % [kind, how])
-	Prefs.write("emulators/settings", {})
+	Prefs.write("emulators/settings", {"ppsspp": "ours", "retroarch": "own"})
 	t.eq([EmulatorRun.menu_size("cemu", 800), EmulatorRun.menu_size("cemu", 0), EmulatorRun.menu_size("dolphin", 1600)], [PackedStringArray(), PackedStringArray(), PackedStringArray()], "and as it was on other screens and in other emulators")
 	c = Array(EmulatorRun.command("ra:snes9x", box, start_of("snes", "retroarch")))
 	t.eq(c.slice(5), ["/usr/bin/retroarch", "--fullscreen", "-L", "/cores/x_libretro.so", "/roms/snes/My game (World).x"], "with the player's own settings nothing of ours is given")
