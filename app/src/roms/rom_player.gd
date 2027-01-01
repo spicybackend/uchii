@@ -100,6 +100,11 @@ func is_running() -> bool:
 	return _pid > 0
 
 
+## Its process, or 0.
+func process_id() -> int:
+	return _pid
+
+
 ## Whether it was told to end, and may still save.
 func is_ending() -> bool:
 	return _stopping
@@ -259,6 +264,9 @@ func _launch(with_state := true) -> void:
 		print("starting at slot %d" % s.slot)
 	RomResume.settle()
 	var c := EmulatorRun.command(_choice, library.installed, s)
+	if s.problem != "":
+		_fail(s.problem)
+		return
 	_fast = false
 	_slot = InGame.first_slot(_choice, game)
 	_ra_slot = maxi(0, s.slot)

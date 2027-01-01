@@ -37,6 +37,9 @@ var _buttons := ButtonMap.new()
 var _pointer := Pointer.new()
 ## The task that is closing a game.
 var _closer := -1
+## The emulator that Close game ends, as the panel said when it opened, or 0
+## for the window that was in front.
+var _closes := 0
 var _system := SystemControl.new()
 var _web := Web.new()
 var _sgdb := SteamGrid.new()
@@ -306,7 +309,8 @@ func _game_under_panel() -> Dictionary:
 	if store == "rom":
 		about = _player.about()
 		about.hint = Shortcuts.reminder(_player.keys, _settings.controls.in_games.hold_names(), _player.fast_alone()) if _player.is_running() else ""
-	if GameCloser.title != "" and not _player.is_running():
+	_closes = _player.process_id()
+	if GameCloser.title != "" and _closes == 0:
 		# See _close_game: then what is in front ends, whatever it is.
 		about.closes = GameCloser.title
 	return {"steam": store == "steam", "about": about}
@@ -1213,10 +1217,12 @@ func _note_epic_play() -> void:
 
 
 func _close_game() -> void:
-	if _player.is_running():
+	if _closes > 0:
 		# It knows its emulator, and how to end it so that saves are written.
 		# The other row, which saves the place too, comes through RomPlayer.do.
-		_player.quit_game(KeptState.DROP if _player.promise() != "no" else "")
+		# When it has ended meanwhile, nothing else ends in its place.
+		if _player.process_id() == _closes:
+			_player.quit_game(KeptState.DROP if _player.promise() != "no" else "")
 		return
 	if _closer >= 0 and not WorkerThreadPool.is_task_completed(_closer):
 		return

@@ -200,7 +200,7 @@ func problem_with(g: RommGame) -> String:
 		return NO_FOLDER
 	if OS.get_name() == "Windows" and not fits_windows(g):
 		return NAME
-	return _room_for(g.size, dir)
+	return _room_for(_left_of(g, RommPlaces.find_system(dir, g.system)), dir)
 
 
 ## The same for many at once, together with what is on its way already.
@@ -208,12 +208,25 @@ func problem_with_all(games: Array[Game]) -> String:
 	var dir := RommPlaces.folder()
 	if not DirAccess.dir_exists_absolute(dir) and dir != RommPlaces.usual():
 		return NO_FOLDER
-	var bytes := -got()
-	for job in _queue:
-		bytes += job.game.size
-	for g: RommGame in games:
-		bytes += g.size
+	var bytes := 0
+	var folders := {}
+	for g: RommGame in waiting_games() + games:
+		if not folders.has(g.system):
+			folders[g.system] = RommPlaces.find_system(dir, g.system)
+		var job := _find(g)
+		bytes += _left_of(g, job.dir if job and job.dir != "" else folders[g.system])
 	return _room_for(bytes, dir)
+
+
+## Bytes of it that are not on the drive yet. Parts stay there for a while when
+## the player stops it or its card is pulled out. `dir`: the folder of its
+## system, or "".
+static func _left_of(g: RommGame, dir: String) -> int:
+	var parts := RommPlaces.part_folder(dir, g) + "/files/"
+	var out := 0
+	for f: Array in g.files:
+		out += _missing(parts + f[1], f[2])
+	return out
 
 
 ## Whether Windows can have files with the names of this game.
@@ -429,6 +442,9 @@ func _came(how: String, _what: Variant, job: Job, f: Array) -> void:
 		"ok":
 			job.whole[f[1]] = file.md5
 			job.best = 0
+			# The next file has its own chances.
+			job.asked = false
+			job.wrong = false
 			_try = 0
 			_next()
 		"stopped": _next()

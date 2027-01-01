@@ -19,11 +19,11 @@ var _since := ""
 
 func _init(file := "user://play_log.json") -> void:
 	path = file
-	SafeFile.mend(path)
-	if not FileAccess.file_exists(path):
+	var at := SafeFile.find(path)
+	if not FileAccess.file_exists(at):
 		return
 	var j := JSON.new()
-	if j.parse(FileAccess.get_file_as_string(path)) == OK and j.data is Dictionary:
+	if j.parse(FileAccess.get_file_as_string(at)) == OK and j.data is Dictionary:
 		_seen = j.data.seen if j.data.get("seen") is Dictionary else {}
 		_days = j.data.days if j.data.get("days") is Dictionary else {}
 		_since = j.data.since if j.data.get("since") is String and is_date(j.data.since) else ""

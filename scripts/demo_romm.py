@@ -19,6 +19,7 @@ was asked and changes how it behaves, as do the names after the options:
   silent=1          no answer at all
   redirect=URL      everything is somewhere else now
   nowhere=1         404 for everything, like a proxy while the server starts
+  lost=1            404 for each file the first time it is asked for
   html=1            a web page instead of an answer, like a proxy's login
   huge=1            an answer without end
   broken=1          an answer that stops half way
@@ -63,6 +64,7 @@ SCOPES = {"platforms.read", "roms.read"}
 now: dict = {"version": "5.5.2", "interval": 5, "expires": 600}
 roms, files, codes, tokens, asked = {}, {}, {}, {}, []
 clock = [0]
+lost = set()
 
 
 def is_new():
@@ -328,6 +330,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/roms":
             return self.list(q)
         m = re.fullmatch(r"/api/roms/(\d+)/files/content/(.+)", path)
+        if m and int(m[1]) in files and now.get("lost") and m[1] not in lost:
+            lost.add(m[1])
+            return self.send(404, {"detail": "Not Found"})
         if m and int(m[1]) in files:
             return self.file(files[int(m[1])])
         return self.send(404, {"detail": "Not Found"})

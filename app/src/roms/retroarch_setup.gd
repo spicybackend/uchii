@@ -20,6 +20,8 @@ const FIRST := {
 	"savefiles_in_content_dir": "false", "savestates_in_content_dir": "false", "systemfiles_in_content_dir": "false",
 }
 
+const STUCK := "Its settings could not be written, and saves could end up in the wrong place. Is the drive full? If not, try again."
+
 
 ## On Windows our quick settings press keys, see InGame. These are RetroArch's
 ## own at first. It cannot be told there to write a game's save, so it looks
@@ -63,8 +65,6 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 	EmulatorFiles.ini(config, {"": _quoted(FIRST)}, {"": _quoted(IN_FLATPAK if s.is_flatpak else own_folders(s.dir) if WindowsEmulators.is_here() else {})})
 	# What changes with the game goes in a second file, which counts for more.
 	var now := s.dir + "/game.cfg"
-	# Gone first: on a full drive the folders of the last game must not stay.
-	DirAccess.remove_absolute(now)
 	var set_now := Borders.change(config, s.dir, s.border)
 	set_now.merge({
 		"system_directory": system, "savefile_directory": saves + "/saves", "savestate_directory": saves + "/states", "libretro_directory": s.dir + "/cores",
@@ -81,7 +81,13 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 		set_now.merge(AutoState.OURS)
 	if SpeedUp.is_due(s.dir, s.fast if s.hold == "" else {"with": s.hold}):
 		set_now.merge(SpeedUp.retroarch(s.fast, s.hold))
-	EmulatorFiles.ini(now, {}, {"": _quoted(set_now)})
+	var text := ""
+	for key: String in set_now:
+		text += "%s = \"%s\"\n" % [key, set_now[key]]
+	# Anew, so that nothing of the last game stays. Without this file RetroArch
+	# goes by what it kept in the first one, which are the last game's folders.
+	if not EmulatorFiles.write(now, text):
+		s.problem = STUCK
 	var at := PackedStringArray(["--entryslot=%d" % s.slot]) if s.slot >= 0 else PackedStringArray()
 	return PackedStringArray(["--config", config, "--appendconfig", now, "--fullscreen"]) + at + PackedStringArray(["-L", s.core, s.rom])
 
