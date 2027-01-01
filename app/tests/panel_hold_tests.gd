@@ -18,6 +18,7 @@ func run() -> void:
 	# Windows hears them in helper/windows.c.
 	if OS.get_name() == "Linux":
 		holding()
+		await under_steam()
 	map()
 	windows()
 	settings()
@@ -184,3 +185,38 @@ func over_the_game() -> void:
 	t.eq(over, [false, false, false, false, true, true, true], "until it has been let go for a moment, and then the next one counts at once")
 	p.queue_free()
 	await t.process_frame
+
+
+## Steam asks every program to load its overlay, and one it does not fit says so
+## when it starts.
+func under_steam() -> void:
+	var file := OS.get_user_data_dir() + "/test-events"
+	var bytes := PackedByteArray()
+	for button: int in [PadWatch.VIEW, PadWatch.MENU]:
+		var e := PackedByteArray()
+		e.resize(PadWatch.SIZE)
+		e.encode_u16(16, PadWatch.KEY)
+		e.encode_u16(18, button)
+		e.encode_s32(20, 1)
+		bytes.append_array(e)
+	var f := FileAccess.open(file, FileAccess.WRITE)
+	f.store_buffer(bytes)
+	f.close()
+	var was := OS.get_environment("LD_PRELOAD")
+	OS.set_environment("LD_PRELOAD", "/nowhere/overlay.so")
+	var heard := []
+	var w := PadWatch.new()
+	w.held = func(what: String, is_own: bool) -> void: heard.append([what, is_own])
+	w._listen_to({"node": file, "name": "test", "own": true, "copy": false, "number": 1})
+	await t.create_timer((PanelHold.LONG + 900) / 1000.0).timeout
+	t.eq(heard, [["both", true]], "buttons are heard under Steam too")
+	if was == "":
+		OS.unset_environment("LD_PRELOAD")
+	else:
+		OS.set_environment("LD_PRELOAD", was)
+	w._stop_all()
+	for thread in w._ending:
+		thread.wait_to_finish()
+	w._ending.clear()
+	w.free()
+	DirAccess.remove_absolute(file)
