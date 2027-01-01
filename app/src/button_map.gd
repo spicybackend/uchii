@@ -355,7 +355,8 @@ func _work(mode: String) -> Dictionary:
 		if mode != "off":
 			var ours := mode
 			if mode == "front":
-				ours = "find" if finding else "learn" if learning else mode
+				# The page of the Uchii button can be open below the one that learns.
+				ours = "learn" if learning else "find" if finding else mode
 			elif mode in IN_GAME and not can_cover_games():
 				ours = "away"
 			next = remapped(original, ours, UchiiButton.on_handheld())

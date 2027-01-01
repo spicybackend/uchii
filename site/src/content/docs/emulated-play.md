@@ -29,7 +29,7 @@ States are apart from the saves the game makes itself.
 
 ### With two buttons
 
-You can do the same without opening the quick settings. Hold the button that opens them over a game, on a Legion Go the right Legion button, or **Menu** when they are swapped. Then press another one. It is the button you also hold to [fast forward](#fast-forward).
+You can do the same without opening the quick settings. Hold your [Uchii button](/docs/controls/#the-uchii-button), the one that opens them over a game, and press another one. You hold the same one to [fast forward](#fast-forward). On a controller you connect, and on a PC, it is **View**.
 
 | Hold it and press | What happens |
 |---|---|
@@ -39,7 +39,7 @@ You can do the same without opening the quick settings. Hold the button that ope
 It always uses the slot that the quick settings show, and the emulator says on screen what it did. It works in RetroArch, Dolphin, melonDS and PCSX2. PCSX2 has a slot of its own, which you choose in its menu; at first it is slot 1.
 
 - **On a handheld where the quick settings open over games** it is on from the start.
-- **With View or Menu as the button to hold** it is off at first, because View and Menu are buttons of the game as well, and it reacts to them. Turn it on in **Settings > Controls > Shortcuts in emulated games**, under **Save state** and **Load state**.
+- **Where you hold View** it is off at first, because View is a button of the game as well, and it reacts to it. Turn it on in **Settings > Controls > Shortcuts in emulated games**, under **Save state** and **Load state**.
 - **RetroArch** saves or loads when you let go of the button you hold. In the other emulators it happens at once.
 - **The game does not react to the X or Y** in RetroArch and Dolphin, as long as you hold the first button. Hold the first button a moment before you press the other, and let go of X or Y first: the game gets a button that is still down after that. In PCSX2 and melonDS the game reacts to them too, because these emulators cannot hold a button back.
 - Presses within a second count once, and nothing happens while the last one is still going on.
@@ -135,25 +135,24 @@ Steam shows the achievements of its own games by itself. Uchii cannot change tha
 
 ## Fast forward
 
-Hold the button that opens [quick settings over a game](/docs/quick-settings/#over-a-game) and press **RT** to speed a game up. Let go, and it runs as usual again. A short press of that button alone still opens the quick settings. RetroArch, Dolphin and PPSSPP keep the second button from the game meanwhile, if you let go of it first. In PCSX2 the game reacts to it too.
+Hold your [Uchii button](/docs/controls/#the-uchii-button) and press **RT** to speed a game up. Let go, and it runs as usual again. A short press of that button alone still opens the quick settings. RetroArch, Dolphin and PPSSPP keep the second button from the game meanwhile, if you let go of it first. In PCSX2 the game reacts to it too.
 
 | Where you play | Hold | And press |
 |---|---|---|
-| Legion Go in Game Mode | **Right Legion button** | **RT** |
-| The same, with the Legion buttons [swapped](/docs/controls/#with-the-swap-on) | **Menu** | **RT** |
+| A handheld in Game Mode | Your Uchii button, on a Legion Go at first **Right Legion** | **RT** |
 | Anywhere else, or with another controller | **View** | **RT** |
 
-Over a game, the quick settings say which buttons it is. To change them, open **Settings > Controls > Shortcuts in emulated games**. **Button to hold** there counts for saving and loading too, and **Fast forward** has the rest:
+Over a game, the quick settings say which buttons it is. To change them, open **Settings > Controls > Shortcuts in emulated games**. **Fast forward** there has:
 
 | Setting | Choices | What it does |
 |---|---|---|
 | **Fast forward** | **While held**, **On and off**, **Off** | Keep the buttons down, or press them once to start and once to stop |
-| **Buttons** | | Hold the first button you want and press the second. The first can be View, Menu or the quick settings button, the second RT, RB, LB, A, B, X or Y |
+| **Buttons** | | Hold the first button and press the one you want with it: RT, RB, LB, A, B, X or Y |
 | **Speed** | **Fastest**, **1.25x**, **1.5x**, **2x**, **2.5x**, **3x** | How fast the game runs meanwhile, see below |
 
 **Use the usual buttons** on the page before puts all three shortcuts back to how they were at first. It shows only after you changed something. One button cannot do two things: Uchii tells you when another shortcut has it already.
 
-A change counts from the next time you start a game. A button that opens Steam's menu in games cannot be used, and Uchii tells you when you press one.
+A change counts from the next time you start a game.
 
 It works in RetroArch, PCSX2, Dolphin, PPSSPP and melonDS. In DS games it is always RT alone, and many Game Boy games speed up with RT alone too.
 

@@ -121,9 +121,9 @@ Saves of one emulator may not work in another.
   - To begin from the start, choose **Restart** in the quick settings.
   - It does not work for Dreamcast, Mega CD and Saturn, where games can share one save. There you can load it by hand.
   - RetroAchievements' hardcore mode allows no loading of states, so there every game starts as usual.
-- **Fast forward** with two buttons: hold **View** and **RT**, or, where Uchii's quick settings open over games, the button for those and **RT**. In **Settings > Controls > Shortcuts in emulated games** you press the buttons you want instead, or choose that pressing them turns it on and off.
+- **Fast forward** with two buttons: hold **View** and **RT**, or, on a handheld where Uchii's quick settings open over games, the Uchii button and **RT**. In **Settings > Controls > Shortcuts in emulated games** you press another button to go with it, or choose that pressing them turns it on and off.
   - It works in RetroArch, PCSX2, Dolphin, PPSSPP and melonDS, with Uchii's settings for them.
-  - A short press of the quick settings button still opens the quick settings. On a Legion Go it is the right Legion button, or Menu when they are swapped.
+  - A short press of the Uchii button still opens the quick settings. You choose it in **Settings > Controls > Uchii button**.
   - **Speed** on the page **Fast forward** in there goes from 1.25x to 3x, or **Fastest**. It works in RetroArch, PCSX2, PPSSPP and melonDS, from the next start of a game. Dolphin always goes as fast as it can. On **Fastest** Uchii sets nothing, so a speed you chose in the emulator counts, and PCSX2 keeps to its own 2x.
   - In melonDS it is always RT alone. Game Boy games in Gambatte speed up with RT alone too.
 - **Save and load with two buttons:** hold the same button as for fast forward and press **X** to save or **Y** to load. You can choose others on the same page.

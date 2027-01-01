@@ -87,7 +87,9 @@ Tick **In colour** there to give them the colours of the real ones. These pages 
 | Save a state | **Right Legion** and **X** | Off until you turn it on |
 | Load it | **Right Legion** and **Y** | Off until you turn it on |
 
-**Settings > Controls > Shortcuts in emulated games** has them all. **Button to hold** is the same for the three. Open one of the others to turn it off, or to press the buttons you want instead. How they work in each emulator: [saving and loading](/docs/emulated-play/#with-two-buttons) and [fast forward](/docs/emulated-play/#fast-forward).
+You always hold your [Uchii button](#the-uchii-button). On a controller you connect it is **View**, whatever its Uchii button is, because the emulators listen for it themselves and do not know every button.
+
+**Settings > Controls > Shortcuts in emulated games** has them all. Open one to turn it off, or to press another button to go with it. How they work in each emulator: [saving and loading](/docs/emulated-play/#with-two-buttons) and [fast forward](/docs/emulated-play/#fast-forward).
 
 ## The controller for Wii games
 
@@ -121,32 +123,52 @@ Go right to the button, press **A**, and press the one you want instead. If that
 
 If you set up a controller inside Dolphin, it stays until you choose one in Uchii. Then Uchii keeps yours, and the page offers it as **As set in Dolphin**. If Dolphin uses [your own settings](/docs/emulated/), only what is set there counts.
 
-## The extra buttons on a Legion Go
+## The Uchii button
 
-The Legion Go has two extra buttons beside the screen. Uchii uses them through InputPlumber, which Bazzite and SteamOS run, and needs no admin rights for it.
+One button opens [quick settings](/docs/quick-settings/), in Uchii and over a game you started from it. Hold it and press another one for [shortcuts in emulated games](#shortcuts-in-emulated-games). Choose it in **Settings > Controls > Uchii button**.
 
-- **While Uchii shows**, the left one opens Uchii's menu and the right one opens its quick settings.
-- **In a game started from Uchii**, the left one opens Steam's menu, and the right one opens Uchii's quick settings over the game.
+On a handheld the page draws your device, with a line from each of its four special buttons to what it does now. Press one of them, and it lights up; it opens nothing while you are on this page. What the others do follows from your choice, so no game is ever without **View** or **Menu**.
 
-Your own button map comes back when Uchii closes. If Uchii stops by accident, a small helper puts it back for you.
+### On a handheld
 
-### See and change what they do
+The names here are those of a Legion Go. On yours the page shows its own.
 
-**Settings > Controls > Buttons on your Legion Go** draws your handheld, with a line from each of the four special buttons to what it opens, in Uchii and in games. The page has the name of your own device, and shows only when Uchii finds the buttons.
+| Uchii button | What the others do |
+|---|---|
+| **Right Legion**, as at first | **Left Legion** opens Uchii's menu, and Steam's in games. **View** and **Menu** stay the game's |
+| **Left Legion** | The same with **Right Legion** |
+| **Menu** | **Right Legion** is the game's **Menu** now, and **Left Legion** its **View**. **View** opens Uchii's menu, and Steam's in games |
+| **View** | **Left Legion** is the game's **View** now, and **Right Legion** its **Menu**. **Menu** opens Uchii's menu, and Steam's in games |
+| **Another button** | Any on the back: press it, and Uchii knows it. Nothing trades places. In games, both Legion buttons are Steam's |
+| **None** | Uchii leaves the Legion buttons to Steam everywhere. **View** and **Menu** open Uchii's menus while it shows |
 
-- **Press one of the four**, and it lights up in the drawing. It opens nothing while you are on this page.
-- **As built** and **Swapped** are the two layouts. Go to the other one, and the page shows what it would change. **A** uses it, **B** leaves everything as it was. With a finger, tap once to look and once more to use it.
+With a finger, tap once to look and once more to use a choice.
 
-| Setting | Choices | What it does |
-|---|---|---|
-| **As built**, **Swapped** | | Swapped, the two extra buttons trade places with View and Menu, in games too |
-| **In Uchii** | **Uchii's menus**, **Steam's menus** | What the two open while Uchii shows |
-| **Quick settings in games** | **Uchii's**, **Steam's** | Which quick settings open in a game. Shows only in Game Mode |
-| **Reset these buttons** | | Puts these three back to how they were at first |
+Uchii does this through InputPlumber, which Bazzite and SteamOS run, and needs no admin rights. Your own button map comes back when Uchii closes. If Uchii stops by accident, a small helper puts it back for you. In games you did not start from Uchii, the buttons open Steam's menus. If the page says that Uchii could not set the buttons, InputPlumber did not take the change. Uchii tries again every few seconds.
 
-Each starts on the first choice. “In games” is for games you start from Uchii: in others, the buttons open Steam's menus. In emulated games a short press opens the quick settings, because holding the same button is for [shortcuts](#shortcuts-in-emulated-games).
+### On a controller you connect
 
-If the page says that Uchii could not set the buttons, InputPlumber did not take the change. Uchii tries again every few seconds.
+Each kind of controller can have its own choice, and **Any other** counts for the rest. On a PC without handheld buttons the page is only about these.
+
+| Choice | How it opens quick settings over a game |
+|---|---|
+| **View + Menu**, as at first | Hold both for about half a second. The game gets them too, so it may pause |
+| **Xbox button** | Hold it for about half a second. A short press stays Steam's or Game Bar's |
+| **Another button** | A short press, for a button that nothing else uses, such as one on the back. It works in Uchii too |
+| **None** | Not at all |
+
+### Press the button you want
+
+Choose **Another button** and press it. Uchii says at once whether it can be used:
+
+- **Back buttons, macro buttons, Share and Capture** work if they send a signal of their own.
+- **A back button that repeats A** cannot be told from A, so Uchii turns it down. Many controllers start that way. On an 8BitDo, switch the controller to **D mode** and try again. For others, look in the app of their maker.
+- **A, B, X, Y, the D-pad, sticks, bumpers and triggers** are the game's, and so is **View** or **Menu** alone on a controller you connect.
+- **Nothing heard:** some buttons send nothing to the computer. After about 8 seconds Uchii asks whether to go on.
+
+To leave without choosing, hold **B**, tap beside the card or press **Esc**.
+
+Pressing any button works on Linux. On Windows the page has the other choices.
 
 ### Which handhelds have a drawing
 
@@ -157,24 +179,13 @@ If the page says that Uchii could not set the buttons, InputPlumber did not take
 | ROG Ally, ROG Ally X | **Command Center**, **Armoury Crate** |
 | ROG Xbox Ally, ROG Xbox Ally X | **Xbox**, **Library** |
 
-Others show a plain handheld without lines, and call them **System button 1** and **2**. Press one to find out which it is. The drawings follow the makers' guides; only the one of the Legion Go was compared with a real device so far.
-
-### With the swap on
-
-| Button | In Uchii | In a game started from Uchii |
-|---|---|---|
-| **View** | Uchii's menu | Steam's menu |
-| **Menu** | Uchii's quick settings | Uchii's quick settings |
-| **Left Legion** | Uchii's quick settings | The game's View |
-| **Right Legion** | Uchii's menu | The game's Menu |
-
-Shortcuts move along: to fast forward, hold **Menu** and press **RT**, and to save, **Menu** and **X**. The hints on screen show the buttons that really do it. Another controller you connect is not swapped, so there it is **View** and **RT**.
+Others show a plain handheld without lines, and call them **System button 1** and **2**. Press one on the page to find out which it is. The drawings follow the makers' guides; only the one of the Legion Go was compared with a real device so far.
 
 ## Start again
 
-**Settings > Controls > Reset controls** puts everything about the controls back to how it was at first: the buttons on your handheld, the button that confirms, the button icons, the shortcuts in emulated games and the controllers for Wii games. It asks first.
+**Settings > Controls > Reset controls** puts everything about the controls back to how it was at first: the Uchii button on every controller, the button that confirms, the button icons, the shortcuts in emulated games and the controllers for Wii games. It asks first.
 
 ## Next
 
 - [Your home screen](/docs/home/): tiles, widgets and search.
-- [Quick settings](/docs/quick-settings/): volume, brightness and more, and [how any controller opens them over a game](/docs/quick-settings/#with-any-other-controller).
+- [Quick settings](/docs/quick-settings/): volume, brightness and more, and [how they open over a game](/docs/quick-settings/#over-a-game).

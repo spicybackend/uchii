@@ -292,7 +292,7 @@ func refresh() -> void:
 	list.add_child(_ring())
 	var is_listening := _state == "listen"
 	list.add_child(_centred(Look.label("Press the button you want" if is_listening else _answer.title, 30, 900)))
-	var text := "Any button, on any controller: a back button, a macro button or one beside the screen. Or %s together." % PanelHold.both_name()
+	var text := "Any button, on any controller: a back button, a macro button or one beside the screen. Or %s together.\nTo leave, hold %s or tap beside this." % [PanelHold.both_name(), Pad.word("back")]
 	if not is_listening:
 		text = _answer.text + (" Try it now." if _answer.good and not _tried else "")
 	var words := _centred(Look.label(text, 19, 700, Look.c.muted))

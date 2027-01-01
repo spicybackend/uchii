@@ -4,7 +4,7 @@ description: Change volume, brightness and power from a panel at the side, on th
 order: 8
 ---
 
-Quick settings is a panel at the side of the screen for the things you change most. Open it with **View**, the right Legion button or **F1**, or choose **Quick settings** in the menu.
+Quick settings is a panel at the side of the screen for the things you change most. Open it with your [Uchii button](/docs/controls/#the-uchii-button), **View** or **F1**, or choose **Quick settings** in the menu.
 
 ## What it holds
 
@@ -35,20 +35,15 @@ On a Linux handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumb
 
 - Steam's **Game Mode**
 - a game you started from Uchii
-- **Quick settings in games** set to **Uchii's**, in **Settings > Controls** on the page with the buttons of your handheld (it is at first)
+- a button for it, in **Settings > Controls > Uchii button** (there is one at first)
 
-Press the right Legion button, or the matching button on other handhelds, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
+Press that button, on a Legion Go the right Legion button unless you chose another, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
 
 ### With any other controller
 
 Hold **View** and **Menu** together for about half a second, in a game you started from Uchii. That works for a controller you connect to a handheld, and on a PC with Linux or Windows. On a PlayStation controller these are **Create** and **Options**, on a Nintendo one **Minus** and **Plus**.
 
-**Settings > Controls > Open quick settings over a game** changes it:
-
-| Row | Choices |
-|---|---|
-| **On your Legion Go**, or what your handheld is called | Its own button, **Hold View + Menu**, **Off** |
-| **Connected controllers** | **Hold View + Menu**, **Hold Xbox button**, **Either of them**, **Off** |
+**Settings > Controls > Uchii button** changes it, for each kind of controller if you like: hold the Xbox button instead, press a button on the back, or nothing. See [Controls](/docs/controls/#on-a-controller-you-connect).
 
 - The game gets **View** and **Menu** too, so it may pause or open its map.
 - A short press of the Xbox button still opens Steam or Game Bar. Hold it again to close the panel.
@@ -141,4 +136,4 @@ Nothing is told while you play. It waits until you are back.
 
 ## Steam's menus
 
-Uchii's quick settings do not replace Steam's. Choose **Steam menu** or **Steam quick access** to open them, whatever the buttons are set to. Over a game that is not from Steam they are left out, and the Steam button still opens them. To give the buttons back to Steam altogether, see [Controls](/docs/controls/#see-and-change-what-they-do).
+Uchii's quick settings do not replace Steam's. Choose **Steam menu** or **Steam quick access** to open them, whatever the buttons are set to. Over a game that is not from Steam they are left out, and the Steam button still opens them. To give the buttons back to Steam altogether, choose **None**, see [Controls](/docs/controls/#the-uchii-button).

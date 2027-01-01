@@ -133,10 +133,10 @@ Touch works too: drag to scroll, tap to choose, tap again to play, hold for a me
 The table has the names of an Xbox controller. On screen you see those of the controller you use: Xbox, PlayStation, Nintendo or Steam Deck. If Uchii guesses wrong, choose them in **Settings > Controls > Button icons**. While you use a keyboard, you see its keys instead.
 
 <details>
-<summary><b>The two extra buttons on a Legion Go</b></summary>
+<summary><b>One button for quick settings</b></summary>
 <br>
 
-While Uchii shows, they open its menu and quick settings. In a game started from Uchii the left one opens Steam's menu, and the right one opens Uchii's quick settings over the game. **Settings > Controls > Buttons on your Legion Go** shows where they are and what each opens, can give both back to Steam, and can swap them with View and Menu. Other handhelds have the same page with their own name. Your own button map returns when Uchii closes.
+One button opens the quick settings, in Uchii and over a game, and you hold it for shortcuts in emulated games. On a Legion Go it is the right Legion button. **Settings > Controls > Uchii button** shows what each button does and lets you take another: the left one, Menu, View, one on the back, or none. What the others do follows from that, so no game is without View or Menu. A controller you connect has a choice of its own. Your own button map returns when Uchii closes.
 
 </details>
 

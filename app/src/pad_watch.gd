@@ -2,10 +2,11 @@ class_name PadWatch
 extends Node
 ## On Linux: hears the buttons of controllers that open the quick settings while
 ## a game is in front, see UchiiButton, and every button while the player looks
-## for one: what is heard then is heard in a game too. Steam hides the real controllers from the programs it starts
-## and hands them one of its own, without the button in the middle. So this
-## reads what the kernel has to say about the real ones. It is a copy: Steam
-## and the game get every press as before.
+## for one: what is heard then is heard in a game too. Steam hides the real
+## controllers from the programs it starts and hands them one of its own,
+## without the button in the middle. So this reads what the kernel has to say
+## about the real ones. It is a copy: Steam and the game get every press as
+## before.
 
 const LIST := "/proc/bus/input/devices"
 ## What the kernel calls these buttons.
@@ -84,9 +85,10 @@ static func connected(with_own: bool) -> Array:
 
 
 ## The controllers in `text`, which is what LIST says: `[{ node, name, own,
-## copy, id, keys }]`. `id`: maker and product. `keys`: see `has_bit`. On a Legion Go nobody may read the real controls, and InputPlumber
-## passes them on in a way only Steam understands. So there Steam's copies count
-## for the handheld, see `_wait`. Elsewhere they are left out.
+## copy, id, keys }]`. `id`: maker and product. `keys`: see `has_bit`.
+## On a Legion Go nobody may read the real controls, and InputPlumber passes
+## them on in a way only Steam understands. So there Steam's copies count for
+## the handheld, see `_wait`. Elsewhere they are left out.
 static func pads(text: String, with_own: bool) -> Array:
 	var out := []
 	for block in text.split("\n\n", false):
