@@ -138,7 +138,7 @@ const GOES_TICKED := "Only if you tick it"
 const PARTS := {
 	"home": ["house-simple", "Home screen", "Widgets, sizes, places and the stores you turned off"],
 	"folders": ["folder", "Folders you added", "The files in them stay"],
-	"accounts": ["key", "Accounts and keys", "You would have to connect them again, and turn on sending"],
+	"accounts": ["key", "Accounts and keys", "You would have to connect them again, and turn on saves for RomM"],
 }
 const STAYS := "Always stays"
 const STAYS_ALL := [["game-controller", "The files of your games"], ["floppy-disk", "Saves and save states"], ["stack", "Emulators and their settings"], ["image", "Artwork you chose"], ["chart-bar", "Play time"]]
