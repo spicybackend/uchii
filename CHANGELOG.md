@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+## 0.8.1 - 2027-01-02
+
 ### Fixed
 
 - A PlayStation 2 memory card that Windows could not put back in its place now comes back by itself, also if version 0.8.0 left it like that.
