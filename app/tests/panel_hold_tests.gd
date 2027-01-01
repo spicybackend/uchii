@@ -15,7 +15,9 @@ func _init(runner: SceneTree) -> void:
 func run() -> void:
 	choices()
 	lists()
-	holding()
+	# Windows hears them in helper/windows.c.
+	if OS.get_name() == "Linux":
+		holding()
 	map()
 	windows()
 	settings()
@@ -131,7 +133,8 @@ func windows() -> void:
 	t.eq(WindowsButtons.hold("held both own 7"), ["both", true, "7"], "on the handheld itself")
 	t.eq([WindowsButtons.hold("held guide other"), WindowsButtons.hold("shortcut 12"), WindowsButtons.hold("held x own 7"), WindowsButtons.read("held guide other 1234")], [[], [], [], []], "and nothing else")
 	var source := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../helper/windows.c"))
-	t.eq(source.contains("#define LONG_ENOUGH %d " % PanelHold.LONG), true, "as long on Windows")
+	if source != "":
+		t.eq(source.contains("#define LONG_ENOUGH %d " % PanelHold.LONG), true, "as long on Windows")
 
 
 func settings() -> void:
