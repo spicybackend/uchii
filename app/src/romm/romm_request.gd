@@ -42,6 +42,10 @@ var date := 0
 var what: Variant = null
 ## Bytes of `raw` that are sent, also while the rest still goes.
 var poured := 0
+## Bytes of the answer that are here, also while the rest still comes, and how
+## many it has, below 1 while that is not known.
+var came := 0
+var whole := 0
 ## Somebody was there, whatever came of it then.
 var reached := false
 
@@ -154,6 +158,7 @@ func _fetch(client: HTTPClient, into: PackedByteArray) -> String:
 	var length := client.get_response_body_length()
 	if length > most:
 		return "broken"
+	whole = length
 	var last := Time.get_ticks_msec()
 	while client.get_status() == HTTPClient.STATUS_BODY:
 		client.poll()
@@ -161,6 +166,7 @@ func _fetch(client: HTTPClient, into: PackedByteArray) -> String:
 		var now := Time.get_ticks_msec()
 		if not piece.is_empty():
 			into.append_array(piece)
+			came = into.size()
 			last = now
 			if into.size() > most:
 				return "broken"

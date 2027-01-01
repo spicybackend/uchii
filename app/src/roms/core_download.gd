@@ -7,8 +7,16 @@ extends Node
 ## `text` is "" once the core is there.
 signal done(problem: String)
 
+const LARGEST := 400 * 1024 * 1024
+## A large core on slow Wi-Fi may take its time, as long as something comes.
+const LONGEST := 24 * 3600.0
+const NO_ROOM := "There is no room for what this game needs"
+
 var core := ""
-var _http := HTTPRequest.new()
+## Seconds without a sign of life until it gives up.
+var patience := 30.0
+## Not Godot's HTTPRequest: going back would wait for a server that fell silent.
+var _request: RommRequest
 var _crc := ""
 
 
@@ -22,34 +30,50 @@ func _init(which: String) -> void:
 
 
 func _ready() -> void:
-	_http.use_threads = true
-	_http.body_size_limit = 400 * 1024 * 1024
-	add_child(_http)
-	_http.request_completed.connect(_got_list, CONNECT_ONE_SHOT)
-	if _http.request(base() + ".index-extended") != OK:
-		_fail.call_deferred("")
+	_ask(".index-extended", _got_list)
+
+
+func _exit_tree() -> void:
+	_request.finish(true)
+
+
+func _ask(file: String, then: Callable) -> void:
+	_request = RommRequest.new()
+	_request.address = base()
+	_request.path = file
+	_request.most = LARGEST
+	_request.patience = patience
+	_request.patience_all = LONGEST
+	_request.done = then
+	_request.start(CoreDownload._answered.bind(get_instance_id()))
+
+
+## Static, as the player may have gone back by now.
+static func _answered(r: RommRequest, id: int) -> void:
+	var c := instance_from_id(id) as CoreDownload
+	if c and c.is_inside_tree() and not c.is_queued_for_deletion():
+		r.finish()
+		if r.how == "ok":
+			r.done.call(r.what)
+		else:
+			c._fail("")
 
 
 ## How far it is, 0 to 1, or -1 when not known yet.
 func progress() -> float:
-	return float(_http.get_downloaded_bytes()) / _http.get_body_size() if _crc != "" and _http.get_body_size() > 0 else -1.0
+	return float(_request.came) / _request.whole if _crc != "" and _request.whole > 0 else -1.0
 
 
 func _fail(why: String) -> void:
 	done.emit(why if why != "" else "Could not fetch what this game needs. Is there internet?")
 
 
-func _got_list(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		_fail("")
-		return
-	_crc = crc_of(body.get_string_from_utf8(), core)
+func _got_list(list: PackedByteArray) -> void:
+	_crc = crc_of(list.get_string_from_utf8(), core)
 	if _crc == "":
 		_fail("%s is not on libretro's server now" % Emulators.CORES.get(core, core))
 		return
-	_http.request_completed.connect(_got_core, CONNECT_ONE_SHOT)
-	if _http.request(base() + RetroArchSetup.core_file(core) + ".zip") != OK:
-		_fail("")
+	_ask(RetroArchSetup.core_file(core) + ".zip", _got_core)
 
 
 ## A line of the list: date, CRC32, file name.
@@ -61,29 +85,26 @@ static func crc_of(list: String, which: String) -> String:
 	return ""
 
 
-func _got_core(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		_fail("")
-		return
-	var crc := _crc
-	WorkerThreadPool.add_task(func() -> void:
-		var problem := unpack(body, crc, core, ProjectSettings.globalize_path("user://emulators/retroarch/cores"))
-		_unpacked.call_deferred(problem))
+func _got_core(zip: PackedByteArray) -> void:
+	WorkerThreadPool.add_task(CoreDownload._unpack.bind(get_instance_id(), zip, _crc, core, ProjectSettings.globalize_path("user://emulators/retroarch/cores")))
 
 
-func _unpacked(problem: String) -> void:
-	done.emit(problem)
+static func _unpack(id: int, zip: PackedByteArray, crc: String, which: String, to: String) -> void:
+	CoreDownload._unpacked.call_deferred(id, unpack(zip, crc, which, to))
+
+
+static func _unpacked(id: int, problem: String) -> void:
+	var c := instance_from_id(id) as CoreDownload
+	if c and not c.is_queued_for_deletion():
+		c.done.emit(problem)
 
 
 static func unpack(zip: PackedByteArray, crc: String, which: String, to: String) -> String:
 	const BAD := "The download was damaged. Try again."
 	DirAccess.make_dir_recursive_absolute(to)
 	var file := to + "/" + RetroArchSetup.core_file(which)
-	var f := FileAccess.open(file + ".zip", FileAccess.WRITE)
-	if f == null:
-		return "There is no room for what this game needs"
-	f.store_buffer(zip)
-	f.close()
+	if not SafeFile.write(file + ".zip", zip):
+		return NO_ROOM
 	var z := ZIPReader.new()
 	var data := PackedByteArray()
 	if z.open(file + ".zip") == OK:
@@ -92,11 +113,7 @@ static func unpack(zip: PackedByteArray, crc: String, which: String, to: String)
 	DirAccess.remove_absolute(file + ".zip")
 	if data.is_empty() or "%08x" % crc32(data) != crc:
 		return BAD
-	f = FileAccess.open(file + ".new", FileAccess.WRITE)
-	if f == null or not f.store_buffer(data):
-		return "There is no room for what this game needs"
-	f.close()
-	return "" if DirAccess.rename_absolute(file + ".new", file) == OK else BAD
+	return "" if SafeFile.write(file, data) else NO_ROOM
 
 
 ## Godot has no CRC32 of its own, but it writes one at the end of every gzip.

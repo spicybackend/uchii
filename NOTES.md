@@ -209,7 +209,7 @@ The new launcher for Windows and Linux is a preview, so its files can change. Lo
 - PCSX2 makes a folder `PCSX2` inside the one `-datapath` names. Dolphin and Cemu keep a controller by name or id, so that is written at every start.
 - **Ending** (`emulator_run.gd`): close the window, then TERM, then KILL, six seconds each. Closing comes first because Cemu exits at once on TERM and melonDS and Azahar have no handler for it, so a save could be lost. `x_windows.gd` talks to the X server itself: xprop cannot send the message, and in a Flatpak only the server knows whose a window is.
 - **Installing** (`flatpak_install.gd`): `flatpak install --user -y`, not `--noninteractive`, which prints no progress. Without a terminal it asks nothing either.
-- **Cores** come from libretro's buildbot at the first start of a game. Its CRC32 finds damage, not tampering.
+- **Cores** come from libretro's buildbot at the first start of a game. Its CRC32 finds damage, not tampering. `RommRequest` fetches them, so going back never waits for a silent server. It follows no redirect, and libretro's server sent none on 1 January 2027.
 - **Borders** (`borders.gd`, `border_drawing.gd`): a RetroArch overlay, made as one picture for the exact screen, with the game's place as a custom viewport.
   - `video_viewport_bias_x/y` have to be 0, or RetroArch 1.22 moves the viewport.
   - RetroArch writes everything from `--appendconfig` into its own settings when it ends. So the values before the first border are kept in `before_border.cfg` and set again at the first start without one.
