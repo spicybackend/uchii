@@ -97,8 +97,10 @@ static func is_title(line: String) -> bool:
 
 
 func _over(window: String) -> void:
-	GameCloser.window = window
-	GameCloser.title = _title
+	# While the panel is there this is about what it named when it opened.
+	if _panel <= 0 and not _opening:
+		GameCloser.window = window
+		GameCloser.title = _title
 	_show_or_hide()
 
 

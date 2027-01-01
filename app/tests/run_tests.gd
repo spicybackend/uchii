@@ -44,6 +44,7 @@ func _init() -> void:
 	themes()
 	steam_shelf()
 	closing()
+	closing_later()
 	await load("res://tests/days_tests.gd").new(self).run()
 	load("res://tests/rom_tests.gd").new(self).run()
 	load("res://tests/bios_tests.gd").new(self).run()
@@ -199,18 +200,28 @@ func helper() -> void:
 	eq(WindowsHelper.read("volume\nbattery x\nodd words here\npower").volume, -1.0, "nonsense")
 
 
+## No panel really opens.
+class Unopened:
+	extends WindowsButtons
+
+	func _show_or_hide() -> void:
+		pass
+
+
 ## A stand-in for that program.
 func listener() -> void:
 	var says := OS.get_user_data_dir() + "/test-listener"
 	put(says, "#!/bin/sh\necho 'title Café ™ 原神'\necho 'shortcut 12'\necho 'title'\necho 'left 13'\n")
 	OS.execute("chmod", ["+x", says])
 	WindowsHelper._path = says
-	var b := WindowsButtons.new(null)
-	# So that no panel really opens.
-	b._opening = true
+	var b := Unopened.new(null)
 	b.mode = "game"
 	b._listen()
 	eq([GameCloser.window, GameCloser.title, b._title], ["12", "Café ™ 原神", ""], "each press with the title before it, in any letters")
+	b._opening = true
+	b._title = "Notepad"
+	b._over("14")
+	eq([GameCloser.window, GameCloser.title], ["12", "Café ™ 原神"], "a press while the panel opens changes nothing about what it names")
 	b.free()
 	WindowsHelper._path = ""
 	GameCloser.window = ""
@@ -796,6 +807,44 @@ func closing() -> void:
 	eq(of.call(80), [80, 81], "anything else")
 	eq([GameCloser.is_over("5 (a) Z b) S 1 5"), GameCloser.is_over("5 (game) Z 1 5"), GameCloser.is_over("")], [false, true, true], "ended, but still listed")
 	eq([of.call(31), of.call(30), of.call(20), of.call(999)], [[], [], [], []], "never us, nor Steam")
+
+
+## Close game on Linux, in Game Mode and on a desktop, with a stand-in that says
+## which window is in front. Two programs of ours stand for games.
+func closing_later() -> void:
+	if OS.get_name() != "Linux":
+		return
+	var dir := OS.get_user_data_dir() + "/test-front"
+	put(dir + "/xprop", "#!/bin/sh\ncase \"$*\" in\n*-display*) printf 'GAMESCOPE_FOCUSED_WINDOW(CARDINAL) = 7\\nGAMESCOPE_FOCUSABLE_WINDOWS(CARDINAL) = 7, 1234, %s\\n' \"$(cat '" + dir + "/pid')\";;\n*-id*) echo \"_NET_WM_PID(CARDINAL) = $(cat '" + dir + "/pid')\";;\n*) echo '_NET_ACTIVE_WINDOW(WINDOW): window id # 0x7';;\nesac\n")
+	OS.execute("chmod", ["+x", dir + "/xprop"])
+	var was := {}
+	for key: String in ["PATH", "GAMESCOPE_WAYLAND_DISPLAY", "SteamGamepadUI", "DISPLAY"]:
+		was[key] = OS.get_environment(key)
+	OS.set_environment("PATH", dir + ":" + was.PATH)
+	OS.set_environment("DISPLAY", "")
+	for mode: String in ["1", ""]:
+		OS.set_environment("GAMESCOPE_WAYLAND_DISPLAY", "made-up" if mode != "" else "")
+		OS.set_environment("SteamGamepadUI", mode)
+		var named := OS.create_process("sleep", ["60"])
+		var other := OS.create_process("sleep", ["60"])
+		put(dir + "/pid", str(named))
+		GameCloser.note_front()
+		var where := "in Game Mode" if mode != "" else "on a desktop"
+		eq(GameCloser._front.get("pid"), named, "what is in front is known when the panel opens, " + where)
+		put(dir + "/pid", str(other))
+		if mode != "":
+			GameCloser.close()
+			eq([OS.is_process_running(named), OS.is_process_running(other)], [false, true], "only that one ends")
+		else:
+			OS.kill(named)
+			GameCloser._gone([named] as Array[int], 5.0)
+		GameCloser.close()
+		eq(OS.is_process_running(other), true, "and when it is gone, nothing does, " + where)
+		OS.kill(other)
+	for key: String in was:
+		OS.set_environment(key, was[key])
+	GameCloser._front = {}
+	wipe(dir)
 
 
 func steam_shelf() -> void:

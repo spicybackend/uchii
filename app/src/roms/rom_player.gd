@@ -100,6 +100,11 @@ func is_running() -> bool:
 	return _pid > 0
 
 
+## Its process, or 0.
+func process_id() -> int:
+	return _pid
+
+
 ## Whether it was told to end, and may still save.
 func is_ending() -> bool:
 	return _stopping
