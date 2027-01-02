@@ -57,7 +57,7 @@ static func write(service: String, values: Dictionary) -> bool:
 		_file.set_value(service, f[0], str(values.get(f[0], "")).strip_edges().left(200))
 	for f: String in SERVICES[service].get("more", []):
 		_file.set_value(service, f, str(values.get(f, "")).strip_edges().left(200))
-	if _save() or SafeFile.will_count(FILE, _file.encode_to_text()):
+	if _save() or SafeFile.will_count(FILE):
 		return true
 	_file = ConfigFile.new()
 	_file.parse(was)

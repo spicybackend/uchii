@@ -858,6 +858,20 @@ func unread_keys() -> void:
 		SafeFile.stand_in = Callable()
 		Accounts._file = null
 		t.eq(Accounts.read("steamgriddb", "key"), "new" if two else "old", "so it is the same after a start, in two steps: %s" % two)
+	if OS.get_name() == "Linux":
+		# What holds the new one lets nobody read it either.
+		Accounts.write("steamgriddb", {"key": "old"})
+		var part := Accounts.FILE + SafeFile.PART
+		SafeFile.stand_in = func(_from: String, to: String) -> Error:
+			DirAccess.remove_absolute(to)
+			FileAccess.set_unix_permissions(part, 0)
+			return FAILED
+		t.eq([Accounts.write("steamgriddb", {"key": "held"}), Accounts.read("steamgriddb", "key")], [true, "held"], "a key that is held counts too")
+		t.eq([Accounts.write("steamgriddb", {"key": "late"}), Accounts.read("steamgriddb", "key")], [false, "held"], "but not one that never got there")
+		SafeFile.stand_in = Callable()
+		FileAccess.set_unix_permissions(part, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+		Accounts._file = null
+		t.eq(Accounts.read("steamgriddb", "key"), "held", "and the next start has the same one")
 	SafeFile.in_two_steps = real
 	Accounts.write("steamgriddb", {"key": "old"})
 	if OS.get_name() == "Linux":

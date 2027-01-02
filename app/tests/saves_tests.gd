@@ -1121,6 +1121,19 @@ func another_meanwhile() -> void:
 	await _close()
 	await _until(func() -> bool: return not s._busy and s.waiting() == 0, "what was stopped is sent after that")
 	t.eq((await _hashes()).size(), 1, "and only once")
+	# The player stops it, while more was to come after it.
+	await _anew()
+	s.free()
+	notes = Watched.new()
+	s = _new_saves_with(notes)
+	_play("stopped by hand")
+	await _demo("forget=1")
+	notes.then = func() -> void:
+		s.send_waiting()
+		s._stop()
+	await _close()
+	await _until(func() -> bool: return not s._busy, "a round that is stopped ends")
+	t.eq([(await _hashes()).size(), s.waiting()], [0, 1], "stopped is stopped, and it waits for the next time")
 	# A save that comes.
 	await _anew()
 	_play("one")

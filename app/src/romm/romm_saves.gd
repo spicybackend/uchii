@@ -482,7 +482,10 @@ func look_at_all(asked := true) -> void:
 	_round(games, "look", asked)
 
 
+## What was to come after this round is off too. What is asked for from now on is
+## not.
 func _stop() -> void:
+	_again = false
 	_trip.stop()
 
 
