@@ -311,14 +311,22 @@ func _ready() -> void:
 	_buttons.want("front")
 
 
+## Uchii goes on hearing the buttons for the emulated game behind a window that is
+## no game: nobody tells when the player is back, and until the next look the
+## first presses would be lost. Each one looks for itself whether the game is in
+## front, see RomPlayer.by_button. Another game has them for its own.
+func _hears_for_rom() -> bool:
+	return _over_rom or (_beside == null and _started != null and _started.store == "rom")
+
+
 ## The Uchii button works together with others in the game that runs now.
 func _is_combo() -> bool:
-	return _over_rom and _player.is_ours() and _player.keys.get("with") == "right"
+	return _hears_for_rom() and _player.is_ours() and _player.keys.get("with") == "right"
 
 
 ## Uchii itself listens for buttons in the game that runs.
 func _has_state_buttons() -> bool:
-	return _over_rom and _player.is_ours() and (_player.keys.save != "" or _player.keys.load != "")
+	return _hears_for_rom() and _player.is_ours() and (_player.keys.save != "" or _player.keys.load != "")
 
 
 ## A window nobody sees may only draw once a second, and Uchii would wait for

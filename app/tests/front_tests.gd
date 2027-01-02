@@ -271,6 +271,7 @@ func games(where: String, closes_for_real: bool) -> void:
 	_play(rom)
 	_in_front(store[1])
 	await _panel()
+	t.eq([main._over_rom, p._is_in_front(), _mode()[2]], [false, false, true], "behind a window that is no game it goes on hearing the buttons, and each press looks for itself" + where)
 	_end(emulator)
 	p._watch.start()
 	p._played._sum = 60000
