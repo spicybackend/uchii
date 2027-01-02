@@ -334,6 +334,10 @@ class Map extends ButtonMap:
 		loaded = what[2]
 		return true
 
+	# Nothing of the computer that runs the tests.
+	func _guard() -> bool:
+		return true
+
 
 ## The player's map can only come back from the note.
 func no_note() -> void:

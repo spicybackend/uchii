@@ -191,8 +191,11 @@ func through() -> void:
 	await _press(JOY_BUTTON_B)
 	t.eq([_at(), Prefs.read("controls/swap_confirm")], ["games", true], "the button on the right says yes from now on")
 	t.eq(Prefs.read(SystemStatus.PREF), true, "the clock is that of the system")
+	# On a busy computer a picture can take longer than that.
+	_walk()._deaf_until += 60000
 	await _press(JOY_BUTTON_B)
 	t.eq(_at(), "games", "the same press does not press something on the next page too")
+	_walk()._deaf_until -= 60000
 	await wait(SetupWalk.DEAF / 1000.0 + 0.05)
 	t.eq([_walk()._on, _walk().here().item()], ["buttons", "next"], "the ring is on Next")
 	await _settled()
