@@ -29,7 +29,7 @@ const LOOK := 3.0
 ## Ends with Uchii, and by itself when the controller goes: only `cat` holds
 ## the pipe then. See ButtonMap.LISTEN_SCRIPT.
 const SCRIPT := """
-trap 'kill $c $t $!; exit' TERM
+trap 'kill -KILL $c $t $!; exit' TERM
 cat "$1" & c=$!
 exec > /dev/null
 tail --pid=$0 -f /dev/null & t=$!

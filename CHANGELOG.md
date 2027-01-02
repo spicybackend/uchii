@@ -51,6 +51,7 @@ Uchii now helps you set it up the first time you open it. It finds your games fi
 - Going back to an earlier save from another core no longer removes the save you have.
 - Removing Uchii with `--all` keeps your older memory cards too, and it says which saves are left and where.
 - The guide now says where your saves are on Windows, so that you do not delete them with the settings.
+- On Debian and Ubuntu, Uchii no longer stands still now and then when you close it.
 - The rows in quick settings no longer jump when the ring goes over **Volume** and **Brightness**.
 - A newly installed game no longer takes the place of a console on the home screen.
 - Heroic and Epic games on a card that is ready late now show up by themselves.
