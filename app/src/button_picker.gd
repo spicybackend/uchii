@@ -18,6 +18,9 @@ const ANOTHER := "another"
 ## For one controller: no choice of its own.
 const SAME := "same"
 
+## Pressing any button needs something that hears them all.
+static var can_listen := OS.get_name() == "Linux"
+
 ## Opens a layer over the page.
 var open: Callable
 ## The player is here, so one of the tiles has the ring.
@@ -50,18 +53,13 @@ func _ready() -> void:
 # ---- the choices
 
 
-## Pressing any button needs something that hears them all.
-static func can_listen() -> bool:
-	return OS.get_name() == "Linux"
-
-
 func _ids() -> Array:
 	# The usual one first.
 	var first := UchiiButton.usual()
 	var out := [first, "menu", ANOTHER, "left" if first == "right" else "right", "view", UchiiButton.OFF]
 	if not _pad.is_empty():
 		out = [PanelHold.BOTH, PanelHold.GUIDE, ANOTHER, UchiiButton.OFF] + ([SAME] if _pad.id != "" else [])
-	return out.filter(func(id: String) -> bool: return id != ANOTHER or can_listen())
+	return out.filter(func(id: String) -> bool: return id != ANOTHER or can_listen)
 
 
 ## What is chosen now, as UchiiButton has it.

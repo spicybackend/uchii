@@ -76,7 +76,7 @@ func resetting() -> void:
 func handhelds() -> void:
 	for one: Array in [
 		[["Lenovo Legion Go"], "83E1", "Legion Go", "Legion L"], [["Lenovo Legion Go 2"], "", "Legion Go 2", "Legion L"],
-		[["Lenovo Legion Go S"], "", "Legion Go S", "Left system button"], [["ASUS ROG Ally X"], "", "ROG Ally X", "Command Center"],
+		[["Lenovo Legion Go S"], "", "Legion Go S", "Legion L" if OS.get_name() == "Windows" else "Left system button"], [["ASUS ROG Ally X"], "", "ROG Ally X", "Command Center"],
 		[["ASUS ROG Xbox Ally"], "", "ROG Xbox Ally", "Xbox"], [["Another name"], "ROG Ally RC71L_RC71L", "ROG Ally", "Command Center"],
 		[["Horipad Steam", "Lenovo Legion Go"], "", "Legion Go", "Legion L"],
 		[["GPD Win4"], "G1618-04", "GPD Win4", "System button 1"], [[""], "", "handheld", "System button 1"], [[], "", "handheld", "System button 1"],
@@ -363,6 +363,9 @@ func page() -> void:
 	await t.process_frame
 	# Not the controllers of the computer this runs on.
 	PadWatch.list = "res://tests/no_controllers"
+	# As on Linux. Windows leaves that one out, see UchiiButtonTests.
+	var listens := ButtonPicker.can_listen
+	ButtonPicker.can_listen = true
 	t.root.size = Vector2i(1280, 800)
 	OS.set_environment("GAMESCOPE_WAYLAND_DISPLAY", "x")
 	OS.set_environment("SteamGamepadUI", "1")
@@ -484,6 +487,11 @@ func page() -> void:
 			t.eq(outside(p), [], "a PC at %d, %s: every word fits" % [wide, use])
 			t.eq(cut(p), [], "a PC at %d, %s: no name is cut short" % [wide, use])
 	t.eq([p._picker._ids()[0], p._rows()[0][3]], [PanelHold.BOTH, "Hold Xbox button, not connected"], "every controller, and the one with a choice of its own")
+	ButtonPicker.can_listen = false
+	p.refresh()
+	await t.process_frame
+	t.eq([p._picker._ids(), outside(p), cut(p)], [[PanelHold.BOTH, PanelHold.GUIDE, UchiiButton.OFF], [], []], "and on Windows without any other button")
+	ButtonPicker.can_listen = listens
 	PadWatch.list = PadWatch.LIST
 	p.free()
 	ControlsReset.run(CHOICES)

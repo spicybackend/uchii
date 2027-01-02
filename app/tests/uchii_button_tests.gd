@@ -181,11 +181,19 @@ func switched() -> void:
 		var b := ButtonMap.new()
 		b._devices.append("x")
 		b._names = {"x": name}
+		var listens := ButtonPicker.can_listen
+		t.eq(listens, OS.get_name() == "Linux", "only Linux hears any button")
+		ButtonPicker.can_listen = false
+		var without := ButtonPicker.new(b, Callable())
+		t.eq(without._ids().has(ButtonPicker.ANOTHER), false, "so elsewhere none is offered that cannot work: " + name)
+		without.free()
+		ButtonPicker.can_listen = true
 		var p := ButtonPicker.new(b, Callable())
 		var first := "left" if name == EX else "right"
 		t.eq([p._ids()[0], p._ids()[3], p._at], [first, "right" if name == EX else "left", 0], "the usual one comes first: " + name)
 		t.eq([p._tile("left")[1], p._tile("right")[1]], ["As its name says", "The other way round"] if name == EX else ["As built", "As built"], "true of both: " + name)
 		p.free()
+		ButtonPicker.can_listen = listens
 		b.free()
 		t.eq(ButtonWords.explain(UchiiButton.on_handheld(), device)[0], "The Quick Settings Button opens quick settings." if name == EX else "Legion R opens quick settings.", "said so")
 		t.eq(ExtraButtons.sentence(ExtraButtons.in_words("right", device), UchiiButton.does(UchiiButton.on_handheld(), true).right), "The MSI Button opens Uchii's menu. In games it opens Steam's menu." if name == EX else "Legion R opens quick settings, in games too.", "and of a press")
