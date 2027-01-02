@@ -65,6 +65,12 @@ static func write_text(path: String, text: String, private := false) -> bool:
 	return write(path, text.to_utf8_buffer(), private)
 
 
+## After a `write` that did not work: on Windows `text` can be all there is now,
+## under its other name. Then the next start takes it, so it counts.
+static func will_count(path: String, text: String) -> bool:
+	return is_lost(FileAccess.file_exists(path), FileAccess.file_exists(path + PART)) and whole(path + PART) == text.to_utf8_buffer()
+
+
 ## Tells the player that something is not kept, for who did not even try.
 static func could_not(path: String) -> void:
 	_tell(path, PackedByteArray())

@@ -579,7 +579,8 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 	if how != "stopped":
 		just_played = false
 	changed.emit()
-	var again := _again and how == "ok"
+	# Also after one that stopped as the server was connected again.
+	var again := _again and how in ["ok", "stopped"]
 	_again = false
 	if again:
 		send_waiting()

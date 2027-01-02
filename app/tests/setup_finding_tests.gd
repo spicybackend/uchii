@@ -849,9 +849,17 @@ func failing() -> void:
 ## The keys could not be read when Uchii began.
 func unread_keys() -> void:
 	Accounts.write("steamgriddb", {"key": "old"})
-	_fails([Accounts.FILE])
-	t.eq([Accounts.write("steamgriddb", {"key": "new"}), Accounts.read("steamgriddb", "key")], [false, "old"], "a key that is not kept does not count")
-	SafeFile.stand_in = Callable()
+	var real := SafeFile.in_two_steps
+	for two: bool in [false, true]:
+		SafeFile.in_two_steps = two
+		_fails([Accounts.FILE])
+		# In two steps only the new one is left, and the next start takes that.
+		t.eq([Accounts.write("steamgriddb", {"key": "new"}), Accounts.read("steamgriddb", "key")], [two, "new" if two else "old"], "a key counts when the file has it, in two steps: %s" % two)
+		SafeFile.stand_in = Callable()
+		Accounts._file = null
+		t.eq(Accounts.read("steamgriddb", "key"), "new" if two else "old", "so it is the same after a start, in two steps: %s" % two)
+	SafeFile.in_two_steps = real
+	Accounts.write("steamgriddb", {"key": "old"})
 	if OS.get_name() == "Linux":
 		var device := Accounts.device()
 		Accounts._file = null
@@ -861,3 +869,13 @@ func unread_keys() -> void:
 		t.eq([Accounts.write("retro", {"user": "a", "key": "b"}), Accounts.device()], [true, device], "after that it is")
 		Accounts._file = null
 		t.eq([Accounts.read("steamgriddb", "key"), Accounts.has("retro")], ["old", true], "and the old ones are still there")
+		# The same while a reset is not through.
+		_all_chosen()
+		_fails([Accounts.FILE])
+		SetupReset.run(["accounts"])
+		SafeFile.stand_in = Callable()
+		FileAccess.set_unix_permissions(Accounts.FILE, 0)
+		t.eq(_start_again(), false, "the reset waits for the keys")
+		FileAccess.set_unix_permissions(Accounts.FILE, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+		t.eq([Accounts.write("retro", {"user": "a", "key": "b"}), _start_again()], [true, true], "one that is entered first is kept")
+		t.eq([Accounts.has("steamgriddb"), Accounts.has("romm"), Accounts.has("retro")], [false, false, true], "the old ones go, and the new one stays")

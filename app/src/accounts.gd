@@ -24,6 +24,8 @@ const SERVICES := {
 
 static var _file: ConfigFile
 static var _is_unread := false
+## The reset that is not in the file yet, see `reset`.
+static var _owed := ""
 
 
 static func read(service: String, field: String) -> String:
@@ -55,7 +57,7 @@ static func write(service: String, values: Dictionary) -> bool:
 		_file.set_value(service, f[0], str(values.get(f[0], "")).strip_edges().left(200))
 	for f: String in SERVICES[service].get("more", []):
 		_file.set_value(service, f, str(values.get(f, "")).strip_edges().left(200))
-	if _save():
+	if _save() or SafeFile.will_count(FILE, _file.encode_to_text()):
 		return true
 	_file = ConfigFile.new()
 	_file.parse(was)
@@ -77,13 +79,18 @@ static func forget(service: String) -> void:
 ## For SetupReset, as Prefs.reset: forgets all services. What else is in there
 ## stays, as the name a server knows this copy by.
 static func reset(id: String) -> bool:
+	_owed = id
 	_load_again()
-	if _file.get_value("uchii", "reset", "") != id:
+	_catch_up()
+	return _save()
+
+
+static func _catch_up() -> void:
+	if _owed != "" and _file.get_value("uchii", "reset", "") != _owed:
 		for service: String in SERVICES:
 			if _file.has_section(service):
 				_file.erase_section(service)
-		_file.set_value("uchii", "reset", id)
-	return _save()
+		_file.set_value("uchii", "reset", _owed)
 
 
 ## Changes one of `more`, and leaves the rest.
@@ -126,6 +133,8 @@ static func _load() -> void:
 		var all: Variant = SafeFile.read(FILE)
 		_is_unread = all == null
 		_file.parse(all if all != null else "")
+		# If it was held during the reset, this comes before a new key.
+		_catch_up()
 
 
 ## Before something is changed: what held the file when Uchii began may have let
@@ -140,4 +149,7 @@ static func _save() -> bool:
 	if SetupReset.is_held:
 		SafeFile.could_not(FILE)
 		return false
-	return SafeFile.write_text(FILE, _file.encode_to_text(), true)
+	if not SafeFile.write_text(FILE, _file.encode_to_text(), true):
+		return false
+	_owed = ""
+	return true

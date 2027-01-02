@@ -1107,6 +1107,20 @@ func another_meanwhile() -> void:
 	t.eq([_is_here("for the first"), s.state], [true, ""], "it stays here, and says nothing about the other")
 	_use(mine)
 	s.server_changed()
+	# The same server, connected again meanwhile.
+	await _anew()
+	s.free()
+	notes = Watched.new()
+	s = _new_saves_with(notes)
+	_play("still wanted")
+	await _demo("forget=1")
+	notes.then = func() -> void:
+		_use(mine)
+		s.server_changed()
+		s.send_waiting()
+	await _close()
+	await _until(func() -> bool: return not s._busy and s.waiting() == 0, "what was stopped is sent after that")
+	t.eq((await _hashes()).size(), 1, "and only once")
 	# A save that comes.
 	await _anew()
 	_play("one")
