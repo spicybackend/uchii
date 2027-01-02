@@ -1,6 +1,25 @@
 extends SceneTree
 ## Run with scripts/test.sh. Every file here is made up.
 
+## The files, in an order that works in one go as well.
+const FILES: Array[String] = [
+	"days", "rom", "bios", "library", "emulator", "core", "wii", "speed", "display", "pause", "border", "cover", "lists", "epic", "xbox", "report",
+	"button", "input", "pointer", "mouse", "game_mode", "shortcut", "state_button", "controls", "uchii_button", "button_finder", "panel_hold", "hover",
+	"home", "front", "touch", "activity", "message", "achievement", "closing", "pcsx2", "ps2_saves", "feedback", "safe_file", "looks", "settings",
+	"version", "romm", "romm_shelf", "romm_download", "romm_remove", "save_rule", "saves", "ps2_romm", "saved_list", "send", "setup_finding", "setup",
+]
+## The tests in this file.
+const OWN := "own"
+## Most tests wait for something, so scripts/test.sh runs these side by side, each
+## with settings of its own. What no group names is in one more. Keep them about
+## equally long.
+const GROUPS := [
+	["ps2_romm"],
+	["saves", "send", "romm_download"],
+	["front", "romm", "hover", "safe_file", "closing", "pcsx2"],
+	["own", "days", "rom", "bios", "library", "emulator", "core", "wii", "speed", "display", "pause", "border", "cover", "lists", "epic", "xbox", "game_mode", "home", "touch"],
+]
+
 var failed := 0
 var checks := 0
 
@@ -20,6 +39,34 @@ func _init() -> void:
 		printerr("Not every script loads, so no test ran.")
 		quit(1)
 		return
+	if OS.get_environment("UCHII_TESTS") not in ["", "0"]:
+		checks = 0
+	# Before the first picture nothing is in the tree.
+	await process_frame
+	var wanted := _wanted()
+	if wanted.has(OWN):
+		await _own()
+	for file in FILES:
+		if wanted.has(file):
+			await load("res://tests/%s_tests.gd" % file).new(self).run()
+	print("%d checks, %d failed" % [checks, failed])
+	quit(1 if failed else 0)
+
+
+## What to run: UCHII_TESTS has the number of a group, or names of files. All of it
+## without that.
+static func _wanted() -> Array:
+	var said := OS.get_environment("UCHII_TESTS")
+	if said == "":
+		return [OWN] + FILES
+	if not said.is_valid_int():
+		return Array(said.split(" ", false))
+	if int(said) < GROUPS.size():
+		return GROUPS[int(said)]
+	return ([OWN] + FILES).filter(func(file: String) -> bool: return not GROUPS.any(func(group: Array) -> bool: return file in group))
+
+
+func _own() -> void:
 	vdf()
 	texts()
 	library()
@@ -46,64 +93,9 @@ func _init() -> void:
 	steam_shelf()
 	closing()
 	closing_later()
-	await load("res://tests/days_tests.gd").new(self).run()
-	load("res://tests/rom_tests.gd").new(self).run()
-	load("res://tests/bios_tests.gd").new(self).run()
-	load("res://tests/library_tests.gd").new(self).run()
-	load("res://tests/emulator_tests.gd").new(self).run()
-	await load("res://tests/core_tests.gd").new(self).run()
-	await load("res://tests/wii_tests.gd").new(self).run()
-	load("res://tests/speed_tests.gd").new(self).run()
-	await load("res://tests/display_tests.gd").new(self).run()
-	await load("res://tests/pause_tests.gd").new(self).run()
-	load("res://tests/border_tests.gd").new(self).run()
-	load("res://tests/cover_tests.gd").new(self).run()
-	await load("res://tests/lists_tests.gd").new(self).run()
-	load("res://tests/epic_tests.gd").new(self).run()
-	load("res://tests/xbox_tests.gd").new(self).run()
 	helper()
 	await late_art()
-	load("res://tests/report_tests.gd").new(self).run()
-	load("res://tests/button_tests.gd").new(self).run()
-	await load("res://tests/input_tests.gd").new(self).run()
-	load("res://tests/pointer_tests.gd").new(self).run()
-	load("res://tests/mouse_tests.gd").new(self).run()
-	load("res://tests/game_mode_tests.gd").new(self).run()
-	await load("res://tests/shortcut_tests.gd").new(self).run()
-	await load("res://tests/state_button_tests.gd").new(self).run()
-	await load("res://tests/controls_tests.gd").new(self).run()
-	load("res://tests/uchii_button_tests.gd").new(self).run()
-	await load("res://tests/button_finder_tests.gd").new(self).run()
-	await load("res://tests/panel_hold_tests.gd").new(self).run()
-	await load("res://tests/hover_tests.gd").new(self).run()
-	await load("res://tests/home_tests.gd").new(self).run()
-	await load("res://tests/front_tests.gd").new(self).run()
-	await load("res://tests/touch_tests.gd").new(self).run()
 	await menus()
-	await load("res://tests/activity_tests.gd").new(self).run()
-	load("res://tests/message_tests.gd").new(self).run()
-	await load("res://tests/achievement_tests.gd").new(self).run()
-	await load("res://tests/closing_tests.gd").new(self).run()
-	await load("res://tests/pcsx2_tests.gd").new(self).run()
-	load("res://tests/ps2_saves_tests.gd").new(self).run()
-	await load("res://tests/feedback_tests.gd").new(self).run()
-	load("res://tests/safe_file_tests.gd").new(self).run()
-	await load("res://tests/looks_tests.gd").new(self).run()
-	await load("res://tests/settings_tests.gd").new(self).run()
-	await load("res://tests/version_tests.gd").new(self).run()
-	await load("res://tests/romm_tests.gd").new(self).run()
-	await load("res://tests/romm_shelf_tests.gd").new(self).run()
-	await load("res://tests/romm_download_tests.gd").new(self).run()
-	await load("res://tests/romm_remove_tests.gd").new(self).run()
-	load("res://tests/save_rule_tests.gd").new(self).run()
-	await load("res://tests/saves_tests.gd").new(self).run()
-	await load("res://tests/ps2_romm_tests.gd").new(self).run()
-	await load("res://tests/saved_list_tests.gd").new(self).run()
-	await load("res://tests/send_tests.gd").new(self).run()
-	await load("res://tests/setup_finding_tests.gd").new(self).run()
-	await load("res://tests/setup_tests.gd").new(self).run()
-	print("%d checks, %d failed" % [checks, failed])
-	quit(1 if failed else 0)
 
 
 ## A script nothing here uses could be broken without a test failing.

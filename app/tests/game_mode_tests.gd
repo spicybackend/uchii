@@ -78,8 +78,9 @@ func stops_at_once() -> void:
 	OS.execute("chmod", ["+x", bin + "/gdbus"])
 	var left := func() -> Array:
 		var out := []
-		for pid: int in GameCloser._processes():
-			if GameCloser._processes().get(pid, {}).get("command", "") == "cat " + dir + "/pad":
+		var all := GameCloser._processes()
+		for pid: int in all:
+			if all[pid].get("command", "") == "cat " + dir + "/pad":
 				out.append(pid)
 		return out
 	for script: String in [PadWatch.SCRIPT, ButtonMap.LISTEN_SCRIPT]:

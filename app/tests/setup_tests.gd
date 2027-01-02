@@ -462,6 +462,8 @@ func button_keyboard() -> void:
 
 ## On the one page to do it again.
 func button_again() -> void:
+	var listens := ButtonPicker.can_listen
+	ButtonPicker.can_listen = true
 	OS.set_environment("UCHII_SETUP", "off")
 	_start()
 	await _settled()
@@ -479,6 +481,7 @@ func button_again() -> void:
 	t.eq([again.here().item(), again.part._picker.columns], [ButtonPicker.ANOTHER, 2], "the choices stand in two columns")
 	again.press("back")
 	t.eq([again._on, main._buttons.finding], ["list", false], "and back to the list")
+	ButtonPicker.can_listen = listens
 	await _end()
 	OS.set_environment("UCHII_SETUP", "on")
 	_clean()

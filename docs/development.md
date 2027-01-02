@@ -7,7 +7,8 @@ Uchii is a [Godot 4.8](https://godotengine.org) app in GDScript. [NOTES.md](../N
 This needs only `bash`, `curl` and `python3` on Linux, so it also works on Bazzite itself. The first run fetches Godot (about 1.4 GB) into `~/.local/share/uchii-tools`.
 
 ```sh
-scripts/test.sh          # the tests
+scripts/test.sh          # the tests, in groups side by side
+scripts/test.sh romm     # only app/tests/romm_tests.gd
 scripts/build.sh         # the Linux package, in dist/
 scripts/build.sh all     # and the Windows one
 ```
