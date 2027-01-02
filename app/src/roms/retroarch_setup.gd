@@ -77,6 +77,10 @@ static func arguments(s: EmulatorSetup.Start) -> PackedStringArray:
 	})
 	if WindowsEmulators.is_here():
 		set_now.merge(KEYS)
+	# Steam's desktop layout sends Escape for B and Menu, and that ended the game.
+	# A key the player chose for it stays.
+	if s.pad != "" and EmulatorFiles.values(config, ["input_exit_emulator"]).get("input_exit_emulator", "escape") == "escape":
+		set_now["input_exit_emulator"] = "nul"
 	if s.keeps:
 		set_now.merge(AutoState.OURS)
 	if SpeedUp.is_due(s.dir, s.fast if s.hold == "" else {"with": s.hold}):

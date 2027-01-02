@@ -207,6 +207,10 @@ static func _dolphin(s: Start) -> PackedStringArray:
 	var is_theirs: bool = s.fast.is_empty() and now != null and not now.begins_with(SpeedUp.dolphin({}, "")[SpeedUp.DOLPHIN_FAST])
 	if not is_theirs and SpeedUp.is_due(s.dir, s.fast if s.hold == "" else {"with": s.hold}):
 		EmulatorFiles.ini(hotkeys, {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": SpeedUp.dolphin(s.fast, s.pad, s.hold, s.states)})
+	# As in RetroArch, see there. Without a line for it Dolphin takes Escape.
+	var stop: Variant = EmulatorFiles.read(hotkeys, "Hotkeys", SpeedUp.DOLPHIN_STOP)
+	if s.pad != "" and (stop == null or stop.to_lower() == "escape"):
+		EmulatorFiles.ini(hotkeys, {"Hotkeys": SpeedUp.dolphin_first()}, {"Hotkeys": {SpeedUp.DOLPHIN_STOP: ""}})
 	return PackedStringArray(["-u", user, "-b"]) + controller + PackedStringArray(["-e", s.rom])
 
 

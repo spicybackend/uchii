@@ -5,6 +5,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Fixed
+
+- In Steam's Desktop Mode, **Menu** or **B** on the controller no longer ends a game in RetroArch or Dolphin. Steam sends Escape for them there, so that key does not close these two any more while a controller is connected.
+
 ## 0.9.1 - 2027-01-02
 
 Uchii now helps you set it up the first time you open it. It finds your games first, then shows what is missing, and you can skip it at any point.

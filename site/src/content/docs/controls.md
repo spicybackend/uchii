@@ -144,6 +144,8 @@ The names here are those of a Legion Go. On yours the page shows its own.
 
 With a finger, tap once to look and once more to use a choice.
 
+On Linux the handheld's own Uchii button opens quick settings over a game only in Steam's Game Mode. In Desktop Mode those buttons are Steam's while you play, and Steam turns some of them into keys of a keyboard.
+
 Uchii does this through InputPlumber, which Bazzite and SteamOS run, and needs no admin rights. Your own button map comes back when Uchii closes. If Uchii stops by accident, a small helper puts it back for you. In games you did not start from Uchii, the buttons open Steam's menus. If the page says that Uchii could not set the buttons, InputPlumber did not take the change. Uchii tries again every few seconds.
 
 ### On a controller you connect
