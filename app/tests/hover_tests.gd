@@ -138,6 +138,16 @@ func quick() -> void:
 	var bar: Control = panel._rows[0].find_children("*", "Control", true, false).filter(func(c: Node) -> bool: return c is QuickPanel.SliderBar)[0]
 	await glide(middle(bar))
 	t.eq(panel._at, 0, "over the bar too")
+	# As low as the rows get with a full list.
+	for r: Control in panel._rows:
+		r.custom_minimum_size.y = 36
+	var tall := func() -> Array: return panel._rows.map(func(r: Control) -> float: return r.get_combined_minimum_size().y)
+	var on_it: Array = tall.call()
+	panel._go(1)
+	t.eq(tall.call(), on_it, "no row grows or shrinks when the ring comes or goes")
+	panel._go(0)
+	panel.refresh()
+	await t.process_frame
 	var close := panel._ids.find("close_game")
 	await glide(middle(panel._rows[close]))
 	await click()

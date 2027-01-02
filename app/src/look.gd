@@ -92,6 +92,10 @@ static func row_box(on: bool) -> StyleBoxFlat:
 	var b := box(c.well if on else Color(c.well, 0.0), 22)
 	b.content_margin_left = 18
 	b.content_margin_right = 20
+	# Else the ring counts as room around the row, and one with a tall slider in
+	# it grows when the player gets there.
+	b.content_margin_top = 0
+	b.content_margin_bottom = 0
 	if on:
 		b.border_color = c.line
 		b.set_border_width_all(4)

@@ -640,6 +640,16 @@ func _show_panel(by_other := false) -> void:
 		game_wanted.emit.call_deferred(pick, slot)
 
 
+## Most of the wait for the panel is Godot getting ready. This leaves out a look
+## for a second graphics chip, and for controllers over USB when the panel hears
+## none: together about a quarter of it. `{ name: value }`.
+static func quick_start(needs_pads: bool) -> Dictionary:
+	var out := {"DRI_PRIME": OS.get_environment("DRI_PRIME") if OS.has_environment("DRI_PRIME") else "0"}
+	if not needs_pads:
+		out.SDL_JOYSTICK_HIDAPI = "0"
+	return out
+
+
 ## What starts the second Uchii. systemd hands on none of what says that this is
 ## Game Mode, so the panel has to be told.
 static func panel_command(by_other: bool, is_desktop: bool) -> PackedStringArray:
@@ -647,10 +657,15 @@ static func panel_command(by_other: bool, is_desktop: bool) -> PackedStringArray
 	for name_: String in ["HOME", "PATH", "XDG_DATA_HOME", "UCHII_SYS_DIR"]:
 		if OS.has_environment(name_):
 			c.append("--setenv=%s=%s" % [name_, OS.get_environment(name_)])
+	var more := quick_start(by_other or is_desktop)
+	for name_: String in more:
+		c.append("--setenv=%s=%s" % [name_, more[name_]])
 	if is_desktop:
 		# A desktop puts a new window in front by itself. Steam tells the
 		# programs it starts to ignore the real controllers.
 		c = PackedStringArray(["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "-u", "SDL_GAMECONTROLLER_IGNORE_DEVICES", "-u", "SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT"])
+		for name_: String in more:
+			c.append("%s=%s" % [name_, more[name_]])
 	c.append_array([OS.get_executable_path(), "--log-file", ProjectSettings.globalize_path("user://logs/panel.log"), "--", "--panel"])
 	if by_other or is_desktop:
 		c.append(PanelWindow.PADS)

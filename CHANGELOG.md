@@ -25,6 +25,7 @@ Uchii now helps you set it up the first time you open it. It finds your games fi
 - One setting for the Uchii button takes the place of swapping the Legion buttons, **Open quick settings over a game** and the button to hold for shortcuts. What you chose before is carried over.
 - The buttons of the Legion Go are called **Legion L** and **Legion R**, as Lenovo does.
 - **Stop** in Activity stops all emulators that wait to be installed, not only the one now.
+- Quick settings open a little sooner over a game on Linux.
 - Uchii adds Flathub only when you install an emulator. Until then it cannot show the size.
 
 ### Fixed
@@ -50,6 +51,7 @@ Uchii now helps you set it up the first time you open it. It finds your games fi
 - Going back to an earlier save from another core no longer removes the save you have.
 - Removing Uchii with `--all` keeps your older memory cards too, and it says which saves are left and where.
 - The guide now says where your saves are on Windows, so that you do not delete them with the settings.
+- The rows in quick settings no longer jump when the ring goes over **Volume** and **Brightness**.
 - A newly installed game no longer takes the place of a console on the home screen.
 - Heroic and Epic games on a card that is ready late now show up by themselves.
 - Downloads wait for the card you chose, and no longer go to another drive while it is out.

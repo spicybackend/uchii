@@ -116,6 +116,7 @@ func sticks_over_a_game() -> void:
 		var desk := ButtonMap.panel_command(swap, true)
 		t.eq([there.has("systemd-run"), there.has(PanelWindow.OVER_GAME), there.has(PanelWindow.PADS)], [true, true, swap], "in Game Mode the panel is told that it goes over the game")
 		t.eq([desk.has("systemd-run"), desk.has(PanelWindow.OVER_GAME), desk.has(PanelWindow.PADS)], [false, false, true], "and on a desktop it is a window like others")
+		t.eq([there.has("--setenv=DRI_PRIME=0"), there.has("--setenv=SDL_JOYSTICK_HIDAPI=0"), desk.has("DRI_PRIME=0"), desk.has("SDL_JOYSTICK_HIDAPI=0")], [true, not swap, true, false], "it starts quicker, but looks for controllers where it hears them")
 		for stick: String in ["LeftStick", "RightStick"]:
 			for one: Array in [["up", "KeyUp"], ["down", "KeyDown"], ["left", "KeyLeft"], ["right", "KeyRight"]]:
 				t.eq(sent_by(panel, stick, one[0]), [one[1]], "%s %s with the panel open" % [stick, one[0]])

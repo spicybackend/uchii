@@ -70,6 +70,7 @@ func _ready() -> void:
 			_close(id))
 	# Shown once it is drawn, never half made.
 	await RenderingServer.frame_post_draw
+	print("panel: drawn after %d ms" % Time.get_ticks_msec())
 	_show_over_game()
 
 
