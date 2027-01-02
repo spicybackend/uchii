@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+## 0.9.1 - 2027-01-02
+
 Uchii now helps you set it up the first time you open it. It finds your games first, then shows what is missing, and you can skip it at any point.
 
 ### Added
