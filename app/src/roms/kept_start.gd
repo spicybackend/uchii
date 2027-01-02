@@ -23,7 +23,9 @@ static func newest(choice: String, game: Game) -> String:
 	var newest_slot := InGame.saved_at("retroarch", game, InGame.first_slot(choice, game))
 	for pair: Array in [["again", KeptState.again(game)], ["now", KeptState.file(game)], ["before", KeptState.older(game)]]:
 		var n: Variant = noted.get(pair[0])
-		if n is Dictionary and _fits(choice, game, n, pair[1]) and int(n.at) >= newest_slot:
+		# If the newest slot was there already, nobody has saved in one since,
+		# whatever its time says.
+		if n is Dictionary and _fits(choice, game, n, pair[1]) and (int(n.at) >= newest_slot or n.get("slot_at") == str(newest_slot)):
 			return pair[1]
 	return ""
 

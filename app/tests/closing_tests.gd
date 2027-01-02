@@ -31,6 +31,10 @@ func run() -> void:
 	_forget()
 	unseen_saves()
 	_forget()
+	held()
+	_forget()
+	clock_ahead()
+	_forget()
 	left_behind()
 	_forget()
 	dropping()
@@ -212,6 +216,67 @@ func starting() -> void:
 	_age(KeptState.fresh(g), 300)
 	t.put(save, "from another device")
 	t.eq([KeptState.finish(WITH, g, _now() - 900, true, false).how, KeptStart.to_start(WITH, g)], ["kept", ""], "a save from another time makes it doubtful")
+
+
+## A virus scanner reads the new state and lets nobody rename it. `times`: so
+## often the name `to` is refused.
+static func refuse(to: String, times: int) -> void:
+	var left := [times]
+	SafeFile.in_two_steps = true
+	SafeFile.stand_in = func(from: String, at: String) -> Error:
+		if FileAccess.file_exists(at):
+			DirAccess.remove_absolute(at)
+		if at == to and left[0] > 0:
+			left[0] -= 1
+			return FAILED
+		return DirAccess.rename_absolute(from, at)
+
+
+func held() -> void:
+	var was := SafeFile.in_two_steps
+	var tries := SafeFile.TRIES + 1
+	Prefs.write(RomResume.PREF, true)
+	_ends_with("the day before")
+	_ends_with("yesterday")
+	refuse(KeptState.file(g), 1)
+	t.eq([_ends_with("today"), _text(KeptState.file(g)), _text(KeptState.older(g))], ["kept", "today", "yesterday"], "a state that is held for a moment gets its place after that")
+	refuse(KeptState.file(g), tries)
+	t.eq([_ends_with("tomorrow"), _text(KeptState.file(g)), KeptStart.to_start(WITH, g) == KeptState.file(g)], ["broken", "today", true], "one that is not free keeps the last place where it was")
+	t.eq(_text(KeptState.fresh(g)), "tomorrow", "and is still there itself")
+	DirAccess.remove_absolute(KeptState.fresh(g))
+	refuse(KeptState.file(g), tries * 2)
+	t.eq([_ends_with("tomorrow"), _text(KeptState.older(g)), KeptStart.to_start(WITH, g) == KeptState.older(g)], ["broken", "today", true], "also if the last one cannot go back")
+	SafeFile.stand_in = Callable()
+	# Starting again with other settings.
+	_forget()
+	Prefs.write(RomResume.PREF, true)
+	var again := func(text: String) -> String:
+		KeptState.begin(WITH, g, true)
+		KeptState.choose(g, KeptState.AGAIN)
+		_put(KeptState.fresh(g), plain(text))
+		return KeptState.finish(WITH, g, _now() - 60, true, true).how
+	again.call("one")
+	refuse(KeptState.again(g), tries)
+	t.eq([again.call("two"), _text(KeptStart.to_start(WITH, g))], ["broken", "one"], "the place for starting again is as safe")
+	SafeFile.stand_in = Callable()
+	t.eq([again.call("three"), _text(KeptStart.to_start(WITH, g)), DirAccess.get_files_at(KeptState.again(g).get_base_dir()).size()], ["kept", "three", 1], "and leaves nothing behind")
+	SafeFile.in_two_steps = was
+
+
+## The clock was 13 hours ahead when the player saved in a slot.
+func clock_ahead() -> void:
+	Prefs.write(RomResume.PREF, true)
+	var slot := InGame.state_file("retroarch", g, 1)
+	_put(slot, plain("slot"))
+	t.touch(slot, _now() + 13 * 3600)
+	t.eq([_ends_with("two hours later"), _text(KeptStart.to_start(WITH, g))], ["kept", "two hours later"], "a slot from before is not newer, whatever its time says")
+	var all := KeptState.notes()
+	all.games[g.key()].now.erase("slot_at")
+	t.put(KeptState.NOTES, JSON.stringify(all))
+	t.eq(KeptStart.to_start(WITH, g), "", "a note of 0.8.1 does not know that")
+	_ends_with("later still")
+	t.touch(slot, _now() + 14 * 3600)
+	t.eq(KeptStart.to_start(WITH, g), "", "nor does it count once the slot was saved again")
 
 
 ## The 3DS core has its saves in folders below.

@@ -83,8 +83,11 @@ static func on_tap(on: Control, done: Callable, here := Callable()) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
 				from[0] = e.global_position
-			elif e.global_position.distance_to(from[0]) < 14.0:
-				done.call())
+			elif e.global_position.distance_to(from[0]) < DragList.STAYS:
+				done.call()
+		elif e is InputEventMouseMotion and e.global_position.distance_to(from[0]) >= DragList.STAYS:
+			# Also when it comes back to where it began.
+			from[0] = Vector2.INF)
 
 
 ## Calls `here` when a mouse or trackpad moves over `on`, for each movement, so

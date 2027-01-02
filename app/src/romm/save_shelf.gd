@@ -28,7 +28,7 @@ static func keep(system: String, stem: String, files: Dictionary, state: Diction
 	# is the last one again, so it must not be the next to go.
 	for e: Dictionary in here:
 		if e.save == mark and e.state == state.get("md5", ""):
-			return e.n == n - 1 or e.dir == spare or DirAccess.rename_absolute(e.dir, "%s/%d" % [dir, n]) == OK
+			return e.n == n - 1 or e.dir == spare or _rename(e.dir, "%s/%d" % [dir, n])
 	var part := "%s/%d.new" % [dir, n]
 	_drop(part)
 	DirAccess.make_dir_recursive_absolute(part)
@@ -41,12 +41,18 @@ static func keep(system: String, stem: String, files: Dictionary, state: Diction
 			copy(state.file + ".png", part + "/state.png")
 	var about := {"stem": stem, "from": from, "at": at, "save": mark, "ends": files.keys(), "state": state.get("md5", ""), "slot": state.get("slot", -1), "choice": state.get("choice", ""), "disc": state.get("disc", "")}
 	good = good and SafeFile.write_text(part + "/about.json", JSON.stringify(about))
-	good = good and DirAccess.rename_absolute(part, "%s/%d" % [dir, n]) == OK
+	good = good and _rename(part, "%s/%d" % [dir, n])
 	if not good:
 		_drop(part)
 		return false
 	_make_room(system, stem, spare)
 	return true
+
+
+## A folder gets a name that is free. On Windows a virus scanner that reads one of
+## its files is in the way of that, so it gets a few chances, as in SafeFile.
+static func _rename(from: String, to: String) -> bool:
+	return SafeFile.patiently(func() -> Variant: return true if SafeFile._rename(from, to) else null) != null
 
 
 static func copy(from: String, to: String, md5 := "") -> bool:

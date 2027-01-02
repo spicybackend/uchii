@@ -114,12 +114,6 @@ static func page_url(address: String, path: String) -> String:
 	return _real(address) + path
 
 
-## Where to fetch one file of a game, and what to send along. Whoever does must
-## not follow a redirect either.
-static func file_url(id: int, name_: String) -> String:
-	return _real(Accounts.read("romm", "address")) + _file_path(id, name_)
-
-
 static func _file_path(id: int, name_: String) -> String:
 	return "/api/roms/%d/files/content/%s" % [id, name_.uri_encode()]
 

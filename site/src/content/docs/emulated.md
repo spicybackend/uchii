@@ -94,7 +94,7 @@ A system's page says what is still missing. A file that Uchii does not find is d
 
 ## Saves
 
-With Uchii's settings, saves are in `~/.local/share/uchii/saves`, in one folder for each system. They stay when you remove a game, an emulator or Uchii itself. Only `uninstall.sh --saves` removes them.
+With Uchii's settings, saves are in `~/.local/share/uchii/saves`, or `%APPDATA%\uchii\saves` on Windows, in one folder for each system. They stay when you remove a game or an emulator. Before you remove Uchii itself, see [how to keep them](/docs/update-remove/#remove).
 
 Saves from another setup, such as EmuDeck, are not brought over. To keep using them, set that emulator to **Your own** settings.
 

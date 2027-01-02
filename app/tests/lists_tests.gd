@@ -121,9 +121,9 @@ func facts() -> void:
 	g.cover = RomCovers.file_of(g)
 	t.eq([GameFacts.cover_from(g), GameFacts.cover_from(g, true)], ["libretro", "server"], "from libretro, or along from the server")
 	g.square = SteamGrid.folder(g) + "/auto.png"
-	t.eq([GameFacts.cover_from(g), GameFacts.has_chosen(g)], ["steamgriddb", false], "fetched from SteamGridDB")
+	t.eq(GameFacts.cover_from(g), "steamgriddb", "fetched from SteamGridDB")
 	g.square = SteamGrid.folder(g) + "/square.png"
-	t.eq([GameFacts.cover_from(g), GameFacts.has_chosen(g)], ["own", true], "chosen by the player")
+	t.eq(GameFacts.cover_from(g), "own", "chosen by the player")
 	g.minutes = 90
 	g.last_played = 1_800_000_000
 	t.eq([GameFacts.never_played(g), GameFacts.played(g, 1_800_000_000, 0).begins_with(g.playtime_text() + ", ")], [false, true], "when and how long it was played")
@@ -194,6 +194,7 @@ func _there(n: int) -> RommGame:
 	g.store = "romm"
 	g.system = "snes"
 	g.name_there = "%d.sfc" % n
+	g.title = "Game %d" % n
 	g.size = 1000000
 	return g
 
@@ -208,7 +209,7 @@ func batches() -> void:
 	b.failed(all[1], "Too big.")
 	t.eq([b.about(0), b.value(0)], ["1 of 3 here, 1 did not arrive, 1.0 MB of 2.0 MB", 0.5], "one that did not arrive is not waited for")
 	b.stopped(all[2])
-	t.eq([b.is_over(), b.of, b.words()], [true, 2, ["bad", "1 game did not arrive", "1 game is here. Too big."]], "and one message at the end")
+	t.eq([b.is_over(), b.of, b.words()], [true, 2, ["bad", "1 game did not arrive", "1 game is here. Too big. Not here: Game 2."]], "and one message at the end")
 	b.begin([all[2]] as Array[Game])
 	b.arrived(all[2])
 	t.eq(b.words(), ["good", "1 game is here", "From your server"], "the next ones start from nothing")

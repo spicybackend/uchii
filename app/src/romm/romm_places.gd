@@ -8,13 +8,16 @@ const PARTS := ".uchii"
 
 
 ## The folder with ROMs that new games go to: the player's choice, else the
-## first one there is, else a new one in the home folder.
+## first one there is, else a new one in the home folder. A chosen one stays the
+## choice while its card is out, or games would end up on another drive.
 static func folder() -> String:
 	var all := RomPlaces.games()
 	var chosen: String = Prefs.read(PREF)
 	for path in all:
 		if chosen != "" and RomPlaces.real(path) == RomPlaces.real(chosen):
 			return path
+	if chosen != "" and not DirAccess.dir_exists_absolute(chosen) and not Prefs.read("roms/left_out").any(func(p: Variant) -> bool: return RomPlaces.real(str(p)) == RomPlaces.real(chosen)):
+		return chosen
 	for path in all:
 		if DirAccess.dir_exists_absolute(path):
 			return path
@@ -25,12 +28,22 @@ static func folder() -> String:
 ## RomLibrary.places. So no drive is asked.
 static func shown(places: Dictionary) -> String:
 	var chosen: String = Prefs.read(PREF)
-	if chosen in places.roms:
+	if chosen in places.roms or (chosen != "" and not places.there.has(chosen) and chosen not in Prefs.read("roms/left_out")):
 		return chosen
 	for path: String in places.roms:
 		if places.there.has(path):
 			return path
 	return RomPlaces.first_base().path_join("ROMs")
+
+
+## The folder the player chose is not here now. The usual one is made when it is
+## missing, unless it is a link to a card.
+static func is_out() -> bool:
+	var dir := folder()
+	if Prefs.read(PREF) == "" or DirAccess.dir_exists_absolute(dir):
+		return false
+	var above := DirAccess.open(dir.get_base_dir())
+	return dir != usual() or (above != null and above.is_link(dir))
 
 
 static func usual() -> String:

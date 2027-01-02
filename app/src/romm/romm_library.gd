@@ -67,7 +67,8 @@ func _init(file := RommList.FILE) -> void:
 
 func _ready() -> void:
 	if not Accounts.has("romm"):
-		_wipe()
+		if not Accounts.is_unread():
+			_wipe()
 		return
 	_busy = true
 	WorkerThreadPool.add_task(_load.bind(get_instance_id(), _turn, _file, _local))

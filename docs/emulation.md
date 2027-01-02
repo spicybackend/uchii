@@ -142,7 +142,7 @@ Saves of one emulator may not work in another.
 
 ## Saves
 
-With Uchii's settings, saves are in `~/.local/share/uchii/saves`, in one folder for each system. They stay when you remove a game, an emulator or Uchii. Only `uninstall.sh --saves` removes them.
+With Uchii's settings, saves are in `~/.local/share/uchii/saves`, or `%APPDATA%\uchii\saves` on Windows, in one folder for each system. They stay when you remove a game or an emulator. On Linux only `uninstall.sh --saves` removes them, with the older copies in `earlier` and `earlier_cards`. On Windows they are in the same folder as the settings, so see [how to keep them](https://uchii.spicybackend.dev/docs/update-remove/#remove) before you delete that.
 
 Saves from another setup, such as EmuDeck, are not brought over. To keep using them, set that emulator to **Your own** settings.
 

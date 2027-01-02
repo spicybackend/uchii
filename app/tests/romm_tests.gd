@@ -186,7 +186,7 @@ func asking() -> void:
 	t.eq((await _demo()).asked.map(func(a: Dictionary) -> Array: return [a.path, a.token]), [[path, false]], "asked for without the key")
 	for bad: String in ["", "/api/roms", "https://example.org/x.png", "/assets/romm/resources/../../../api/x", "/assets/romm/resources/%2e%2e/x"]:
 		t.eq((await _wait(api.picture.bind(bad)))[0], "broken", "no cover: " + bad)
-	t.eq(RommApi.file_url(12, "Émile & Co #1 (World).sfc"), base + "/api/roms/12/files/content/%C3%89mile%20%26%20Co%20%231%20%28World%29.sfc", "where a file is")
+	t.eq(RommApi._file_path(12, "Émile & Co #1 (World).sfc"), "/api/roms/12/files/content/%C3%89mile%20%26%20Co%20%231%20%28World%29.sfc", "where a file is")
 	await fetching()
 
 
@@ -205,10 +205,18 @@ func fetching() -> void:
 	t.eq((await _file(f, []))[1].size(), int(f.file_size_bytes), "only once")
 
 
+## What listened to these is over before they are.
+func _no_longer(who: Object, all: Array) -> void:
+	for s: Signal in all:
+		for c: Dictionary in s.get_connections():
+			if c.callable.get_object() == who:
+				s.disconnect(c.callable)
+
+
 func _file(f: Dictionary, more: Array) -> Array:
 	var h := HTTPRequest.new()
 	t.root.add_child(h)
-	h.request(RommApi.file_url(int(f.id), f.file_name), RommApi.headers(Accounts.read("romm", "token")) + PackedStringArray(more))
+	h.request(base + RommApi._file_path(int(f.id), f.file_name), RommApi.headers(Accounts.read("romm", "token")) + PackedStringArray(more))
 	var got: Array = await h.request_completed
 	h.queue_free()
 	return [got[1], got[3], got[0]]

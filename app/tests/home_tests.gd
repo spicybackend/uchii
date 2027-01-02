@@ -361,9 +361,12 @@ func back_in_the_game() -> void:
 		main._notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_IN)
 		t.eq(now.call(), [main.HOME, false, "front", false, false], "and Uchii answers at once when it is in front again")
 	GameCloser.title = "Notepad"
+	GameCloser.emulator = FrontGame.YES
 	t.eq(main._game_under_panel().about.has("closes"), false, "an emulated game ends by its own process, whatever is in front")
+	GameCloser.emulator = FrontGame.NO
+	t.eq(main._game_under_panel().about, {"rows": [], "closes": "Notepad"}, "behind another window it is left alone, and the panel names that one")
 	p._pid = 0
-	t.eq(main._game_under_panel().about.get("closes"), "Notepad", "else the panel names what is")
+	t.eq(main._game_under_panel().about.get("closes"), "Notepad", "the same without one")
 	closing_what_was_named(p)
 	GameCloser.title = ""
 	t.eq(main._game_under_panel().about.has("closes"), false, "if anybody knows, which is only on Windows")
@@ -378,6 +381,7 @@ func back_in_the_game() -> void:
 func closing_what_was_named(p: RomPlayer) -> void:
 	var closer := func() -> int:
 		main._closer = -1
+		GameCloser.confirm()
 		main._close_game()
 		var id: int = main._closer
 		if id >= 0:
@@ -390,9 +394,11 @@ func closing_what_was_named(p: RomPlayer) -> void:
 	# No process can have this number.
 	p._pid = 1 << 30
 	p._stopping = true
+	GameCloser.emulator = FrontGame.YES
 	main._game_under_panel()
 	p._pid = 0
 	t.eq(closer.call(), -1, "the emulator it named has ended, and no window does in its place")
+	GameCloser.emulator = FrontGame.NO
 	main._game_under_panel()
 	t.eq(closer.call() >= 0, true, "a window it named is closed")
 	p._stopping = false
@@ -402,6 +408,8 @@ func closing_what_was_named(p: RomPlayer) -> void:
 	t.eq(p.is_ending(), false, "but not an emulator that came after that")
 	p._pid = 0
 	GameCloser.window = ""
+	GameCloser.closes = {"pid": 0, "choice": ""}
+	GameCloser._ends = {}
 
 
 ## Half an hour of an Xbox game, then eight hours of sleep, as Windows counts.

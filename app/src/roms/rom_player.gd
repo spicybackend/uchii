@@ -34,6 +34,10 @@ var _choice := ""
 var _pid := 0
 ## Since it started, without sleep.
 var _played := PlayClock.new()
+## How much of that something else was in front, in milliseconds, and since when it
+## is now, or -1.
+var _behind := 0
+var _behind_since := -1
 ## When that was, by a clock that also counts sleep, see RetroSession.uptime.
 var _up := 0.0
 var _fetch: CoreDownload
@@ -113,6 +117,15 @@ func is_ending() -> bool:
 ## Whether it still gets ready. That can take minutes the first time.
 func is_preparing() -> bool:
 	return _preparing
+
+
+## Another game is in front of it, or not any more. That is no time it is played.
+func behind(on: bool) -> void:
+	if on == (_behind_since >= 0) or (on and not is_running()):
+		return
+	if not on:
+		_behind += _played.look() - _behind_since
+	_behind_since = _played.look() if on else -1
 
 
 ## Seconds since the last one started.
@@ -239,6 +252,8 @@ func _launch(with_state := true) -> void:
 	_loaded = false
 	s.speed = FastSpeed.chosen()
 	s.pauses = Prefs.read(GamePause.PREF)
+	if ButtonMap.can_cover_games():
+		s.tall = DisplayServer.screen_get_size(get_window().current_screen).y
 	if _choice.begins_with("ra:"):
 		s.core = RetroArchSetup.find_core(_choice.trim_prefix("ra:"), library.installed.retroarch.kind == "flatpak")
 	var pads := Input.get_connected_joypads()
@@ -277,6 +292,8 @@ func _launch(with_state := true) -> void:
 	if id == "retroarch" and Emulators.uses_ours(id) and WindowsHelper.is_here() and _pid > 0:
 		_door = InGame.BY_KEYS + str(_pid)
 	_played.start()
+	_behind = 0
+	_behind_since = -1
 	_up = RetroSession.uptime()
 	print("%s started, process %d" % [emulator(), _pid])
 	if _pid == 0:
@@ -363,12 +380,13 @@ func _over(files: Dictionary) -> void:
 	_pid = 0
 	_forget_display()
 	_forget_pause()
+	behind(false)
 	var took := _played.look()
 	print("kept: %s" % (files.how if files.how != "" else "nothing new"))
 	kept.emit(game, _choice, files)
 	print("%s has ended after %d s" % [emulator(), took / 1000])
 	@warning_ignore("integer_division")
-	library.plays.add(game, took / 1000, int(Time.get_unix_time_from_system()))
+	library.plays.add(game, (took - _behind) / 1000, int(Time.get_unix_time_from_system()))
 	library.plays.dress([game] as Array[Game])
 	if took < TOO_SHORT and not _stopping:
 		var why := "It needs a BIOS file, and Uchii did not find one." if library.state_of(game.system)[0] == "bios" else "The file may be damaged, or the emulator has a problem with it."
@@ -413,7 +431,7 @@ func about() -> Dictionary:
 	var picture := _display.about() if _display else {}
 	if not picture.is_empty():
 		out.display = picture
-	out.advice = InGame.advice([] if KeptState.is_possible(_choice) else out.rows)
+	out.advice = InGame.advice([] if KeptState.is_possible(_choice) else out.rows, Emulators.program_of(_choice))
 	return out
 
 
@@ -433,13 +451,10 @@ func by_button(what: String) -> void:
 		do(what, -1, true)
 
 
-## In a window of its own the player may look at something else, and a key would
-## go there. In Game Mode there is only the game.
+## The player may look at something else, or play another game. A key would go
+## there, and a state would be loaded in a game nobody sees.
 func _is_in_front() -> bool:
-	if WindowsHelper.is_here():
-		return WindowsHelper.run(["front", str(_pid)]).begins_with("yes")
-	var front := XWindows.front()
-	return front == -1 or EmulatorRun.is_part_of(front, _pid) or (front == 0 and ButtonMap.can_cover_games())
+	return FrontGame.now(_pid) == FrontGame.YES
 
 
 ## What closing the game now does for it, see KeptState.promise.

@@ -52,6 +52,9 @@ class Folder:
 
 ## All folders, as they stand on the card.
 var folders: Array[Folder] = []
+## The names of those that were deleted. The console leaves a name where it was
+## until another folder needs the place.
+var deleted: Array[String] = []
 
 var _raw: PackedByteArray
 ## Changed pages, by number.
@@ -149,6 +152,7 @@ func _look() -> bool:
 	for slot in range(2, _count):
 		var e := _entry(_top, slot)
 		if not e.decode_u16(0) & Ps2Card.IS_THERE:
+			deleted.append(Ps2Card._name(e))
 			continue
 		var f := _folder(e, 0)
 		if f == null or names.has(f.name):
@@ -230,26 +234,6 @@ func content(file: Array) -> PackedByteArray:
 	for c: int in file[1]:
 		out.append_array(_cluster(_first + c))
 	return out.slice(0, file[0].decode_u32(4))
-
-
-## One word for all that is in a folder, also its times, but not where on the
-## card it lies.
-func word_for(f: Folder) -> String:
-	var h := Ps2Card._hash()
-	_tell(h, f)
-	return h.finish().hex_encode()
-
-
-func _tell(h: HashingContext, f: Folder) -> void:
-	h.update(Ps2Card._said(f.entry))
-	for file: Array in f.files:
-		h.update(Ps2Card._said(file[0]))
-		var data := content(file)
-		if not data.is_empty():
-			h.update(data)
-	for sub: Variant in f.inner:
-		if sub != null:
-			_tell(h, sub)
 
 
 ## The folders of a game, as Ps2Pack has them. Null when one has something in

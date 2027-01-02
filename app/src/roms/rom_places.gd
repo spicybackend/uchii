@@ -234,6 +234,9 @@ static func remove(kind: String, path: String) -> void:
 	var is_around := (games() if kind == "roms" else bios()).any(func(p: String) -> bool: return _is_in(key, _key(p), kind))
 	if (is_around or found.any(func(p: String) -> bool: return _key(p) == key)) and not left_out(kind).has(key):
 		Prefs.write(kind + "/left_out", Prefs.read(kind + "/left_out") + [path])
+	elif kind == "roms" and real(Prefs.read(RommPlaces.PREF)) == real(path):
+		# Nothing waits for a folder that is not on the list.
+		Prefs.write(RommPlaces.PREF, "")
 
 
 ## A path to show: from the home folder or the card on, not from the root. Of

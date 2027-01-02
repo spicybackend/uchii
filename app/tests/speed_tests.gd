@@ -15,6 +15,7 @@ func run() -> void:
 	reading()
 	writing()
 	giving_back()
+	not_given_back()
 	psp_buttons()
 	t.wipe(base)
 
@@ -121,6 +122,56 @@ func giving_back() -> void:
 	start("retroarch", 2.0)
 	start("retroarch", FastSpeed.FASTEST)
 	t.eq(now.call(), "\"6.000000\"", "a broken note does no harm")
+
+
+## A drive that is full, or a file that somebody holds, for one start. What the
+## player had is only in the notes, so those stay until it is back.
+func not_given_back() -> void:
+	if OS.get_name() != "Linux":
+		return
+	var dir := base + "/held"
+	var file: String = dir + FastSpeed.FILES.ppsspp
+	var size := DisplayOptions.one("ppsspp", "resolution")
+	var game := func(speed: float, resolution: String) -> void:
+		var s := EmulatorSetup.Start.new()
+		s.choice = "ppsspp"
+		s.game = Game.new()
+		s.game.system = "psp"
+		s.rom = "/roms/x"
+		s.dir = dir
+		s.saves = base + "/saves"
+		s.speed = speed
+		if resolution != "":
+			s.display = {"resolution": resolution}
+		EmulatorSetup.arguments("ppsspp", s)
+	var now := func() -> Array: return [EmulatorFiles.read(file, "Graphics", "AltSpeedPercent"), EmulatorFiles.read(file, size.at[0], size.at[1])]
+	var full := func(on: bool) -> void:
+		if on:
+			DirAccess.open(dir).create_link("/dev/full", file + SafeFile.PART)
+		else:
+			DirAccess.remove_absolute(file + SafeFile.PART)
+	var held := func(on: bool) -> void: FileAccess.set_unix_permissions(file, 0 if on else FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+	for how: Array in [["a full drive", full], ["a file that is held", held]]:
+		t.wipe(dir)
+		game.call(FastSpeed.FASTEST, "")
+		EmulatorFiles.ini(file, {}, {"Graphics": {"AltSpeedPercent": "300", size.at[1]: "2"}})
+		game.call(1.5, "5")
+		t.eq(now.call(), ["150", "5"], "ours are in the file, before " + how[0])
+		how[1].call(true)
+		game.call(FastSpeed.FASTEST, "")
+		how[1].call(false)
+		t.eq([now.call(), FileAccess.file_exists(dir + FastSpeed.NOTE), FileAccess.file_exists(dir + DisplayFiles.NOTE)], [["150", "5"], true, true], "they could not be taken out, so the notes stay, " + how[0])
+		game.call(FastSpeed.FASTEST, "")
+		t.eq([now.call(), FileAccess.file_exists(dir + FastSpeed.NOTE), FileAccess.file_exists(dir + DisplayFiles.NOTE)], [["300", "2"], false, false], "and the next start brings back the player's, after " + how[0])
+		# From one choice of ours to another.
+		game.call(1.5, "5")
+		how[1].call(true)
+		game.call(2.0, "3")
+		how[1].call(false)
+		game.call(3.0, "4")
+		game.call(FastSpeed.FASTEST, "")
+		t.eq(now.call(), ["300", "2"], "ours from before are not taken for the player's, after " + how[0])
+	t.wipe(dir)
 
 
 ## In PPSSPP holding the buttons is another thing with a speed than without.

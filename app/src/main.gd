@@ -37,9 +37,6 @@ var _buttons := ButtonMap.new()
 var _pointer := Pointer.new()
 ## The task that is closing a game.
 var _closer := -1
-## The emulator that Close game ends, as the panel said when it opened, or 0
-## for the window that was in front.
-var _closes := 0
 var _system := SystemControl.new()
 var _web := Web.new()
 var _sgdb := SteamGrid.new()
@@ -57,6 +54,12 @@ var _idle := 0.0
 var _game: Game
 ## The one being started or played.
 var _started: Game
+## The emulated game is in front. It can also run behind another one: then nothing
+## that is for the game in front may reach it. See _front_told.
+var _over_rom := false
+## The store game that was started over it, or null.
+var _beside: Game
+var _front := FrontGame.new()
 ## All games of the stores, and those of them that are not hidden.
 var _store_games: Array[Game] = []
 var _shown_games: Array[Game] = []
@@ -156,7 +159,13 @@ func _ready() -> void:
 	_buttons.close_wanted.connect(_close_game)
 	_buttons.game_wanted.connect(_player.do)
 	_buttons.display_wanted.connect(_player.change_display)
-	_buttons.panel_shown.connect(_player.panel_shown)
+	# A game behind another one is not stopped, and hears nothing of the panel.
+	_buttons.panel_shown.connect(func(on: bool) -> void: _player.panel_shown(on and GameCloser.emulator == FrontGame.YES))
+	_buttons.emulator = _player.process_id
+	_front.emulator = _player.process_id
+	_front.may = func() -> bool: return not _buttons.is_panel_open()
+	_front.told.connect(_front_told)
+	add_child(_front)
 	_player.again.connect(_start_rom, CONNECT_DEFERRED)
 	_buttons.game = _game_under_panel
 	_buttons.found.connect(_buttons_changed)
@@ -222,8 +231,7 @@ func _ready() -> void:
 	_player.failed.connect(_rom_failed)
 	_player.still_saves.connect(_still_saves)
 	_player.ended.connect(func() -> void:
-		if state in [STARTING, PLAYING]:
-			_go_home()
+		_rom_is_over()
 		_use_library())
 	_player.kept.connect(func(_g: Game, _choice: String, files: Dictionary) -> void:
 		# Not for a time Uchii did not see end, nor when it starts once more.
@@ -304,12 +312,12 @@ func _ready() -> void:
 
 ## The right button works together with others in the game that runs now.
 func _is_combo() -> bool:
-	return _started != null and _started.store == "rom" and _player.is_ours() and _player.keys.get("with") == "right"
+	return _over_rom and _player.is_ours() and _player.keys.get("with") == "right"
 
 
 ## Uchii itself listens for buttons in the game that runs.
 func _has_state_buttons() -> bool:
-	return _started != null and _started.store == "rom" and _player.is_ours() and (_player.keys.save != "" or _player.keys.load != "")
+	return _over_rom and _player.is_ours() and (_player.keys.save != "" or _player.keys.load != "")
 
 
 ## A window nobody sees may only draw once a second, and Uchii would wait for
@@ -321,17 +329,83 @@ func _listen_behind(on: bool) -> void:
 
 ## Steam's menus only have something to say about games of its own. In others
 ## its button still opens them.
+##
+## What the panel offers and closes goes by the window in front, never by what
+## Uchii started last.
 func _game_under_panel() -> Dictionary:
-	var store := _started.store if _started else ""
+	var over := GameCloser.emulator
+	var other := _beside if _beside else _started
 	var about := {"rows": []}
-	if store == "rom":
+	var closes := {"pid": 0, "choice": ""}
+	if over == FrontGame.YES:
 		about = _player.about()
 		about.hint = Shortcuts.reminder(_player.keys, _settings.controls.in_games.hold_names(), _player.fast_alone()) if _player.is_running() else ""
-	_closes = _player.process_id()
-	if GameCloser.title != "" and _closes == 0:
+		closes = {"pid": _player.process_id(), "choice": KeptState.DROP if _player.promise() != "no" else ""}
+	elif GameCloser.title != "":
 		# See _close_game: then what is in front ends, whatever it is.
 		about.closes = GameCloser.title
-	return {"steam": store == "steam", "about": about}
+	elif over == FrontGame.UNKNOWN and _player.is_running():
+		# The emulated game is the only one Uchii can close now. It may not be the
+		# one the player sees, so it is named, and its place is saved if that can be.
+		about.closes = _player.game.plain_title()
+		closes.pid = _player.process_id()
+	GameCloser.closes = closes
+	# This is a worker.
+	_front_told.call_deferred(over)
+	return {"steam": over != FrontGame.YES and other != null and other.store == "steam", "about": about}
+
+
+## Which game is in front, while an emulated one runs. Steam can show the other
+## one without a word to Uchii, and after a look at Uchii it was only a guess.
+func _front_told(answer: int) -> void:
+	if answer == FrontGame.UNKNOWN or not _player.is_running():
+		return
+	var is_rom := answer == FrontGame.YES
+	if is_rom and _beside == null:
+		_front.stop()
+	elif not is_rom and not _front.is_asking() and state == PLAYING:
+		_front.begin()
+	if state == HOME and is_rom and not _player.is_ending() and _activity.away:
+		# The other game has ended, and this one was behind it.
+		_back_in_rom()
+		_listen_in_game()
+	if state != PLAYING or is_rom == _over_rom:
+		return
+	print("the emulated game is %s" % ("in front" if is_rom else "behind something else"))
+	if is_rom:
+		_count_play()
+		_started = _player.game
+	elif _beside:
+		_started = _beside
+	_over_rom = is_rom
+	_went_back = true
+	_played.start()
+	_player.behind(not is_rom)
+	_note_started()
+	_listen_in_game()
+
+
+func _back_in_rom() -> void:
+	_started = _player.game
+	_hand_over()
+	_went_back = true
+
+
+## The emulated game has ended. When another one is in front that one goes on.
+func _rom_is_over() -> void:
+	# Behind a window that is no game of ours there is nothing that goes on.
+	var was_behind := state == PLAYING and not _over_rom and _started.store != "rom"
+	if state == PLAYING and _over_rom and _beside and _activity.away:
+		# It may be there again since the last look. If not, Uchii gets the focus.
+		_started = _beside
+		_over_rom = false
+		_played.start()
+		_listen_in_game()
+		was_behind = true
+	_front.stop()
+	_beside = null
+	if not was_behind and _started and _started.store == "rom" and state in [STARTING, PLAYING]:
+		_go_home()
 
 
 func _notification(what: int) -> void:
@@ -348,28 +422,23 @@ func _notification(what: int) -> void:
 			if (state == STARTING and not _player.is_preparing()) or _is_late_start():
 				_hand_over()
 			elif state == HOME and _player.is_running() and not _player.is_ending():
-				_started = _player.game
-				_hand_over()
-				_went_back = true
+				# A guess, until it is known.
+				_back_in_rom()
+				_front.begin()
 			elif state == HOME:
 				_start_watch.left()
-			_pad.keys_only = state == PLAYING
-			_buttons.hears = state == PLAYING and _has_state_buttons()
-			_buttons.goes_with = Shortcuts.used(_player.keys) if _is_combo() else []
-			_buttons.want(("combo" if _is_combo() else "game") if state == PLAYING else "away")
-			var listens := state == PLAYING and (_is_combo() or _buttons.hears)
-			_listen_behind(listens)
-			OS.low_processor_usage_mode_sleep_usec = AWAY_COMBO if listens else AWAY
+			_listen_in_game()
 		NOTIFICATION_APPLICATION_FOCUS_IN:
 			_wake()
 			_activity.away = false
 			_pad.keys_only = false
 			_listen_behind(false)
 			_buttons.want("front")
-			if state == PLAYING and _player.is_running() and _went_back:
+			_front.stop()
+			if state == PLAYING and _over_rom and _player.is_running() and _went_back:
 				# It is long past its start, see below.
 				_go_home()
-			elif state == PLAYING and _player.is_running():
+			elif state == PLAYING and _over_rom and _player.is_running():
 				# Emulators change windows while they start.
 				get_tree().create_timer(1.5).timeout.connect(_back_to_front)
 			elif state == PLAYING:
@@ -381,6 +450,17 @@ func _notification(what: int) -> void:
 				_watch.came_back()
 				if _banner and _layers.is_empty():
 					_banner.linger()
+
+
+## What Uchii hears of the controller while another window is in front.
+func _listen_in_game() -> void:
+	_pad.keys_only = state == PLAYING
+	_buttons.hears = state == PLAYING and _has_state_buttons()
+	_buttons.goes_with = Shortcuts.used(_player.keys) if _is_combo() else []
+	_buttons.want(("combo" if _is_combo() else "game") if state == PLAYING else "away")
+	var listens := state == PLAYING and (_is_combo() or _buttons.hears)
+	_listen_behind(listens)
+	OS.low_processor_usage_mode_sleep_usec = AWAY_COMBO if listens else AWAY
 
 
 func _process(delta: float) -> void:
@@ -1115,8 +1195,17 @@ func _hand_over() -> void:
 	_activity.forget("start/" + _started.key())
 	_played.start()
 	_went_back = false
+	_over_rom = _started.store == "rom"
+	_player.behind(not _over_rom)
+	if _player.is_running() and not _over_rom:
+		_beside = _started
+		_front.begin()
 	_play_quietly(true)
 	print("handed over to the game")
+	_note_started()
+
+
+func _note_started() -> void:
 	Prefs.write("home/last_started", {"key": _started.key(), "at": int(Time.get_unix_time_from_system())})
 
 
@@ -1164,6 +1253,8 @@ func _start_rom(g: Game, anyway := false) -> void:
 		_rom_menus.warn_bios(g, _start_rom.bind(g, true))
 		return
 	_process_id = 0
+	_started = g
+	_beside = null
 	state = STARTING
 	_banner.stop_video()
 	_starting = Starting.new(g, _art)
@@ -1224,15 +1315,14 @@ func _leave_start() -> void:
 
 ## The player went back to Uchii while the game still runs.
 func _back_to_front() -> void:
-	if state == PLAYING and get_window().has_focus() and _player.is_running():
+	if state == PLAYING and _over_rom and get_window().has_focus() and _player.is_running():
 		print("Uchii is in front, the game still runs")
 		_go_home()
 
 
 func _rom_failed(text: String) -> void:
 	_saves.did_not_start(_player.game)
-	if state in [STARTING, PLAYING]:
-		_go_home()
+	_rom_is_over()
 	_open_menu_of(_player.game.plain_title() + " did not start", func() -> Array: return [
 		["close", "check-circle", "All right", ""],
 		["system", "wrench", "Emulator for %s" % RomSystems.name_of(_player.game.system), ""],
@@ -1256,8 +1346,12 @@ func _watch_game() -> void:
 	_process_id = 0
 	if Time.get_ticks_msec() - _started_at > 15000:
 		print("Heroic has ended")
+		_beside = null
 		_go_home()
 		rescan()
+		if _player.is_running() and _activity.away:
+			# The emulated game behind it can be in front now.
+			_front.begin()
 
 
 ## Epic's launcher can show itself first, to sign in or update, and be gone
@@ -1267,19 +1361,24 @@ func _is_late_start() -> bool:
 
 
 func _note_epic_play() -> void:
-	if _started.is_counted():
-		@warning_ignore("integer_division")
-		_epic_plays.add(_started, _played.look() / 1000, int(Time.get_unix_time_from_system()))
+	_count_play()
 	_may_follow = _started.is_counted()
 
 
+func _count_play() -> void:
+	if _started.is_counted():
+		@warning_ignore("integer_division")
+		_epic_plays.add(_started, _played.look() / 1000, int(Time.get_unix_time_from_system()))
+
+
 func _close_game() -> void:
-	if _closes > 0:
+	var its: Dictionary = GameCloser._ends.get("emulator", {"pid": 0})
+	if its.pid > 0:
 		# It knows its emulator, and how to end it so that saves are written.
 		# The other row, which saves the place too, comes through RomPlayer.do.
 		# When it has ended meanwhile, nothing else ends in its place.
-		if _player.process_id() == _closes:
-			_player.quit_game(KeptState.DROP if _player.promise() != "no" else "")
+		if _player.process_id() == its.pid:
+			_player.quit_game(its.choice)
 		return
 	if _closer >= 0 and not WorkerThreadPool.is_task_completed(_closer):
 		return
@@ -1300,6 +1399,8 @@ func _leave() -> void:
 
 func _go_home() -> void:
 	_start_watch.stop()
+	_front.stop()
+	_player.behind(false)
 	if _starting:
 		_starting.queue_free()
 		_starting = null

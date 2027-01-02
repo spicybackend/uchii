@@ -59,7 +59,7 @@ Over a game it holds **Volume**, **Brightness**, **Sleep** and **Close game**, a
 
 ### On Windows
 
-Press **Ctrl + Alt + F1** in a game you started from Uchii, and again to close the panel. It holds **Volume**, **Brightness**, **Sleep** and [Close game](#close-game), as far as your device has them. Over an emulated game it also has the rows [below](#emulated-games). Saving and loading there was tried with RetroArch, Dolphin and PCSX2. An emulator that runs with your own settings only has **Restart game**. On Windows that is always so for melonDS, Azahar and Cemu.
+Press **Ctrl + Alt + F1** in a game you started from Uchii, and again to close the panel. It holds **Volume**, **Brightness**, **Sleep** and [Close game](#close-game), as far as your device has them. Over an emulated game it also has the rows [below](#emulated-games). Saving and loading there was tried with RetroArch, Dolphin and PCSX2. An emulator that runs with your own settings only has **Restart game**. On Windows that is always so for melonDS and Azahar. Cemu has the same rows with any settings.
 
 On a ROG Ally or Legion Go, the right extra button does the same. The software of its maker may open too, as Windows tells both. This is new, and was only tried with simulated buttons.
 
@@ -77,11 +77,15 @@ Over an emulated game there are rows for what the emulator can do. RetroArch has
 | **Undo load** | Goes back to where you were before you loaded, in Dolphin and melonDS. Shows after you loaded a state |
 | **Fast forward** | **On** or **Off** |
 | **Restart game** | Starts it from the beginning, after asking once more. RetroArch does that at once. In the others the game closes and opens again, which takes a few seconds |
+| **Swap TV and GamePad** | In Cemu, shows the other screen of the Wii U. Choose it again to go back |
+| **Cemu menu** | Shows Cemu's own menu at the top of the screen, for touch, trackpad or mouse. Choose it again to hide it. With Uchii's settings it is on the **Display** page |
 | **Display** | [The picture of the game](/docs/emulated-play/#display): resolution, shape, screen effects and more. The emulator's own menu, such as **RetroArch menu**, is on that page too |
 
 The game goes on while the panel is open. It can [pause instead](/docs/emulated-play/#pause-while-quick-settings-are-open).
 
 Below the rows it says which buttons do this [without the panel](/docs/emulated-play/#with-two-buttons).
+
+Cemu has no save states, and no way for Uchii to pause it or fast forward. Save in the game.
 
 More in [Playing emulated games](/docs/emulated-play/).
 

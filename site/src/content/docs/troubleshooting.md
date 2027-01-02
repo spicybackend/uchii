@@ -74,9 +74,13 @@ Uchii puts your own button map back when it closes, and a small helper does it i
 | Log | `logs/godot.log` | `logs\godot.log` |
 | Log of quick settings over a game | `logs/panel.log` | |
 | Saved art and trailers | `art` and `trailers` | `art` and `trailers` |
-| Saves of emulated games | `saves` | |
+| Saves and states of emulated games | `saves` | `saves` |
+| Older copies of saves | `earlier` | `earlier` |
+| Older PlayStation 2 memory cards | `earlier_cards` | `earlier_cards` |
 
 On Linux, Uchii itself is in `~/.local/lib/uchii`.
+
+Before you delete anything here, see [how to keep your saves](/docs/update-remove/#remove).
 
 ## Report a problem
 

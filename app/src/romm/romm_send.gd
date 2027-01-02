@@ -97,6 +97,10 @@ func _init(romm: RommLibrary) -> void:
 
 func _ready() -> void:
 	_address = Accounts.read("romm", "address")
+	_read()
+
+
+func _read() -> void:
 	if Accounts.has("romm"):
 		_take(SendJob.read_all(_address))
 
@@ -168,6 +172,12 @@ func why_stuck() -> String:
 	return _waits
 
 
+## It goes through the list of the server. What comes of it is told game by game,
+## and `changed` once at the end.
+func is_judging() -> bool:
+	return _is_judging
+
+
 ## Something goes on now, for Activity.
 func is_going() -> bool:
 	return _busy and not is_stuck() and not paused
@@ -237,10 +247,11 @@ func server_changed() -> void:
 		# What is there already stays: it is the player's other server.
 		_api.stop()
 		_address = Accounts.read("romm", "address")
-		# Uchii can have been started without a server since.
-		_take(SendJob.read_all(_address))
+		# Uchii can have been started without a server since, or its keys
+		# could not be read then.
+		_read()
 		_keep()
-		if is_ready():
+		if not _queue.is_empty() and is_ready():
 			resume()
 	elif is_ready():
 		resume()
@@ -336,8 +347,9 @@ func _fail(j: SendJob, why: String) -> void:
 	if j.upload != "":
 		_api.cancel(j.upload)
 	_drop(j)
-	_keep()
+	# First, so that whoever counts them has the last one too when none is left.
 	failed.emit(j, why)
+	_keep()
 
 
 # ---- sending
@@ -536,11 +548,14 @@ func _count(went: int) -> bool:
 ## Uchii may not start would help.
 func _give_up() -> bool:
 	var asked := {}
+	var late: Array[SendJob] = []
+	var helps := true
 	for j: SendJob in _queue.duplicate():
 		if not j.is_landed or j.waited <= long or not _has_job(j):
 			continue
 		if not _scanned.get(j.system, true):
-			return false
+			helps = false
+			break
 		if not asked.has(j.system):
 			# A look through a large library takes longer than we wait. While it is
 			# on, RomM starts no other.
@@ -550,8 +565,15 @@ func _give_up() -> bool:
 		if asked[j.system] == "exists":
 			j.waited = 0
 		elif asked[j.system] == "ok":
-			_fail(j, WHY.unseen)
-	return true
+			late.append(j)
+	# The queue is kept once for all of them.
+	var is_first := not _is_judging
+	_is_judging = true
+	for j in late.filter(_has_job):
+		_fail(j, WHY.unseen)
+	if is_first:
+		_judged()
+	return helps
 
 
 func _ask_for_scan() -> void:
@@ -594,6 +616,10 @@ func _looked(how: String) -> void:
 			if not is_inside_tree():
 				return
 			from = Time.get_ticks_msec()
+	_judged()
+
+
+func _judged() -> void:
 	_is_judging = false
 	if _is_unkept:
 		_is_unkept = false

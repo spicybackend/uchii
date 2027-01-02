@@ -273,6 +273,7 @@ func not_for_romm() -> void:
 
 
 func front() -> void:
+	t.eq(XWindows.said(GameCloser.PROPS, ""), "", "nor what gamescope shows")
 	t.eq(XWindows.front(""), -1, "without an X server nobody can say who is in front")
 	t.put(base + "/proc/30/stat", "30 (a b) c) S 20 30")
 	t.put(base + "/proc/20/stat", "20 (bwrap) S 10 20")
