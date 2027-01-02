@@ -558,6 +558,10 @@ func button_handheld() -> void:
 	_start()
 	await _settled()
 	var b: ButtonMap = main._buttons
+	# Nobody asks InputPlumber about this one: it would say no, sooner or later.
+	while b._busy:
+		await t.process_frame
+	b._busy = true
 	b._devices.append("x")
 	b._names = {"x": "Lenovo Legion Go"}
 	UchiiButton.backs = ["LeftPaddle1"]
