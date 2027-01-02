@@ -1,5 +1,5 @@
 class_name DisplayPage
-extends Layer
+extends SidePanel
 ## The picture of the emulated game under the quick settings: what changes at
 ## once, what does from the next start, and for which games it is meant. It
 ## stands where they stand and is handled like them.
@@ -9,19 +9,18 @@ signal changed
 ## As in QuickPanel: "menu", or "again" to save and start again.
 signal picked(id: String)
 
-const TALLEST := 52.0
-const LEAST := 36.0
+const TALLEST := 56.0
+const LEAST := 48.0
+const GAP := 4
 ## Wide enough for a finger beside the value.
 const ARROW := 24.0
 
 var _choice: DisplayChoice
 var _about: Dictionary
 var _for_all := false
-var _at := 0
 var _sure := false
 var _tall := TALLEST
 var _ids: Array[String] = []
-var _rows: Array[PanelContainer] = []
 
 
 ## `about` is that of InGame.about.
@@ -130,10 +129,10 @@ func _can_start_again() -> bool:
 
 func refresh() -> void:
 	var was := _ids[_at] if _at < _ids.size() else ""
+	var far := _scroll.scroll_vertical if _scroll else 0
 	_empty()
 	_rows.clear()
 	_ids.clear()
-	_dim(0.45)
 	var list := _side_card()
 	list.add_child(_head())
 	var now := []
@@ -153,9 +152,11 @@ func refresh() -> void:
 		_ids.append_array(p.map(func(r: Array) -> String: return r[0]))
 	_at = clampi(_ids.find(was) if was in _ids else _at, 0, _ids.size() - 1)
 	var says := _says()
-	# The card, its head, the lines, the small title and the words below.
-	var others := 108.0 + 52 + 48 + 22 * (parts.size() - 1) + (30 if not later.is_empty() else 0) + 60 + 8 * (rows + 1)
-	_tall = clampf((size.y - others) / rows, LEAST, TALLEST) if size.y > 0 else TALLEST
+	# The lines, the small title and the words below.
+	var others := (14.0 + GAP) * (parts.size() - 1) + (26 if not later.is_empty() else 0) + 64 + GAP * rows
+	_tall = clampf((_room() - others) / rows, LEAST, TALLEST) if size.y > 0 else TALLEST
+	var page := list
+	list = _scroll_list(list, GAP)
 	var i := 0
 	for p: Array in parts:
 		if p != parts[0]:
@@ -165,8 +166,10 @@ func refresh() -> void:
 		for r: Array in p:
 			list.add_child(_row(i, r))
 			i += 1
-	list.add_child(_words(says))
+	page.add_child(_words(says))
+	_show_hints()
 	_mark()
+	_stay.call_deferred(far)
 
 
 func _head() -> Control:
@@ -212,9 +215,9 @@ func _says() -> String:
 
 func _words(text: String) -> Control:
 	var room := MarginContainer.new()
-	room.size_flags_vertical = SIZE_EXPAND | SIZE_SHRINK_END
 	room.add_theme_constant_override("margin_left", 18)
 	room.add_theme_constant_override("margin_right", 18)
+	room.add_theme_constant_override("margin_bottom", 10)
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 10)
 	room.add_child(line)
@@ -260,11 +263,9 @@ func _row(i: int, item: Array) -> Control:
 	var p := PanelContainer.new()
 	p.custom_minimum_size.y = _tall
 	p.add_child(row)
-	p.gui_input.connect(func(e: InputEvent) -> void:
-		if clicked(e):
-			_at = i
-			_pick())
-	on_hover(p, _go.bind(i))
+	on_tap(p, func() -> void:
+		_at = i
+		_pick(), _go.bind(i))
 	_rows.append(p)
 	return p
 

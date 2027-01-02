@@ -1,5 +1,5 @@
 class_name ActivityPanel
-extends Layer
+extends SidePanel
 ## What needs the player, what goes on and what came of it, at the side of the
 ## screen.
 
@@ -22,9 +22,6 @@ var _activity: Activity
 var _items: Array = []
 ## What the rows were made for, to see whether they still fit.
 var _made := []
-var _rows: Array[PanelContainer] = []
-var _at := 0
-var _scroll: TouchScroll
 ## How far it was scrolled when it was made again under the mouse, else -1.
 var _kept := -1
 ## When something was started again. Pressing twice must not stop it at once.
@@ -150,19 +147,12 @@ func refresh() -> void:
 	_boxes.clear()
 	_items = _all()
 	_made = _items.map(_kind)
-	_dim(0.45)
 	var list := _side_card(580)
 	var head := Look.label("Activity", 28, 900)
 	head.custom_minimum_size.y = 44
 	# In line with what is in the rows.
 	list.add_child(_inset(head, 0))
-	_scroll = TouchScroll.new()
-	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	list.add_child(_scroll)
-	list = VBoxContainer.new()
-	list.size_flags_horizontal = SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 4)
-	_scroll.add_child(list)
+	list = _scroll_list(list, 4)
 	var part := ""
 	for i in _items.size():
 		if _items[i] is Stopper:
@@ -341,6 +331,7 @@ func _mark() -> void:
 		var does := _rows[i].find_child("Does", true, false) as Label
 		if does:
 			does.add_theme_color_override("font_color", Look.c.text if i == _at else Look.c.muted)
+	_show_hints()
 	if _at < _rows.size() and not Mouse.hovering:
 		_show.call_deferred()
 
@@ -349,9 +340,5 @@ func _show() -> void:
 	if _kept >= 0:
 		_scroll.scroll_vertical = _kept
 		_kept = -1
-	elif _at < _rows.size() and is_instance_valid(_rows[_at]) and _rows[_at].is_inside_tree():
-		# With the first row its heading comes back too.
-		if _at == 0:
-			_scroll.scroll_vertical = 0
-		else:
-			_scroll.ensure_control_visible(_rows[_at])
+	else:
+		_show_row()

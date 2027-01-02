@@ -910,7 +910,8 @@ func _show_focus() -> void:
 		_count.text = "Moving"
 		hints = [["back", "Put back"], ["accept", "Place here"]]
 	elif not _layers.is_empty():
-		hints = _layers[-1].hints()
+		# A panel at the side has them at its own foot.
+		hints = [] if _layers[-1] is SidePanel else _layers[-1].hints()
 	if _is_pill_next():
 		_count.text = "Activity"
 		hints = [["back", "Back"], ["accept", "Open"]]
@@ -1447,6 +1448,8 @@ func _open(l: Layer) -> void:
 			_sound("pick")
 			_show_focus())
 	add_child(l)
+	if l is SidePanel:
+		l.slide_in()
 	_layers_changed()
 
 

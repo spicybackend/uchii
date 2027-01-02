@@ -1,17 +1,21 @@
 class_name QuickPanel
-extends Layer
+extends SidePanel
 ## Our own quick settings, at the side of the screen. The same handling as a
 ## menu; left and right change a value.
 
 signal picked(id: String)
+
+## How tall a row is. When not all fit, the list scrolls.
+const TALLEST := 60.0
+const LEAST := 50.0
+const GAP := 4
 
 var _system: SystemControl
 var _battery: Array
 var _with_steam: bool
 var _over_game: bool
 var _activity: Activity
-var _at := 0
-var _tall := 62.0
+var _tall := TALLEST
 ## Until the player moves, the panel starts at the top.
 var _used := false
 ## The row that asks once more, because something can be lost, or "".
@@ -24,7 +28,6 @@ var slot := -1
 ## takes the place of the emulator's menu, which is on that page then.
 var display: DisplayChoice
 var _ids: Array[String] = []
-var _rows: Array[PanelContainer] = []
 
 
 ## `battery` as SystemStatus.power gives it. `with_steam`: offer Steam's own menus.
@@ -133,9 +136,9 @@ func _pick() -> void:
 
 
 func refresh() -> void:
+	var far := _scroll.scroll_vertical if _scroll else 0
 	_empty()
 	_rows.clear()
-	_dim(0.45)
 	var list := _side_card()
 	var head := HBoxContainer.new()
 	head.custom_minimum_size.y = 48
@@ -175,8 +178,9 @@ func refresh() -> void:
 	# Values arrive a moment after the panel opens: stay on the same row.
 	var was := _ids[_at] if _at < _ids.size() else ""
 	_ids.clear()
-	# On a low screen the rows move closer.
-	_tall = clampf((size.y - 108 - 52 - 48 - (14 + 8) * parts.size() - (_hint_tall() + 8 if _hint() != "" else 0.0) - 8 * (items.size() + 1)) / items.size(), 36, 62) if size.y > 0 else 62.0
+	list = _scroll_list(list, GAP)
+	var others := 14 * parts.size() + (_hint_tall() if _hint() != "" else 0.0) + GAP * (items.size() + parts.size() * 2)
+	_tall = clampf((_room() - others) / items.size(), LEAST, TALLEST) if size.y > 0 else TALLEST
 	for i in items.size():
 		if i in parts:
 			# After the last row that belongs to the emulator.
@@ -186,7 +190,9 @@ func refresh() -> void:
 		_ids.append(items[i][0])
 		list.add_child(_row(i, items[i]))
 	_at = maxi(0, _ids.find(was)) if _used else 0
+	_show_hints()
 	_mark()
+	_stay.call_deferred(far)
 
 
 func _game_rows() -> Array:
@@ -242,7 +248,12 @@ func _reminder() -> Control:
 	var l := Look.label(_hint(), 15, 700, Look.c.muted)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(300, _hint_tall())
-	return l
+	# In line with what is in the rows.
+	var room := MarginContainer.new()
+	room.mouse_filter = MOUSE_FILTER_IGNORE
+	room.add_theme_constant_override("margin_left", 18)
+	room.add_child(l)
+	return room
 
 
 ## Between two parts of a list.
@@ -287,16 +298,14 @@ func _row(i: int, item: Array) -> Control:
 	var p := PanelContainer.new()
 	p.custom_minimum_size.y = _tall
 	p.add_child(row)
-	p.gui_input.connect(func(e: InputEvent) -> void:
-		if clicked(e):
-			var other := _at != i
-			_at = i
-			if other and _sure != "":
-				_sure = ""
-				refresh()
-			_mark()
-			_pick())
-	on_hover(p, _go.bind(i))
+	on_tap(p, func() -> void:
+		var other := _at != i
+		_at = i
+		if other and _sure != "":
+			_sure = ""
+			refresh()
+		_mark()
+		_pick(), _go.bind(i))
 	_rows.append(p)
 	return p
 
@@ -304,6 +313,8 @@ func _row(i: int, item: Array) -> Control:
 func _mark() -> void:
 	for i in _rows.size():
 		_rows[i].add_theme_stylebox_override("panel", Look.row_box(i == _at))
+	if not Mouse.hovering:
+		_show_row.call_deferred()
 
 
 class SliderBar:

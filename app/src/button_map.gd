@@ -51,6 +51,12 @@ const FIND_FOUR := {"left": "keyboard: KeyF14", "right": "keyboard: KeyF13", "vi
 const FIND_BACKS := [KEY_F17, KEY_F18, KEY_F19, KEY_F20, KEY_F21, KEY_F22, KEY_F23]
 const NOBODY := "KeyF24"
 const UNIT := "uchii-panel"
+## How the name of one that waits begins, see PanelWindow. Each has its own, as
+## the last one can still be on its way out.
+const UNIT_READY := "uchii-panel-ready-"
+## Seconds until it is started: a game has enough to do at its start.
+const READY_IN := 4.0
+const READY_AGAIN := 0.3
 const IN_GAME: Array[String] = ["game", "combo"]
 ## Longer than this is no short press, in milliseconds.
 const SHORT := 400
@@ -103,8 +109,17 @@ var _leaves := false
 var _is_guarded := false
 ## The second Uchii that shows the panel over a game.
 var _panel_open := false
+## By which name systemd knows it.
+var _panel_unit := UNIT
 ## Its process on a desktop, where systemd does not look after it.
 var _panel_id := 0
+## The pipe of the one that waits, {} when none does. Workers take it too.
+var _ready_one := {}
+var _ready_unit := ""
+var _ready_lock := Mutex.new()
+var _ready_in := Timer.new()
+## When the button was pressed, for the log.
+var _asked_at := 0
 ## See ExtraButtons.looks_like.
 var looks_like := ExtraButtons.UNKNOWN
 ## When the Uchii button went down, and when the one that goes with it did.
@@ -158,6 +173,9 @@ func _ready() -> void:
 	_later.one_shot = true
 	_later.timeout.connect(look)
 	add_child(_later)
+	_ready_in.one_shot = true
+	_ready_in.timeout.connect(func() -> void: WorkerThreadPool.add_task(_make_ready))
+	add_child(_ready_in)
 
 
 ## Our panel can only go over a game in Steam's Game Mode.
@@ -195,6 +213,7 @@ func want(mode: String) -> void:
 	_hear_pads()
 	if mode not in IN_GAME and _panel_open:
 		_end_panel()
+	_keep_ready(READY_IN)
 	_go()
 
 
@@ -290,6 +309,7 @@ func _exit_tree() -> void:
 	if _panel_open:
 		_end_panel()
 	_leaves = true
+	_drop_ready()
 	if _listener_id > 0:
 		stop_listening(_listener_id)
 	if _listener:
@@ -548,6 +568,7 @@ func _let_go(down_at: int) -> void:
 func _open_panel(by_other := false) -> void:
 	if not _panel_open:
 		_panel_open = true
+		_asked_at = Time.get_ticks_msec()
 		WorkerThreadPool.add_task(_show_panel.bind(by_other))
 
 
@@ -607,9 +628,12 @@ static func read_game() -> Dictionary:
 func _show_panel(by_other := false) -> void:
 	var is_desktop := not can_cover_games()
 	_tell_panel()
+	# The one that waits has no ears for other controllers.
+	var io := {} if by_other else _call_ready()
 	_work("game")
-	var c := panel_command(by_other, is_desktop)
-	var io := OS.execute_with_pipe("env", c)
+	if io.is_empty():
+		_panel_unit = UNIT
+		io = OS.execute_with_pipe("env", panel_command(by_other, is_desktop))
 	var pick := ""
 	var slot := -1
 	if not io.is_empty():
@@ -626,12 +650,15 @@ func _show_panel(by_other := false) -> void:
 			hear(line)
 			if line.begins_with("panel: "):
 				print(line)
+			if line.begins_with("panel: shown"):
+				print("button map: the panel was there after %d ms" % (Time.get_ticks_msec() - _asked_at))
 	if pick == "close_game":
 		GameCloser.confirm()
 	_panel_id = 0
 	_panel_open = false
 	_closed_at = Time.get_ticks_msec()
 	panel_shown.emit.call_deferred(false)
+	_keep_ready.call_deferred(READY_AGAIN)
 	_work(_want)
 	if pick in ["steam", "steam_quick"]:
 		steam_menu.call_deferred(pick == "steam_quick")
@@ -654,8 +681,8 @@ static func quick_start(needs_pads: bool) -> Dictionary:
 
 ## What starts the second Uchii. systemd hands on none of what says that this is
 ## Game Mode, so the panel has to be told.
-static func panel_command(by_other: bool, is_desktop: bool) -> PackedStringArray:
-	var c := PackedStringArray(["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "systemd-run", "--user", "--quiet", "--collect", "--pipe", "--wait", "--unit=" + UNIT, "--property=TimeoutStopSec=3", "--setenv=DISPLAY=:0"])
+static func panel_command(by_other: bool, is_desktop: bool, waits := "") -> PackedStringArray:
+	var c := PackedStringArray(["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "systemd-run", "--user", "--quiet", "--collect", "--pipe", "--wait", "--unit=" + (waits if waits != "" else UNIT), "--property=TimeoutStopSec=3", "--setenv=DISPLAY=:0"])
 	for name_: String in ["HOME", "PATH", "XDG_DATA_HOME", "UCHII_SYS_DIR"]:
 		if OS.has_environment(name_):
 			c.append("--setenv=%s=%s" % [name_, OS.get_environment(name_)])
@@ -673,7 +700,52 @@ static func panel_command(by_other: bool, is_desktop: bool) -> PackedStringArray
 		c.append(PanelWindow.PADS)
 	if not is_desktop:
 		c.append(PanelWindow.OVER_GAME)
+	if waits != "":
+		c.append(PanelWindow.WAITS + str(OS.get_process_id()))
 	return c
+
+
+## Only in Game Mode, where its window can wait without anybody seeing it, and
+## with a handheld's own buttons: a controller would be listened to all along.
+func _keep_ready(seconds: float) -> void:
+	if _want not in IN_GAME or _leaves:
+		_ready_in.stop()
+		_drop_ready()
+	elif can_cover_games() and _ready_one.is_empty() and _ready_in.is_stopped() and not _panel_open:
+		_ready_in.start(seconds)
+
+
+## This is a worker, like the next.
+func _make_ready() -> void:
+	_ready_lock.lock()
+	if _ready_one.is_empty() and _want in IN_GAME and is_here() and UchiiButton.on_handheld() != UchiiButton.OFF and not _leaves and not _panel_open:
+		_ready_unit = UNIT_READY + str(Time.get_ticks_msec())
+		_ready_one = OS.execute_with_pipe("env", panel_command(false, false, _ready_unit))
+	_ready_lock.unlock()
+
+
+## Calls the one that waits. Its pipe, or {} when there is none.
+func _call_ready() -> Dictionary:
+	_ready_lock.lock()
+	var io := _ready_one
+	_ready_one = {}
+	_ready_lock.unlock()
+	if io.is_empty() or not OS.is_process_running(io.pid):
+		return {}
+	var pipe: FileAccess = io.stdio
+	pipe.store_line(PanelWindow.CALL)
+	pipe.flush()
+	_panel_unit = _ready_unit
+	return io
+
+
+func _drop_ready() -> void:
+	_ready_lock.lock()
+	var had := not _ready_one.is_empty()
+	_ready_one = {}
+	_ready_lock.unlock()
+	if had:
+		_stop_unit(_ready_unit)
 
 
 func _end_panel() -> void:
@@ -682,7 +754,11 @@ func _end_panel() -> void:
 		return
 	if not can_cover_games():
 		return
-	OS.create_process("env", ["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "systemctl", "--user", "stop", UNIT])
+	_stop_unit(_panel_unit)
+
+
+func _stop_unit(unit: String) -> void:
+	OS.create_process("env", ["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "systemctl", "--user", "stop", unit])
 
 
 ## `original` with our buttons in it. The same text when nothing is to change.

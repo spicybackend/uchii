@@ -3,6 +3,7 @@ extends SceneTree
 
 ## The files, in an order that works in one go as well.
 const FILES: Array[String] = [
+	"side_panel",
 	"days", "rom", "bios", "library", "emulator", "core", "wii", "speed", "display", "pause", "border", "cover", "lists", "epic", "xbox", "report",
 	"button", "input", "pointer", "mouse", "game_mode", "shortcut", "state_button", "controls", "uchii_button", "button_finder", "panel_hold", "hover",
 	"home", "front", "touch", "activity", "message", "achievement", "closing", "pcsx2", "ps2_saves", "feedback", "safe_file", "looks", "settings",

@@ -5,6 +5,11 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+### Changed
+
+- Quick settings, its **Display** page and **Activity** slide in from the right and use the whole height of the screen. The rows are taller, the list scrolls when it is long, and the button hints stay at the bottom of the panel where you can read them.
+- On a handheld in Game Mode, quick settings over a game open almost at once instead of after about a second. Uchii keeps them ready while you play, which takes about 150 MB of memory.
+
 ## 0.9.1 - 2027-01-02
 
 Uchii now helps you set it up the first time you open it. It finds your games first, then shows what is missing, and you can skip it at any point.
