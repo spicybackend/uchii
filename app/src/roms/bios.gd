@@ -44,7 +44,7 @@ static func list(file := LIST) -> Array[Entry]:
 
 ## `{ md5: path }` of the known files in these folders. Only files with the
 ## size of a known one are read, and only once while they do not change.
-static func find(folders: Array[String], known: Array[Entry], seen_file := SEEN) -> Dictionary:
+static func find(folders: Array[String], known: Array[Entry], seen_file := SEEN, left_out := {}) -> Dictionary:
 	var sizes := {}
 	var sums := {}
 	for e in known:
@@ -55,8 +55,9 @@ static func find(folders: Array[String], known: Array[Entry], seen_file := SEEN)
 	var now := {}
 	var out := {}
 	var visited := {}
+	var mine := RomPlaces.keys_of(folders)
 	for folder in folders:
-		_look(folder, sizes, sums, seen, now, out, visited, 0)
+		_look(folder, sizes, sums, seen, now, out, visited, 0, left_out, mine)
 	if now != seen:
 		var f := FileAccess.open(seen_file, FileAccess.WRITE)
 		if f:
@@ -64,9 +65,9 @@ static func find(folders: Array[String], known: Array[Entry], seen_file := SEEN)
 	return out
 
 
-static func _look(folder: String, sizes: Dictionary, sums: Dictionary, seen: Dictionary, now: Dictionary, out: Dictionary, visited: Dictionary, depth: int) -> void:
+static func _look(folder: String, sizes: Dictionary, sums: Dictionary, seen: Dictionary, now: Dictionary, out: Dictionary, visited: Dictionary, depth: int, left_out: Dictionary, mine: Dictionary) -> void:
 	var where := RomPlaces.real(folder)
-	if visited.has(where) or depth > DEEPEST or not DirAccess.dir_exists_absolute(folder):
+	if visited.has(where) or depth > DEEPEST or RomPlaces.is_out(RomPlaces.key_of(where), left_out, mine) or not DirAccess.dir_exists_absolute(folder):
 		return
 	visited[where] = true
 	for name in DirAccess.get_files_at(folder):
@@ -82,7 +83,7 @@ static func _look(folder: String, sizes: Dictionary, sums: Dictionary, seen: Dic
 			out[md5] = path
 	for name in DirAccess.get_directories_at(folder):
 		if not name.begins_with("."):
-			_look(folder.path_join(name), sizes, sums, seen, now, out, visited, depth + 1)
+			_look(folder.path_join(name), sizes, sums, seen, now, out, visited, depth + 1, left_out, mine)
 
 
 ## `[level, text]` for a system: "ready", "some" when only a few games miss
@@ -107,6 +108,11 @@ static func status(system: String, known: Array[Entry], found: Dictionary) -> Va
 	elif need.any.is_empty() and not here.is_empty() or need.any.any(func(n: String) -> bool: return here.has(n)):
 		return ["ready", "BIOS found"]
 	return ["missing", "Needs a BIOS file"] if need.level == "must" else ["some", "Some games need a BIOS file"]
+
+
+static func can_start(system: String, known: Array[Entry], found: Dictionary) -> bool:
+	var s: Variant = status(system, known, found)
+	return s == null or s[0] != "missing"
 
 
 ## The BIOS for one PS2 game: of the part of the world its file name tells, as

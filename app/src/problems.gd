@@ -14,6 +14,9 @@ static var all: Array[Dictionary] = []
 ## What the log of the last session says: "crash", "error" or "".
 static var before := ""
 static var log_before := ""
+## Unix time from which the logs count: the start before this one, or an older
+## one while the player was not asked about it yet.
+static var _from := 0.0
 ## Told on the main thread of each new one.
 static var heard := Callable()
 static var _lock := Mutex.new()
@@ -53,20 +56,34 @@ static func note(what: String, frames: Array) -> void:
 ## Looks how the last session went, and notes that this one began.
 static func begin() -> void:
 	var was: Variant = JSON.parse_string(FileAccess.get_file_as_string(NOTE)) if FileAccess.file_exists(NOTE) else null
+	_from = 0.0
 	if was is Dictionary and was.get("at") is float:
+		_from = was.ask if was.get("ask") is float else was.at
 		var dir := LOG.get_base_dir()
 		for f in DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray():
 			# Godot keeps a few, named by date.
-			if not f.begins_with("godot") or f == LOG.get_file() or FileAccess.get_modified_time(dir + "/" + f) < was.at:
+			if not f.begins_with("godot") or f == LOG.get_file() or FileAccess.get_modified_time(dir + "/" + f) < _from:
 				continue
 			var text := FileAccess.get_file_as_string(dir + "/" + f)
 			var how := outcome(text)
 			if how != "" and before != "crash":
 				before = how
 				log_before = text
-	var note_ := FileAccess.open(NOTE, FileAccess.WRITE)
-	if note_:
-		note_.store_string(JSON.stringify({"at": int(Time.get_unix_time_from_system())}))
+	_note_start(before != "" and _from > 0.0)
+
+
+## The player was asked about it, or chose before what happens with it.
+static func settled() -> void:
+	_note_start(false)
+
+
+static func _note_start(asks: bool) -> void:
+	var out := {"at": int(Time.get_unix_time_from_system())}
+	if asks:
+		out.ask = int(_from)
+	var f := FileAccess.open(NOTE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(out))
 
 
 ## Steam ends Uchii without a word too, and so does an empty battery. Only a

@@ -5,7 +5,8 @@ extends RefCounted
 
 ## HEAD is only a heading. SWITCH is on or off. CHOICE changes in its place.
 ## PAGE opens another page. ACTION does something. FACT only says something.
-enum Kind { HEAD, SWITCH, CHOICE, PAGE, ACTION, FACT }
+## TICK takes part in what a button of the page does, or not.
+enum Kind { HEAD, SWITCH, CHOICE, PAGE, ACTION, FACT, TICK }
 
 var kind := Kind.ACTION
 ## The same for the same row each time, so that the player stays on it.
@@ -17,7 +18,7 @@ var value := ""
 var below := ""
 ## For the bottom of the page, while the player is on this row.
 var says := ""
-## SWITCH: whether it is on.
+## SWITCH and TICK: whether it is on.
 var on := false
 ## CHOICE: their names, and which one it is now.
 var choices: Array = []
@@ -30,6 +31,8 @@ var needs := 0
 var mark := ""
 ## News that nobody has to do anything about.
 var is_new := false
+## A round sign instead of the icon, see StatusPill.badge.
+var sign := ""
 ## Stands apart from the rows above.
 var apart := false
 
@@ -40,6 +43,12 @@ static func head(text_: String) -> SettingRow:
 
 static func toggle(id_: String, icon_: String, text_: String, on_: bool, act_: Callable, says_ := "") -> SettingRow:
 	var r := _make(Kind.SWITCH, id_, icon_, text_, "", act_, says_)
+	r.on = on_
+	return r
+
+
+static func tick(id_: String, icon_: String, text_: String, on_: bool, act_: Callable, says_ := "") -> SettingRow:
+	var r := _make(Kind.TICK, id_, icon_, text_, "", act_, says_)
 	r.on = on_
 	return r
 
@@ -87,6 +96,7 @@ func does() -> String:
 		return ""
 	match kind:
 		Kind.SWITCH: return "Turn off" if on else "Turn on"
+		Kind.TICK: return "Leave out" if on else "Tick"
 		Kind.CHOICE: return "Next choice"
 		Kind.PAGE: return "Open"
 	return "Choose"
@@ -112,4 +122,4 @@ func turn(by: int) -> bool:
 
 ## Two rows that look the same have the same one.
 func look() -> Array:
-	return [kind, id, icon, text, value, below, says, on, choices, needs, mark, is_new, apart, act.is_valid()]
+	return [kind, id, icon, text, value, below, says, on, choices, needs, mark, is_new, sign, apart, act.is_valid()]

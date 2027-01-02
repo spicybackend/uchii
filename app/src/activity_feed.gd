@@ -5,6 +5,7 @@ extends RefCounted
 ## for new games, see GameLooks.
 
 const BATCH := "download/many"
+const MANY := "install/many"
 ## Milliseconds between two looks for games while many arrive.
 const LOOKS := 5000
 
@@ -18,6 +19,9 @@ var _activity: Activity
 var _roms: RomLibrary
 var _covers: RomCovers
 var _installer: FlatpakInstall
+var _queue: InstallQueue
+## Emulators the queue could not install, until it is through.
+var _lost: Array[String] = []
 var _romm: RommLibrary
 var _romm_covers: RommCovers
 var _download: RommDownload
@@ -97,25 +101,81 @@ func follow_store_art(from: Node, title: String, stop: Callable, again: Callable
 # ---- emulators
 
 
-func follow_installs(installer: FlatpakInstall) -> void:
+## They are installed again through the queue: one started by hand while it works
+## would be swallowed.
+func follow_installs(installer: FlatpakInstall, queue: InstallQueue) -> void:
 	_installer = installer
-	installer.changed.connect(func() -> void:
-		if installer.id == "":
-			_activity.drop(_installs)
-			return
-		_installs = "install/" + installer.id
-		_activity.go(_installs, "Installing " + Emulators.of_package(installer.id), "", "%d%%" % int(installer.progress * 100), installer.progress, installer.cancel, installer.install.bind(installer.id)))
-	installer.done.connect(func(what: String, problem: String) -> void:
-		var name_ := Emulators.of_package(what)
-		if problem == "":
-			_activity.end("install/" + what, "good", name_ + " is ready")
-			return
-		var p := Activity.past("bad", name_ + " was not installed", problem)
-		p.again = installer.install.bind(what)
-		p.is_yours = problem == FlatpakInstall.NO_ROOM
-		# One at a time: another one would be swallowed.
-		p.can = func() -> bool: return installer.id == ""
-		_activity.add("install/" + what, p))
+	_queue = queue
+	installer.changed.connect(_installing)
+	installer.done.connect(_installed)
+	queue.changed.connect(_installing)
+	queue.finished.connect(_all_installed)
+
+
+func _installing() -> void:
+	var at := _queue.counts()
+	var is_many: bool = at[1] > 1 or (at[1] == 1 and _queue.now() == "")
+	if is_many:
+		_install_many(at)
+	else:
+		_activity.drop(MANY)
+	# One alone, or one that was started by hand while the others wait.
+	var has_one := _installer.id != "" and not (is_many and _queue.now() != "")
+	if not has_one or _installs != "install/" + _installer.id:
+		_activity.drop(_installs)
+	_installs = ""
+	if has_one:
+		_installs = "install/" + _installer.id
+		_activity.go(_installs, "Installing " + Emulators.of_package(_installer.id), "", "%d%%" % int(_installer.progress * 100), _installer.progress, _installer.cancel, _queue.add.bind([Emulators.id_of_package(_installer.id)]))
+
+
+## One line for all in the queue, and stopping it stops all. One alone can be
+## stopped on its own page in the settings.
+func _install_many(at: Array) -> void:
+	var left := _queue.waiting()
+	var id := _queue.now()
+	if id == "":
+		id = left.pop_front()
+	# While the next one begins, the last one's number is still there.
+	var value := _installer.progress if _installer.id == Emulators.package(id) else 0.0
+	var many := Activity.Many.new()
+	many.title = Emulators.name_of(id)
+	many.detail = "Waits for " + Emulators.of_package(_installer.id) if _queue.now() == "" and _installer.id != "" else ""
+	many.value = value
+	many.pill = "Installing " + many.title
+	many.then(Emulators.name_of(left[0]) if not left.is_empty() else "", left.size())
+	many.stop_title = "Stop installing"
+	many.stop_detail = "Emulators that are here already stay"
+	_activity.go(MANY, "Installing %d emulators" % at[1] if at[1] > 1 else many.pill, "", "%d of %d" % at, (at[0] - 1 + value) / at[1], _queue.stop, _queue.add.bind([id] + left), true, many)
+
+
+func _installed(what: String, problem: String) -> void:
+	var id := Emulators.id_of_package(what)
+	if problem == "":
+		_activity.end("install/" + what, "good", Emulators.of_package(what) + " is ready")
+	elif _queue.failed.has(id):
+		# The queue goes on. Once it is through, all that failed is one message.
+		_lost.append(id)
+	else:
+		_say_not_installed([id], problem)
+
+
+func _all_installed() -> void:
+	# One of them may be here by now, or waits again.
+	var all := _lost.filter(func(id: String) -> bool: return _queue.failed.has(id))
+	_lost.clear()
+	if not all.is_empty():
+		_say_not_installed(all, _queue.failed[all[-1]])
+
+
+func _say_not_installed(ids: Array, problem: String) -> void:
+	var names := ids.map(Emulators.name_of)
+	var p := Activity.past("bad", names[0] + " was not installed" if ids.size() == 1 else "%d emulators were not installed" % ids.size(), problem)
+	if ids.size() > 1:
+		p.detail = "%s. %s" % [", ".join(names), problem]
+	p.again = _queue.add.bind(ids)
+	p.is_yours = problem == FlatpakInstall.NO_ROOM
+	_activity.add("install/" + (Emulators.package(ids[0]) if ids.size() == 1 else "many"), p)
 
 
 # ---- the player's RomM server

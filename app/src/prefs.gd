@@ -3,6 +3,10 @@ class_name Prefs
 
 const FILE := "user://settings.cfg"
 const DEFAULTS := {
+	## The step of the first setup the player is at, and how many games there were
+	## after the last one, see SetupStart.
+	"setup/step": "",
+	"setup/games": -1,
 	"look/theme": "pocket",
 	"theme_pocket/mode": "auto",
 	## A name from Themes.ACCENTS, or "custom" for the colour below.
@@ -139,6 +143,16 @@ static func read(key: String) -> Variant:
 	return v
 
 
+## Whether the player chose something, also when that is what it is anyway.
+static func has(key: String) -> bool:
+	_lock.lock()
+	_read(key)
+	var at := key.split("/")
+	var out := _file.has_section_key(at[0], at[1])
+	_lock.unlock()
+	return out
+
+
 static func _read(key: String) -> Variant:
 	if _file == null:
 		_file = ConfigFile.new()
@@ -179,7 +193,7 @@ static func write(key: String, value: Variant) -> void:
 	_read(key)
 	var at := key.split("/")
 	_file.set_value(at[0], at[1], value)
-	SafeFile.write_text(FILE, _file.encode_to_text())
+	_save()
 	_lock.unlock()
 
 
@@ -190,8 +204,33 @@ static func remove(key: String) -> void:
 	var at := key.split("/")
 	if _file.has_section_key(at[0], at[1]):
 		_file.erase_section_key(at[0], at[1])
-		SafeFile.write_text(FILE, _file.encode_to_text())
+		_save()
 	_lock.unlock()
+
+
+## For SetupReset: takes out `away` and sets `to`, unless the reset with this `id`
+## was done in here already. The id is in the file from then on, whoever writes
+## it. False when it could not be written now.
+static func reset(id: String, away: Array, to: Dictionary) -> bool:
+	_lock.lock()
+	_read(DEFAULTS.keys()[0])
+	if _file.get_value("uchii", "reset", "") != id:
+		for key: String in away:
+			if _file.has_section_key(key.get_slice("/", 0), key.get_slice("/", 1)):
+				_file.erase_section_key(key.get_slice("/", 0), key.get_slice("/", 1))
+		for key: String in to:
+			_file.set_value(key.get_slice("/", 0), key.get_slice("/", 1), to[key])
+		_file.set_value("uchii", "reset", id)
+	var good := _save()
+	_lock.unlock()
+	return good
+
+
+static func _save() -> bool:
+	if SetupReset.is_held:
+		SafeFile.could_not(FILE)
+		return false
+	return SafeFile.write_text(FILE, _file.encode_to_text())
 
 
 static func flip(key: String) -> void:

@@ -30,6 +30,9 @@ const CORES := {
 	"azahar": "Azahar", "fbneo": "FinalBurn Neo", "geolith": "Geolith", "mame": "MAME", "mame2003_plus": "MAME 2003-Plus",
 }
 
+## What is here, as the tests want it. Null: look for it.
+static var stand_in: Variant = null
+
 
 static func program_of(choice: String) -> String:
 	return "retroarch" if choice.begins_with("ra:") else choice
@@ -53,6 +56,8 @@ static func choices(system: String) -> Array[String]:
 ## `{ id: { kind, at } }` of all that are here. `kind` is "flatpak",
 ## "program" or "image", `at` its id or path.
 static func find() -> Dictionary:
+	if stand_in is Dictionary:
+		return stand_in.duplicate()
 	var out := {}
 	for id: String in ALL:
 		var at := WindowsEmulators.find(id) if WindowsEmulators.is_here() else _program(ALL[id])
@@ -116,10 +121,14 @@ static func package(id: String) -> String:
 
 ## The name of the emulator with this package.
 static func of_package(what: String) -> String:
+	return ALL.get(id_of_package(what), {"name": what}).name
+
+
+static func id_of_package(what: String) -> String:
 	for id: String in ALL:
 		if package(id) == what:
-			return ALL[id].name
-	return what
+			return id
+	return ""
 
 
 ## Whether `id` starts with Uchii's settings. Someone who used it before has

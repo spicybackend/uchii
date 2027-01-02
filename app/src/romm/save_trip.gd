@@ -15,6 +15,8 @@ var notes: SaveNotes
 var library: RomLibrary
 ## Goes up when what goes on is not wanted any more.
 var turn := 0
+## The turn in which what goes on now began, see `begin`.
+var _from := 0
 ## Something is getting its place, which is done to the end.
 var is_placing := false
 ## `{ [MD5 of a memory card on the server, game]: what that game has on it }` of
@@ -59,6 +61,17 @@ func stop() -> void:
 	api.stop()
 
 
+## What is done from here on is for the server there is now.
+func begin() -> void:
+	_from = turn
+
+
+## It is not wanted any more, maybe as there is another server. Ask after every
+## wait, before something is done that counts.
+func is_over() -> bool:
+	return turn != _from
+
+
 func job_for(g: Game, twin: RommGame, choice: String) -> Job:
 	var j := Job.new()
 	j.id = SaveNotes.id_of(g)
@@ -93,7 +106,6 @@ static func main_file(g: RommGame) -> int:
 ## "sent", "fetched", "later" when it is sent after the game, "newer" when it is
 ## fetched before the next start, "ask", ONLY_THERE, or what went wrong.
 func settle(job: Job, mode: String, answer: String) -> String:
-	var from := turn
 	if job.game.system == "ps2":
 		is_placing = true
 		var is_there := await finish_cards()
@@ -131,7 +143,7 @@ func settle(job: Job, mode: String, answer: String) -> String:
 		notes.keep(job.id, note)
 		return "inuse"
 	var got := await hear(api.channels.bind([job.file]))
-	if from != turn:
+	if is_over():
 		return "stopped"
 	if got[0] != "ok":
 		return got[0]
@@ -316,7 +328,6 @@ static func has_odd_place(s: SaveSnap, job: Job) -> bool:
 ## another by now it puts ours beside that. `on` is that snapshot itself when
 ## it is known: then its other states are taken along.
 func _send(job: Job, c: SaveChannel, is_beside: bool, on: SaveSnap, expected: int) -> String:
-	var from := turn
 	var note := job.note
 	if c == null:
 		var made := await hear(api.new_channel.bind(job.file, SaveChannel.OURS if is_beside else SaveChannel.USUAL))
@@ -324,8 +335,8 @@ func _send(job: Job, c: SaveChannel, is_beside: bool, on: SaveSnap, expected: in
 			return made[0]
 		# Another device may have made one in the same moment.
 		var all := await hear(api.channels.bind([job.file]))
-		if from != turn or all[0] != "ok":
-			return all[0] if from == turn else "stopped"
+		if is_over() or all[0] != "ok":
+			return all[0] if not is_over() else "stopped"
 		c = SaveChannel.pick(all[1], made[1].id, job.game.system, job.core).channel
 		if c == null or c.now != null:
 			# It has something already. The next look decides about that.
@@ -336,7 +347,7 @@ func _send(job: Job, c: SaveChannel, is_beside: bool, on: SaveSnap, expected: in
 		return "stopped"
 	var is_ps2 := job.game.system == "ps2"
 	var build: String = await on_worker(Pcsx2State.version if is_ps2 else SaveTrip._build_of.bind(RetroArchSetup.find_core(job.core, library.installed.retroarch.kind == "flatpak")))
-	if from != turn:
+	if is_over():
 		return "stopped"
 	var manifest := {"rom_file_id": job.file, "channel_id": c.id, "expected_current_id": expected if expected > 0 else null, "save": null, "emulator": "retroarch", "core": job.core, "core_version": build}
 	if is_ps2:
@@ -379,7 +390,7 @@ func _send(job: Job, c: SaveChannel, is_beside: bool, on: SaveSnap, expected: in
 		"missing", "other":
 			# About this one, so the others still go.
 			got[0] = "denied"
-	return got[0] if from == turn else "stopped"
+	return got[0] if not is_over() else "stopped"
 
 
 ## For a worker: `[name in the form, file name, bytes, hash, shape]` each. Empty
@@ -413,15 +424,14 @@ static func _build_of(file: String) -> String:
 
 ## Only its save: `[how, files]`.
 func _stage_save(job: Job, there: SaveSnap) -> Array:
-	var from := turn
 	var files := {}
 	var into := COMING + "/save"
 	var got := await hear(api.content.bind("saves", there.save_id, there.save_size, there.save_hash if there.shape == "SINGLE" else "", into))
 	if got[0] == "ok":
 		var serial: String = await on_worker(Ps2Disc.of.bind(job.game.path)) if job.game.system == "ps2" else ""
 		files = await on_worker(SaveUnit.unpack.bind(into, there.save_name, there.shape, there.save_hash, job.game.system, serial))
-	if from != turn or got[0] != "ok":
-		return [_how(got[0]) if from == turn else "stopped"]
+	if is_over() or got[0] != "ok":
+		return [_how(got[0]) if not is_over() else "stopped"]
 	if files.is_empty() or not (there.is_unread() or SaveJudge.same(SaveUnit.mark(files), there.save())):
 		return ["damaged" if job.game.system != "ps2" else "other_card"]
 	return ["ok", files]
@@ -430,7 +440,6 @@ func _stage_save(job: Job, there: SaveSnap) -> Array:
 ## Fetches what `there` has into a folder of its own: `[how, files, state]`, as
 ## SavePlace wants them.
 func _stage(job: Job, there: SaveSnap) -> Array:
-	var from := turn
 	var files := {}
 	var state_ := there.state_for(job.core) if job.states else []
 	if there.save_id > 0:
@@ -442,14 +451,14 @@ func _stage(job: Job, there: SaveSnap) -> Array:
 		return ["ok", files, {}]
 	var at := COMING + "/state"
 	var state_got := await hear(api.content.bind("states", state_[0], state_[2], state_[3] if job.choice != Pcsx2State.ID else "", at))
-	if from != turn or state_got[0] != "ok":
-		return [_how(state_got[0]) if from == turn else "stopped"]
+	if is_over() or state_got[0] != "ok":
+		return [_how(state_got[0]) if not is_over() else "stopped"]
 	DirAccess.remove_absolute(at + ".png")
 	if state_[4] > 0:
 		var shot := await hear(api.shot.bind(state_[4]))
 		if shot[0] == "ok" and shot[1].slice(0, 8).hex_encode() == "89504e470d0a1a0a":
 			SafeFile.write(at + ".png", shot[1])
-	if from != turn:
+	if is_over():
 		return ["stopped"]
 	var md5: String = await on_worker(func() -> String: return FileAccess.get_md5(at))
 	if await on_worker(SaveState.word.bind(job.choice, at, md5)) != state_[3]:
@@ -479,6 +488,8 @@ func _fetch(job: Job, c: SaveChannel, there: SaveSnap) -> String:
 	var got := await _stage(job, there)
 	if got[0] != "ok":
 		return got[0]
+	if is_over():
+		return "stopped"
 	job.is_other_form = has_odd_place(there, job)
 	return await put(job, got[1], got[2], {"channel": c.id, "id": there.id, "by": SaveStanding.by(there)})
 
@@ -551,8 +562,11 @@ static func on_worker(what: Callable) -> Variant:
 	return l.got[0]
 
 
-## Asks with `ask`, a function and its first arguments: `[how, what]`.
+## Asks with `ask`, a function and its first arguments: `[how, what]`. Each goes
+## to the server there is at that moment, so what is over asks nothing.
 func hear(ask: Callable) -> Array:
+	if is_over():
+		return ["stopped", null]
 	var l := Later.new()
 	Callable(ask.get_object(), ask.get_method()).callv(ask.get_bound_arguments() + [func(how: String, what: Variant) -> void: l.tell([how, what])])
 	if l.got.is_empty():

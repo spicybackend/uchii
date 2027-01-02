@@ -108,6 +108,8 @@ var _widgets: Array[HomeWidget] = []
 var _log := PlayLog.new()
 var _hints_left: HBoxContainer
 var _hints_right: HBoxContainer
+## The ones at the left of an open page.
+var _hints_page: HBoxContainer
 var _places := HomePlaces.new()
 ## Where each widget was before a move or a new size, to put it back.
 var _cells_before: Array = []
@@ -137,6 +139,9 @@ var _may_follow := false
 var _went_back := false
 ## Of the stores that tell nobody, the Xbox app too. It is named after the first.
 var _epic_plays := RomPlays.new("user://epic_plays.json")
+## Made before anything writes a setting: it tells a new player by that.
+var _setup := SetupFlow.new(_open, func(l: Layer) -> void: _drop(l), _drop_all)
+var _queue := InstallQueue.new(_installer)
 
 
 func _ready() -> void:
@@ -192,6 +197,7 @@ func _ready() -> void:
 		_roms.look()
 	_settings = SettingsDesk.new(_settings_tools(), _buttons, _roms, _rom_menus, _romm, _news, _reports, _saves_menus, _send_menus)
 	_settings.help.after_reset = _all_reset
+	_settings.help.set_up_again = _setup.again
 	_player.shortcuts = _settings.controls.in_games.shortcuts
 	add_child(_covers)
 	add_child(_romm_covers)
@@ -204,7 +210,16 @@ func _ready() -> void:
 	_romm_covers.got.connect(_got_cover)
 	add_child(_installer)
 	_installer.changed.connect(_refresh_menu)
+	add_child(_queue)
+	_queue.changed.connect(_refresh_menu)
 	_installer.done.connect(func(_what: String, _problem: String) -> void: _roms.look())
+	# The look that began before one got here does not know it.
+	_roms.looked.connect(func(last: bool) -> void:
+		if last:
+			_queue.found(_roms.installed.keys())
+			_refresh_menu()
+			if _grid:
+				_note_new_games())
 	_player.library = _roms
 	add_child(_player)
 	add_child(_state_buttons)
@@ -282,14 +297,17 @@ func _ready() -> void:
 		if in_roms:
 			_roms.look(true))
 	add_child(_watch)
+	_set_up_setup()
 	Input.joy_connection_changed.connect(func(device: int, on: bool) -> void:
-		print("controller %d %s: %s" % [device, "on" if on else "off", Input.get_joy_name(device)]))
+		print("controller %d %s: %s" % [device, "on" if on else "off", Input.get_joy_name(device)])
+		_show_buttons.call_deferred())
 	print("Uchii %s, %s, %s" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name(), DisplayServer.get_name()])
 	_dark = Themes.wants_dark()
 	_build()
 	rescan()
 	WorkerThreadPool.add_task(func() -> void: SteamShelf.dress())
-	_settings.help.look_back()
+	_setup.begin()
+	_settings.help.look_back(_setup.is_first)
 	_buttons.want("front")
 
 
@@ -491,6 +509,8 @@ func _scanned(r: Dictionary) -> void:
 	if _scan_again:
 		_scan_again = false
 		_look_in_stores()
+	elif _grid:
+		_note_new_games()
 
 
 func _use_stores(r: Dictionary) -> void:
@@ -505,6 +525,7 @@ func _use_stores(r: Dictionary) -> void:
 	_use_sources()
 	if is_first:
 		_go_to_start()
+		_refresh_settings()
 	_retro.refresh()
 
 
@@ -628,15 +649,24 @@ func _note_last_started(all: Array[Game]) -> void:
 				g.last_played = maxi(g.last_played, s.at)
 
 
-## A new game gets the place after the last one and keeps it.
+## A new game gets the place after the last one and keeps it. Not before the
+## first setup is over: a store that is turned off there would leave gaps. And the
+## first ones only once all looks are through and on the screen, as what is not there after all
+## would leave some too. If Uchii is closed before that, the next start does it.
 func _note_new_games() -> void:
-	if games.is_empty() or state == MOVING or _is_sorted() or not (_places.is_empty() or _places.has(_rows)):
+	if _places.is_empty() and (_is_looking() or _is_stale or not _romm.is_settled()):
+		return
+	if _setup.is_first or games.is_empty() or state == MOVING or _is_sorted() or not (_places.is_empty() or _places.has(_rows)):
 		return
 	if _places.is_empty():
 		_places.keep(_rows, _grid.places_now())
 	elif not _places.add_new(_rows, _grid.places_now()):
 		return
 	_save_places()
+
+
+func _is_looking() -> bool:
+	return state == LOADING or _scanning or _scan_again or _roms.is_looking()
 
 
 func _save_places() -> void:
@@ -706,12 +736,9 @@ func _build() -> void:
 			_trailers.want(g))
 	_view.add_child(_banner)
 	_grid = PocketGrid.new(_art)
-	_grid.rows = _rows
-	_grid.hidden_keys = _hidden_keys()
-	_grid.places = _places
+	_fill_grid(_grid)
 	_grid.held = held
 	_grid.sort_by = sort
-	_grid.sort_flipped = Prefs.read("home/sort_flipped")
 	_grid.resting = _on_pill
 	_grid.kept.connect(func() -> void:
 		_choose_pill(false)
@@ -725,9 +752,6 @@ func _build() -> void:
 	_grid.chosen.connect(func() -> void:
 		_choose_pill(false)
 		_accept())
-	_grid.games = games
-	_grid.widgets = _widgets
-	_grid.facts = _facts()
 	_view.add_child(_grid)
 	_view.add_child(_footer())
 	if games.is_empty():
@@ -745,6 +769,19 @@ func _build() -> void:
 	for l in _layers:
 		l.refresh()
 	_layers_changed()
+
+
+## What shows on the home screen, for the real one and the small one in the
+## setup.
+func _fill_grid(grid: PocketGrid) -> void:
+	grid.rows = _rows
+	grid.hidden_keys = _hidden_keys()
+	grid.places = _places
+	grid.sort_by = _grid_sort()
+	grid.sort_flipped = Prefs.read("home/sort_flipped")
+	grid.games = games
+	grid.widgets = _widgets
+	grid.facts = _facts()
 
 
 func _place() -> void:
@@ -771,6 +808,7 @@ func _footer() -> Control:
 	left.set_anchors_preset(PRESET_FULL_RECT)
 	f.add_child(left)
 	_hints_left = left
+	_hints_page = null
 	_hints_right = HBoxContainer.new()
 	_hints_right.add_theme_constant_override("separation", 20)
 	_hints_right.mouse_filter = MOUSE_FILTER_IGNORE
@@ -869,11 +907,24 @@ func _show_focus() -> void:
 		_count.text = "Activity"
 		hints = [["back", "Back"], ["accept", "Open"]]
 	_count.get_parent().get_parent().visible = _layers.is_empty()
-	_hints_left.visible = _layers.is_empty() and state != MOVING
+	_show_left_hints()
 	for h in _hints_right.get_children():
 		h.queue_free()
 	var row := _hints(hints)
 	_hints_right.add_child(row)
+
+
+## Those of the home screen, or of the setup.
+func _show_left_hints() -> void:
+	var page := _layers[-1] as SetupWalk if not _layers.is_empty() else null
+	_hints_left.visible = _layers.is_empty() and state != MOVING
+	if _hints_page:
+		_hints_page.queue_free()
+		_hints_page = null
+	if page:
+		_hints_page = _hints(page.left_hints())
+		_hints_page.set_anchors_preset(PRESET_FULL_RECT)
+		_hints_left.get_parent().add_child(_hints_page)
 
 
 ## Another controller, or the keyboard: only what names a button changes. The
@@ -981,7 +1032,7 @@ func _on_move(way: Vector2i) -> void:
 		if way == Vector2i.DOWN:
 			_choose_pill(false)
 			_sound("move")
-	elif state == HOME and not _layers.is_empty():
+	elif _has_page():
 		if way == Vector2i.UP and _layers[-1].has_pill and _layers[-1].is_at_top():
 			_choose_pill(true)
 			_sound("move")
@@ -996,10 +1047,16 @@ func _on_move(way: Vector2i) -> void:
 		_sound("move")
 
 
+## Something is open that the controller is for. The setup is there before the
+## first look at the stores is over.
+func _has_page() -> bool:
+	return not _layers.is_empty() and state in [HOME, LOADING]
+
+
 func _on_press(action: String) -> void:
 	if _layers.any(func(l: Layer) -> bool: return l.keeps(action)):
 		return
-	match state:
+	match HOME if _has_page() else state:
 		HOME:
 			if action == "quick" and not (not _layers.is_empty() and _layers[-1] is QuickPanel):
 				_open_quick()
@@ -1377,6 +1434,10 @@ func _open(l: Layer) -> void:
 			return
 		_sound("move")
 		_show_focus())
+	if l is SetupLayer:
+		l.picked.connect(func() -> void:
+			_sound("pick")
+			_show_focus())
 	add_child(l)
 	_layers_changed()
 
@@ -1454,6 +1515,9 @@ func _refresh_menu() -> void:
 
 func _refresh_settings() -> void:
 	var page := _settings_page()
+	for l in _layers:
+		if l is SetupLayer:
+			l.update()
 	if page:
 		page.update()
 		_show_focus()
@@ -1610,26 +1674,49 @@ func _buttons_changed() -> void:
 
 ## `on`: the service to begin at.
 func _open_accounts(on := "") -> void:
-	var a := AccountsLayer.new({"steamgriddb": _sgdb.check, "retro": _retro.check, "romm": _romm.check}, _romm, on)
-	a.checked.connect(_feed.trouble.key.bind(true))
-	a.account_changed.connect(_check_needs.unbind(1))
-	a.account_changed.connect(func(service: String) -> void:
-		if service == "steamgriddb":
-			_change_covers()
-		elif service == "romm":
-			_saves.server_changed()
-			_send.server_changed()
-			if Accounts.has("romm"):
-				_romm.start_over()
-			else:
-				_romm_download.clear()
-				_romm.forget()
-		else:
-			_lists.retro.forget()
-			if not Accounts.has("retro"):
-				_retro.forget()
-				RetroSession.forget())
+	var a := AccountsLayer.new(_key_checks(), _romm, on)
+	a.checked.connect(_key_checked)
+	a.account_changed.connect(_account_changed)
 	_open(a)
+
+
+func _key_checks() -> Dictionary:
+	return {"steamgriddb": _sgdb.check, "retro": _retro.check, "romm": _romm.check}
+
+
+## How a service took a key that was there. What goes on with it is left alone,
+## and only what stood still for it begins again.
+func _key_checked(service: String, how: String) -> void:
+	var was_refused := Accounts.is_refused(service)
+	_feed.trouble.key(service, how, true)
+	if how != "ok":
+		return
+	if was_refused:
+		_account_changed(service)
+	elif service == "romm":
+		_saves.key_is_good()
+		if _send.is_stuck():
+			_send.resume()
+
+
+## A key was accepted or removed.
+func _account_changed(service: String) -> void:
+	_check_needs()
+	if service == "steamgriddb":
+		_change_covers()
+	elif service == "romm":
+		_saves.server_changed()
+		_send.server_changed()
+		if Accounts.has("romm"):
+			_romm.start_over()
+		else:
+			_romm_download.clear()
+			_romm.forget()
+	else:
+		_lists.retro.forget()
+		if not Accounts.has("retro"):
+			_retro.forget()
+			RetroSession.forget()
 
 
 ## The same from elsewhere: going back ends at its row in the settings.
@@ -1780,6 +1867,77 @@ func _quick_picked(id: String) -> void:
 		"sleep": _system.sleep()
 
 
+# ---- the setup
+
+
+## What its pages need from here.
+func _set_up_setup() -> void:
+	var d := SetupDesk.new()
+	d.tools = _settings.tools
+	d.buttons = _buttons
+	d.roms = _roms
+	d.menus = _rom_menus
+	d.romm = _romm
+	d.installer = _installer
+	d.queue = _queue
+	d.art = _art
+	d.store_games = func() -> Array[Game]: return _shown_games
+	d.tiles = func() -> Array[Game]: return games
+	d.is_looking = func() -> bool: return state == LOADING or _scanning or not _roms.ready_once or _settings.tools.is_looking.call()
+	d.accounts = func() -> AccountsDesk:
+		var a := AccountsDesk.new(_key_checks(), _romm)
+		a.checked.connect(_key_checked)
+		a.account_changed.connect(_account_changed)
+		return a
+	d.use_rows = func(to: int) -> void:
+		_rows = to
+		Prefs.write("home/rows", to)
+		_build()
+		_note_new_games()
+	d.home = _small_home
+	d.use_controls = func() -> void:
+		_buttons.apply()
+		_buttons_changed()
+	_setup.desk = d
+	_setup.over.connect(_after_setup)
+	_setup.reset.connect(_start_fresh)
+
+
+## The home screen as it is now, to look at.
+func _small_home() -> Array:
+	if games.is_empty():
+		return []
+	var banner := PocketBanner.new(_art)
+	var grid := PocketGrid.new(_art)
+	_fill_grid(grid)
+	var status := StatusPill.new()
+	status.show_status(SystemStatus.clock(Time.get_datetime_dict_from_system()), _power.now[0], _power.now[1], _power.now[2])
+	banner.ready.connect(func() -> void: banner.show_game(games[0]))
+	return [banner, grid, status, _hints([["menu", "Menu"], ["options", "More"], ["accept", "Open" if games[0].is_system() else "Play"]])]
+
+
+## Now the home screen is laid out, once, and what waited may open.
+func _after_setup() -> void:
+	if state != LOADING:
+		_use_library()
+		_go_to_start()
+	_settings.help.ask_back()
+
+
+## SetupReset has changed what is kept. This is what was read from it before.
+## First the home screen, before anything saves the old one again.
+func _start_fresh(parts: Array) -> void:
+	_rows = clampi(Prefs.read("home/rows"), 1, 3)
+	_widgets.clear()
+	_read_widgets()
+	_places = HomePlaces.read(Prefs.read("home/places"))
+	if "accounts" in parts:
+		for service: String in Accounts.SERVICES:
+			_account_changed(service)
+	_all_reset()
+	_check_needs()
+
+
 # ---- what goes on
 
 
@@ -1811,7 +1969,7 @@ func _connect_activity() -> void:
 	_feed.follow_covers(_covers)
 	_feed.follow_store_art(_download, "Getting artwork", _download.stop, _fill_store_art)
 	_feed.follow_store_art(_sgdb, "Getting covers", _sgdb.stop_covers, _cover_store_games)
-	_feed.follow_installs(_installer)
+	_feed.follow_installs(_installer, _queue)
 	_feed.follow_romm(_romm, _romm_covers, _romm_download, _romm_menus)
 	_sgdb.answered.connect(func(how: String) -> void: _feed.trouble.key("steamgriddb", how))
 	_retro.answered.connect(func(how: String) -> void: _feed.trouble.key("retro", how))

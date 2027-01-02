@@ -31,11 +31,15 @@ static var _locks := {}
 ## `{ path: true }` of files where whoever wanted to read them got nothing. What
 ## they have now is not what was in there, so it must not take its place.
 static var _unread := {}
+## `{ path: true }` where the last `write` did not work, but left all of it as the
+## only one under its other name.
+static var _left := {}
 
 
 ## `private`: only this user may read it. Works on a worker too.
 static func write(path: String, bytes: PackedByteArray, private := false) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	_note(_left, path, false)
 	# What is only there under its other name must not be written over.
 	if _is_in(_unread, path) or not _bring_back(path):
 		_tell(path, bytes)
@@ -57,12 +61,21 @@ static func write(path: String, bytes: PackedByteArray, private := false) -> boo
 	# The old one can be gone by now. Then this is the only one.
 	if f and not (good and was_there and in_two_steps and is_lost(FileAccess.file_exists(path), FileAccess.file_exists(part))):
 		DirAccess.remove_absolute(part)
+	# Also when it could not be taken away: the next start finds it.
+	_note(_left, path, good and in_two_steps and is_lost(FileAccess.file_exists(path), FileAccess.file_exists(part)))
 	_tell(path, bytes)
 	return false
 
 
 static func write_text(path: String, text: String, private := false) -> bool:
 	return write(path, text.to_utf8_buffer(), private)
+
+
+## After a `write` that did not work: on Windows what it wrote can be all there is
+## now, under its other name. Then the next start takes it, so it counts. Known
+## from the writing, as what holds the file may not let anybody read it.
+static func will_count(path: String) -> bool:
+	return _is_in(_left, path)
 
 
 ## Tells the player that something is not kept, for who did not even try.

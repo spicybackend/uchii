@@ -37,23 +37,24 @@ func folders(kind: String) -> void:
 	_menu.call("ROM folders" if kind == "roms" else "BIOS folders", func() -> Array:
 		var rows := []
 		var added: Array = Prefs.read(kind + "/folders")
-		for path in RomPlaces.games() if kind == "roms" else RomPlaces.bios():
+		for path: String in _library.places[kind]:
 			var value := "Added by you" if path in added else "Found"
-			rows.append([path, "folder", RomPlaces.short(path, 34), value if DirAccess.dir_exists_absolute(path) else "Not here now"])
+			rows.append([path, "folder", RomPlaces.short(path, 34), value if _library.places.there.has(path) else "Not here now"])
 		rows.append(["add", "folder-plus", "Add a folder", ""])
 		return rows
 	, func(id: String) -> void:
 		if id == "add":
-			_add(kind)
+			add_folder(kind)
 		else:
 			_folder(kind, id)
 	, false, note)
 
 
-func _add(kind: String) -> void:
+func add_folder(kind: String) -> void:
 	var p := FolderPicker.new("Where are your games?" if kind == "roms" else "Where are your BIOS files?")
 	p.picked.connect(func(path: String) -> void:
 		RomPlaces.add(kind, path)
+		_library.note_place(kind, path, true)
 		_close.call()
 		if kind == "roms":
 			look_again.call(Callable())
@@ -70,6 +71,7 @@ func _folder(kind: String, path: String) -> void:
 		_close.call()
 		if id == "remove":
 			RomPlaces.remove(kind, path)
+			_library.note_place(kind, path, false)
 		if id == "scan" and kind == "roms":
 			look_again.call(Callable())
 		else:
@@ -170,12 +172,12 @@ func warn_bios(g: Game, anyway: Callable) -> void:
 	var name_ := RomSystems.name_of(g.system)
 	_menu.call("A BIOS file is missing", func() -> Array: return [
 		["add", "folder-plus", "Add the folder it is in", ""],
-		["folders", "cpu", "BIOS folders", count(RomPlaces.bios().size(), "folder")],
+		["folders", "cpu", "BIOS folders", count(_library.places.bios.size(), "folder")],
 		["anyway", "game-controller", "Start it anyway", ""],
 	], func(id: String) -> void:
 		_close.call()
 		match id:
-			"add": _add("bios")
+			"add": add_folder("bios")
 			"folders": folders("bios")
 			"anyway": anyway.call()
 	, false, "%s games do not start without the BIOS file of a %s. Uchii did not find one it knows." % [name_, name_])

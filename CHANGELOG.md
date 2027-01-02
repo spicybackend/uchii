@@ -5,12 +5,39 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+Uchii now helps you set it up the first time you open it. It finds your games first, then shows what is missing, and you can skip it at any point.
+
 ### Added
 
+- A first setup goes with new players step by step: your games, missing emulators, the look, the buttons and your accounts. It never shows by itself if you used Uchii before.
+- **Set up Uchii again** in **Settings > Help and about** shows how everything is now. Change one part, go through all of it, or start fresh.
+- **Start fresh** puts your choices back to how they were at first. Your games, saves and emulators always stay, and your home screen, folders and accounts only go if you tick them.
+- Choose which button opens quick settings in **Settings > Controls > Uchii button**, or in the first setup. On a handheld you can pick either button beside the screen, **View** or **Menu**, and the page shows what the others do then.
+- On Linux you can also press the button you want, such as one on the back of your handheld or an extra one on a controller. Uchii says at once whether it can be used. Each kind of controller can have its own.
+- The Steam Deck, MSI Claw, ZOTAC ZONE and Acer Predator Atlas 8 have their own drawing and button names.
+- Missing emulators can be installed together with one press, one after the other, while you go on.
+- Uchii finds the ROM and BIOS folders you chose in EmuDeck, RetroDECK or ES-DE, and RetroBat's on Windows.
+- A folder named bios beside your ROM folder is found by itself.
 - The quick settings over a Wii U game can swap between the TV and the GamePad screen, and open Cemu's own menu. Cemu itself has no save states.
+
+### Changed
+
+- One setting for the Uchii button takes the place of swapping the Legion buttons, **Open quick settings over a game** and the button to hold for shortcuts. What you chose before is carried over.
+- The buttons of the Legion Go are called **Legion L** and **Legion R**, as Lenovo does.
+- **Stop** in Activity stops all emulators that wait to be installed, not only the one now.
+- Uchii adds Flathub only when you install an emulator. Until then it cannot show the size.
 
 ### Fixed
 
+- If you remove your RomM server and connect the same one again, the saves and games that waited are still sent.
+- A save from a game that was running while you turned off **Keep saves on RomM** or removed the server is sent once both are back.
+- Checking a key that works no longer interrupts a save on its way, and no longer loads your RomM games again.
+- A save on its way to your RomM server is never sent to another one you connect at that moment.
+- If a new key cannot be saved, Uchii says so and keeps the one from before.
+- A ROM or BIOS folder you took off the list stays out with everything in it, also when it is inside another folder on the list or a link leads there.
+- **Downloads go to** in the settings always names the folder they really go to.
+- The settings for emulated games no longer stand still while a slow drive answers.
+- Uchii asks about a crash at a later start too if it was closed before you saw the question.
 - **Close game**, saving, loading and pausing now always go to the game you see, also when an emulated game still runs behind it.
 - Play time is right when an emulated game still runs behind another game, and downloads wait until you are done playing.
 - **Send and fetch now** says which saves are not up to date and what to do, for example when PCSX2 is open or the memory card is full.

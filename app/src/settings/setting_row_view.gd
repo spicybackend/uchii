@@ -41,7 +41,7 @@ func show_here(here: bool) -> void:
 	line.add_theme_constant_override("separation", 14)
 	line.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(line)
-	line.add_child(Look.icon(_row.icon, 28))
+	line.add_child(StatusPill.badge(_row.sign, 28) if _row.sign != "" else Look.icon(_row.icon, 28))
 	line.add_child(_words())
 	var ends := HBoxContainer.new()
 	ends.add_theme_constant_override("separation", 10)
@@ -79,6 +79,7 @@ func _fill_end(ends: HBoxContainer, here: bool) -> void:
 		ends.add_child(dot())
 	match _row.kind:
 		SettingRow.Kind.SWITCH: ends.add_child(Switch.new(_row.on))
+		SettingRow.Kind.TICK: ends.add_child(Look.icon("check-square" if _row.on else "square", 30, Look.c.line if _row.on else Look.c.muted))
 		SettingRow.Kind.PAGE: ends.add_child(Look.icon("caret-right", END, Look.c.muted))
 		SettingRow.Kind.CHOICE: ends.add_child(Look.icon("caret-right" if here else "caret-down", END, Look.c.text if here else Look.c.muted))
 		_:

@@ -24,6 +24,13 @@ static func folder() -> String:
 	return usual()
 
 
+## The same to show in a list: what the last look on the worker said, see
+## RomLibrary.places, or what the player chose since.
+static func shown(places: Dictionary) -> String:
+	var chosen: String = Prefs.read(PREF)
+	return places.downloads if chosen in ["", places.chosen] else chosen
+
+
 ## The folder the player chose is not here now. The usual one is made when it is
 ## missing, unless it is a link to a card.
 static func is_out() -> bool:

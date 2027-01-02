@@ -41,6 +41,8 @@ func run() -> void:
 	await with_states()
 	await both_changed()
 	await nobody_there()
+	await taken_off()
+	await another_meanwhile()
 	await lost_answer()
 	await wrong_answers()
 	await no_rights()
@@ -87,7 +89,11 @@ func _use(k: Dictionary) -> void:
 
 
 func _new_saves() -> RommSaves:
-	var out := RommSaves.new(l, SaveNotes.new())
+	return _new_saves_with(SaveNotes.new())
+
+
+func _new_saves_with(notes: SaveNotes) -> RommSaves:
+	var out := RommSaves.new(l, notes)
 	out.library = roms
 	out.is_playing = func() -> bool: return running
 	out.went.connect(func(what: String, _title: String, by: String) -> void: told.append([what, by]))
@@ -1004,3 +1010,139 @@ func forms() -> void:
 	t.eq(f.get_string_from_ascii().begins_with("--edge\r\nContent-Disposition: form-data; name=\"manifest\"\r\n\r\n{"), true, "a form")
 	t.eq(RommAsk._date(PackedStringArray(["Server: x", "date: Wed, 30 Dec 2026 05:56:30 GMT"])), 1798610190, "the clock of the server")
 	t.eq(RommAsk._date(PackedStringArray(["date: tomorrow"])), 0, "or none")
+
+
+## The server is taken off while a save waits, and connected again.
+func taken_off() -> void:
+	await _anew()
+	_play("one")
+	await _close()
+	await _demo("silent=1")
+	s.api.patience = 0.5
+	_play("two")
+	await _close()
+	t.eq(s.waiting(), 1, "a save waits")
+	await _demo("silent=0")
+	var kept := {}
+	for id: String in s.notes.all():
+		kept[id] = s.notes.of(id)
+	Accounts.forget("romm")
+	s.server_changed()
+	await t.create_timer(0.2).timeout
+	told.clear()
+	s.send_waiting(true)
+	await t.create_timer(0.3).timeout
+	t.eq([s.notes.server, s.notes.of(SaveNotes.id_of(g)) == kept[SaveNotes.id_of(g)], s.waiting()], [base, true, 1], "the note stays, with its server")
+	_play("three")
+	# Also over a start without a server.
+	s.free()
+	s = _new_saves()
+	t.eq(s.notes.server, base, "it is known after a start too")
+	_use(mine)
+	s._failed_at = -RommSaves.MOMENT
+	s.server_changed()
+	t.eq(s.waiting(), 1, "connected again it still waits")
+	s.send_waiting(true)
+	await _until(func() -> bool: return s.waiting() == 0 and not s._busy, "and it is sent")
+	t.eq((await _current()).save.content_hash, SaveUnit.md5(Rules.bytes("three")), "as it was when the game ended")
+	# A game runs, also one that was never sent, while all of it is turned off.
+	for known: bool in [true, false]:
+		if not known:
+			await _anew()
+			await _begin()
+		Accounts.forget("romm")
+		Prefs.write(RommSaves.KEEP, false)
+		s.server_changed()
+		_play("four" if known else "five")
+		await s.closed(g)
+		Prefs.write(RommSaves.KEEP, true)
+		_use(mine)
+		s.server_changed()
+		t.eq(s.waiting(), 1, "its save waits when all is back, known there: %s" % known)
+		s.send_waiting(true)
+		await _until(func() -> bool: return s.waiting() == 0 and not s._busy, "and is sent")
+		t.eq((await _current()).save.content_hash, SaveUnit.md5(Rules.bytes("four" if known else "five")), "the one from that game")
+	# Another one starts over, but not while a save gets its place.
+	s._busy = true
+	var other_ := Accounts.read("romm", "token")
+	Accounts.write("romm", {"address": "http://127.0.0.1:1", "token": other_, "saves": "yes"})
+	s.server_changed()
+	await t.process_frame
+	t.eq([s.notes.server, s.is_ready()], [base, false], "not while it is at work, and nothing goes to the new one")
+	s._busy = false
+	await _until(func() -> bool: return s.notes.server == "http://127.0.0.1:1", "then it starts over")
+	t.eq(s.waiting(), 0, "nothing waits for another server")
+	_use(mine)
+	s.server_changed()
+
+
+## Calls `then` once, right when what is about to be sent was noted.
+class Watched:
+	extends SaveNotes
+	var then := Callable()
+
+	func keep(id: String, note: Dictionary) -> bool:
+		if then.is_valid() and not note.tried.is_empty():
+			then.call_deferred()
+			then = Callable()
+		return super(id, note)
+
+
+## The player connects another server while a save is on its way to or from this
+## one. The stand-in answers under both addresses.
+func another_meanwhile() -> void:
+	var switch := func() -> void:
+		Accounts.write("romm", {"address": base.replace("127.0.0.1", "localhost"), "token": mine.token, "saves": "yes"})
+		s.server_changed()
+	await _anew()
+	s.free()
+	var notes := Watched.new()
+	s = _new_saves_with(notes)
+	_play("for the first")
+	await _demo("forget=1")
+	notes.then = switch
+	await _close()
+	await _until(func() -> bool: return s.notes.server.contains("localhost"), "the other one is followed")
+	t.eq([(await _hashes()), (await _demo()).asked.filter(func(a: Dictionary) -> bool: return a.path.contains("snapshots")).size()], [[], 0], "a save for one server is not sent to another")
+	t.eq([_is_here("for the first"), s.state], [true, ""], "it stays here, and says nothing about the other")
+	_use(mine)
+	s.server_changed()
+	# The same server, connected again meanwhile.
+	await _anew()
+	s.free()
+	notes = Watched.new()
+	s = _new_saves_with(notes)
+	_play("still wanted")
+	await _demo("forget=1")
+	notes.then = func() -> void:
+		_use(mine)
+		s.server_changed()
+		s.send_waiting()
+	await _close()
+	await _until(func() -> bool: return not s._busy and s.waiting() == 0, "what was stopped is sent after that")
+	t.eq((await _hashes()).size(), 1, "and only once")
+	# The player stops it, while more was to come after it.
+	await _anew()
+	s.free()
+	notes = Watched.new()
+	s = _new_saves_with(notes)
+	_play("stopped by hand")
+	await _demo("forget=1")
+	notes.then = func() -> void:
+		s.send_waiting()
+		s._stop()
+	await _close()
+	await _until(func() -> bool: return not s._busy, "a round that is stopped ends")
+	t.eq([(await _hashes()).size(), s.waiting()], [0, 1], "stopped is stopped, and it waits for the next time")
+	# A save that comes.
+	await _anew()
+	_play("one")
+	await _close()
+	await _other_plays("two")
+	s.says.connect(func(text: String) -> void:
+		if text.begins_with("Getting"):
+			switch.call())
+	t.eq([await _begin(), _is_here("one"), told], [true, true, []], "nothing of the first gets its place once there is another")
+	_use(mine)
+	s.server_changed()
+	await _anew()

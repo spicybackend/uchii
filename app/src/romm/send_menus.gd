@@ -74,7 +74,7 @@ func _flip() -> void:
 
 func needs() -> Array[Activity.Need]:
 	var out: Array[Activity.Need] = []
-	if _send.is_empty() or Accounts.is_refused("romm"):
+	if _send.is_empty() or not Accounts.has("romm") or Accounts.is_refused("romm"):
 		return out
 	var n := _send.games().size()
 	var title := "1 game waits to be sent" if n == 1 else "%d games wait to be sent" % n

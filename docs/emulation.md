@@ -48,7 +48,9 @@ Uchii looks in these folders, in your home folder and on every card and drive:
 - `retrodeck/roms`
 - `ROMs`
 
-Yours are somewhere else? Add any folder in **Settings > Emulated games > ROM folders**. Uchii never changes or deletes the files you put there.
+Do you use another program already? Uchii also takes the folder that EmuDeck, RetroDECK or ES-DE has in its own settings, wherever it is, and on Windows `RetroBat\roms` in your home folder and on every drive. It only reads those settings. A whole drive or your whole home folder does not count: add a folder on it instead.
+
+Yours are somewhere else? Add any folder in **Settings > Emulated games > ROM folders**. Uchii never changes or deletes the files you put there. A folder it found by itself can be taken off the list there too, and stays off.
 
 **Which system a game is for** comes from the folder's name first (`snes`, `Super Nintendo` and `sfc` all work), then from the type of file, then from a look inside. If that is not enough, Uchii asks once for the whole folder, under **Which system are these for?**
 
@@ -58,7 +60,7 @@ After you add games, choose **Settings > Games and accounts > Look for games aga
 
 ## BIOS files
 
-Put them in any folder, under any name: Uchii knows a BIOS file by what is in it. It looks in `Emulation/bios` and `retrodeck/bios` by itself. Add another folder in **Settings > Emulated games > BIOS folders**.
+Put them in any folder, under any name: Uchii knows a BIOS file by what is in it. It looks in `Emulation/bios` and `retrodeck/bios` by itself, in the BIOS folder that EmuDeck or RetroDECK has in its settings, and in a folder named `bios` beside each ROM folder. Add another folder in **Settings > Emulated games > BIOS folders**.
 
 - A system's page says what is still missing, and **Y** there opens it.
 - With more than one for **PlayStation 2**, a game gets the one of its own region if its file name tells, such as `(USA)` or `(Europe)`. Otherwise it gets the newest.

@@ -56,6 +56,21 @@ func noticing() -> void:
 	t.put("user://logs/panel.log", "SCRIPT ERROR: y")
 	Problems.begin()
 	t.eq([Problems.before, Problems.log_before], ["crash", CRASH], "a crash counts for more")
+	# Uchii is closed before the question was shown: the log is older than the next start.
+	var later := func() -> void:
+		var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Problems.NOTE))
+		j.at += 1000
+		t.put(Problems.NOTE, JSON.stringify(j))
+		Problems.before = ""
+		Problems.log_before = ""
+		Problems.begin()
+	later.call()
+	t.eq([Problems.before, Problems.log_before], ["crash", CRASH], "a crash nobody was asked about is still known")
+	later.call()
+	t.eq(Problems.before, "crash", "also after one more start")
+	Problems.settled()
+	later.call()
+	t.eq(Problems.before, "", "but not once the player was asked")
 	var c := Problems.crash_in(CRASH)
 	t.eq(c, {"what": "Uchii closed by itself, signal 11", "frames": [["res://src/main.gd", 12, "_start"], ["libc.so.6", 0, "libc.so.6+3e6f0"], ["main", 0, "main+167ffe8"]]}, "where it crashed")
 	t.eq(Problems.clean(CRASH).contains("ann"), false, "not whose computer")

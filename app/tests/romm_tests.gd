@@ -329,6 +329,18 @@ func pairing() -> void:
 	t.eq([Accounts.read("romm", "address"), Accounts.read("romm", "token").length(), Accounts.read("romm", "token_id") != ""], [base, 68, true], "what is kept")
 	var asked: Array = (await _demo()).asked
 	t.eq(asked.any(func(a: Dictionary) -> bool: return a.token), false, "and no key was sent while pairing")
+	# The new key cannot be kept: the one from before still counts, also there.
+	var had := Accounts.read("romm", "token")
+	p.start(typed)
+	await _until(func() -> bool: return p.state == "waiting", "once more")
+	SafeFile.stand_in = func(_from: String, _to: String) -> Error: return FAILED
+	await _demo("approve=last")
+	await _until(func() -> bool: return p.state not in ["looking", "waiting"], "it is approved, for nothing")
+	SafeFile.stand_in = Callable()
+	t.eq([p.state, done[0], Accounts.read("romm", "token") == had], ["unsaved", 1, true], "that is no connection")
+	t.eq((await _wait(api.platforms.bind(func(j: Variant) -> Variant: return j)))[0], "ok", "the old key is still good")
+	while (await _demo()).tokens > before + 1:
+		await t.process_frame
 	# Connected once more: the key from before is ended.
 	p.repeat()
 	await _until(func() -> bool: return p.state == "waiting", "again")

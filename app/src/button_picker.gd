@@ -11,7 +11,6 @@ signal ticked
 
 const TALL := 88.0
 const GAP := 12.0
-const COLUMNS := 3
 ## A longer name takes two lines.
 const ONE_LINE := 16
 const ANOTHER := "another"
@@ -21,6 +20,8 @@ const SAME := "same"
 ## Pressing any button needs something that hears them all.
 static var can_listen := OS.get_name() == "Linux"
 
+## How many stand side by side.
+var columns := 3
 ## Opens a layer over the page.
 var open: Callable
 ## The player is here, so one of the tiles has the ring.
@@ -32,6 +33,8 @@ var active := true:
 
 var _buttons: ButtonMap
 ## Empty for the handheld, else `{ id, name }`, with "" for any other controller.
+## With `for_all` it shows what this one does, and a choice is for every one
+## without its own. Only a button that was pressed stays with its controller.
 var _pad: Dictionary
 var _at := 0
 
@@ -41,13 +44,50 @@ func _init(buttons: ButtonMap, open_: Callable, pad := {}) -> void:
 	open = open_
 	_pad = pad
 	mouse_filter = MOUSE_FILTER_IGNORE
-	custom_minimum_size.y = 2 * TALL + GAP
+	custom_minimum_size.y = tall()
 	_at = maxi(_ids().find(_used()), 0)
 	resized.connect(refresh)
 
 
 func _ready() -> void:
 	refresh()
+
+
+## It is about another controller now.
+func about(pad: Dictionary) -> void:
+	if pad != _pad:
+		_pad = pad
+		_at = maxi(_ids().find(_used()), 0)
+		refresh()
+
+
+func tall() -> float:
+	var lines := ceili(float(_ids().size()) / columns)
+	return lines * TALL + (lines - 1) * GAP
+
+
+# ---- for a page with a ring of its own
+
+
+func items() -> Array:
+	return _ids()
+
+
+func item() -> String:
+	return _ids()[clampi(_at, 0, _ids().size() - 1)]
+
+
+## Without a word to anybody.
+func be_on(id: String) -> void:
+	if id in _ids() and _at != _ids().find(id):
+		_at = _ids().find(id)
+		refresh()
+
+
+## Where each of them is, in here.
+func places() -> Array:
+	var wide := floorf((size.x - (columns - 1) * GAP) / columns)
+	return range(_ids().size()).map(func(i: int) -> Rect2: return Rect2(i % columns * (wide + GAP), i / columns * (TALL + GAP), wide, TALL))
 
 
 # ---- the choices
@@ -58,8 +98,12 @@ func _ids() -> Array:
 	var first := UchiiButton.usual()
 	var out := [first, "menu", ANOTHER, "left" if first == "right" else "right", "view", UchiiButton.OFF]
 	if not _pad.is_empty():
-		out = [PanelHold.BOTH, PanelHold.GUIDE, ANOTHER, UchiiButton.OFF] + ([SAME] if _pad.id != "" else [])
+		out = [PanelHold.BOTH, PanelHold.GUIDE, ANOTHER, UchiiButton.OFF] + ([SAME] if _has_same() else [])
 	return out.filter(func(id: String) -> bool: return id != ANOTHER or can_listen)
+
+
+func _has_same() -> bool:
+	return not _pad.is_empty() and _pad.id != "" and not _pad.get("for_all", false)
 
 
 ## What is chosen now, as UchiiButton has it.
@@ -68,7 +112,7 @@ func _use() -> String:
 
 
 func _used() -> String:
-	if not _pad.is_empty() and _pad.id != "" and not UchiiButton.has_own(_pad.id):
+	if _has_same() and not UchiiButton.has_own(_pad.id):
 		return SAME
 	var use := _use()
 	return use if use in _ids() else ANOTHER
@@ -117,8 +161,10 @@ func _choose() -> void:
 		return
 	if _pad.is_empty():
 		Prefs.write(UchiiButton.HANDHELD, id)
-	elif _pad.id == "":
+	elif not _has_same():
 		Prefs.write(UchiiButton.OTHERS, id)
+		if UchiiButton.has_own(_pad.id):
+			UchiiButton.choose_for(_pad.id, "", "")
 	else:
 		UchiiButton.choose_for(_pad.id, _pad.name, "" if id == SAME else id)
 	_say()
@@ -143,9 +189,9 @@ func _say() -> void:
 
 ## False when there is nothing more that way.
 func move(way: Vector2i) -> bool:
-	var to := Vector2i(_at % COLUMNS, _at / COLUMNS) + way
-	var n := to.y * COLUMNS + to.x
-	if to.x < 0 or to.x >= COLUMNS or to.y < 0 or to.y * COLUMNS >= _ids().size():
+	var to := Vector2i(_at % columns, _at / columns) + way
+	var n := to.y * columns + to.x
+	if to.x < 0 or to.x >= columns or to.y < 0 or to.y * columns >= _ids().size():
 		return false
 	if n >= _ids().size():
 		# The last line can be shorter.
@@ -157,7 +203,7 @@ func move(way: Vector2i) -> bool:
 
 
 func is_at_top() -> bool:
-	return _at < COLUMNS
+	return _at < columns
 
 
 func _go(to: int) -> void:
@@ -197,11 +243,11 @@ func refresh() -> void:
 		n.queue_free()
 	var ids := _ids()
 	_at = clampi(_at, 0, ids.size() - 1)
-	var wide := floorf((size.x - (COLUMNS - 1) * GAP) / COLUMNS)
+	var at := places()
 	for i in ids.size():
 		var p := _draw_tile(ids[i], i)
-		p.position = Vector2(i % COLUMNS * (wide + GAP), i / COLUMNS * (TALL + GAP))
-		p.size = Vector2(wide, TALL)
+		p.position = at[i].position
+		p.size = at[i].size
 		add_child(p)
 
 

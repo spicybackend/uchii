@@ -197,6 +197,8 @@ class Dot:
 	var _on := false
 	var _here := false
 	var _any := false
+	## How large the colour is, for who has less room.
+	var across := DOT
 
 	func _init() -> void:
 		custom_minimum_size = Vector2.ONE * (DOT + 18)
@@ -212,7 +214,7 @@ class Dot:
 
 	func _draw() -> void:
 		var mid := size / 2
-		var r := DOT / 2
+		var r := across / 2
 		if _on:
 			draw_arc(mid, r + 6, 0, TAU, 64, Color(Look.c.text, 1.0 if _here else 0.4), 4, true)
 		if _any:

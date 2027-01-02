@@ -38,6 +38,8 @@ const LICENCES := {
 
 ## What goes back beside the choices that Prefs keeps, and has to be put to use.
 var after_reset := func() -> void: pass
+## Opens the setup once more.
+var set_up_again := func() -> void: pass
 
 var _news: NewVersion
 var _reports: Reports
@@ -67,6 +69,7 @@ func rows() -> Array[SettingRow]:
 	var all := NewVersion.EVERY.keys()
 	out.append(SettingRow.choice("every", "calendar-blank", "Check by itself", NewVersion.NAMES.values(), all.find(NewVersion.chosen()), func(to: int) -> void: Prefs.write(NewVersion.PREF, all[to]), _every_words()))
 	out.append(SettingRow.head("Help"))
+	out.append(SettingRow.page("again", "magic-wand", SetupWords.SET_UP_AGAIN, "", func() -> void: set_up_again.call(), SetupWords.SET_UP_AGAIN_SAYS))
 	out.append(SettingRow.page("guides", "book-open", "Guides", "", func() -> void:
 		_tools.open.call(PaperPage.new("Guides", GUIDES_TEXT, {"link": GUIDES, "below": GUIDES.trim_prefix("https://").trim_suffix("/")}))
 	, "How everything works, to read on your phone."))
@@ -138,11 +141,21 @@ func _problem_picked(pick: String) -> void:
 		_tools.open.call(ReportLayer.new(kind, _reports)))
 
 
-## After something broke in the last session, until the player has chosen.
-func look_back() -> void:
+## Looks how the last session went. `quietly`: what there is to ask waits for
+## `ask_back`, as the first setup is going on.
+func look_back(quietly := false) -> void:
 	Problems.begin()
 	if Problems.before == "crash" and Reports.is_on():
 		_reports.send_crash()
+		Problems.settled()
+	if not quietly:
+		ask_back()
+
+
+## After something broke in the last session, until the player has chosen.
+func ask_back() -> void:
+	if Problems.before != "":
+		Problems.settled()
 	if Problems.before == "" or Prefs.read(Reports.PREF) != "ask" or not Reports.is_possible():
 		return
 	var kind := "Uchii closed by itself" if Problems.before == "crash" else "Something went wrong in Uchii"

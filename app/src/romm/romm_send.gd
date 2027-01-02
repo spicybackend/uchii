@@ -102,9 +102,14 @@ func _ready() -> void:
 
 func _read() -> void:
 	if Accounts.has("romm"):
-		_queue = SendJob.read_all(_address)
-		for j in _queue:
-			_jobs[j.key] = j
+		_take(SendJob.read_all(_address))
+
+
+func _take(jobs: Array[SendJob]) -> void:
+	_queue = jobs
+	_jobs.clear()
+	for j in _queue:
+		_jobs[j.key] = j
 
 
 # ---- what the rest of Uchii asks
@@ -234,18 +239,18 @@ func switched() -> void:
 func server_changed() -> void:
 	_knows_version = false
 	_places.clear()
-	if _address != Accounts.read("romm", "address"):
+	if not Accounts.has("romm"):
+		# What waits is kept, as the same server can come back.
+		_api.stop()
+		changed.emit()
+	elif _address != Accounts.read("romm", "address"):
 		# What is there already stays: it is the player's other server.
 		_api.stop()
-		_queue.clear()
-		_jobs.clear()
-		var was := _address
 		_address = Accounts.read("romm", "address")
-		if was == "":
-			# The keys could not be read at the start, so neither was the queue.
-			_read()
-		else:
-			_keep()
+		# Uchii can have been started without a server since, or its keys
+		# could not be read then.
+		_read()
+		_keep()
 		if not _queue.is_empty() and is_ready():
 			resume()
 	elif is_ready():
