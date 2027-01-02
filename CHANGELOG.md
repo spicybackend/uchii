@@ -5,6 +5,8 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 
 ## Unreleased
 
+## 0.10.0 - 2027-01-02
+
 ### Changed
 
 - Quick settings, its **Display** page and **Activity** slide in from the right and use the whole height of the screen. The rows are taller, the list scrolls when it is long, and the button hints stay at the bottom of the panel where you can read them.
