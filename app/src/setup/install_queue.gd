@@ -32,11 +32,19 @@ func _init(installer: FlatpakInstall) -> void:
 ## Emulator ids; twice the same counts once. One Uchii cannot install is left out.
 func add(ids: Array) -> void:
 	for id: Variant in ids:
-		if id is String and id != _now and id not in _waiting and Emulators.package(id) != "" and not _installer.came.has(Emulators.package(id)):
+		if id is String and id != _now and id not in _waiting and Emulators.package(id) != "" and not _installer.here.has(Emulators.package(id)):
 			failed.erase(id)
 			_waiting.append(id)
 	_go_on()
 	changed.emit()
+
+
+## What the last look found here, by id.
+func found(ids: Array) -> void:
+	_installer.here.clear()
+	for id: String in ids:
+		_installer.here[Emulators.package(id)] = true
+		failed.erase(id)
 
 
 ## The one now and all that wait. One the player started by hand goes on.

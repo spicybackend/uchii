@@ -21,7 +21,7 @@ func _look() -> Array:
 	return [_ticked.keys(), _did_not_work]
 
 
-## It could not be written, and everything is as it was.
+## Nothing was done, as it could not even be noted.
 func say_it_did_not_work() -> void:
 	_did_not_work = true
 	update()

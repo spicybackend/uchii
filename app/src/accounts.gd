@@ -45,15 +45,21 @@ static func has(service: String) -> bool:
 	return true
 
 
-static func write(service: String, values: Dictionary) -> void:
-	_load()
+## False when it could not be kept. Then the one from before still counts.
+static func write(service: String, values: Dictionary) -> bool:
+	_load_again()
+	var was := _file.encode_to_text()
 	# Nobody has said yet what is wrong with this one.
 	_file.set_value(service, "refused", null)
 	for f: Array in SERVICES[service].fields:
 		_file.set_value(service, f[0], str(values.get(f[0], "")).strip_edges().left(200))
 	for f: String in SERVICES[service].get("more", []):
 		_file.set_value(service, f, str(values.get(f, "")).strip_edges().left(200))
-	_save()
+	if _save():
+		return true
+	_file = ConfigFile.new()
+	_file.parse(was)
+	return false
 
 
 ## What the player enters on the phone, `[id, name]` each.
@@ -62,45 +68,40 @@ static func asks(service: String) -> Array:
 
 
 static func forget(service: String) -> void:
-	_load()
+	_load_again()
 	if _file.has_section(service):
 		_file.erase_section(service)
 	_save()
 
 
-## All of these at once. False when that could not be written: then they are all
-## still there, here and in the file.
-static func forget_all(services: Array) -> bool:
-	_load()
-	if not FileAccess.file_exists(FILE) and not FileAccess.file_exists(FILE + SafeFile.PART):
-		return true
-	var was := _file.encode_to_text()
-	var next := ConfigFile.new()
-	next.parse(was)
-	for service: String in services:
-		if next.has_section(service):
-			next.erase_section(service)
-	if not SafeFile.write_text(FILE, next.encode_to_text(), true):
-		SafeFile.put_back(FILE, was)
-		return false
-	_file = next
-	return true
+## For SetupReset, as Prefs.reset: forgets all services. What else is in there
+## stays, as the name a server knows this copy by.
+static func reset(id: String) -> bool:
+	_load_again()
+	if _file.get_value("uchii", "reset", "") != id:
+		for service: String in SERVICES:
+			if _file.has_section(service):
+				_file.erase_section(service)
+		_file.set_value("uchii", "reset", id)
+	return _save()
 
 
 ## Changes one of `more`, and leaves the rest.
 static func note(service: String, field: String, value: String) -> void:
-	_load()
+	_load_again()
 	_file.set_value(service, field, value.left(200))
 	_save()
 
 
 ## A name for this copy of Uchii that says nothing about the computer: made up
-## once, so that a server knows it again.
+## once, so that a server knows it again. "" when it could not be kept.
 static func device() -> String:
-	_load()
+	_load_again()
 	if str(_file.get_value("uchii", "device", "")) == "":
 		_file.set_value("uchii", "device", Crypto.new().generate_random_bytes(16).hex_encode())
-		_save()
+		if not _save():
+			_file.set_value("uchii", "device", null)
+			return ""
 	return _file.get_value("uchii", "device")
 
 
@@ -127,5 +128,16 @@ static func _load() -> void:
 		_file.parse(all if all != null else "")
 
 
-static func _save() -> void:
-	SafeFile.write_text(FILE, _file.encode_to_text(), true)
+## Before something is changed: what held the file when Uchii began may have let
+## go of it, and what is in there must not be written over.
+static func _load_again() -> void:
+	if _is_unread:
+		_file = null
+	_load()
+
+
+static func _save() -> bool:
+	if SetupReset.is_held:
+		SafeFile.could_not(FILE)
+		return false
+	return SafeFile.write_text(FILE, _file.encode_to_text(), true)

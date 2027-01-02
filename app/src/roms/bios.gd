@@ -55,8 +55,9 @@ static func find(folders: Array[String], known: Array[Entry], seen_file := SEEN,
 	var now := {}
 	var out := {}
 	var visited := {}
+	var mine := RomPlaces.keys_of(folders)
 	for folder in folders:
-		_look(folder, sizes, sums, seen, now, out, visited, 0, left_out)
+		_look(folder, sizes, sums, seen, now, out, visited, 0, left_out, mine)
 	if now != seen:
 		var f := FileAccess.open(seen_file, FileAccess.WRITE)
 		if f:
@@ -64,9 +65,9 @@ static func find(folders: Array[String], known: Array[Entry], seen_file := SEEN,
 	return out
 
 
-static func _look(folder: String, sizes: Dictionary, sums: Dictionary, seen: Dictionary, now: Dictionary, out: Dictionary, visited: Dictionary, depth: int, left_out: Dictionary) -> void:
+static func _look(folder: String, sizes: Dictionary, sums: Dictionary, seen: Dictionary, now: Dictionary, out: Dictionary, visited: Dictionary, depth: int, left_out: Dictionary, mine: Dictionary) -> void:
 	var where := RomPlaces.real(folder)
-	if visited.has(where) or depth > DEEPEST or (depth > 0 and left_out.has(RomPlaces.key_of(where))) or not DirAccess.dir_exists_absolute(folder):
+	if visited.has(where) or depth > DEEPEST or RomPlaces.is_out(RomPlaces.key_of(where), left_out, mine) or not DirAccess.dir_exists_absolute(folder):
 		return
 	visited[where] = true
 	for name in DirAccess.get_files_at(folder):
@@ -82,7 +83,7 @@ static func _look(folder: String, sizes: Dictionary, sums: Dictionary, seen: Dic
 			out[md5] = path
 	for name in DirAccess.get_directories_at(folder):
 		if not name.begins_with("."):
-			_look(folder.path_join(name), sizes, sums, seen, now, out, visited, depth + 1, left_out)
+			_look(folder.path_join(name), sizes, sums, seen, now, out, visited, depth + 1, left_out, mine)
 
 
 ## `[level, text]` for a system: "ready", "some" when only a few games miss

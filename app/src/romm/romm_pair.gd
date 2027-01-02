@@ -120,9 +120,13 @@ func _try(addresses: Array[String], best: String) -> void:
 
 func _begin(address: String) -> void:
 	var turn := _turn
+	var device := Accounts.device()
+	if device == "":
+		_end("unsaved")
+		return
 	# Only what is needed: more rights would have to be explained.
 	var scopes := RommApi.SCOPES + (RommApi.SAVE_SCOPES if Prefs.read(RommSaves.KEEP) else ([] as Array[String])) + (RommApi.SEND_SCOPES if Prefs.read(RommSend.SEND) else ([] as Array[String]))
-	_api.pair(address, Accounts.device(), func(how: String, p: Variant) -> void:
+	_api.pair(address, device, func(how: String, p: Variant) -> void:
 		if turn != _turn:
 			return
 		if how != "ok":
@@ -172,10 +176,14 @@ func _take(key: Dictionary) -> void:
 		_api.sign_out(_address, key.token, key.id, func(_how: String, _what: Variant) -> void: pass)
 		_end("rights")
 		return
-	# Connected again: nobody needs the key from before.
-	if Accounts.has("romm"):
-		_api.sign_out(Accounts.read("romm", "address"), Accounts.read("romm", "token"), Accounts.read("romm", "token_id"), func(_how: String, _what: Variant) -> void: pass)
-	Accounts.write("romm", {"address": _address, "token": key.token, "token_id": key.id, "saves": "yes" if RommSavesApi.may(key.scopes) else "",
+	var old := ["address", "token", "token_id"].map(func(f: String) -> String: return Accounts.read("romm", f)) if Accounts.has("romm") else []
+	var is_kept := Accounts.write("romm", {"address": _address, "token": key.token, "token_id": key.id, "saves": "yes" if RommSavesApi.may(key.scopes) else "",
 		"send": "yes" if RommSendApi.may(key.scopes) else "no" if Prefs.read(RommSend.SEND) else "", "device_id": key.device})
-	_end("ok")
-	paired.emit()
+	if not is_kept:
+		old = [_address, key.token, key.id]
+	# Connected again: nobody needs the key from before.
+	if not old.is_empty():
+		_api.sign_out(old[0], old[1], old[2], func(_how: String, _what: Variant) -> void: pass)
+	_end("ok" if is_kept else "unsaved")
+	if is_kept:
+		paired.emit()

@@ -102,7 +102,7 @@ func _ask_fresh() -> void:
 
 
 func _fresh(parts: Array, ask: SetupFresh) -> void:
-	# In one go with the rest: if Uchii ends right now, the setup begins again.
+	# With the rest: if Uchii ends right now, the setup begins again.
 	if not SetupReset.run(parts, {SetupStart.STEP: SetupStart.STEPS[0]}):
 		ask.say_it_did_not_work()
 		return

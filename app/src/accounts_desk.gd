@@ -16,7 +16,7 @@ signal checked(service: String, how: String)
 
 const SAYS := {
 	"": "Not set up", "checking": "Checking", "ok": "Connected",
-	"refused": "Key not accepted", "offline": "Could not be reached",
+	"refused": "Key not accepted", "offline": "Could not be reached", "unsaved": "Could not be saved",
 }
 const NO_WIFI := "Connect to Wi-Fi first, then open this screen again."
 
@@ -45,7 +45,10 @@ func _init(check: Dictionary, romm: RommLibrary) -> void:
 		if service == "romm":
 			pair.start(values.get("address", ""))
 			return
-		Accounts.write(service, values)
+		if not Accounts.write(service, values):
+			state[service] = "unsaved"
+			changed.emit()
+			return
 		_untold[service] = true
 		attempt(service))
 	pair.changed.connect(func() -> void:

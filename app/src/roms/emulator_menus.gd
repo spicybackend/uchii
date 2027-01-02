@@ -43,7 +43,7 @@ func main() -> void:
 ## An emulator as a row: installed, being installed, or what it is for.
 func row(id: String) -> Array:
 	var here := _library.installed.has(id)
-	if not here and installer.came.has(Emulators.package(id)):
+	if not here and installer.here.has(Emulators.package(id)):
 		here = true
 	return [id, "check-circle" if here else "download-simple", Emulators.name_of(id), "Installed" if here else _progress(id) if _is_installing(id) else Emulators.ALL[id].about]
 
@@ -97,7 +97,7 @@ func _rows_of(id: String) -> Array:
 		return [["settings", "sliders-horizontal", "Settings", WORD_FOR[Emulators.uses_ours(id)]]]
 	if _is_installing(id):
 		return [["stop", "x", "Stop installing", "%d%%" % int(installer.progress * 100)]]
-	if installer.came.has(Emulators.package(id)):
+	if installer.here.has(Emulators.package(id)):
 		return [["", "check-circle", "Installed", ""]]
 	if installer.id != "":
 		return [["", "clock", "Another one is being installed", ""]]

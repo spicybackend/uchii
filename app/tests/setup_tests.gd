@@ -463,14 +463,18 @@ func first_places() -> void:
 			await t.process_frame
 			_start()
 		else:
+			# One look that is the last, and brings the folder out.
 			main._roms._busy = false
+			main._roms._again = false
 			main._roms.look()
 			t.eq(Prefs.read("home/places"), null, "still none while it looks")
-		for i in 600:
+		for i in 900:
 			await t.process_frame
-			if not main._is_looking():
+			if Prefs.read("home/places") != null:
 				break
-		await wait(0.1)
+		var first: Variant = Prefs.read("home/places")
+		await _settled()
+		t.eq(Prefs.read("home/places") == first, true, why + ": they are written once")
 		_no_gaps(why)
 		t.eq(main.games.any(func(g: Game) -> bool: return g.is_system()), false, why + ": the folder is out")
 		await _end()
@@ -559,6 +563,10 @@ func keys_told() -> void:
 	how[0] = "offline"
 	d.link.got.emit("retro", {"user": "made", "key": "new"})
 	t.eq(news, [], "a new one that could not be asked about yet")
+	SafeFile.stand_in = func(_from: String, _to: String) -> Error: return FAILED
+	d.link.got.emit("retro", {"user": "made", "key": "newer"})
+	SafeFile.stand_in = Callable()
+	t.eq([news, d.short("retro"), Accounts.read("retro", "key")], [[], "Could not be saved", "new"], "one that could not be kept is said so, and is not used")
 	how[0] = "ok"
 	d.attempt("retro")
 	d.attempt("retro")
@@ -582,8 +590,10 @@ func outcomes() -> void:
 	t.eq(page._going(), [], "all were stopped")
 	d.installer.done.emit(Emulators.package("ppsspp"), "")
 	t.eq(page._going()[0], SetupWords.SOME_INSTALLED % [1, 2], "one got here and one was stopped")
-	d.roms.installed = {"ppsspp": {}, "pcsx2": {}}
-	t.eq(page._going()[0], SetupWords.INSTALLED, "both are here")
+	d.queue.failed = {"pcsx2": "No internet"}
+	t.eq(page._going()[2], "bad", "one failed")
+	d.queue.found(["ppsspp", "pcsx2"])
+	t.eq(page._going()[0], SetupWords.INSTALLED, "both are here, however they came")
 	page.free()
 	d.queue.free()
 	d.installer.free()

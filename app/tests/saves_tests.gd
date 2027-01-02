@@ -42,6 +42,7 @@ func run() -> void:
 	await both_changed()
 	await nobody_there()
 	await taken_off()
+	await another_meanwhile()
 	await lost_answer()
 	await wrong_answers()
 	await no_rights()
@@ -88,7 +89,11 @@ func _use(k: Dictionary) -> void:
 
 
 func _new_saves() -> RommSaves:
-	var out := RommSaves.new(l, SaveNotes.new())
+	return _new_saves_with(SaveNotes.new())
+
+
+func _new_saves_with(notes: SaveNotes) -> RommSaves:
+	var out := RommSaves.new(l, notes)
 	out.library = roms
 	out.is_playing = func() -> bool: return running
 	out.went.connect(func(what: String, _title: String, by: String) -> void: told.append([what, by]))
@@ -1069,3 +1074,48 @@ func taken_off() -> void:
 	t.eq(s.waiting(), 0, "nothing waits for another server")
 	_use(mine)
 	s.server_changed()
+
+
+## Calls `then` once, right when what is about to be sent was noted.
+class Watched:
+	extends SaveNotes
+	var then := Callable()
+
+	func keep(id: String, note: Dictionary) -> bool:
+		if then.is_valid() and not note.tried.is_empty():
+			then.call_deferred()
+			then = Callable()
+		return super(id, note)
+
+
+## The player connects another server while a save is on its way to or from this
+## one. The stand-in answers under both addresses.
+func another_meanwhile() -> void:
+	var switch := func() -> void:
+		Accounts.write("romm", {"address": base.replace("127.0.0.1", "localhost"), "token": mine.token, "saves": "yes"})
+		s.server_changed()
+	await _anew()
+	s.free()
+	var notes := Watched.new()
+	s = _new_saves_with(notes)
+	_play("for the first")
+	await _demo("forget=1")
+	notes.then = switch
+	await _close()
+	await _until(func() -> bool: return s.notes.server.contains("localhost"), "the other one is followed")
+	t.eq([(await _hashes()), (await _demo()).asked.filter(func(a: Dictionary) -> bool: return a.path.contains("snapshots")).size()], [[], 0], "a save for one server is not sent to another")
+	t.eq([_is_here("for the first"), s.state], [true, ""], "it stays here, and says nothing about the other")
+	_use(mine)
+	s.server_changed()
+	# A save that comes.
+	await _anew()
+	_play("one")
+	await _close()
+	await _other_plays("two")
+	s.says.connect(func(text: String) -> void:
+		if text.begins_with("Getting"):
+			switch.call())
+	t.eq([await _begin(), _is_here("one"), told], [true, true, []], "nothing of the first gets its place once there is another")
+	_use(mine)
+	s.server_changed()
+	await _anew()

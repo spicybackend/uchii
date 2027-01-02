@@ -19,9 +19,9 @@ const UNITS := {"bytes": 1.0, "kB": 1e3, "MB": 1e6, "GB": 1e9}
 var id := ""
 ## 0 to 1.
 var progress := 0.0
-## `{ id: true }` of what got here since the last look for emulators. Until that
-## look is through they still seem to be missing.
-var came := {}
+## `{ id: true }` of what the last look for emulators found, and of what got here
+## since, which that look does not know.
+var here := {}
 
 ## `{ id: text }`, "" when it could not be looked up.
 var _sizes := {}
@@ -39,7 +39,7 @@ func _init() -> void:
 	# The first to hear of it, before anybody asks.
 	done.connect(func(what: String, problem: String) -> void:
 		if problem == "":
-			came[what] = true)
+			here[what] = true)
 
 
 func _ready() -> void:

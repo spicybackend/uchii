@@ -221,6 +221,18 @@ func inside() -> void:
 	RomPlaces.add("roms", home + "/Emulation/more/gba")
 	t.eq(found.call(), ["A.gba", "B.gba"], "a folder in one that is out can be added")
 	_forget()
+	# The same through a link to something below it.
+	RomPlaces.add("roms", home + "/Emulation")
+	if DirAccess.open("user://").create_link(home + "/Emulation/more/gba", home + "/Emulation/again") == OK:
+		t.put(home + "/Emulation/more/gba/deep/C.gba", "x")
+		t.eq(found.call(), ["A.gba", "B.gba", "C.gba"], "a link is followed")
+		RomPlaces.remove("roms", home + "/Emulation/more")
+		t.eq(found.call(), ["A.gba"], "but not into a folder that is out")
+		RomPlaces.add("roms", home + "/Emulation/more/gba/deep")
+		t.eq(found.call(), ["A.gba", "C.gba"], "only to what was added in there")
+		DirAccess.remove_absolute(home + "/Emulation/again")
+		t.wipe(home + "/Emulation/more/gba/deep")
+		_forget()
 	var entry := Bios.Entry.new()
 	entry.system = "psx"
 	entry.name = "a.bin"
@@ -232,6 +244,12 @@ func inside() -> void:
 	t.eq(bios.call(), 1, "a BIOS file below the folder")
 	RomPlaces.remove("bios", home + "/files/in")
 	t.eq(bios.call(), 0, "and not when its own folder is out")
+	t.put(home + "/files/in/side/a.bin", "abcd")
+	if DirAccess.open("user://").create_link(home + "/files/in/side", home + "/files/link") == OK:
+		t.eq(bios.call(), 0, "nor through a link into it")
+		DirAccess.remove_absolute(home + "/files/link")
+	RomPlaces.add("bios", home + "/files/in/side")
+	t.eq(bios.call(), 1, "but one added in there")
 	_forget()
 
 
@@ -271,16 +289,26 @@ func from_the_look() -> void:
 	await l.looked
 	await t.process_frame
 	t.eq([l.places.roms, l.places.bios, l.places.there.size(), l.places.drives], [[home + "/ROMs"], [home + "/Emulation/bios"], 2, [home]], "what the look found")
-	t.eq(RommPlaces.shown(l.places), RommPlaces.folder(), "downloads go to the same folder")
+	t.eq(RommPlaces.shown(l.places), home + "/ROMs", "and where downloads go")
 	_make([home + "/retrodeck/roms"])
 	t.eq(RommPlaces.shown(l.places), home + "/ROMs", "nothing is asked in between")
 	l.note_place("roms", base + "/new", true)
 	t.eq(l.places.roms, [home + "/ROMs", base + "/new"], "one that is added shows at once")
 	l.note_place("roms", home + "/ROMs", false)
 	t.eq(l.places.roms, [base + "/new"], "and one that is taken out is gone")
+	Prefs.write(RommPlaces.PREF, home + "/retrodeck/roms")
+	t.eq(RommPlaces.shown(l.places), home + "/retrodeck/roms", "a choice made since counts")
+	# It is there, but no longer among the folders.
+	_make([home + "/old"])
+	Prefs.write(RommPlaces.PREF, home + "/old")
+	l.look()
+	await l.looked
+	await t.process_frame
+	t.eq([RommPlaces.shown(l.places), RommPlaces.folder()], [l.places.downloads, l.places.downloads], "the page names the folder they really go to")
+	t.eq(l.places.downloads != home + "/old", true, "which is not one that is not on the list")
+	Prefs.remove(RommPlaces.PREF)
 	l.free()
 	_forget()
-	t.eq(RommPlaces.shown({"roms": [], "there": {}}), RommPlaces.usual(), "without any it is the usual one")
 	OS.unset_environment("UCHII_ROM_BASES")
 
 
@@ -427,8 +455,8 @@ func queue() -> void:
 	t.eq([q.now(), q.is_busy(), q.counts(), said], ["", false, [0, 0], ["finished"]], "over once")
 	t.eq(q.failed, {"pcsx2": "No room"}, "why is still known")
 	q.add(["ppsspp"])
-	t.eq([q.is_busy(), i.came.keys()], [false, [Emulators.package("ppsspp"), Emulators.package("melonds")]], "what got here is not installed again before Uchii looked")
-	i.came.clear()
+	t.eq([q.is_busy(), i.here.keys()], [false, [Emulators.package("ppsspp"), Emulators.package("melonds")]], "what got here is not installed again before Uchii looked")
+	i.here.clear()
 	q.add(["pcsx2"])
 	t.eq([q.failed, q.counts()], [{}, [1, 1]], "tried again it is a new round")
 	# Stopped by hand in Activity or the settings, which calls this.
@@ -492,7 +520,7 @@ func by_hand() -> void:
 	t.eq([i.id, q.is_busy()], [Emulators.package("melonds"), false], "to stop the queue leaves the one started by hand")
 	i._end("")
 	# One that is next anyway.
-	i.came.clear()
+	i.here.clear()
 	q.add(["cemu", "pcsx2"])
 	i._end("")
 	i.install(Emulators.package("pcsx2"))
@@ -543,12 +571,37 @@ func offline() -> void:
 	i._end("")
 	await _soon()
 	t.eq([q.is_busy(), a.running.size()], [false, 0], "until all are here")
-	i.came.clear()
+	i.here.clear()
 	q.add(["cemu"])
 	t.eq([a.running[0].title, a.running[0].many], ["Installing " + Emulators.name_of("cemu"), null], "one alone is about itself")
 	a.stop(a.running[0])
 	await _soon()
 	t.eq([q.is_busy(), a.running.size()], [false, 0], "and can be stopped")
+	# Behind one that was started by hand.
+	for ids: Array in [["ppsspp", "pcsx2"], ["ppsspp"]]:
+		i.install(Emulators.package("cemu"))
+		q.add(ids)
+		var lines := a.running.map(func(one: Activity.Task) -> String: return one.title)
+		t.eq([lines.size(), "Installing " + Emulators.name_of("cemu") in lines], [2, true], "%s wait, and have a line beside the other" % [ids])
+		a.stop(a.find(ActivityFeed.MANY))
+		await _soon()
+		t.eq([q.is_busy(), i.id, a.running.size()], [false, Emulators.package("cemu"), 1], "to stop them leaves that one")
+		q.add(ids)
+		i._end("")
+		await _soon()
+		t.eq([q.now(), a.running.size()], ["ppsspp", 1], "without that they come next")
+		q.stop()
+		i.here.clear()
+	# Installed some other way, and Uchii has looked.
+	i.ends = "No internet"
+	q.add(["ppsspp"])
+	await _soon()
+	i.ends = null
+	i.asked.clear()
+	q.found(["ppsspp"])
+	q.add(["ppsspp", "pcsx2"])
+	t.eq([q.failed, i.asked, q.counts()], [{}, ["PCSX2"], [1, 1]], "one that is here is no failure, and not installed again")
+	q.stop()
 	SafeFile.failed = Callable()
 	q.free()
 	i.free()
@@ -705,37 +758,105 @@ func resets() -> void:
 		t.eq(_files() == files, true, "%s: no other file is touched" % [parts])
 	t.eq(["games/hidden", "romm/show", "romm/saves", "romm/states", "romm/send"].map(func(k: String) -> bool: return k in SettingsReset.ALL), [true, true, true, true, true], "the reset in the settings is as it was")
 	failing()
+	unread_keys()
 	for key: String in Prefs.DEFAULTS:
 		Prefs.remove(key)
 	for service: String in Accounts.SERVICES:
 		Accounts.forget(service)
 
 
-## Nothing is different when one of the two files cannot be written, whichever it
-## is. On Windows the old file is gone by then, and only the new one is there.
+## As the next start reads it.
+func _start_again() -> bool:
+	Prefs._file = null
+	Accounts._file = null
+	return SetupReset.finish()
+
+
+func _all_chosen() -> void:
+	for key: String in Prefs.DEFAULTS:
+		Prefs.write(key, _other(key))
+	Accounts.forget("retro")
+	Accounts.write("steamgriddb", {"key": "made up"})
+	Accounts.write("romm", {"address": "http://made.up", "token": "x"})
+
+
+## These files cannot be written. In two steps, as on Windows, the old one is
+## gone by then and only the new one is there. To be ended before them is the same.
+func _fails(which: Array) -> void:
+	SafeFile.stand_in = func(from: String, to: String) -> Error:
+		if to not in which:
+			return DirAccess.rename_absolute(from, to)
+		if SafeFile.in_two_steps and FileAccess.file_exists(to):
+			DirAccess.remove_absolute(to)
+		return FAILED
+
+
+## Nothing is done without the note about it, and with that all of it, if not now
+## then at the next start.
 func failing() -> void:
 	var real := SafeFile.in_two_steps
+	var device := Accounts.device()
 	for two: bool in [false, true]:
 		SafeFile.in_two_steps = two
-		for which: String in [Prefs.FILE, Accounts.FILE]:
-			for key: String in Prefs.DEFAULTS:
-				Prefs.write(key, _other(key))
-			Accounts.write("steamgriddb", {"key": "made up"})
-			Accounts.write("romm", {"address": "http://made.up", "token": "x"})
-			var was := [SafeFile.read(Prefs.FILE), SafeFile.read(Accounts.FILE)]
-			SafeFile.stand_in = func(from: String, to: String) -> Error:
-				if to != which:
-					return DirAccess.rename_absolute(from, to)
-				if two and FileAccess.file_exists(to):
-					DirAccess.remove_absolute(to)
-				return FAILED
-			var good := SetupReset.run(["home", "accounts"], {"setup/step": "hello"})
-			SafeFile.stand_in = Callable()
-			var why := "%s, in %d steps: " % [which.get_file(), 2 if two else 1]
-			t.eq([good, Accounts.has("steamgriddb"), Accounts.has("romm"), Prefs.read("home/rows"), Prefs.read("setup/step")], [false, true, true, _other("home/rows"), _other("setup/step")], why + "nothing is different in here")
-			Prefs._file = null
-			Accounts._file = null
-			t.eq([SafeFile.read(Prefs.FILE) == was[0], SafeFile.read(Accounts.FILE) == was[1]], [true, true], why + "nor in the files, as the next start reads them")
-			t.eq([Accounts.has("romm"), Prefs.read("home/rows")], [true, _other("home/rows")], why + "and it is understood")
-			t.eq([FileAccess.file_exists(Prefs.FILE + SafeFile.PART), FileAccess.file_exists(Accounts.FILE + SafeFile.PART)], [false, false], why + "nothing is left over")
+		var steps := "in %d steps: " % (2 if two else 1)
+		_all_chosen()
+		var was := [SafeFile.read(Prefs.FILE), SafeFile.read(Accounts.FILE)]
+		_fails([SetupReset.FILE])
+		var good := SetupReset.run(["home", "accounts"], {"setup/step": "hello"})
+		SafeFile.stand_in = Callable()
+		for again: bool in [false, true]:
+			t.eq([good, Accounts.has("steamgriddb"), Accounts.has("romm"), Prefs.read("home/rows"), Prefs.read("setup/step")], [false, true, true, _other("home/rows"), _other("setup/step")], steps + "without the note nothing is different, after a start: %s" % again)
+			t.eq([[SafeFile.read(Prefs.FILE), SafeFile.read(Accounts.FILE)] == was, _start_again(), FileAccess.file_exists(SetupReset.FILE)], [true, true, false], steps + "nor in the files")
+		for which: Array in [[Prefs.FILE], [Accounts.FILE], [Prefs.FILE, Accounts.FILE]]:
+			for later: bool in [false, true]:
+				var why := steps + "%s, chosen after that: %s: " % [which, later]
+				_all_chosen()
+				_fails(which)
+				t.eq([SetupReset.run(["home", "accounts"], {"setup/step": "hello"}), FileAccess.file_exists(SetupReset.FILE)], [true, true], why + "it counts, and is not through")
+				SafeFile.stand_in = Callable()
+				t.eq([Accounts.has("steamgriddb"), Accounts.has("romm"), Prefs.read("home/rows"), Prefs.read("setup/step")], [false, false, 2, "hello"], why + "all of it is so at once")
+				if later:
+					Prefs.write("home/rows", 1)
+					Accounts.write("retro", {"user": "new", "key": "new"})
+				t.eq([_start_again(), FileAccess.file_exists(SetupReset.FILE)], [true, false], why + "the next start ends it")
+				t.eq([Accounts.has("steamgriddb"), Accounts.has("romm"), Accounts.has("retro"), Prefs.read("home/rows"), Prefs.read("setup/step"), Prefs.read("roms/folders")], [false, false, later, 1 if later else 2, "hello", _other("roms/folders")], why + "and takes nothing back that came after")
+				t.eq([Accounts.device(), FileAccess.file_exists(Prefs.FILE + SafeFile.PART), FileAccess.file_exists(Accounts.FILE + SafeFile.PART)], [device, false, false], why + "nothing else is gone or left over")
+		# Once more before the first one is through.
+		_all_chosen()
+		_fails([Accounts.FILE])
+		SetupReset.run(["accounts"])
+		t.eq(SetupReset.run([]), false, steps + "another one does not take its place")
+		SafeFile.stand_in = Callable()
+		t.eq([SetupReset.run([]), _start_again(), Accounts.has("romm")], [true, true, false], steps + "but ends it first")
 	SafeFile.in_two_steps = real
+	if OS.get_name() == "Linux":
+		_all_chosen()
+		_fails([Prefs.FILE])
+		SetupReset.run(["home"])
+		SafeFile.stand_in = Callable()
+		var was := SafeFile.read(Prefs.FILE) as String
+		FileAccess.set_unix_permissions(SetupReset.FILE, 0)
+		t.eq([_start_again(), Prefs.read("home/rows")], [false, _other("home/rows")], "a note that is held waits")
+		Prefs.write("home/rows", 1)
+		t.eq([Accounts.write("retro", {"user": "a", "key": "b"}), SafeFile.read(Prefs.FILE) == was, FileAccess.file_exists(SetupReset.FILE)], [false, true, true], "and nothing is kept that it would take away again")
+		FileAccess.set_unix_permissions(SetupReset.FILE, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+		t.eq([_start_again(), Prefs.read("home/rows"), Accounts.has("romm")], [true, 2, true], "a start that can read it ends it")
+	t.put(ProjectSettings.globalize_path(SetupReset.FILE), "{broken")
+	t.eq([_start_again(), FileAccess.file_exists(SetupReset.FILE)], [true, false], "one that says nothing goes")
+
+
+## The keys could not be read when Uchii began.
+func unread_keys() -> void:
+	Accounts.write("steamgriddb", {"key": "old"})
+	_fails([Accounts.FILE])
+	t.eq([Accounts.write("steamgriddb", {"key": "new"}), Accounts.read("steamgriddb", "key")], [false, "old"], "a key that is not kept does not count")
+	SafeFile.stand_in = Callable()
+	if OS.get_name() == "Linux":
+		var device := Accounts.device()
+		Accounts._file = null
+		FileAccess.set_unix_permissions(Accounts.FILE, 0)
+		t.eq([Accounts.has("steamgriddb"), Accounts.write("retro", {"user": "a", "key": "b"}), Accounts.has("retro"), Accounts.device()], [false, false, false, ""], "nothing is kept while they are held")
+		FileAccess.set_unix_permissions(Accounts.FILE, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+		t.eq([Accounts.write("retro", {"user": "a", "key": "b"}), Accounts.device()], [true, device], "after that it is")
+		Accounts._file = null
+		t.eq([Accounts.read("steamgriddb", "key"), Accounts.has("retro")], ["old", true], "and the old ones are still there")

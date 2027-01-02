@@ -215,7 +215,7 @@ func _ready() -> void:
 	# The look that began before one got here does not know it.
 	_roms.looked.connect(func(last: bool) -> void:
 		if last:
-			_installer.came.clear()
+			_queue.found(_roms.installed.keys())
 			_refresh_menu()
 			if _grid:
 				_note_new_games())
@@ -650,10 +650,10 @@ func _note_last_started(all: Array[Game]) -> void:
 
 ## A new game gets the place after the last one and keeps it. Not before the
 ## first setup is over: a store that is turned off there would leave gaps. And the
-## first ones only once all looks are through, as what is not there after all
+## first ones only once all looks are through and on the screen, as what is not there after all
 ## would leave some too. If Uchii is closed before that, the next start does it.
 func _note_new_games() -> void:
-	if _places.is_empty() and _is_looking():
+	if _places.is_empty() and (_is_looking() or _is_stale or not _romm.is_settled()):
 		return
 	if _setup.is_first or games.is_empty() or state == MOVING or _is_sorted() or not (_places.is_empty() or _places.has(_rows)):
 		return
@@ -665,7 +665,7 @@ func _note_new_games() -> void:
 
 
 func _is_looking() -> bool:
-	return state == LOADING or _scanning or _roms.is_looking()
+	return state == LOADING or _scanning or _scan_again or _roms.is_looking()
 
 
 func _save_places() -> void:

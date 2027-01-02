@@ -242,7 +242,11 @@ func key_is_good() -> void:
 ## `done` gets "ok", "again" when the server has to be connected once more for
 ## this, or what is wrong.
 func turn_on(done: Callable) -> void:
+	var turn := _trip.turn
 	api.hello(Accounts.read("romm", "address"), func(how: String, version: Variant) -> void:
+		if turn != _trip.turn:
+			done.call("offline")
+			return
 		if how == "ok" and not RommSavesApi.is_enough(version):
 			how = "old"
 		state = how if how != "ok" else ""
@@ -310,8 +314,7 @@ func before(g: Game, choice: String) -> bool:
 		return true
 	_busy = true
 	_is_starting = true
-	var turn := _trip.turn
-	await _learn_discs([g])
+	_trip.begin()
 	says.emit("Looking for a newer save")
 	var is_away := Time.get_ticks_msec() - _failed_at < MOMENT
 	api.patience = LITTLE_PATIENCE if is_away and answer == "" else PATIENCE
@@ -321,6 +324,7 @@ func before(g: Game, choice: String) -> bool:
 	# known to need a look.
 	job.note.waits = true
 	notes.keep(id, job.note)
+	await _learn_discs([g])
 	var how := "same"
 	if answer != "later":
 		how = await _trip.settle(job, "start", answer)
@@ -337,7 +341,7 @@ func before(g: Game, choice: String) -> bool:
 	if job.is_other_form and how in ["fetched", "same"]:
 		refused.emit(g.plain_title(), "other_form")
 	changed.emit()
-	return not is_held and (how != "ask" or turn != _trip.turn)
+	return not is_held and (how != "ask" or _trip.is_over())
 
 
 ## The player does not want to wait for that. False when nothing can be skipped
@@ -463,6 +467,7 @@ func look_for_server() -> void:
 	if not _is_away or _is_looking or _busy or paused or not is_ready() or is_playing.call() or waiting() == 0:
 		return
 	_is_looking = true
+	_trip.begin()
 	var got := await _trip.hear(api.hello.bind(Accounts.read("romm", "address")))
 	_is_looking = false
 	if got[0] == "ok":
@@ -488,9 +493,8 @@ func _worth_it(games: Array) -> Array:
 	for i in range(0, games.size(), MANY):
 		var some := games.slice(i, i + MANY)
 		var files := some.map(func(g: Game) -> int: return SaveTrip.main_file(_index.twin(g)) if _index.twin(g) else 0)
-		var turn := _trip.turn
 		var got := await _trip.hear(api.channels.bind(files))
-		if turn != _trip.turn:
+		if _trip.is_over():
 			return []
 		var has := {}
 		for c: SaveChannel in got[1] if got[0] == "ok" else []:
@@ -524,7 +528,7 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 			ended.emit(state if state != "" else "rights" if not has_right() else "playing", {}, true)
 		return
 	_busy = true
-	var turn := _trip.turn
+	_trip.begin()
 	api.patience = 12.0
 	api.patience_all = 300.0
 	var count := {"sent": 0, "fetched": 0, "ask": 0, "newer": 0, SaveTrip.ONLY_THERE: 0, "left": []}
@@ -535,7 +539,7 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 	var n := 0
 	var is_away := false
 	for g: Game in games:
-		if how in TROUBLE or turn != _trip.turn or paused:
+		if how in TROUBLE or _trip.is_over() or paused:
 			break
 		n += 1
 		if why_not(g) != "":
@@ -562,9 +566,9 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 			count.left.append([g, how])
 		elif count.has(how):
 			count[how] += 1
-		if how not in TROUBLE and turn == _trip.turn:
+		if how not in TROUBLE and not _trip.is_over():
 			await _trip.pin(job)
-	how = "stopped" if turn != _trip.turn else how if how in TROUBLE else "ok"
+	how = "stopped" if _trip.is_over() else how if how in TROUBLE else "ok"
 	_heard(how)
 	_busy = false
 	going.emit("", 0, 0, asked)
@@ -581,8 +585,10 @@ func _round(games: Array, mode: String, asked: bool, answer := "") -> void:
 		send_waiting()
 
 
-## Remembers how the server is.
+## Remembers how the server is, unless it can have been another one.
 func _heard(how: String) -> void:
+	if _trip.is_over():
+		return
 	if how in TROUBLE:
 		state = how
 		_is_away = true
@@ -590,7 +596,7 @@ func _heard(how: String) -> void:
 			_failed_at = Time.get_ticks_msec()
 		if how == "rights":
 			Accounts.note("romm", "saves", "")
-	elif how != "stopped":
+	else:
 		state = ""
 		_is_away = false
 		_failed_at = -MOMENT
@@ -600,7 +606,7 @@ func _check_version() -> String:
 	if _knows_version:
 		return "ok"
 	var got := await _trip.hear(api.hello.bind(Accounts.read("romm", "address")))
-	if got[0] == "ok":
+	if got[0] == "ok" and not _trip.is_over():
 		_knows_version = RommSavesApi.is_enough(got[1])
 		return "ok" if _knows_version else "old"
 	return got[0]

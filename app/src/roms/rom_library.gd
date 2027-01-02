@@ -26,9 +26,9 @@ var ready_once := false
 
 ## `[places, folders]` as they were at the last look, for LibraryWatch.
 var seen := []
-## `{ "roms": folders, "bios": folders, "there": { path: true }, "drives": folders }`
-## of the last look. The pages go by this: asking a slow drive would stop them.
-var places := {"roms": [], "bios": [], "there": {}, "drives": []}
+## `{ "roms": folders, "bios": folders, "there": { path: true }, "drives": folders,
+## "downloads": folder, "chosen": RommPlaces.PREF then }` of the last look. The pages go by this: asking a slow drive would stop them.
+var places := {"roms": [], "bios": [], "there": {}, "drives": [], "downloads": "", "chosen": ""}
 
 var _busy := false
 var _again := false
@@ -87,7 +87,7 @@ func look(quietly := false) -> void:
 		for path: String in in_roms + in_bios:
 			if DirAccess.dir_exists_absolute(path):
 				there[path] = true
-		var places_now := {"roms": in_roms, "bios": in_bios, "there": there, "drives": FolderPicker.places()}
+		var places_now := {"roms": in_roms, "bios": in_bios, "there": there, "drives": FolderPicker.places(), "chosen": Prefs.read(RommPlaces.PREF), "downloads": RommPlaces.folder()}
 		var emulators := Emulators.find()
 		print("%d ROM games in %d ms, %d BIOS files, emulators: %s" % [s.games.size(), Time.get_ticks_msec() - t, found.size(), emulators.keys()])
 		_looked.call_deferred(s, list, found, emulators, [in_roms, s.folders], hash([s.mark(), found, emulators, places_now]), places_now))

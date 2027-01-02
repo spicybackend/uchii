@@ -40,12 +40,6 @@ static func bases() -> Array[String]:
 	return out
 
 
-## The first of them, without asking any drive.
-static func first_base() -> String:
-	var custom := OS.get_environment("UCHII_ROM_BASES")
-	return custom.get_slice(";" if WindowsEmulators.is_here() else ":", 0) if custom != "" else home()
-
-
 ## The folders in `wanted` that exist under `from`, each once. Case does not
 ## matter: on a card from Windows `ROMs` and `roms` are the same folder.
 static func find(wanted: Array[String], from: Array[String] = bases(), known := {}) -> Array[String]:
@@ -129,15 +123,32 @@ static func bios() -> Array[String]:
 
 ## `{ key: true }` of the folders the player took out, see `key_of`.
 static func left_out(kind: String) -> Dictionary:
-	var out := {}
-	for p: Variant in Prefs.read(kind + "/left_out"):
-		out[_key(str(p))] = true
-	return out
+	return keys_of(Prefs.read(kind + "/left_out"))
 
 
 ## The same for every name of a folder that has no links in it.
 static func key_of(real_path: String) -> String:
 	return real_path.to_lower() if WindowsEmulators.is_here() else real_path
+
+
+## Whether `key`, see `key_of`, is in a folder the player took out, or is one.
+## The nearest counts: one of `mine` in there was added by hand.
+static func is_out(key: String, out: Dictionary, mine: Dictionary) -> bool:
+	while not out.is_empty() and not mine.has(key):
+		if out.has(key):
+			return true
+		if key == key.get_base_dir():
+			break
+		key = key.get_base_dir()
+	return false
+
+
+## `{ key: true }` of `folders`.
+static func keys_of(folders: Array, known := {}) -> Dictionary:
+	var out := {}
+	for p: Variant in folders:
+		out[_key(str(p), known)] = true
+	return out
 
 
 ## `known`: see _key.
@@ -147,16 +158,17 @@ static func _chosen(kind: String, from: Array[String], known: Dictionary) -> Arr
 	for p: Variant in Prefs.read(kind + "/folders"):
 		if p is String:
 			all.append(p)
-	var gone: Array = Prefs.read(kind + "/left_out").map(func(p: Variant) -> String: return _key(str(p), known))
-	all.append_array(find(_usual(kind), from, known).filter(func(p: String) -> bool: return key.call(p) not in gone))
+	var gone := keys_of(Prefs.read(kind + "/left_out"), known)
+	var mine := keys_of(all, known)
+	all.append_array(find(_usual(kind), from, known).filter(func(p: String) -> bool: return not is_out(key.call(p), gone, mine)))
 	all = once(all, known)
 	# One in another that is looked through anyway would only be a second row.
 	var more := once(_more(kind, from, known), known)
-	var around: Array = (all + more).map(key) + gone
+	var around: Array = (all + more).map(key)
 	var has := all.map(key)
 	for p in more:
 		var k: String = key.call(p)
-		if k not in gone and k not in has and not around.any(func(o: String) -> bool: return _is_in(k, o, kind)):
+		if not is_out(k, gone, mine) and k not in has and not around.any(func(o: String) -> bool: return _is_in(k, o, kind)):
 			all.append(p)
 	return all
 

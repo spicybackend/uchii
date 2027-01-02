@@ -19,6 +19,7 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if "--panel" not in OS.get_cmdline_user_args():
+		SetupReset.finish()
 		Problems.listen()
 	var to: Node = PanelWindow.new() if "--panel" in OS.get_cmdline_user_args() else load("res://main.tscn").instantiate()
 	add_child(to)

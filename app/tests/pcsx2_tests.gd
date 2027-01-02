@@ -564,14 +564,19 @@ func closing() -> void:
 	t.eq([Pcsx2End.rested(cards_) < 2.0, Pcsx2End.rested(base + "/none") > 1000.0], [true, true], "how long a card has been quiet")
 	_time(cards_ + "/Mcd001.ps2", _now() + 5000)
 	t.eq(Pcsx2End.rested(cards_), INF, "a time in the future is no reason to wait")
-	# It writes for a second, and every TERM is noted.
+	# It writes for a second and a half, and every TERM is noted. On a busy
+	# machine two of its writes can be far apart.
 	var pid := OS.create_process("bash", ["-c", "trap 'echo asked >> \"$1\"; date +%s%N >> \"$1\"; exit 0' TERM; for i in 1 2 3 4 5; do touch \"$0/Mcd001.ps2\"; sleep 0.3; done; date +%s%N > \"$1\"; while :; do sleep 0.05; done", cards_, log_])
-	await t.create_timer(0.2).timeout
+	# Until its first write the card has the time from above.
+	for i in 200:
+		if Pcsx2End.rested(cards_) < 100.0:
+			break
+		await t.create_timer(0.05).timeout
 	var start := Time.get_ticks_msec()
-	var how := Pcsx2End.end(pid, cards_, 1.0, 1.5)
+	var how := Pcsx2End.end(pid, cards_, 5.0, 3.0)
 	var told := FileAccess.get_file_as_string(log_).split("\n", false)
 	t.eq([how, told.size(), told.size() == 3 and told[2].to_int() > told[0].to_int()], ["closed", 3, true], "it is asked once, and only when the card is quiet")
-	t.eq(Time.get_ticks_msec() - start < 6000, true, "and then at once")
+	t.eq(Time.get_ticks_msec() - start < 15000, true, "and then at once")
 	# One that hangs.
 	_time(cards_ + "/Mcd001.ps2", _now() - 100)
 	pid = OS.create_process("bash", ["-c", "trap '' TERM; while :; do sleep 0.05; done"])

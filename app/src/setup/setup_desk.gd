@@ -99,14 +99,14 @@ func install_state(id: String) -> String:
 		return "now"
 	if queue.failed.has(id):
 		return "failed"
-	if installer.came.has(Emulators.package(id)):
+	if installer.here.has(Emulators.package(id)):
 		return "here"
 	return "waits" if id in queue.waiting() else ""
 
 
 ## How many of those that were asked for are here now.
 func installed() -> int:
-	return asked.keys().filter(func(id: String) -> bool: return roms.installed.has(id) or install_state(id) == "here").size()
+	return asked.keys().filter(func(id: String) -> bool: return install_state(id) == "here").size()
 
 
 func can_install(one: Dictionary) -> bool:

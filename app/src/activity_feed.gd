@@ -114,40 +114,38 @@ func follow_installs(installer: FlatpakInstall, queue: InstallQueue) -> void:
 
 func _installing() -> void:
 	var at := _queue.counts()
-	if at[1] > 1 and _queue.now() != "":
+	var is_many: bool = at[1] > 1 or (at[1] == 1 and _queue.now() == "")
+	if is_many:
 		_install_many(at)
-		return
-	# Between two of them the line stays.
-	if _installs == MANY and _queue.is_busy():
-		return
-	if _installs != "" and (_installer.id == "" or _installs != "install/" + _installer.id):
+	else:
+		_activity.drop(MANY)
+	# One alone, or one that was started by hand while the others wait.
+	var alone := "" if _installer.id == "" or (is_many and _queue.now() != "") else "install/" + _installer.id
+	if _installs != alone:
 		_activity.drop(_installs)
-		_installs = ""
-	if _installer.id == "":
-		return
-	_installs = "install/" + _installer.id
-	var id := Emulators.id_of_package(_installer.id)
-	_activity.go(_installs, "Installing " + Emulators.of_package(_installer.id), "", "%d%%" % int(_installer.progress * 100), _installer.progress, _installer.cancel, _queue.add.bind([id]))
+	_installs = alone
+	if alone != "":
+		_activity.go(alone, "Installing " + Emulators.of_package(_installer.id), "", "%d%%" % int(_installer.progress * 100), _installer.progress, _installer.cancel, _queue.add.bind([Emulators.id_of_package(_installer.id)]))
 
 
-## One line for all of them, and stopping it stops all. One alone can be stopped
-## on its own page in the settings.
+## One line for all in the queue, and stopping it stops all. One alone can be
+## stopped on its own page in the settings.
 func _install_many(at: Array) -> void:
-	if _installs != MANY:
-		_activity.drop(_installs)
-	_installs = MANY
-	var id := _queue.now()
 	var left := _queue.waiting()
+	var id := _queue.now()
+	if id == "":
+		id = left.pop_front()
 	# While the next one begins, the last one's number is still there.
 	var value := _installer.progress if _installer.id == Emulators.package(id) else 0.0
 	var many := Activity.Many.new()
 	many.title = Emulators.name_of(id)
+	many.detail = "Waits for " + Emulators.of_package(_installer.id) if _queue.now() == "" and _installer.id != "" else ""
 	many.value = value
 	many.pill = "Installing " + many.title
 	many.then(Emulators.name_of(left[0]) if not left.is_empty() else "", left.size())
 	many.stop_title = "Stop installing"
 	many.stop_detail = "Emulators that are here already stay"
-	_activity.go(MANY, "Installing %d emulators" % at[1], "", "%d of %d" % at, (at[0] - 1 + value) / at[1], _queue.stop, _queue.add.bind([id] + left), true, many)
+	_activity.go(MANY, "Installing %d emulators" % at[1] if at[1] > 1 else many.pill, "", "%d of %d" % at, (at[0] - 1 + value) / at[1], _queue.stop, _queue.add.bind([id] + left), true, many)
 
 
 func _installed(what: String, problem: String) -> void:

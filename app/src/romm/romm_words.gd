@@ -8,6 +8,7 @@ const SHORT := {
 	"moved": "Leads elsewhere", "gate": "Asks for a sign-in", "refused": "Connect it again", "busy": "Busy, try again soon",
 	"old": "Please update RomM", "other": "No RomM there", "broken": "Odd answer", "denied": "Not approved",
 	"expired": "Took too long", "rights": "Needs more rights", "left": "Removed", "left_here": "Removed",
+	"unsaved": "Could not be saved",
 }
 const LONG := {
 	"": "Scan the code with your phone and enter the address of your RomM server. You approve Uchii there, so it never sees your password.",
@@ -28,6 +29,7 @@ const LONG := {
 	"denied": "It was not approved on your server. Try again if that was a mistake.",
 	"expired": "It was not approved within ten minutes. Try again.",
 	"rights": "Uchii needs the rights to see your systems and your games. Try again and leave both on.",
+	"unsaved": "Uchii could not save its key on this device, so nothing has changed. Try again in a moment.",
 	"left": "Uchii forgot your server, and its key no longer works there.",
 	"left_here": "Uchii forgot your server. To end its key there too, delete \"Uchii\" in RomM under Client API Tokens.",
 }

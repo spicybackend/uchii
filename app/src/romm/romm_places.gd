@@ -24,16 +24,11 @@ static func folder() -> String:
 	return usual()
 
 
-## The same to show in a list, from what the last look found, see
-## RomLibrary.places. So no drive is asked.
+## The same to show in a list: what the last look on the worker said, see
+## RomLibrary.places, or what the player chose since.
 static func shown(places: Dictionary) -> String:
 	var chosen: String = Prefs.read(PREF)
-	if chosen in places.roms or (chosen != "" and not places.there.has(chosen) and chosen not in Prefs.read("roms/left_out")):
-		return chosen
-	for path: String in places.roms:
-		if places.there.has(path):
-			return path
-	return RomPlaces.first_base().path_join("ROMs")
+	return places.downloads if chosen in ["", places.chosen] else chosen
 
 
 ## The folder the player chose is not here now. The usual one is made when it is
