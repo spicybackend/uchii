@@ -37,7 +37,7 @@ On a Linux handheld with [InputPlumber](https://github.com/ShadowBlip/InputPlumb
 - a game you started from Uchii
 - a button for it, in **Settings > Controls > Uchii button** (there is one at first)
 
-Press that button, on a Legion Go **Legion R** unless you chose another, and the panel opens over the game in about 0.6 seconds. It costs nothing while it is closed.
+Press that button, on a Legion Go **Legion R** unless you chose another, and the panel opens over the game almost at once. In the first seconds of a game, or right after you closed it, it can take up to a second. Uchii keeps the panel ready while you play, which takes about 150 MB of memory. That is free again when the game ends.
 
 ### With any other controller
 
@@ -55,6 +55,8 @@ Over a game it holds **Volume**, **Brightness**, **Sleep** and **Close game**, a
 ### On Windows
 
 Press **Ctrl + Alt + F1** in a game you started from Uchii, and again to close the panel. It holds **Volume**, **Brightness**, **Sleep** and [Close game](#close-game), as far as your device has them. Over an emulated game it also has the rows [below](#emulated-games). Saving and loading there was tried with RetroArch, Dolphin and PCSX2. An emulator that runs with your own settings only has **Restart game**. On Windows that is always so for melonDS and Azahar. Cemu has the same rows with any settings.
+
+On Windows the panel starts when you open it, so it takes a moment longer and uses no memory while you play.
 
 On a ROG Ally or Legion Go, the right extra button does the same. The software of its maker may open too, as Windows tells both. This is new, and was only tried with simulated buttons.
 
