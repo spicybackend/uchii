@@ -120,12 +120,13 @@ func _installing() -> void:
 	else:
 		_activity.drop(MANY)
 	# One alone, or one that was started by hand while the others wait.
-	var alone := "" if _installer.id == "" or (is_many and _queue.now() != "") else "install/" + _installer.id
-	if _installs != alone:
+	var has_one := _installer.id != "" and not (is_many and _queue.now() != "")
+	if not has_one or _installs != "install/" + _installer.id:
 		_activity.drop(_installs)
-	_installs = alone
-	if alone != "":
-		_activity.go(alone, "Installing " + Emulators.of_package(_installer.id), "", "%d%%" % int(_installer.progress * 100), _installer.progress, _installer.cancel, _queue.add.bind([Emulators.id_of_package(_installer.id)]))
+	_installs = ""
+	if has_one:
+		_installs = "install/" + _installer.id
+		_activity.go(_installs, "Installing " + Emulators.of_package(_installer.id), "", "%d%%" % int(_installer.progress * 100), _installer.progress, _installer.cancel, _queue.add.bind([Emulators.id_of_package(_installer.id)]))
 
 
 ## One line for all in the queue, and stopping it stops all. One alone can be

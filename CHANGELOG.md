@@ -27,7 +27,10 @@ Uchii now helps you set it up the first time you open it. It finds your games fi
 - If you remove your RomM server and connect the same one again, the saves and games that waited are still sent.
 - A save from a game that was running while you turned off **Keep saves on RomM** or removed the server is sent once both are back.
 - Checking a key that works no longer interrupts a save on its way, and no longer loads your RomM games again.
-- A ROM or BIOS folder you took off the list stays out, also when it is inside another folder on the list.
+- A save on its way to your RomM server is never sent to another one you connect at that moment.
+- If a new key cannot be saved, Uchii says so and keeps the one from before.
+- A ROM or BIOS folder you took off the list stays out with everything in it, also when it is inside another folder on the list or a link leads there.
+- **Downloads go to** in the settings always names the folder they really go to.
 - The settings for emulated games no longer stand still while a slow drive answers.
 - Uchii asks about a crash at a later start too if it was closed before you saw the question.
 - **Close game**, saving, loading and pausing now always go to the game you see, also when an emulated game still runs behind it.

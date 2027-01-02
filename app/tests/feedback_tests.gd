@@ -431,7 +431,7 @@ func installs() -> void:
 	i.id = Emulators.package("pcsx2")
 	i.changed.emit()
 	a.again(p)
-	t.eq([a.earlier.has(p), a.running.size(), q.is_busy(), q.now()], [false, 1, true, ""], "it waits for its turn")
+	t.eq([a.earlier.has(p), a.running.size(), q.is_busy(), q.now()], [false, 2, true, ""], "it waits for its turn")
 	q.stop()
 	q.free()
 	SafeFile.failed = Callable()

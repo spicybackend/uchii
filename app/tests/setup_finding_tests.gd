@@ -222,17 +222,18 @@ func inside() -> void:
 	t.eq(found.call(), ["A.gba", "B.gba"], "a folder in one that is out can be added")
 	_forget()
 	# The same through a link to something below it.
+	t.put(home + "/Emulation/roms/gba/A.gba", "x")
+	t.put(home + "/Emulation/more/gba/B.gba", "x")
+	t.put(home + "/Emulation/more/gba/deep/C.gba", "x")
 	RomPlaces.add("roms", home + "/Emulation")
 	if DirAccess.open("user://").create_link(home + "/Emulation/more/gba", home + "/Emulation/again") == OK:
-		t.put(home + "/Emulation/more/gba/deep/C.gba", "x")
 		t.eq(found.call(), ["A.gba", "B.gba", "C.gba"], "a link is followed")
 		RomPlaces.remove("roms", home + "/Emulation/more")
 		t.eq(found.call(), ["A.gba"], "but not into a folder that is out")
 		RomPlaces.add("roms", home + "/Emulation/more/gba/deep")
 		t.eq(found.call(), ["A.gba", "C.gba"], "only to what was added in there")
 		DirAccess.remove_absolute(home + "/Emulation/again")
-		t.wipe(home + "/Emulation/more/gba/deep")
-		_forget()
+	_forget()
 	var entry := Bios.Entry.new()
 	entry.system = "psx"
 	entry.name = "a.bin"

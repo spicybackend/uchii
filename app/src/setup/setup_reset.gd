@@ -70,15 +70,10 @@ static func finish() -> bool:
 		return not is_there
 	var r: Variant = StoreFiles.parse((all as PackedByteArray).get_string_from_utf8())
 	if r is Dictionary and r.get("id") is String and r.get("parts") is Array and r.get("also") is Dictionary:
-		var good := _has(Prefs.FILE, r.id) or Prefs.reset(r.id, keys(r.parts), r.also)
-		if "accounts" in r.parts and not _has(Accounts.FILE, r.id):
+		var good := Prefs.reset(r.id, keys(r.parts), r.also)
+		if "accounts" in r.parts:
 			good = Accounts.reset(r.id) and good
 		if not good:
 			return false
 	DirAccess.remove_absolute(FILE)
 	return true
-
-
-static func _has(path: String, id: String) -> bool:
-	var all: Variant = SafeFile.whole(path) if FileAccess.file_exists(path) else null
-	return all != null and (all as PackedByteArray).get_string_from_utf8().contains(id)
