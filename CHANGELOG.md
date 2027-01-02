@@ -10,6 +10,10 @@ How to write and release: [AGENTS.md](AGENTS.md#changelog-and-releases).
 - Quick settings, its **Display** page and **Activity** slide in from the right and use the whole height of the screen. The rows are taller, the list scrolls when it is long, and the button hints stay at the bottom of the panel where you can read them.
 - On a handheld in Game Mode, quick settings over a game open almost at once instead of after about a second. Uchii keeps them ready while you play, which takes about 150 MB of memory.
 
+### Fixed
+
+- In Steam's Desktop Mode, **Menu** or **B** on the controller no longer ends a game in RetroArch or Dolphin. Steam sends Escape for them there, so that key does not close these two any more while a controller is connected.
+
 ## 0.9.1 - 2027-01-02
 
 Uchii now helps you set it up the first time you open it. It finds your games first, then shows what is missing, and you can skip it at any point.

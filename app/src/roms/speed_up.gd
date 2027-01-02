@@ -221,12 +221,13 @@ static func dolphin(c: Dictionary, pad: String, hold := "", quiet: Array = []) -
 const DOLPHIN_LINUX := "XInput2/0/Virtual core pointer"
 const DOLPHIN_WINDOWS := "DInput/0/Keyboard Mouse"
 const DOLPHIN_FAST := "Emulation Speed/Disable Emulation Speed Limit"
+const DOLPHIN_STOP := "General/Stop"
 const DOLPHIN_UNDO := "Other State Hotkeys/Undo Load State"
 
 
 ## Has a key only for what the quick settings do.
 static func dolphin_first(here := WindowsEmulators.is_here()) -> Dictionary:
-	var out := {"Device": DOLPHIN_WINDOWS if here else DOLPHIN_LINUX, "General/Toggle Pause": "F10", "General/Stop": "ESCAPE" if here else "Escape", "General/Toggle Fullscreen": "@(Alt+RETURN)" if here else "@(Alt+Return)", "General/Take Screenshot": "F9", DOLPHIN_UNDO: "F12"}
+	var out := {"Device": DOLPHIN_WINDOWS if here else DOLPHIN_LINUX, "General/Toggle Pause": "F10", DOLPHIN_STOP: "ESCAPE" if here else "Escape", "General/Toggle Fullscreen": "@(Alt+RETURN)" if here else "@(Alt+Return)", "General/Take Screenshot": "F9", DOLPHIN_UNDO: "F12"}
 	for i in range(1, 9):
 		out["Load State/Load State Slot %d" % i] = "F%d" % i
 		out["Save State/Save State Slot %d" % i] = "@(Shift+F%d)" % i

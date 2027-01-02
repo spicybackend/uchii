@@ -16,6 +16,7 @@ func run() -> void:
 	full_drive()
 	held_settings()
 	folders()
+	no_escape()
 	setups()
 	commands()
 	cores()
@@ -151,6 +152,32 @@ func start_of(system: String, id: String) -> EmulatorSetup.Start:
 	s.pad = "Made-up pad"
 	s.pad_guid = "0300"
 	return s
+
+
+## Steam's desktop layout sends Escape for two buttons of the controller.
+func no_escape() -> void:
+	var s := start_of("gc", "dolphin")
+	s.dir = base + "/escape"
+	var keys := s.dir + "/user/Config/Hotkeys.ini"
+	var ours := s.dir + "/config/retroarch/retroarch.cfg"
+	var dolphin := func(pad: String) -> Variant:
+		s.pad = pad
+		EmulatorSetup._dolphin(s)
+		return EmulatorFiles.read(keys, "Hotkeys", SpeedUp.DOLPHIN_STOP)
+	var retroarch := func(pad: String) -> Variant:
+		s.pad = pad
+		RetroArchSetup.arguments(s)
+		return EmulatorFiles.values(s.dir + "/game.cfg", ["input_exit_emulator"]).get("input_exit_emulator")
+	t.eq([dolphin.call(""), retroarch.call("")], [null, null], "with a keyboard only, Escape stays what it is")
+	t.eq([dolphin.call("Pad"), retroarch.call("Pad")], ["", "nul"], "with a controller Escape ends no game")
+	t.eq(EmulatorFiles.read(keys, "Hotkeys", "General/Toggle Pause"), "F10", "and Dolphin has its other keys")
+	EmulatorFiles.ini(keys, {}, {"Hotkeys": {SpeedUp.DOLPHIN_STOP: "Escape"}})
+	EmulatorFiles.ini(ours, {}, {"": {"input_exit_emulator": "\"escape\""}})
+	t.eq([dolphin.call("Pad"), retroarch.call("Pad")], ["", "nul"], "nor with settings from before")
+	EmulatorFiles.ini(keys, {}, {"Hotkeys": {SpeedUp.DOLPHIN_STOP: "F11"}})
+	EmulatorFiles.ini(ours, {}, {"": {"input_exit_emulator": "\"f11\""}})
+	t.eq([dolphin.call("Pad"), retroarch.call("Pad")], ["F11", null], "a key the player chose stays")
+	t.wipe(s.dir)
 
 
 func setups() -> void:
@@ -635,7 +662,7 @@ func speed_up() -> void:
 		old["General/Toggle Pause"] = "F11"
 		EmulatorFiles.ini(s.dir + "/user/Config/Hotkeys.ini", {}, {"Hotkeys": old})
 		EmulatorSetup.arguments("dolphin", s)
-		t.eq([made.call("Hotkeys.ini", "Hotkeys", "Device"), made.call("Hotkeys.ini", "Hotkeys", "General/Toggle Pause"), made.call("Hotkeys.ini", "Hotkeys", "General/Stop")], [SpeedUp.DOLPHIN_WINDOWS, "F11", "ESCAPE"], "keys from 0.4.0 are put right, but not the player's own")
+		t.eq([made.call("Hotkeys.ini", "Hotkeys", "Device"), made.call("Hotkeys.ini", "Hotkeys", "General/Toggle Pause"), made.call("Hotkeys.ini", "Hotkeys", "General/Stop")], [SpeedUp.DOLPHIN_WINDOWS, "F11", ""], "keys from 0.4.0 are put right, but not the player's own")
 	t.eq(SpeedUp.dolphin(view, "").values()[0], tab, "without a controller only the keyboard")
 	var dir := base + "/fast"
 	t.eq([SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, view), SpeedUp.is_due(dir, {}), SpeedUp.is_due(dir, {})], [false, true, true, false], "off is written once, and only after it was on")
