@@ -99,6 +99,8 @@ static func _above(pid: int, all: Dictionary) -> Array[int]:
 
 ## On Windows: the window that was in front when our panel opened.
 static var window := ""
+## What it is then for the desktop, which nobody can close.
+const DESKTOP := "0"
 ## What that window is called, for the question, or "". Nothing checks there that
 ## it is a game, so the player has to know what would end.
 static var title := ""

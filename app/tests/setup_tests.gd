@@ -517,6 +517,18 @@ func button_pad() -> void:
 	_walk().be_on("choices", PanelHold.BOTH)
 	await _press(JOY_BUTTON_A)
 	t.eq([UchiiButton.of_pad(ID), UchiiButton.has_own(ID), p._tried], [PanelHold.BOTH, false, false], "a plain choice takes the place of the one that was pressed")
+	# The last one is taken away.
+	_connect({"id": ID, "name": "Xbox One"})
+	p.changed.emit()
+	_connect({})
+	p.changed.emit()
+	await t.process_frame
+	await t.process_frame
+	t.eq([is_instance_valid(p._picker), p.title()], [true, SetupWords.ONE_KEY], "without a controller the choices are only put away")
+	_connect({"id": ID, "name": "Xbox One"})
+	p.changed.emit()
+	await t.process_frame
+	t.eq(p._picker.is_inside_tree(), true, "and are back with the next one")
 	# Menu is the first half of the two, and leaves only once it is let go.
 	var down := InputEventJoypadButton.new()
 	down.button_index = JOY_BUTTON_START

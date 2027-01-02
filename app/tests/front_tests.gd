@@ -185,18 +185,18 @@ func games(where: String, closes_for_real: bool) -> void:
 	store = _begin("reaper SteamLaunch AppId=100 --")
 	_in_front(emulator[1])
 	_play(rom)
-	t.eq([await _panel(), p._is_in_front(), _mode()], [OVER_ROM, true, [true, true, true, rom.key()]], "an emulated game alone has its rows and its buttons, and Close game ends it" + where)
+	t.eq([await _panel(), p.is_in_front(), _mode()], [OVER_ROM, true, [true, true, true, rom.key()]], "an emulated game alone has its rows and its buttons, and Close game ends it" + where)
 
 	_in_front(store[1])
 	_play(steam)
-	t.eq([await _panel(), p._is_in_front(), _mode()], [OVER_OTHER, false, [true, true, false, steam.key()]], "over a Steam game none of it reaches the emulated one behind" + where)
+	t.eq([await _panel(), p.is_in_front(), _mode()], [OVER_OTHER, false, [true, true, false, steam.key()]], "over a Steam game none of it reaches the emulated one behind" + where)
 	t.eq(GameCloser._ends.front.pid, store[1], "Close game means the one in front" + where)
 
 	# A look at Uchii, and back to the Steam game.
 	_focus(true)
 	t.eq(main.state, main.HOME, "Uchii is in front" + where)
 	_focus(false)
-	t.eq([await _panel(), p._is_in_front()], [OVER_OTHER, false], "the same after a look at Uchii, before it had time to look" + where)
+	t.eq([await _panel(), p.is_in_front()], [OVER_OTHER, false], "the same after a look at Uchii, before it had time to look" + where)
 	t.eq(_mode(), [true, true, false, steam.key()], "and it knows which game goes on" + where)
 	_focus(true)
 	_focus(false)
@@ -207,7 +207,7 @@ func games(where: String, closes_for_real: bool) -> void:
 	_focus(true)
 	_in_front(emulator[1])
 	_focus(false)
-	t.eq([await _panel(), p._is_in_front(), _mode()], [OVER_ROM, true, [true, true, true, rom.key()]], "back in the emulated game all of it is there" + where)
+	t.eq([await _panel(), p.is_in_front(), _mode()], [OVER_ROM, true, [true, true, true, rom.key()]], "back in the emulated game all of it is there" + where)
 	# Steam can change between them without Uchii.
 	_in_front(store[1])
 	await _ask()
@@ -226,7 +226,7 @@ func games(where: String, closes_for_real: bool) -> void:
 	# Nobody can tell.
 	_play(steam)
 	_in_front(0)
-	t.eq([await _panel(), p._is_in_front(), GameCloser._ends.emulator.choice], [[false, "Paper Comet", true, false], false, ""], "when nobody can tell, Close game names what it closes, saves it if it can, and nothing else reaches it" + where)
+	t.eq([await _panel(), p.is_in_front(), GameCloser._ends.emulator.choice], [[false, "Paper Comet", true, false], false, ""], "when nobody can tell, Close game names what it closes, saves it if it can, and nothing else reaches it" + where)
 
 	# It ends while the panel asks.
 	_in_front(store[1])
@@ -271,7 +271,7 @@ func games(where: String, closes_for_real: bool) -> void:
 	_play(rom)
 	_in_front(store[1])
 	await _panel()
-	t.eq([main._over_rom, p._is_in_front(), _mode()[2]], [false, false, true], "behind a window that is no game it goes on hearing the buttons, and each press looks for itself" + where)
+	t.eq([main._over_rom, p.is_in_front(), _mode()[2]], [false, false, true], "behind a window that is no game it goes on hearing the buttons, and each press looks for itself" + where)
 	_end(emulator)
 	p._watch.start()
 	p._played._sum = 60000

@@ -3,7 +3,7 @@
 #        scripts/test.sh romm send  only app/tests/romm_tests.gd and send_tests.gd
 set -euo pipefail
 cd "$(dirname "$0")/.."
-scripts/godot.sh --headless --path app --import > /dev/null 2>&1 || true
+timeout -k 10 300 scripts/godot.sh --headless --path app --import > /dev/null 2>&1 || [[ $? -lt 124 ]] || { echo "FAIL Godot did not finish reading the project" >&2; exit 1; }
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 if [[ $# -gt 0 ]]; then
@@ -16,7 +16,7 @@ PIDS=()
 for i in "${!RUNS[@]}"; do
   mkdir "$T/$i"
   # The tests write settings: never those of the Uchii installed here.
-  XDG_DATA_HOME="$T/$i" UCHII_TESTS="${RUNS[$i]}" timeout 900 scripts/godot.sh --headless --path app --script res://tests/run_tests.gd > "$T/$i.log" 2>&1 &
+  XDG_DATA_HOME="$T/$i" UCHII_TESTS="${RUNS[$i]}" timeout -k 10 900 scripts/godot.sh --headless --path app --script res://tests/run_tests.gd > "$T/$i.log" 2>&1 &
   PIDS+=($!)
 done
 CODE=0

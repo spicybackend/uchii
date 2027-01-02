@@ -39,6 +39,8 @@ Uchii now helps you set it up the first time you open it. It finds your games fi
 - The settings for emulated games no longer stand still while a slow drive answers.
 - Uchii asks about a crash at a later start too if it was closed before you saw the question.
 - **Close game**, saving, loading and pausing now always go to the game you see, also when an emulated game still runs behind it.
+- On Windows, **Close game** no longer asks Windows itself to shut down when only the desktop is in front.
+- The buttons of your handheld are only changed when Uchii can be sure to put them back, also if it crashes.
 - Play time is right when an emulated game still runs behind another game, and downloads wait until you are done playing.
 - **Send and fetch now** says which saves are not up to date and what to do, for example when PCSX2 is open or the memory card is full.
 - **Decide later** no longer lets a new save answer the question about two saves.

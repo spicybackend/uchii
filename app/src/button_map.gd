@@ -95,6 +95,10 @@ var _over := false
 var _lock := Mutex.new()
 var _listener: Thread
 var _listener_id := 0
+## Uchii closes. The listener may only just be starting then.
+var _leaves := false
+## The watcher of `_guard` runs.
+var _is_guarded := false
 ## The second Uchii that shows the panel over a game.
 var _panel_open := false
 ## Its process on a desktop, where systemd does not look after it.
@@ -283,6 +287,7 @@ func steam_menu(quick: bool) -> void:
 func _exit_tree() -> void:
 	if _panel_open:
 		_end_panel()
+	_leaves = true
 	if _listener_id > 0:
 		stop_listening(_listener_id)
 	if _listener:
@@ -360,6 +365,10 @@ func _work(mode: String) -> Dictionary:
 			elif mode in IN_GAME and not can_cover_games():
 				ours = "away"
 			next = remapped(original, ours, UchiiButton.on_handheld())
+		# Nobody would put the player's map back if Uchii died.
+		if is_ours(next) and not _guard():
+			next = original
+			went.ok = false
 		if name_of(next) != name_of(now):
 			# With another map nobody may tell us that it was let go.
 			_is_down = false
@@ -390,7 +399,6 @@ func _find() -> void:
 			print("button map: %s, as %s" % [_names[path], looks_like])
 	if not _devices.is_empty():
 		UchiiButton.switched = device().get("switched", false)
-		_guard()
 
 
 ## The kind of controller games see. Older versions do not say it.
@@ -412,12 +420,24 @@ func _property(path: String, face: String, what: String) -> Variant:
 
 
 ## Puts the player's map back if Uchii dies. It runs outside Uchii's own
-## process tree, because Steam ends that as a whole.
-func _guard() -> void:
-	var script := "tail --pid=%d -f /dev/null; systemctl --user stop %s 2>/dev/null" % [OS.get_process_id(), UNIT]
-	for d in _devices:
-		script += "; busctl --system get-property %s %s %s ProfileName | grep -q '\"%s' && busctl --system call %s %s %s LoadProfileFromYaml s \"$(cat '%s')\"" % [BUS, d, FACE, MARK, BUS, d, FACE, ProjectSettings.globalize_path(_saved(d))]
-	OS.create_process("env", ["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "systemd-run", "--user", "--quiet", "--collect", "sh", "-c", script])
+## process tree, because Steam ends that as a whole. False when it cannot.
+func _guard() -> bool:
+	if not _is_guarded:
+		var files := {}
+		for d in _devices:
+			files[d] = ProjectSettings.globalize_path(_saved(d))
+		_is_guarded = OS.execute("env", ["-u", "LD_PRELOAD", "-u", "LD_LIBRARY_PATH", "systemd-run", "--user", "--quiet", "--collect", "sh", "-c", for_shell(watcher(OS.get_process_id(), files))]) == 0
+		if not _is_guarded:
+			print("button map: nobody could put the buttons back, so they stay as they are")
+	return _is_guarded
+
+
+## What it runs. `files`: `{ device: where its own map is kept }`.
+static func watcher(pid: int, files: Dictionary) -> String:
+	var script := "tail --pid=%d -f /dev/null; systemctl --user stop %s 2>/dev/null" % [pid, UNIT]
+	for d: String in files:
+		script += "; busctl --system get-property %s %s %s ProfileName | grep -q '\"%s' && busctl --system call %s %s %s LoadProfileFromYaml s \"$(cat '%s')\"" % [BUS, d, FACE, MARK, BUS, d, FACE, files[d].replace("'", "'\\''")]
+	return script
 
 
 func _saved(device: String) -> String:
@@ -489,6 +509,9 @@ func _listen() -> void:
 	if io.is_empty():
 		return
 	_listener_id = io.pid
+	# Closing looked for it a moment too early, and waits for this thread.
+	if _leaves:
+		stop_listening(io.pid)
 	var pipe: FileAccess = io.stdio
 	while true:
 		var line := pipe.get_line()

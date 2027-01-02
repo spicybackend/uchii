@@ -284,12 +284,32 @@ static void look_for_buttons(HWND window) {
 	}
 }
 
+/* The desktop or the taskbar. Asked to close, Windows offers to shut down. A
+ * folder is explorer.exe as well, but a window like any other. */
+static int is_desktop(HWND w) {
+	static const char *const ITS[] = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"};
+	char name[64] = "";
+	unsigned i;
+	if (!w || w == GetShellWindow() || w == GetDesktopWindow())
+		return 1;
+	GetClassNameA(w, name, sizeof name);
+	for (i = 0; i < sizeof ITS / sizeof ITS[0]; i++)
+		if (!strcmp(name, ITS[i]))
+			return 1;
+	return 0;
+}
+
 /* The window in front, so that it can be closed later. First its title, or
- * the name of its program, so that the player can be asked about it. */
+ * the name of its program, so that the player can be asked about it. 0 and no
+ * name for the desktop. */
 static unsigned long long in_front(void) {
 	HWND w = GetForegroundWindow();
 	WCHAR title[128] = L"", path[MAX_PATH * 2] = L"", *name = title, *c;
 	char out[sizeof title / sizeof title[0] * 3];
+	if (is_desktop(w)) {
+		printf("title \n");
+		return 0;
+	}
 	if (!GetWindowTextW(w, title, sizeof title / sizeof title[0])) {
 		DWORD id = 0, size = sizeof path / sizeof path[0];
 		HANDLE p;
@@ -507,6 +527,10 @@ static int close_game(HWND w) {
 	DWORD id = 0;
 	HANDLE p;
 	int out = 1;
+	if (is_desktop(w)) {
+		printf("nothing to close\n");
+		return 0;
+	}
 	GetWindowThreadProcessId(w, &id);
 	p = OpenProcess(SYNCHRONIZE | PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, id);
 	if (!p) {

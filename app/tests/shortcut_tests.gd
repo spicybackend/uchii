@@ -99,6 +99,12 @@ func pressing() -> void:
 	await t.process_frame
 	t.eq(ended, 1, "and closes then")
 	l.queue_free()
+	l = layer()
+	l._input(key(KEY_F13))
+	l._input(pad(JOY_BUTTON_B))
+	await t.create_timer(ShortcutLayer.SEEN + ShortcutLayer.HELD_MOST / 1000.0 + 0.3).timeout
+	t.eq(ended, 1, "and also when nobody ever hears that it was let go")
+	l.queue_free()
 	for one: Array in [[false, JOY_BUTTON_B], [true, JOY_BUTTON_A]]:
 		Prefs.write("controls/swap_confirm", one[0])
 		l = layer()

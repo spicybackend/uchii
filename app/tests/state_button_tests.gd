@@ -17,6 +17,10 @@ class Player:
 	var did: Array
 	var busy := false
 	var late := false
+	var front := true
+
+	func is_in_front() -> bool:
+		return front
 
 	func is_busy() -> bool:
 		return busy
@@ -347,6 +351,14 @@ func listening() -> void:
 	buttons._is_down = false
 	s._process(0.1)
 	t.eq(did, ["save"], "a press that waits is not lost when Uchii learns just then that the game is in front")
+	again.call()
+	player.front = false
+	buttons._is_down = true
+	press.call(JOY_BUTTON_X)
+	player.front = true
+	buttons._is_down = false
+	s._process(0.1)
+	t.eq(did, [], "one from another game does not wait until the player is back in this one")
 	again.call()
 	buttons._is_down = true
 	press.call(JOY_BUTTON_Y)

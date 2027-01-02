@@ -453,7 +453,7 @@ func by_button(what: String) -> void:
 
 ## The player may look at something else, or play another game. A key would go
 ## there, and a state would be loaded in a game nobody sees.
-func _is_in_front() -> bool:
+func is_in_front() -> bool:
 	return FrontGame.now(_pid) == FrontGame.YES
 
 
@@ -518,7 +518,7 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 	WorkerThreadPool.add_task(func() -> void:
 		if pause:
 			pause.wait()
-		if by_buttons and not _is_in_front():
+		if by_buttons and not is_in_front():
 			print("the game is not in front")
 			set_deferred("_ra_slot", from)
 			set_deferred("_loaded", had)
@@ -530,7 +530,11 @@ func do(what: String, slot: int, by_buttons := false) -> void:
 			# The game is in front again only a moment after the panel has gone.
 			OS.delay_msec(0 if by_buttons else 250)
 			var last := Pcsx2State.last_slot() if id == Pcsx2State.ID else []
-			if not InGame.press(pid, InGame.keys(id, what, to)):
+			# Keeping the old state took a moment. On Windows the helper looks.
+			if by_buttons and not WindowsHelper.is_here() and not is_in_front():
+				print("the game is not in front any more")
+				set_deferred("_loaded", had)
+			elif not InGame.press(pid, InGame.keys(id, what, to)):
 				print("no key could be pressed")
 			elif id == Pcsx2State.ID and what == "save" and not Pcsx2State.note_slot(of, last, since):
 				print("PCSX2 did not save")

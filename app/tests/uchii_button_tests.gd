@@ -12,6 +12,8 @@ func _init(runner: SceneTree) -> void:
 
 
 func run() -> void:
+	if OS.get_name() == "Linux":
+		kept_safe()
 	table()
 	choosing()
 	before()
@@ -245,3 +247,28 @@ func untouched() -> void:
 	t.eq([UchiiButton.on_handheld(), SafeFile.read(Prefs.FILE) == before_], ["left", true], "then the usual one follows, and nothing is written")
 	t.eq(UchiiButton.valid("nonsense"), "left", "what it does not know is the usual one too")
 	on(GO)
+
+
+## The player's map comes back even when Uchii is killed, or ours is not loaded.
+func kept_safe() -> void:
+	var out := []
+	var script := ButtonMap.watcher(1, {"x": "/tmp/it's $HOME.yaml"})
+	t.eq(OS.execute("sh", ["-n", "-c", ButtonMap.for_shell(script)], out, true), 0, "a folder with an apostrophe does not break it")
+	t.eq(script.contains("$(cat '/tmp/it'\\''s $HOME.yaml')"), true, "and is read as it is")
+	var path := OS.get_environment("PATH")
+	var bin := ProjectSettings.globalize_path("user://no_watcher")
+	DirAccess.make_dir_recursive_absolute(bin)
+	for made: Array in [["systemd-run", "exit 1"], ["busctl", "case \"$*\" in *GetProfileYaml*) cat '%s/has';; *Load*) echo load >> '%s/log';; esac" % [bin, bin]]]:
+		FileAccess.open(bin + "/" + made[0], FileAccess.WRITE).store_string("#!/bin/sh\n" + made[1] + "\n")
+		OS.execute("chmod", ["+x", bin + "/" + made[0]])
+	FileAccess.open(bin + "/has", FileAccess.WRITE).store_string(JSON.stringify({"data": [FileAccess.get_file_as_string("res://tests/legion_go_map.yaml")]}))
+	OS.set_environment("PATH", bin + ":" + path)
+	Prefs.write(UchiiButton.HANDHELD, "menu")
+	var b := ButtonMap.new()
+	b._devices.append("x")
+	t.eq([b._work("front").ok, FileAccess.file_exists(bin + "/log")], [false, false], "without somebody to put it back ours is not loaded")
+	FileAccess.open(bin + "/systemd-run", FileAccess.WRITE).store_string("#!/bin/sh\nexit 0\n")
+	t.eq([b._work("front").ok, FileAccess.file_exists(bin + "/log")], [true, true], "and with one it is")
+	b.free()
+	OS.set_environment("PATH", path)
+	Prefs.remove(UchiiButton.HANDHELD)

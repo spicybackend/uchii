@@ -59,7 +59,7 @@ func _init(buttons: ButtonMap, open: Callable, menu := Callable(), shortcuts := 
 	_shortcuts = shortcuts
 	_shortcut_words = shortcut_words
 	_device = buttons.device()
-	_picker = ButtonPicker.new(buttons, open, {} if buttons.is_here() else {"id": "", "name": "Any controller"})
+	_picker = ButtonPicker.new(buttons, open, _about())
 	_picker.chose.connect(chose.emit)
 	_picker.ticked.connect(ticked.emit)
 	_pads = PadList.all(buttons.is_here())
@@ -95,6 +95,11 @@ func _notification(what: int) -> void:
 		_light.call_deferred("")
 	if what == NOTIFICATION_PREDELETE and is_instance_valid(_picker) and _picker.get_parent() == null:
 		_picker.free()
+
+
+## What the choices are for, see ButtonPicker.
+func _about() -> Dictionary:
+	return {} if _buttons.is_here() else {"id": "", "name": "Any controller"}
 
 
 func _look_for_pads() -> void:
@@ -268,6 +273,9 @@ func refresh() -> void:
 				_picker.get_parent().remove_child(_picker)
 			remove_child(n)
 			n.queue_free()
+	# The handheld can be found while the page is open.
+	_device = _buttons.device()
+	_picker.about(_about())
 	_row = mini(_row, _rows().size() - 1)
 	_put(Look.label("Uchii button", 30, 900), Vector2(54, 34))
 	if _buttons.is_here():

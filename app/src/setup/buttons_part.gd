@@ -274,7 +274,15 @@ func _put_picker(at: Rect2) -> void:
 	on._put_place(_place)
 
 
+## Out of the last drawing, which goes away with all that is in it. There may be
+## no place for it in the next one.
+func _take_picker() -> void:
+	if _picker.get_parent():
+		_picker.get_parent().remove_child(_picker)
+
+
 func draw() -> void:
+	_take_picker()
 	_picker.columns = 3
 	_picker.about(_about())
 	if desk.buttons.is_here():
@@ -288,6 +296,7 @@ func draw() -> void:
 
 ## Here the choices need the room, so the drawing is left out.
 func draw_small(at: Rect2) -> void:
+	_take_picker()
 	if use_of(desk) == "":
 		_draw_keys(Rect2(at.position, Vector2(at.size.x, 200)))
 		return

@@ -353,7 +353,7 @@ func _game_under_panel() -> Dictionary:
 	elif GameCloser.title != "":
 		# See _close_game: then what is in front ends, whatever it is.
 		about.closes = GameCloser.title
-	elif over == FrontGame.UNKNOWN and _player.is_running():
+	elif _player.is_running() and (over == FrontGame.UNKNOWN or GameCloser.window == GameCloser.DESKTOP):
 		# The emulated game is the only one Uchii can close now. It may not be the
 		# one the player sees, so it is named, and its place is saved if that can be.
 		about.closes = _player.game.plain_title()

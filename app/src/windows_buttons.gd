@@ -18,6 +18,8 @@ var mode := ""
 var _map: ButtonMap
 var _thread: Thread
 var _listener := 0
+## See ButtonMap.
+var _leaves := false
 var _panel := 0
 var _opening := false
 var _closed_at := -PanelHold.REST
@@ -37,6 +39,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _panel > 0:
 		OS.kill(_panel)
+	_leaves = true
 	if _listener > 0:
 		OS.kill(_listener)
 	if _thread:
@@ -48,6 +51,8 @@ func _listen() -> void:
 	if io.is_empty():
 		return
 	_listener = io.pid
+	if _leaves:
+		OS.kill(io.pid)
 	var pipe: FileAccess = io.stdio
 	while true:
 		var line := pipe.get_line().strip_edges()

@@ -487,6 +487,13 @@ func page() -> void:
 			t.eq(outside(p), [], "a PC at %d, %s: every word fits" % [wide, use])
 			t.eq(cut(p), [], "a PC at %d, %s: no name is cut short" % [wide, use])
 	t.eq([p._picker._ids()[0], p._rows()[0][3]], [PanelHold.BOTH, "Hold Xbox button, not connected"], "every controller, and the one with a choice of its own")
+	# InputPlumber can be slow to start.
+	b._devices.append("x")
+	p.refresh()
+	t.eq([p._device.get("shape") != null, UchiiButton.usual() in p._picker._ids()], [true, true], "a handheld that is found later is drawn, with its own choices")
+	b._devices.clear()
+	p.refresh()
+	t.eq(p._picker._ids()[0], PanelHold.BOTH, "and a PC again after that")
 	ButtonPicker.can_listen = false
 	p.refresh()
 	await t.process_frame

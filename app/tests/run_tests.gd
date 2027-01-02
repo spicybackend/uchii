@@ -34,9 +34,12 @@ func eq(got: Variant, want: Variant, what: String) -> void:
 func _init() -> void:
 	scripts("res://src")
 	scripts("res://tests")
+	# Tests that nobody runs look as if they passed.
+	eq(Array(DirAccess.get_files_at("res://tests")).filter(func(f: String) -> bool: return f.ends_with("_tests.gd") and f != "run_tests.gd" and f.trim_suffix("_tests.gd") not in FILES), [], "every file with tests is in FILES")
+	eq(_wanted().filter(func(f: String) -> bool: return f not in FILES + [OWN]), [], "there is a file for each name")
 	if failed:
 		# One that cannot be read would end all this here, and never quit.
-		printerr("Not every script loads, so no test ran.")
+		printerr("No test ran, see above.")
 		quit(1)
 		return
 	if OS.get_environment("UCHII_TESTS") not in ["", "0"]:

@@ -8,6 +8,8 @@ signal chose(button: String)
 
 ## How long the new pair stays to be seen.
 const SEEN := 0.9
+## And how long it then waits for the first button to be let go.
+const HELD_MOST := 3000
 
 ## See ExtraButtons.names.
 var _called: Dictionary
@@ -151,7 +153,9 @@ func _try(second: String) -> void:
 	ticked.emit()
 	await get_tree().create_timer(SEEN).timeout
 	# Not under a finger: the button would do something in the menu below.
-	while _is_held and is_inside_tree():
+	# Nobody hears of it when the controller is gone or another window came.
+	var until := Time.get_ticks_msec() + HELD_MOST
+	while _is_held and is_inside_tree() and Time.get_ticks_msec() < until:
 		await get_tree().process_frame
 	closed.emit()
 

@@ -51,7 +51,10 @@ func _input(e: InputEvent) -> void:
 	_last = now
 	_pad = e.device
 	if _player.hears_later():
-		_waits = what
+		# Until the button is let go the player can be back in the game, and it
+		# was pressed somewhere else.
+		if _player.is_in_front():
+			_waits = what
 	else:
 		_player.by_button(what)
 
