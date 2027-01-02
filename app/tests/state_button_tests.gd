@@ -342,6 +342,13 @@ func listening() -> void:
 	t.eq(did, ["save"], "and does the first of them, once")
 	again.call()
 	buttons._is_down = true
+	press.call(JOY_BUTTON_X)
+	s.listens = true
+	buttons._is_down = false
+	s._process(0.1)
+	t.eq(did, ["save"], "a press that waits is not lost when Uchii learns just then that the game is in front")
+	again.call()
+	buttons._is_down = true
 	press.call(JOY_BUTTON_Y)
 	s.listens = false
 	buttons._is_down = false

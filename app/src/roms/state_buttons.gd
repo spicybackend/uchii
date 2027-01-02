@@ -16,6 +16,9 @@ const HELD := 8000
 ## The game is in front. Set by main.gd.
 var listens := false:
 	set(on):
+		# Said again, it must not drop a press that still waits.
+		if on == listens:
+			return
 		listens = on
 		_waits = ""
 		_slept = 0
